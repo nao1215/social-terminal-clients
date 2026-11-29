@@ -18,6 +18,7 @@ Secrets declared: `e2e-fake-token-0001`.
 ### Scenario: timeline reads home with the saved token, page by page, each note once
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/settings.json` is created.
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
 - Environment variables are set: MSKY_CONFIG_DIR, TZ.
@@ -26,6 +27,12 @@ Secrets declared: `e2e-fake-token-0001`.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### Inputs
+_Fixture `cfg/settings.json`:_
+
+```text
+{"checkNewPosts":false}
+```
+
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
 
 ```text

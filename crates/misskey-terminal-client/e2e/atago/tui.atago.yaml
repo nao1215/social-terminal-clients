@@ -257,6 +257,8 @@ scenarios:
             json:
               - { id: l1, createdAt: "2026-11-26T07:00:00.000Z", user: { username: fay }, text: "訪問者にも見えるノート" }
     steps:
+      # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
+      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - pty:
           command: msky --host ${api.url}
           graphics: kitty
@@ -370,6 +372,8 @@ scenarios:
             json: [{ id: b1, createdAt: "2026-11-26T07:00:00.000Z", user: { username: ben }, text: "二つ目のサーバー" }]
           - { method: POST, path: /api/i/notifications, json: [] }
     steps:
+      # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
+      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture:
           file: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
