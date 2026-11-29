@@ -33,8 +33,9 @@ unset NO_COLOR
 unset LC_MESSAGES
 # bsky looks up a post author's PDS in the PLC directory before it saves an
 # original. Specs that test this serve a mock and set BSKY_PLC_DIRECTORY;
-# every other spec gets a closed local port, so no run reaches plc.directory.
-export BSKY_PLC_DIRECTORY="${BSKY_PLC_DIRECTORY:-http://127.0.0.1:9}"
+# every other spec gets an address with no supported scheme, which fails
+# before any connection, so no run reaches plc.directory or waits on a port.
+export BSKY_PLC_DIRECTORY="${BSKY_PLC_DIRECTORY:-e2e-no-plc:}"
 
 echo "e2e: $("$BINARY" --version)"
 echo "e2e: $(atago --version)"
