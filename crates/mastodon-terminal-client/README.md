@@ -42,10 +42,14 @@ With `CARGO_TARGET_DIR` set, put its `debug` directory on PATH instead.
 ## Install
 
 ```sh
-cargo install --locked --git https://github.com/nao1215/social-terminal-clients mastodon-terminal-client
+brew install nao1215/tap/mstdn
 ```
 
-Building it needs Rust 1.90 or later. It is not on crates.io.
+```sh
+cargo install --locked mastodon-terminal-client
+```
+
+Building it needs Rust 1.90 or later. Binaries for Linux, macOS and Windows are on the [releases page](https://github.com/nao1215/social-terminal-clients/releases), tagged `mstdn-v<version>`.
 
 ## Full-screen client
 
@@ -246,7 +250,7 @@ cargo test -p mastodon-terminal-client
 just e2e-mstdn    # end-to-end tests (atago)
 ```
 
-The unit and existing E2E suites send their writes to local stand-ins or atago mocks. The separate [live compatibility suite](../../doc/compat.md) starts disposable GoToSocial or Mastodon servers on `127.0.0.1`, seeds throwaway accounts and removes their data afterwards.
+See the [E2E scenarios](../../doc/e2e/), [compatibility results](../../doc/compat.md) and [nightly compatibility workflow](../../.github/workflows/compat.yml) for test coverage and recorded runs.
 
 ## License
 

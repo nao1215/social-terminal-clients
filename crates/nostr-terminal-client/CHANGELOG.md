@@ -6,11 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
-- Share post lists, avatar and media columns, composer frames and shortcuts, help, tabs and column headings through terminal-kit. Selected posts retain the normal background, including with NO_COLOR.
+### Changed
 
-- Give the full screen interface a shared header, separated posts, an accent bar for selection and a segmented status bar.
-- Align pictures and video previews with note text, and show kind-0 HTTPS avatars through the bounded image cache without following redirects.
-- Keep complete key hints at narrow widths, prioritizing send, cancel and attach in the composer; keep help visible and show the picture protocol in help.
+- The full-screen client has a new look shared by bsky, msky, mstdn and nstr: a header bar with the client name, the tabs, a breadcrumb for an open thread or search, and the account; a rule between posts; the selected post marked by the accent bar alone; and a status bar with the view, the position and the key hints. On a narrow terminal whole hints are left out from the end, and `? help` always stays.
+- The `?` help shows the picture protocol in use, which was at the right end of the status bar.
+
+### Added
+
+- Avatars from each author's profile (the kind-0 `picture`), fetched over HTTPS without following redirects.
+
+### Fixed
+
+- Pictures and video previews are drawn under the note's text, as in the other clients, instead of at the left edge of the screen.
+
+## [0.1.0] - 2026-11-29
 
 First release of nstr.
 
