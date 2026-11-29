@@ -21,7 +21,9 @@ use crossterm::{
     execute,
 };
 use std::{io, time::Duration};
-use terminal_kit::{events::Input, media::images::Images, screen, terminal, theme};
+use terminal_kit::{
+    events::Input, inflight::InFlight, media::images::Images, screen, terminal, theme,
+};
 use worker::{Answer, Job, Worker};
 
 fn terminal_error(message: impl ToString) -> Error {
@@ -56,7 +58,8 @@ pub(crate) fn run(account: Option<&str>) -> Result<()> {
     }
     app.extra.accounts = crate::accounts::list()?;
     state::load(&mut app)?;
-    let mut worker = Worker::new(config);
+    let writes = InFlight::default();
+    let mut worker = Worker::new(config, writes.clone());
     dispatch(&mut app, &worker, true);
     // Catch drawing panics long enough to restore raw mode and the alternate screen.
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<()> {
@@ -107,7 +110,7 @@ pub(crate) fn run(account: Option<&str>) -> Result<()> {
                         );
                         app.extra.accounts = crate::accounts::list()?;
                         state::load(&mut app)?;
-                        worker = Worker::new(config);
+                        worker = Worker::new(config, writes.clone());
                         dispatch(&mut app, &worker, true);
                         dirty = true;
                     }
@@ -164,7 +167,7 @@ pub(crate) fn run(account: Option<&str>) -> Result<()> {
             }
         }
         state::save(&app)?;
-        worker.writes.wait(Duration::from_secs(3));
+        writes.wait(Duration::from_secs(3));
         Ok(())
     }));
     let restored = screen::restore_terminal();
