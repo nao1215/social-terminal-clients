@@ -347,12 +347,12 @@ fn a_gif_keeps_its_loop_and_pictures_and_loses_its_comment() {
 }
 
 /// An MP4 box of `kind` around `body`.
-fn mp4_box(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+fn mp4_box(kind: [u8; 4], body: &[u8]) -> Vec<u8> {
     let mut v = u32::try_from(body.len() + 8)
         .unwrap()
         .to_be_bytes()
         .to_vec();
-    v.extend_from_slice(kind);
+    v.extend_from_slice(&kind);
     v.extend_from_slice(body);
     v
 }
@@ -365,7 +365,7 @@ fn blanked(size: &[u8], body_len: usize) -> Vec<u8> {
 // A box is as long as all four bytes of its size say.
 #[test]
 fn an_mp4_box_over_64_kib_is_blanked_whole() {
-    let mut data = mp4_box(b"udta", &vec![b'X'; 0x1_0008]);
+    let mut data = mp4_box(*b"udta", &vec![b'X'; 0x1_0008]);
     mp4(&mut data);
     assert_eq!(data, blanked(&[0, 1, 0, 0x10], 0x1_0008));
 }
@@ -373,7 +373,7 @@ fn an_mp4_box_over_64_kib_is_blanked_whole() {
 // A box of size 0 runs to the end of the file.
 #[test]
 fn an_mp4_box_to_the_end_of_the_file_is_blanked() {
-    let ftyp = mp4_box(b"ftyp", b"isom\0\0\0\0");
+    let ftyp = mp4_box(*b"ftyp", b"isom\0\0\0\0");
     let mut data = [&ftyp[..], &[0, 0, 0, 0], b"udta", b"Taro Secret here"].concat();
     mp4(&mut data);
     assert_eq!(data, [&ftyp[..], &blanked(&[0, 0, 0, 0], 16)].concat());
@@ -382,7 +382,7 @@ fn an_mp4_box_to_the_end_of_the_file_is_blanked() {
 // A box of size 1 has its size in the eight bytes after its kind.
 #[test]
 fn an_mp4_box_with_a_64_bit_size_is_blanked() {
-    let ftyp = mp4_box(b"ftyp", b"isom\0\0\0\0");
+    let ftyp = mp4_box(*b"ftyp", b"isom\0\0\0\0");
     let size = 24u64.to_be_bytes();
     let mut data = [&ftyp[..], &[0, 0, 0, 1], b"udta", &size, b"SecretCa"].concat();
     mp4(&mut data);
@@ -393,8 +393,8 @@ fn an_mp4_box_with_a_64_bit_size_is_blanked() {
 // An empty box (only its header) is a box: the walk goes on past it.
 #[test]
 fn an_empty_mp4_box_does_not_stop_the_walk() {
-    let empty = mp4_box(b"free", b"");
-    let mut data = [&empty[..], &mp4_box(b"udta", b"SecretCam")].concat();
+    let empty = mp4_box(*b"free", b"");
+    let mut data = [&empty[..], &mp4_box(*b"udta", b"SecretCam")].concat();
     mp4(&mut data);
     assert_eq!(data, [empty, blanked(&[0, 0, 0, 17], 9)].concat());
 }
@@ -403,12 +403,12 @@ fn an_empty_mp4_box_does_not_stop_the_walk() {
 // long is left as it is.
 #[test]
 fn an_mp4_handler_loses_only_its_name() {
-    let media = mp4_box(b"mdat", &[0x55; 32]);
+    let media = mp4_box(*b"mdat", &[0x55; 32]);
     let handler = [&[0x11; 24][..], b"SecretCam\0"].concat();
-    let mut data = [&media[..], &mp4_box(b"hdlr", &handler)].concat();
+    let mut data = [&media[..], &mp4_box(*b"hdlr", &handler)].concat();
     mp4(&mut data);
     let name_gone = [&[0x11; 24][..], &[0; 10]].concat();
-    assert_eq!(data, [media, mp4_box(b"hdlr", &name_gone)].concat());
+    assert_eq!(data, [media, mp4_box(*b"hdlr", &name_gone)].concat());
 }
 
 // A box that cannot be read hides what comes after it, a place among it:
@@ -418,25 +418,25 @@ fn an_mp4_handler_loses_only_its_name() {
 #[case::longer_than_the_file(&[0, 0, 0x10, 0, b'm', b'd', b'a', b't'])]
 #[case::a_64_bit_size_cut_short(&[0, 0, 0, 1, b'm', b'd', b'a', b't', 0, 0])]
 fn an_mp4_with_a_box_it_cannot_read_is_refused(#[case] bad: &[u8]) {
-    let ftyp = mp4_box(b"ftyp", b"isom\0\0\0\0");
-    let data = [&ftyp[..], bad, &mp4_box(b"udta", b"\xA9xyz+35.6+139.7/")].concat();
+    let ftyp = mp4_box(*b"ftyp", b"isom\0\0\0\0");
+    let data = [&ftyp[..], bad, &mp4_box(*b"udta", b"\xA9xyz+35.6+139.7/")].concat();
     assert!(strip("cut.mp4", &data).is_err());
 }
 
 // The same holds inside a track: a broken box in `moov` is not stepped over.
 #[test]
 fn an_mp4_with_a_box_it_cannot_read_inside_moov_is_refused() {
-    let ftyp = mp4_box(b"ftyp", b"isom\0\0\0\0");
-    let inner = [&[0, 0, 0, 2][..], b"bad!", &mp4_box(b"udta", b"SecretCam")].concat();
-    let data = [ftyp, mp4_box(b"moov", &inner)].concat();
+    let ftyp = mp4_box(*b"ftyp", b"isom\0\0\0\0");
+    let inner = [&[0, 0, 0, 2][..], b"bad!", &mp4_box(*b"udta", b"SecretCam")].concat();
+    let data = [ftyp, mp4_box(*b"moov", &inner)].concat();
     assert!(strip("cut.mp4", &data).is_err());
 }
 
 // Bytes too few for a box at the end are not one, and do not refuse a file.
 #[test]
 fn an_mp4_with_a_few_bytes_after_its_last_box_is_still_stripped() {
-    let ftyp = mp4_box(b"ftyp", b"isom\0\0\0\0");
-    let data = [&ftyp[..], &mp4_box(b"udta", b"SecretCam"), &[0; 3]].concat();
+    let ftyp = mp4_box(*b"ftyp", b"isom\0\0\0\0");
+    let data = [&ftyp[..], &mp4_box(*b"udta", b"SecretCam"), &[0; 3]].concat();
     let out = strip("tail.mp4", &data).unwrap();
     assert_eq!(
         &out[..],

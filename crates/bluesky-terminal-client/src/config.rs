@@ -367,8 +367,8 @@ pub(crate) enum Source {
 /// The variable when it is set, else the file's value, each with where it
 /// came from. The one place the order is decided, so the settings screen and
 /// what bsky does cannot disagree.
-fn pick<'a>(env: &'a Option<String>, file: &'a Option<String>) -> Option<(&'a str, Source)> {
-    let set = |v: &'a Option<String>| v.as_deref().map(str::trim).filter(|v| !v.is_empty());
+fn pick<'a>(env: Option<&'a str>, file: Option<&'a str>) -> Option<(&'a str, Source)> {
+    let set = |v: Option<&'a str>| v.map(str::trim).filter(|v| !v.is_empty());
     set(env)
         .map(|v| (v, Source::Env))
         .or_else(|| set(file).map(|v| (v, Source::File)))
@@ -381,7 +381,10 @@ pub(crate) const DOWNLOAD_DIR_ENV: &str = "BSKY_DOWNLOAD_DIR";
 /// `BSKY_DOWNLOAD_DIR`, else the settings, else `bsky` in the platform
 /// download folder (`~/Downloads/bsky`).
 pub(crate) fn download_dir(env: &Environment, settings: &Settings) -> (Option<PathBuf>, Source) {
-    match pick(&env.download_dir, &settings.download_dir) {
+    match pick(
+        env.download_dir.as_deref(),
+        settings.download_dir.as_deref(),
+    ) {
         Some((v, from)) => (Some(PathBuf::from(v)), from),
         None => (default_download_dir(), Source::Default),
     }
@@ -413,7 +416,10 @@ pub(crate) fn language(settings: &Settings, env: &Environment) -> crate::i18n::L
 /// The video service: `BSKY_VIDEO_SERVICE`, else the settings, else
 /// Bluesky's.
 pub(crate) fn video_service(env: &Environment, settings: &Settings) -> (String, Source) {
-    match pick(&env.video_service, &settings.video_service) {
+    match pick(
+        env.video_service.as_deref(),
+        settings.video_service.as_deref(),
+    ) {
         Some((v, from)) => (v.trim_end_matches('/').to_string(), from),
         None => (
             crate::api::DEFAULT_VIDEO_SERVICE.to_string(),
@@ -443,7 +449,7 @@ pub(crate) fn inline_video(env: &Environment, settings: &Settings, kitty: bool) 
 /// Whether a post without pictures, video or a quote carries a card for its
 /// first link: not when `BSKY_LINK_CARDS`, else the settings, say `off`.
 pub(crate) fn link_cards(env: &Environment, settings: &Settings) -> (bool, Source) {
-    match pick(&env.link_cards, &settings.link_cards) {
+    match pick(env.link_cards.as_deref(), settings.link_cards.as_deref()) {
         Some((v, from)) => (!v.eq_ignore_ascii_case("off"), from),
         None => (true, Source::Default),
     }
@@ -464,7 +470,7 @@ fn cache_dir_from(
     settings: &Settings,
     platform: Option<PathBuf>,
 ) -> (Option<PathBuf>, Source) {
-    match pick(&env.cache_dir, &settings.cache_dir) {
+    match pick(env.cache_dir.as_deref(), settings.cache_dir.as_deref()) {
         Some((v, from)) => (
             terminal_kit::paths::resolve_cache_dir(Some(v.as_ref()), platform.as_deref(), "bsky"),
             from,
@@ -479,7 +485,7 @@ fn cache_dir_from(
 /// The program that opens links: `BSKY_BROWSER`, else the settings, else
 /// `None` for the system's own (see [`crate::browser`]).
 pub(crate) fn browser(env: &Environment, settings: &Settings) -> (Option<String>, Source) {
-    match pick(&env.browser, &settings.browser) {
+    match pick(env.browser.as_deref(), settings.browser.as_deref()) {
         Some((v, from)) => (Some(v.to_string()), from),
         None => (None, Source::Default),
     }
@@ -513,7 +519,7 @@ pub(crate) fn check_writable(dir: &Path) -> std::result::Result<(), String> {
                 let _: std::io::Result<()> = fs::remove_file(&probe);
                 return Ok(());
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(e) => return Err(fail(e)),
         }
     }
@@ -666,10 +672,12 @@ impl AccountStore {
             .flatten()
             .filter_map(|entry| {
                 let name = entry.file_name().to_string_lossy().into_owned();
-                name.ends_with(".json").then(|| SessionStore {
-                    dir: dir.clone(),
-                    file: name,
-                })
+                name.rsplit_once('.')
+                    .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("json"))
+                    .then(|| SessionStore {
+                        dir: dir.clone(),
+                        file: name,
+                    })
             })
             .collect())
     }
@@ -1259,6 +1267,26 @@ mod tests {
     }
 
     #[test]
+    fn account_file_extensions_are_case_insensitive() {
+        for file in ["alice.json", "alice.JSON", "alice.JsOn", ".json"] {
+            let dir = tempfile::tempdir().unwrap();
+            let store = AccountStore::open(dir.path());
+            let saved = sample();
+            store.save(&saved).unwrap();
+            let path = store.accounts_dir().join(file);
+            fs::rename(store.store_for(&saved.did).path(), &path).unwrap();
+            let unrelated = store.accounts_dir().join("alice.json.bak");
+            fs::write(&unrelated, "not a session").unwrap();
+
+            assert_eq!(store.list().unwrap(), vec![saved.clone()], "{file}");
+            assert_eq!(store.find("alice.test").unwrap(), Some(saved.clone()));
+            assert_eq!(store.remove_all().unwrap(), vec![saved]);
+            assert!(!path.exists());
+            assert!(unrelated.exists());
+        }
+    }
+
+    #[test]
     fn accounts_are_listed_by_handle_and_found_by_handle_or_did() {
         let dir = tempfile::tempdir().unwrap();
         let store = AccountStore::open(dir.path());
@@ -1376,7 +1404,11 @@ mod tests {
         let left: Vec<_> = fs::read_dir(dir.path())
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .filter(|n| n.ends_with(".tmp"))
+            .filter(|n| {
+                Path::new(n)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("tmp"))
+            })
             .collect();
         assert!(left.is_empty(), "left behind: {left:?}");
     }

@@ -28,13 +28,14 @@ struct Information {
 pub(super) fn limits(address: &str, timeout: Duration) -> Limits {
     type Cache = Mutex<HashMap<String, Arc<OnceLock<Limits>>>>;
     static CACHE: OnceLock<Cache> = OnceLock::new();
-    let entry = CACHE
-        .get_or_init(Mutex::default)
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-        .entry(address.into())
-        .or_default()
-        .clone();
+    let entry = Arc::clone(
+        CACHE
+            .get_or_init(Mutex::default)
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .entry(address.into())
+            .or_default(),
+    );
     entry
         .get_or_init(|| fetch(address, timeout).unwrap_or_default())
         .clone()

@@ -39,7 +39,7 @@ pub(super) fn picker(
     frame: &mut Frame,
     area: Rect,
     selected: usize,
-    query: &Option<TextInput>,
+    query: Option<&TextInput>,
     choices: &[Source],
     th: &Theme,
 ) {

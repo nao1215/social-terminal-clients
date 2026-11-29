@@ -94,7 +94,7 @@ impl App {
 
     pub(super) fn edit_profile_key(&mut self, key: KeyEvent) -> Jobs {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-        let start = browse_start(&self.browse_from);
+        let start = browse_start(self.browse_from.as_ref());
         let Some(Overlay::EditProfile(e)) = &mut self.overlay else {
             return Vec::new();
         };

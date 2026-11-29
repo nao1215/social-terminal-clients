@@ -121,7 +121,7 @@ impl App {
             self.kitty_graphics,
         )
     }
-    pub(super) fn inline_fixed(&self) -> bool {
+    pub(super) fn inline_fixed() -> bool {
         terminal_kit::media::inline::override_value(
             std::env::var("NSTR_INLINE_VIDEO").ok().as_deref(),
         )
@@ -487,7 +487,7 @@ impl App {
                         self.save_settings();
                     }
                     KeyCode::Enter if *selected == 2 => {
-                        if !self.inline_fixed() {
+                        if !Self::inline_fixed() {
                             self.settings.inline_video = Some(!self.inline_video());
                             self.save_settings();
                         }
@@ -503,7 +503,7 @@ impl App {
                         keep = false;
                     }
                     KeyCode::Char('x') if *selected == 2 => {
-                        if !self.inline_fixed() {
+                        if !Self::inline_fixed() {
                             self.settings.inline_video = None;
                             self.save_settings();
                         }

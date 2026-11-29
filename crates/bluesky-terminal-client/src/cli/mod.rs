@@ -65,8 +65,9 @@ pub(crate) enum Command {
         reposts: bool,
         /// Save the pictures and videos of the posts instead of printing
         /// them, in DIR or the download folder, as `download` does.
-        #[arg(long, value_name = "DIR", num_args = 0..=1)]
-        download: Option<Option<PathBuf>>,
+        #[arg(long, value_name = "DIR", num_args = 0..=1, action = clap::ArgAction::Set)]
+        // Clap keeps an absent flag as None and a flag without DIR as an empty Vec.
+        download: Option<Vec<PathBuf>>,
     },
     /// Save a post's pictures and video in the download folder.
     ///
@@ -356,7 +357,7 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             filter,
             reposts,
             download,
-        } => author(ctx, o, &actor, limit, filter, reposts, download),
+        } => author(ctx, o, &actor, limit, filter, reposts, download.into()),
         Command::Download { post, output } => download(ctx, o, &post, output),
         Command::Thread { post } => thread(ctx, o, &post),
         Command::Notifications { limit, seen } => notifications(ctx, o, limit, seen),
@@ -630,6 +631,24 @@ fn print_feed(ctx: &Ctx, out: &mut dyn Write, items: &[(Value, FeedItem)]) -> Re
     Ok(())
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum AuthorOutput {
+    Print,
+    Download { directory: Option<PathBuf> },
+}
+
+impl From<Option<Vec<PathBuf>>> for AuthorOutput {
+    fn from(download: Option<Vec<PathBuf>>) -> Self {
+        match download {
+            None => Self::Print,
+            // Clap limits --download to at most one directory.
+            Some(dirs) => Self::Download {
+                directory: dirs.into_iter().next(),
+            },
+        }
+    }
+}
+
 fn author(
     ctx: &Ctx,
     out: &mut dyn Write,
@@ -637,7 +656,7 @@ fn author(
     limit: usize,
     filter: AuthorFilter,
     reposts: bool,
-    download_to: Option<Option<PathBuf>>,
+    output: AuthorOutput,
 ) -> Result<()> {
     let client = ctx.client()?;
     // getAuthorFeed takes a handle as it is, without a resolveHandle first.
@@ -649,7 +668,7 @@ fn author(
         reposts,
         limit,
     )?;
-    if let Some(dir) = download_to {
+    if let AuthorOutput::Download { directory: dir } = output {
         let dir = download_dir(ctx, dir)?;
         for (_, item) in &items {
             save_media(ctx, out, &item.post, &dir)?;
@@ -1976,6 +1995,59 @@ mod tests {
     use super::*;
     use rstest::rstest;
 
+    #[test]
+    fn author_download_keeps_absent_default_and_explicit_directory_distinct() {
+        use clap::Parser;
+
+        for (args, expected) in [
+            (vec!["bsky", "author", "alice.test"], AuthorOutput::Print),
+            (
+                vec!["bsky", "author", "alice.test", "--download"],
+                AuthorOutput::Download { directory: None },
+            ),
+            (
+                vec!["bsky", "author", "alice.test", "--download", "pictures"],
+                AuthorOutput::Download {
+                    directory: Some("pictures".into()),
+                },
+            ),
+            (
+                vec!["bsky", "author", "alice.test", "--download", "--reposts"],
+                AuthorOutput::Download { directory: None },
+            ),
+        ] {
+            let cli = crate::Cli::try_parse_from(args).unwrap();
+            let Some(crate::Command::Other(Command::Author { download, .. })) = cli.command else {
+                panic!("expected the author command");
+            };
+            assert_eq!(AuthorOutput::from(download), expected);
+        }
+        assert!(
+            crate::Cli::try_parse_from(["bsky", "author", "alice.test", "--download", ""]).is_err()
+        );
+        assert!(
+            crate::Cli::try_parse_from([
+                "bsky",
+                "author",
+                "alice.test",
+                "--download",
+                "one",
+                "two"
+            ])
+            .is_err()
+        );
+        assert!(
+            crate::Cli::try_parse_from([
+                "bsky",
+                "author",
+                "alice.test",
+                "--download",
+                "--download"
+            ])
+            .is_err()
+        );
+    }
+
     // A URI copied with what follows the record key names the same record;
     // the key sent is the record's, not "p9/".
     #[rstest]
@@ -2156,19 +2228,18 @@ mod tests {
     }
 
     impl Stand {
-        fn get(&self, q: &[(&str, &str)]) -> Result<Value> {
+        fn get(&self, q: &[(&str, &str)]) -> Value {
             self.sent.borrow_mut().push(
                 q.iter()
                     .map(|(k, v)| (k.to_string(), v.to_string()))
                     .collect(),
             );
             let cursor = q.iter().find(|(k, _)| *k == "cursor").map(|(_, v)| *v);
-            Ok(self
-                .pages
+            self.pages
                 .iter()
                 .find(|(c, _)| *c == cursor)
                 .map(|(_, v)| v.clone())
-                .unwrap_or_else(|| json!({"feed": []})))
+                .unwrap_or_else(|| json!({"feed": []}))
         }
     }
 
@@ -2210,7 +2281,7 @@ mod tests {
             ),
         ]);
         let got = author_feed(
-            |q| stand.get(q),
+            |q| Ok(stand.get(q)),
             "alice.test",
             AuthorFilter::NoReplies,
             false,
@@ -2237,7 +2308,7 @@ mod tests {
             json!({"cursor": "c2", "feed": [feed_post("at://a/p/1", "a"), feed_post("at://a/p/2", "b")]}),
         )]);
         let got = author_feed(
-            |q| stand.get(q),
+            |q| Ok(stand.get(q)),
             "alice.test",
             AuthorFilter::WithReplies,
             false,
@@ -2256,7 +2327,7 @@ mod tests {
                 {"post": feed_post("at://a/p/0", "pinned")["post"], "reason": {"$type": "app.bsky.feed.defs#reasonPin"}}]}),
         )]);
         let got = author_feed(
-            |q| stand.get(q),
+            |q| Ok(stand.get(q)),
             "did:plc:alice",
             AuthorFilter::Media,
             true,
@@ -2294,7 +2365,7 @@ mod tests {
             ),
         ]);
         let got = author_feed(
-            |q| stand.get(q),
+            |q| Ok(stand.get(q)),
             "alice.test",
             AuthorFilter::WithReplies,
             false,

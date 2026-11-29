@@ -391,7 +391,13 @@ mod tests {
         };
         let name = download_name(&media);
         assert!(name.len() <= 128, "{} bytes", name.len());
-        assert!(name.ends_with(".jpg") && name.starts_with("aaaa"), "{name}");
+        assert!(
+            std::path::Path::new(&name)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("jpg"))
+                && name.starts_with("aaaa"),
+            "{name}"
+        );
         let video = Media::Video {
             playlist: format!("https://video.test/watch/did/{stem}/playlist.m3u8"),
             thumbnail: None,

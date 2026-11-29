@@ -103,6 +103,11 @@ pub struct Catalog {
     maps: [OnceLock<HashMap<&'static str, &'static str>>; 9],
 }
 
+/// Shared translations used when a client's catalog has no entry.
+pub(crate) fn fallback_table(lang: Lang) -> Table {
+    shared::table(lang)
+}
+
 impl Catalog {
     /// Build a catalog from the client's supported translations.
     pub const fn new(tables: &'static [(Lang, Table)]) -> Self {
@@ -120,11 +125,6 @@ impl Catalog {
             .map_or(&[], |(_, t)| *t)
     }
 
-    /// Shared translations used when the client has no entry.
-    pub(crate) fn fallback_table(&self, lang: Lang) -> Table {
-        shared::table(lang)
-    }
-
     /// Translate text, retaining unknown strings and English unchanged.
     pub fn t<'a>(&self, lang: Lang, text: &'a str) -> &'a str {
         if lang == Lang::En {
@@ -132,7 +132,7 @@ impl Catalog {
         }
         self.maps[lang as usize]
             .get_or_init(|| {
-                self.fallback_table(lang)
+                fallback_table(lang)
                     .iter()
                     .chain(self.table(lang))
                     .copied()
@@ -222,8 +222,7 @@ mod tests {
     #[test]
     fn shared_tables_are_complete_including_the_hint_without_account_search() {
         let catalog = Catalog::new(&[]);
-        let marked = catalog
-            .fallback_table(Lang::Ja)
+        let marked = fallback_table(Lang::Ja)
             .iter()
             .map(|(en, _)| (*en).to_owned())
             .collect();

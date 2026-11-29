@@ -174,7 +174,7 @@ fn event_loop(
         (Images::none(), None)
     } else {
         without_threads(make_images(
-            &picker,
+            picker.as_ref(),
             crate::config::cache_dir(&env, &loaded).0,
             picture_server(service, app.session.as_ref()),
         ))
@@ -276,7 +276,7 @@ fn event_loop(
             images = Images::none();
             if on {
                 let (made, failed) = without_threads(make_images(
-                    &picker,
+                    picker.as_ref(),
                     app.cache_dir(),
                     picture_server(service, app.session.as_ref()),
                 ));
@@ -378,7 +378,7 @@ fn without_threads(made: io::Result<Images>) -> (Images, Option<String>) {
 }
 
 fn make_images(
-    picker: &Option<ratatui_image::picker::Picker>,
+    picker: Option<&ratatui_image::picker::Picker>,
     cache: Option<PathBuf>,
     cdn: Option<&str>,
 ) -> io::Result<Images> {
@@ -545,7 +545,7 @@ mod tests {
         // Redirect any wrongly selected public CDN to our blocked mock:
         // the regression must never contact a real server.
         let mut images = make_images(
-            &Some(ratatui_image::picker::Picker::halfblocks()),
+            Some(&ratatui_image::picker::Picker::halfblocks()),
             None,
             cdn.map(|_| server.url()),
         )

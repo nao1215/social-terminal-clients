@@ -187,7 +187,7 @@ mod unix {
                             Ok(0) => break,
                             Ok(_) => {}
                             Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
-                            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                             Err(e) => return Err(e),
                         }
                     }

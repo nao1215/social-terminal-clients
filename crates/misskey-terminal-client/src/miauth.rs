@@ -205,7 +205,7 @@ pub(crate) fn wait_for_access(
                 "nothing was saved; if you denied it, that is all, else run `msky login` and allow it on the page",
             ));
         }
-        clock.sleep(interval.min(timeout - gone));
+        clock.sleep(interval.min(timeout.checked_sub(gone).unwrap_or_default()));
     }
 }
 

@@ -114,12 +114,8 @@ fn reply_and_nested_reply_carry_nip10_root_reply_and_participants() {
     let nested = note::draft(1, "nested".into(), Some(&parent));
     assert_eq!(nested.tags[0], vec!["e", &note.id, "", "root"]);
     assert_eq!(nested.tags[1], vec!["e", &parent.id, "", "reply"]);
-    assert!(nested.tags.contains(&vec!["p".into(), note.pubkey.clone()]));
-    assert!(
-        nested
-            .tags
-            .contains(&vec!["p".into(), parent.pubkey.clone()])
-    );
+    assert!(nested.tags.contains(&vec!["p".into(), note.pubkey]));
+    assert!(nested.tags.contains(&vec!["p".into(), parent.pubkey]));
 }
 
 #[test]
@@ -164,7 +160,7 @@ fn reactions_are_optimistic_and_no_acceptance_rolls_back_even_after_switching_ta
             panic!()
         };
         app.answer(written(seq));
-        assert!(app.marks.contains(&(note.id.clone(), kind)));
+        assert!(app.marks.contains(&(note.id, kind)));
     }
 }
 
@@ -628,7 +624,7 @@ fn avatars_keep_text_geometry_and_selection_in_every_note_list() {
                 .unwrap();
             let absent = terminal.backend().buffer().clone();
             app.extra.metadata.insert(
-                event.pubkey.clone(),
+                event.pubkey,
                 serde_json::json!({
                     "picture": "https://127.0.0.1:9/avatar.png"
                 })

@@ -444,9 +444,9 @@ mod tests {
         assert!(e.message().contains("103 MB"), "{}", e.message());
     }
 
-    fn bx(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+    fn bx(kind: [u8; 4], body: &[u8]) -> Vec<u8> {
         let mut v = ((body.len() + 8) as u32).to_be_bytes().to_vec();
-        v.extend_from_slice(kind);
+        v.extend_from_slice(&kind);
         v.extend_from_slice(body);
         v
     }
@@ -455,7 +455,7 @@ mod tests {
         let mut b = vec![0u8; 100];
         b[12..16].copy_from_slice(&timescale.to_be_bytes());
         b[16..20].copy_from_slice(&duration.to_be_bytes());
-        bx(b"mvhd", &b)
+        bx(*b"mvhd", &b)
     }
 
     fn tkhd(w: u32, h: u32, rotated: bool) -> Vec<u8> {
@@ -467,17 +467,17 @@ mod tests {
         b[m + 4..m + 8].copy_from_slice(&c.to_be_bytes());
         b[m + 36..m + 40].copy_from_slice(&(w << 16).to_be_bytes());
         b[m + 40..m + 44].copy_from_slice(&(h << 16).to_be_bytes());
-        bx(b"tkhd", &b)
+        bx(*b"tkhd", &b)
     }
 
     /// An MP4 with its media data before the header, as a camera writes it.
     fn mp4(seconds: f64, w: u32, h: u32, rotated: bool) -> Vec<u8> {
-        let mut file = bx(b"ftyp", b"isom\0\0\x02\0isomiso2");
-        file.extend(bx(b"mdat", &vec![0u8; 5000]));
-        let audio = bx(b"trak", &tkhd(0, 0, false));
-        let video = bx(b"trak", &tkhd(w, h, rotated));
+        let mut file = bx(*b"ftyp", b"isom\0\0\x02\0isomiso2");
+        file.extend(bx(*b"mdat", &vec![0u8; 5000]));
+        let audio = bx(*b"trak", &tkhd(0, 0, false));
+        let video = bx(*b"trak", &tkhd(w, h, rotated));
         let moov = [mvhd(1000, (seconds * 1000.0) as u32), audio, video].concat();
-        file.extend(bx(b"moov", &moov));
+        file.extend(bx(*b"moov", &moov));
         file
     }
 
@@ -517,12 +517,12 @@ mod tests {
     fn a_quicktime_file_without_an_ftyp_box_is_read() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("clip.mov");
-        let audio = bx(b"trak", &tkhd(0, 0, false));
-        let video = bx(b"trak", &tkhd(640, 480, false));
+        let audio = bx(*b"trak", &tkhd(0, 0, false));
+        let video = bx(*b"trak", &tkhd(640, 480, false));
         let moov = [mvhd(600, 6000), audio, video].concat();
-        let mut file = bx(b"wide", &[]);
-        file.extend(bx(b"mdat", &vec![0u8; 5000]));
-        file.extend(bx(b"moov", &moov));
+        let mut file = bx(*b"wide", &[]);
+        file.extend(bx(*b"mdat", &vec![0u8; 5000]));
+        file.extend(bx(*b"moov", &moov));
         std::fs::write(&path, &file).unwrap();
         assert_eq!(sniff_mime(&file), Some("video/quicktime"));
         let p = prepare(&path).unwrap();
@@ -537,14 +537,14 @@ mod tests {
         let place = b"+35.6895+139.6917/";
         let mut xyz = vec![0u8, 18, 0, 0];
         xyz.extend_from_slice(place);
-        let udta = bx(b"udta", &bx(b"\xA9xyz", &xyz));
-        let trak_meta = bx(b"meta", b"com.apple.quicktime.location.ISO6709 +35.6895");
-        let mut file = bx(b"ftyp", b"isom\0\0\x02\0isomiso2");
-        file.extend(bx(b"uuid", b"<x:xmpmeta>secret</x:xmpmeta>"));
-        file.extend(bx(b"mdat", &vec![7u8; 500]));
-        let video = bx(b"trak", &[tkhd(640, 360, false), trak_meta].concat());
+        let udta = bx(*b"udta", &bx(*b"\xA9xyz", &xyz));
+        let trak_meta = bx(*b"meta", b"com.apple.quicktime.location.ISO6709 +35.6895");
+        let mut file = bx(*b"ftyp", b"isom\0\0\x02\0isomiso2");
+        file.extend(bx(*b"uuid", b"<x:xmpmeta>secret</x:xmpmeta>"));
+        file.extend(bx(*b"mdat", &vec![7u8; 500]));
+        let video = bx(*b"trak", &[tkhd(640, 360, false), trak_meta].concat());
         let moov = [mvhd(1000, 3000), video, udta].concat();
-        file.extend(bx(b"moov", &moov));
+        file.extend(bx(*b"moov", &moov));
         let before = file.clone();
         strip_metadata(&mut file);
         assert_eq!(file.len(), before.len());
@@ -564,7 +564,7 @@ mod tests {
         // `ftyp`, then a box whose 64-bit size runs past the end of any
         // memory: adding it to where the box starts overflowed.
         for large in [u64::MAX, u64::MAX - 7, 1 << 63] {
-            let mut file = bx(b"ftyp", b"isom\0\0\x02\0isomiso2");
+            let mut file = bx(*b"ftyp", b"isom\0\0\x02\0isomiso2");
             file.extend([0, 0, 0, 1]);
             file.extend(b"udta");
             file.extend(large.to_be_bytes());

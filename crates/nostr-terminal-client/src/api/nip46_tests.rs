@@ -271,7 +271,7 @@ fn signed_note_must_match_every_requested_field() {
             vec![vec!["p".into(), public.clone()]],
             "original",
         ),
-        (key.clone(), 1, 1, vec![], "changed"),
+        (key, 1, 1, vec![], "changed"),
     ] {
         let changed = Event::sign(&changed_key, time, kind, tags, text.into()).unwrap();
         assert!(
@@ -331,7 +331,7 @@ fn signed_reply_reaction_and_repost_must_keep_the_authorized_tags_and_kind() {
         let mut altered = request.clone();
         altered.tags[0][1] = "cd".repeat(32);
         assert!(validate_event(&encoded, &public, &altered).is_err());
-        altered = request.clone();
+        altered = request;
         altered.kind = 2;
         assert!(validate_event(&encoded, &public, &altered).is_err());
     }

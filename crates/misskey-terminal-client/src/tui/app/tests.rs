@@ -1166,7 +1166,7 @@ fn a_login_opens_the_page_waits_and_hands_the_login_over() {
     app.handle_answer(
         jobs[1].0,
         Event::LoggedIn {
-            session: w.session.clone(),
+            session: w.session,
             result: Err(Error::usage(
                 "misskey-square.net did not give msky the access: ACCESS_DENIED",
             )),

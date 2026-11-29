@@ -423,8 +423,8 @@ impl Client<'_> {
 }
 
 impl Client<'_> {
-    pub(crate) fn visible(&self, out: Outcome<Vec<Event>>) -> Result<Outcome<Vec<Event>>> {
-        Ok(filter_muted(out, self.latest(10000)))
+    pub(crate) fn visible(&self, out: Outcome<Vec<Event>>) -> Outcome<Vec<Event>> {
+        filter_muted(out, self.latest(10000))
     }
 }
 

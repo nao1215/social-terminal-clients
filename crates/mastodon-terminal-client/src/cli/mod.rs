@@ -930,7 +930,7 @@ fn author(
             limit,
             filter.narrows(),
             |s| filter.keeps(s),
-            |n, max_id| client.account_statuses(&account.id, &asked, n, max_id),
+            |n, max_id| client.account_statuses(&account.id, asked, n, max_id),
         )?
     };
     if let Some(dir) = save_in {

@@ -182,8 +182,8 @@ fn media_problem(media: &[Attached]) -> Option<String> {
 
 /// Where the file browser opens: the folder it last showed, else the
 /// current directory, else the home directory.
-pub(super) fn browse_start(last: &Option<PathBuf>) -> PathBuf {
-    last.clone()
+pub(super) fn browse_start(last: Option<&PathBuf>) -> PathBuf {
+    last.cloned()
         .or_else(|| std::env::current_dir().ok())
         .or_else(dirs::home_dir)
         .unwrap_or_else(|| PathBuf::from("."))
@@ -286,7 +286,7 @@ impl App {
 
     /// A key in the composer.
     pub(super) fn compose_key(&mut self, key: KeyEvent) -> Jobs {
-        let start = browse_start(&self.browse_from);
+        let start = browse_start(self.browse_from.as_ref());
         let Some(Overlay::Compose(c)) = &mut self.overlay else {
             return Vec::new();
         };
