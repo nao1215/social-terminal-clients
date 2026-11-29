@@ -719,10 +719,13 @@ fn continued_posts(
         .map(|a| actions::public(a))
         .collect::<Result<Vec<_>>>()?;
     let start = continuation.cursor.as_ref();
-    // Read one extra visible event to distinguish a full last page from more.
-    // Increasing the query count retains the relay reader's timestamp-boundary
-    // handling even when excluded authors occupy whole pages.
-    let mut wanted = limit.saturating_add(1);
+    // Ask for exactly the page: one more event would keep the relay reader
+    // from stopping at the count it wanted and wait for the end of the
+    // stored events, which doubled the time of a 100-post read. A full page
+    // therefore prints a next token, which may lead to an empty page. The
+    // token is the last printed second and the printed IDs of that second:
+    // `until` includes that second, and the IDs keep its printed events out.
+    let mut wanted = limit;
     loop {
         let mut result = fetch(wanted, start.map(|c| c.until))?;
         let exhausted = result.value.len() < wanted;
@@ -732,28 +735,25 @@ fn continued_posts(
         result.value.retain(|e| {
             !excluded.contains(&e.pubkey) && !start.is_some_and(|c| c.seen.contains(&e.id))
         });
-        if result.value.len() > limit || exhausted {
-            let next = if result.value.len() > limit {
-                let last = &result.value[limit - 1];
-                if result.value[limit].created_at == last.created_at {
+        if result.value.len() >= limit || exhausted {
+            result.value.truncate(limit);
+            let next = match result.value.last() {
+                Some(last) if !exhausted => {
                     let mut ids = start
                         .filter(|c| c.until == last.created_at)
                         .map(|c| c.seen.clone())
                         .unwrap_or_default();
                     ids.extend(
-                        result.value[..limit]
+                        result
+                            .value
                             .iter()
                             .filter(|e| e.created_at == last.created_at)
                             .map(|e| e.id.clone()),
                     );
                     Some(format!("{}:{}", last.created_at, ids.join(",")))
-                } else {
-                    last.created_at.checked_sub(1).map(|t| t.to_string())
                 }
-            } else {
-                None
+                _ => None,
             };
-            result.value.truncate(limit);
             let posts = client.posts(result)?;
             if let Some(next) = next {
                 terminal_kit::output::write_next_cursor(&mut io::stderr().lock(), &next)

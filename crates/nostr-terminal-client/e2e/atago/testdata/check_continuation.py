@@ -25,7 +25,10 @@ if "--ties" not in sys.argv:
 assert not ({v['id'] for v in first} & {v['id'] for v in second})
 kept, hints = run('timeline', '-n', '1', '--exclude-author', public_of(BOB))
 assert len(kept) == 1 and kept[0]['user']['id'] != public_of(BOB), kept
-assert not hints, hints
+# A full page does not know whether more remains; the next one is empty.
+if hints:
+    more, hints = run('timeline', '-n', '1', '--exclude-author', public_of(BOB), '--cursor', hints[0].split()[-1])
+    assert not more and not hints, (more, hints)
 
 # These fixture events share a second: an until-only token would skip two.
 if '--ties' in sys.argv:

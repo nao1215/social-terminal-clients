@@ -36,8 +36,8 @@ nstr timeline -n 1 --json
 - after `nstr timeline -n 2`:
   - exit code is `0`
   - stdout equals an exact value
-  - stderr equals an exact value
-  - file `requests.jsonl` contains `{"authors": ["27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589", "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742"], "kinds": [1], "limit": 3}`
+  - stderr matches `/^next: --cursor 1767225900:[0-9a-f]{64}\n$/`
+  - file `requests.jsonl` contains `{"authors": ["27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589", "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742"], "kinds": [1], "limit": 2}`
   - file `requests.jsonl` does not contain `not-a-key`
 - after `nstr timeline --json`:
   - exit code is `0`
@@ -59,12 +59,6 @@ npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 · 2026-01-01 00
 CW: ネタバレ
 bob の二つ目 👨‍👩‍👧
 nostr:note1hn0f0axwprt4m0a8zazmgz47up8mr5kfpej7tx0cs4nftjrz8ztseakpkp
-```
-
-_expected stderr:_
-
-```text
-next: --cursor 1767225899
 ```
 
 ### Scenario: without a contact list the timeline is alice's own notes
