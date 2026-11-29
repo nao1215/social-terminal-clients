@@ -2,9 +2,10 @@
 //! much. A file is never written over: each is created new, and a name
 //! that is taken gets ` (1)`, ` (2)`... as bsky's downloads do.
 
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+
+use terminal_kit::download::{CopyError, FileError, copy_within, create_unique_file};
 
 use crate::api::types::DriveFile;
 use crate::error::{Error, Result};
@@ -187,94 +188,43 @@ pub(crate) fn save(
         .with_config()
         .limit(MAX_DOWNLOAD_BYTES + 1)
         .reader();
-    save_new_with(dir, name, |path, f| {
-        copy_within(&mut body, f, MAX_DOWNLOAD_BYTES, url, path)
-    })
+    create_unique_file(dir, name, |f| copy_within(&mut body, f, MAX_DOWNLOAD_BYTES))
+        .map_err(|e| download_error(e, dir, name, url))
 }
 
-/// Copy `from` into `to`, refused once it comes to more than `limit` bytes.
-/// A failure to read is the server's; one to write is the disk's.
-fn copy_within(
-    from: &mut dyn Read,
-    to: &mut dyn Write,
-    limit: u64,
-    url: &str,
-    path: &Path,
-) -> Result<()> {
-    let mut buf = vec![0u8; 64 * 1024];
-    let mut total = 0u64;
-    loop {
-        let n = match from.read(&mut buf) {
-            Ok(0) => break,
-            Ok(n) => n,
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-            Err(e) => return Err(Error::api(format!("cannot download {url}: {e}"))),
-        };
-        total += n as u64;
-        if total > limit {
-            return Err(Error::api(format!(
-                "{url} is larger than {} MB, the most msky saves; nothing was written",
-                megabytes(limit)
-            )));
+/// Preserve this client's diagnostics and exit classes for shared file failures.
+fn download_error(error: FileError, dir: &Path, name: &str, url: &str) -> Error {
+    match error {
+        FileError::NoAvailableName => Error::io(format!(
+            "{} has too many files named like {name}",
+            dir.display()
+        )),
+        FileError::Failed {
+            path,
+            cause,
+            cleanup,
+        } => {
+            let error = match cause {
+                CopyError::Read(e) => Error::api(format!("cannot download {url}: {e}")),
+                CopyError::Write(e) => Error::io(format!("cannot write {}: {e}", path.display())),
+                CopyError::Limit(limit) => Error::api(format!(
+                    "{url} is larger than {} MB, the most msky saves; nothing was written",
+                    megabytes(limit)
+                )),
+            };
+            match cleanup {
+                Some(left) => Error::new(
+                    error.kind(),
+                    format!(
+                        "{}; cannot remove {}: {left}",
+                        error.message(),
+                        path.display()
+                    ),
+                ),
+                None => error,
+            }
         }
-        to.write_all(&buf[..n])
-            .map_err(|e| Error::io(format!("cannot write {}: {e}", path.display())))?;
     }
-    Ok(())
-}
-
-/// The names to try for `name` in `dir`: `name`, then `name (1)`...
-fn candidate_path(dir: &Path, name: &str, i: usize) -> PathBuf {
-    let (stem, ext) = name.rsplit_once('.').unwrap_or((name, ""));
-    dir.join(match (i, ext.is_empty()) {
-        (0, _) => name.to_string(),
-        (i, true) => format!("{stem} ({i})"),
-        (i, false) => format!("{stem} ({i}).{ext}"),
-    })
-}
-
-/// Make a new file in `dir` named `name`, or `name (1)`..., and fill it
-/// with `write`. A name is taken when anything is there, a link to nothing
-/// included: the file is created only if it does not exist (`create_new`),
-/// so nothing is overwritten or written through a link, even if it appears
-/// meanwhile. A file `write` could not finish is removed: cut short, it
-/// looks like the download.
-fn save_new_with(
-    dir: &Path,
-    name: &str,
-    write: impl FnOnce(&Path, &mut std::fs::File) -> Result<()>,
-) -> Result<PathBuf> {
-    for i in 0..10_000 {
-        let path = candidate_path(dir, name, i);
-        let mut file = match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
-            Ok(f) => f,
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(Error::io(format!("cannot write {}: {e}", path.display()))),
-        };
-        let written = write(&path, &mut file).and_then(|()| {
-            file.sync_all()
-                .map_err(|e| Error::io(format!("cannot write {}: {e}", path.display())))
-        });
-        if let Err(e) = written {
-            drop(file);
-            return Err(match std::fs::remove_file(&path) {
-                Err(left) if left.kind() != std::io::ErrorKind::NotFound => {
-                    let why = format!("{}; cannot remove {}: {left}", e.message(), path.display());
-                    Error::new(e.kind(), why)
-                }
-                _ => e,
-            });
-        }
-        return Ok(path);
-    }
-    Err(Error::io(format!(
-        "{} has too many files named like {name}",
-        dir.display()
-    )))
 }
 
 #[cfg(test)]
@@ -316,46 +266,6 @@ mod tests {
         assert_eq!(file_name(id, 2, &file("x.png", "image/png")), want);
     }
 
-    // A file already there is never written over: the new one takes the
-    // next free name, and the old one keeps what it had.
-    #[test]
-    fn a_name_that_is_taken_gets_the_next_number() {
-        let dir = tempfile::tempdir().unwrap();
-        let old = dir.path().join("9abc-1.png");
-        std::fs::write(&old, b"old").unwrap();
-        let path = save_new_with(dir.path(), "9abc-1.png", |p, f| {
-            f.write_all(b"new")
-                .map_err(|e| Error::io(format!("{}: {e}", p.display())))
-        })
-        .unwrap();
-        assert_eq!(path, dir.path().join("9abc-1 (1).png"));
-        assert_eq!(std::fs::read(&old).unwrap(), b"old");
-        assert_eq!(std::fs::read(&path).unwrap(), b"new");
-    }
-
-    // What could not be finished is not left to look like the download.
-    #[test]
-    fn a_file_that_could_not_be_finished_is_removed() {
-        let dir = tempfile::tempdir().unwrap();
-        let e = save_new_with(dir.path(), "9abc-1.png", |_, f| {
-            f.write_all(b"half").unwrap();
-            Err(Error::api("cut"))
-        })
-        .unwrap_err();
-        assert_eq!(e.message(), "cut");
-        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
-    }
-
-    #[test]
-    fn a_body_over_the_limit_is_refused() {
-        let mut out = Vec::new();
-        let p = Path::new("x");
-        copy_within(&mut &b"12345"[..], &mut out, 5, "u", p).unwrap();
-        assert_eq!(out, b"12345");
-        let e = copy_within(&mut &b"123456"[..], &mut Vec::new(), 5, "u", p).unwrap_err();
-        assert!(e.message().contains("larger than"), "{}", e.message());
-    }
-
     #[rstest]
     #[case("https://cdn.test/a.png", true)]
     #[case("HTTP://cdn.test/a.png", true)]
@@ -392,6 +302,24 @@ mod tests {
         assert_eq!(
             download_dir(Some(PathBuf::from("写真👨‍👩‍👧"))).unwrap(),
             PathBuf::from("写真👨‍👩‍👧")
+        );
+    }
+    #[test]
+    fn cleanup_diagnostics_keep_the_source_error_class() {
+        let error = download_error(
+            FileError::Failed {
+                path: PathBuf::from("partial.png"),
+                cause: CopyError::Read(std::io::Error::other("cut")),
+                cleanup: Some(std::io::Error::other("denied")),
+            },
+            Path::new("downloads"),
+            "n-1.png",
+            "https://cdn.test/a",
+        );
+        assert_eq!(error.kind(), crate::error::Kind::Api);
+        assert_eq!(
+            error.message(),
+            "cannot download https://cdn.test/a: cut; cannot remove partial.png: denied"
         );
     }
 }
