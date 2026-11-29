@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Fixed
 
+- Quitting waits for writes started before an account switch, and panicking jobs return an error and release their write counter.
 - Settings and the read state are written through a synced, private temporary file named per process, as the other clients write theirs. Two running copies no longer share one `settings.json.tmp`, and a failed write no longer leaves the temporary file behind.
 
 ## [0.16.0] - 2026-11-29
