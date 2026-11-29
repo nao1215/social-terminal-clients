@@ -46,7 +46,7 @@ class Media(BaseHTTPRequestHandler):
 
     def do_GET(self):
         name = urlsplit(self.path).path.removeprefix("/media/")
-        if name in ("scene.jpg", "scene-detail.jpg", "scene.mp4", *(f"avatar-{i}.jpg" for i in range(4))):
+        if name in ("lobby.jpg", "collab.jpg", "scene.jpg", "scene.mp4", *(f"avatar-{i}.jpg" for i in range(4))):
             data = (DOC / "demo" / name).read_bytes()
         else:
             self.send_error(404)
@@ -89,12 +89,14 @@ def events(origin, address, avatar_origin=None):
         return make(secrets[i], stamp + minute * 60, 1, tags or [], content)
 
     def attachment(filename, mime, alt):
-        return ["imeta", f"url {origin}/media/{filename}", f"m {mime}", f"alt {alt}", f"image {origin}/media/scene.jpg"]
+        # A picture is its own preview; the video's is a frame of the animation.
+        preview = "scene.jpg" if mime.startswith("video/") else filename
+        return ["imeta", f"url {origin}/media/{filename}", f"m {mime}", f"alt {alt}", f"image {origin}/media/{preview}"]
 
     result += [
         note(1, 60, "An animated scene for the people who collect small animations.\nNIP-05: yuna@atelier.example\nThanks for the 21 and 100 sat zaps on the previous sketch.",
-             [attachment("scene.jpg", "image/jpeg", "A frame from the author's succubus animation"),
-              attachment("scene-detail.jpg", "image/jpeg", "A later frame from the same animation")]),
+             [attachment("lobby.jpg", "image/jpeg", "The stream lobby from the author's animation study"),
+              attachment("collab.jpg", "image/jpeg", "Two characters on a joint stream from the same study")]),
         note(1, 59, "The animation loop, shared under the same public key on every relay.\nAn independent artist can keep an audience when a relay closes.",
              [attachment("scene.mp4", "video/mp4", "Succubus Live animated scene")]),
         note(2, 58, "Relay notebook\nI keep the signing key offline and carry its npub between clients.\n" + npub(public[2]) +
