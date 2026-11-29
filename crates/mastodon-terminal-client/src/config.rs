@@ -282,7 +282,6 @@ fn save_json(path: &Path, v: &impl Serialize) -> Result<()> {
 
 /// What is saved in `path` (a `what` file); `Ok(None)` when there is none.
 fn load<T: serde::de::DeserializeOwned>(path: &Path, what: &str) -> Result<Option<T>> {
-    terminal_kit::accounts::check_path(path).map_err(|e| Error::io(e.to_string()))?;
     let data = match fs::read(path) {
         Ok(data) => data,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),

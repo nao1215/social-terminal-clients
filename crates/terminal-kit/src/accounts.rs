@@ -36,27 +36,25 @@ fn component(s: &str) -> String {
         .collect()
 }
 
-/// Refuse symlinks in every existing component, including dangling links.
+/// Refuse a symlink at `path` itself, including a dangling one.
+///
+/// Only the store's own entries are checked: the configuration directory and
+/// its ancestors may be links (macOS `/var`, a linked home or dotfiles).
 pub fn check_path(path: &Path) -> io::Result<()> {
-    for part in path.ancestors() {
-        match fs::symlink_metadata(part) {
-            Ok(m) if m.file_type().is_symlink() => {
-                return Err(io::Error::other(format!(
-                    "refusing symlink {}",
-                    part.display()
-                )));
-            }
-            Ok(_) => (),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => (),
-            Err(e) => return Err(e),
-        }
+    match fs::symlink_metadata(path) {
+        Ok(m) if m.file_type().is_symlink() => Err(io::Error::other(format!(
+            "refusing symlink {}",
+            path.display()
+        ))),
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
     }
-    Ok(())
 }
 
-/// Create an owner-only directory without traversing symlinks.
+/// Create an owner-only directory. The configuration root may be a link;
+/// the store's own `accounts` directory is checked by its callers.
 pub fn private_dir(path: &Path) -> io::Result<()> {
-    check_path(path)?;
     fs::create_dir_all(path)?;
     #[cfg(unix)]
     {
@@ -88,6 +86,9 @@ fn parse<T: DeserializeOwned>(path: &Path, data: &[u8]) -> io::Result<T> {
     })
 }
 fn write(path: &Path, data: &[u8]) -> io::Result<()> {
+    if let Some(parent) = path.parent().filter(|p| p.ends_with("accounts")) {
+        check_path(parent)?;
+    }
     check_path(path)?;
     check_path(&path.with_extension(format!("json.{}.tmp", std::process::id())))?;
     crate::paths::write_private(path, data)
@@ -169,6 +170,7 @@ impl<'a, S: Identity + Serialize + DeserializeOwned> Store<'a, S> {
                     }
                 } else {
                     private_dir(self.dir)?;
+                    check_path(&self.dir.join("accounts"))?;
                     private_dir(&self.dir.join("accounts"))?;
                     write(&dest, &data)?;
                 }
@@ -229,6 +231,7 @@ impl<'a, S: Identity + Serialize + DeserializeOwned> Store<'a, S> {
     pub fn save(&self, s: &S) -> io::Result<()> {
         self.list()?;
         private_dir(self.dir)?;
+        check_path(&self.dir.join("accounts"))?;
         private_dir(&self.dir.join("accounts"))?;
         write(&self.path(&s.key()), &serde_json::to_vec_pretty(s)?)?;
         self.write_current(Some(&s.key()))
@@ -389,6 +392,28 @@ mod tests {
         );
         let dest = store.path(&a.key());
         assert_eq!(parse::<Login>(&dest, &fs::read(&dest).unwrap()).unwrap(), a);
+    }
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_configuration_directory_and_linked_ancestors_are_used() {
+        // macOS keeps temporary directories under the /var link, and many
+        // people link their configuration directory from a dotfiles checkout.
+        use std::os::unix::fs::symlink;
+        let real = tempfile::tempdir().unwrap();
+        let links = tempfile::tempdir().unwrap();
+        symlink(real.path(), links.path().join("parent")).unwrap();
+        fs::create_dir(real.path().join("target")).unwrap();
+        symlink(
+            links.path().join("parent/target"),
+            links.path().join("config"),
+        )
+        .unwrap();
+        let dir = links.path().join("config");
+        let store = Store::<Login>::new(&dir);
+        let a = login("alice");
+        store.save(&a).unwrap();
+        assert_eq!(store.list().unwrap(), vec![a]);
+        assert!(real.path().join("target/accounts.json").exists());
     }
     #[cfg(unix)]
     #[test]
