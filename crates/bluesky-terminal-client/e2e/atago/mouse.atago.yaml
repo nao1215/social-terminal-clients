@@ -4,6 +4,11 @@ suite:
   name: bsky mouse
 scenarios:
 - name: mouse wheel tabs post selection activation and saved capture toggle
+  # The Windows console reads the mouse as console input records, not as the
+  # SGR sequences a pty test can type, so this runs on Linux and macOS; unit
+  # tests cover the event handling on every platform.
+  skip:
+    os: windows
   mock_servers:
   - name: api
     routes:

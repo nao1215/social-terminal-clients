@@ -8,6 +8,7 @@
 ## nstr mouse
 Source: `crates/nostr-terminal-client/e2e/atago/mouse.atago.yaml`
 ### Scenario: mouse wheel tabs post selection activation and saved capture toggle
+_skipped on Windows_
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --no-key`.
 - Fixture file `cfg/settings.json` is created.

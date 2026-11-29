@@ -198,6 +198,22 @@ pub fn rows(area: Rect, first: usize, len: usize, selected: usize) {
     }
 }
 
+/// Whether capture is on now, so restoring only turns off what was turned on.
+/// Windows refuses to turn capture off before it was ever turned on
+/// ("Initial console modes not set"), and a screen without mouse support,
+/// such as nstr's first run setup, never turns it on.
+static CAPTURED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether mouse capture is on and must be turned off on exit.
+pub(crate) fn captured() -> bool {
+    CAPTURED.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// Record that restoring the terminal turned capture off.
+pub(crate) fn released() {
+    CAPTURED.store(false, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// Change terminal mouse capture only when the persisted preference changes.
 #[derive(Default)]
 pub struct Capture(Option<bool>);
@@ -208,8 +224,10 @@ impl Capture {
         if self.0 != Some(enabled) {
             if enabled {
                 crossterm::execute!(std::io::stdout(), crossterm::event::EnableMouseCapture)?;
-            } else {
+                CAPTURED.store(true, std::sync::atomic::Ordering::SeqCst);
+            } else if captured() {
                 crossterm::execute!(std::io::stdout(), crossterm::event::DisableMouseCapture)?;
+                CAPTURED.store(false, std::sync::atomic::Ordering::SeqCst);
             }
             self.0 = Some(enabled);
         }

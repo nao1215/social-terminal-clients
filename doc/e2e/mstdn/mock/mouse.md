@@ -8,6 +8,7 @@
 ## mstdn mouse
 Source: `crates/mastodon-terminal-client/e2e/atago/mouse.atago.yaml`
 ### Scenario: mouse wheel tabs post selection activation and saved capture toggle
+_skipped on Windows_
 #### Given
 - Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.

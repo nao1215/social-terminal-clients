@@ -105,7 +105,12 @@ pub fn init_terminal() -> io::Result<Term> {
 pub fn restore_terminal() -> Result<(), String> {
     restore_steps(&mut [
         ("turning mouse capture off", &mut || {
-            execute!(io::stdout(), crossterm::event::DisableMouseCapture)
+            if !crate::mouse::captured() {
+                return Ok(());
+            }
+            execute!(io::stdout(), crossterm::event::DisableMouseCapture)?;
+            crate::mouse::released();
+            Ok(())
         }),
         ("turning bracketed paste off", &mut || {
             execute!(io::stdout(), DisableBracketedPaste)
