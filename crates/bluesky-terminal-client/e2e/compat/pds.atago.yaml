@@ -621,6 +621,27 @@ scenarios:
       exit_code: 0
   tags:
   - usable
+# The official PDS deployment disables AppView and cannot serve getTimeline.
+- name: 'usable: background arrivals require getTimeline from AppView, absent on this PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - pty:
+      command: bsky
+      graphics: kitty
+      rows: 36
+      cols: 140
+      timeout: 100s
+      session:
+      - expect_screen: { contains: "Timeline 1/", stable_for: 1s, timeout: 15s }
+      - exec: { command: 'bsky post "compat-arrival-held-until-R"', timeout: 30s }
+      - expect_screen: { contains: "1 new", not_contains: "compat-arrival-held-until-R", timeout: 75s }
+      - send: R
+      - expect_screen: { contains: "compat-arrival-held-until-R", not_contains: "1 new" }
+      - send: q
+  - assert: { exit_code: 0 }
+
+
 secrets:
 - ${env:BSKY_COMPAT_TOKEN}
 - ${env:BSKY_COMPAT_PASSWORD}

@@ -51,6 +51,8 @@ const SETTINGS_FILE: &str = "settings.json";
 /// What the full-screen client keeps between runs, in `settings.json`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Settings {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub check_new_posts: Option<bool>,
     /// Silent playback of the selected timeline video on kitty.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inline_video: Option<bool>,

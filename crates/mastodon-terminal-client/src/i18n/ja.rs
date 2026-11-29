@@ -341,7 +341,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("public", "公開"),
     ("quiet public", "未収載"),
     ("quoted your post", "があなたの投稿を引用しました"),
-    ("refresh the current view", "表示中の画面を更新"),
     ("reply", "返信"),
     ("reply to it", "返信"),
     ("reply to the selected post", "選んだ投稿に返信"),

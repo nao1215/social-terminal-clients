@@ -479,6 +479,9 @@ pub(crate) struct Post {
     pub quote_count: u64,
     #[serde(deserialize_with = "any_string")]
     pub indexed_at: String,
+    /// A custom feed's repost time, kept separately from the original post time.
+    #[serde(skip)]
+    pub feed_indexed_at: Option<String>,
     #[serde(deserialize_with = "any_opt")]
     pub viewer: Option<PostViewer>,
     /// The thread above a reply, when the feed gave it. Not part of the

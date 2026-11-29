@@ -1,0 +1,27 @@
+# The compatibility harness supplies only disposable loopback accounts.
+version: "1"
+suite:
+  name: mstdn live arrivals
+scenarios:
+  - name: "usable: background arrivals preserve the list until R"
+    steps:
+      - pty:
+          command: mstdn
+          graphics: kitty
+          rows: 36
+          cols: 140
+          timeout: 100s
+          env:
+            LC_ALL: C.UTF-8
+          session:
+            - expect_screen: { contains: "Home 1/", not_contains: "loading…", stable_for: 1s, timeout: 15s }
+            - send: j
+            - expect_screen: { contains: "Home 2/" }
+            - exec:
+                command: mstdn post "compat-arrival-held-until-R"
+                timeout: 30s
+            - expect_screen: { contains: ["1 new", "Home 2/"], not_contains: "compat-arrival-held-until-R", timeout: 75s }
+            - send: R
+            - expect_screen: { contains: ["compat-arrival-held-until-R", "Home 1/"], not_contains: "1 new", timeout: 15s }
+            - send: q
+      - assert: { exit_code: 0 }

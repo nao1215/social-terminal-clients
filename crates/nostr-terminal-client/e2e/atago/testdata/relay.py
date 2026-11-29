@@ -33,6 +33,7 @@ import socket
 import socketserver
 import struct
 import threading
+import time
 from pathlib import Path
 
 # secp256k1 and BIP-340 (https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki).
@@ -278,6 +279,10 @@ class Relay(socketserver.BaseRequestHandler):
             if self.server.notice:
                 self.send(["NOTICE", "fixture relay warning"])
             self.send(["EOSE", sub])
+            if getattr(self.server, "arrivals", False) and sub == "new-posts":
+                while not Path("release-arrival").exists():
+                    time.sleep(0.05)
+                self.send(["EVENT", sub, make(BOB, T + 10000, 1, [], "Arrival held until R")])
         elif message[0] == "EVENT":
             event = message[1]
             msg = digest(event)
@@ -339,6 +344,7 @@ def main():
     ap.add_argument("--no-contacts", action="store_true", help="store no kind-3 contact list")
     ap.add_argument("--no-key", action="store_true", help="leave keyFile out of the config")
     ap.add_argument("--many", action="store_true", help="store 120 more long notes by bob")
+    ap.add_argument("--arrivals", action="store_true")
     ap.add_argument("--notice", action="store_true")
     ap.add_argument("--pictures", action="store_true")
     ap.add_argument("--inline-video", action="store_true")
@@ -353,6 +359,7 @@ def main():
     server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Relay)
     server.daemon_threads = True
     server.events = store(args)
+    server.arrivals = args.arrivals
     server.notice = args.notice
     if args.overlap_mute:
         server.mute_started = threading.Event()

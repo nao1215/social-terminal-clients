@@ -5,7 +5,8 @@ from pathlib import Path
 
 messages = [json.loads(line) for line in Path("requests.jsonl").read_text().splitlines()]
 assert not any(m[0] == "EVENT" for m in messages), messages
-filters = [m[2] for m in messages if m[0] == "REQ"]
+# Live subscriptions are independent of foreground page loads and restoration.
+filters = [m[2] for m in messages if m[0] == "REQ" and m[1] != "new-posts"]
 mode = sys.argv[1]
 if mode == "restore":
     home = [f for f in filters if f.get("authors") and f.get("kinds") == [1]]

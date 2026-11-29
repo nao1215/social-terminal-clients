@@ -134,7 +134,8 @@ fn the_settings_screen_names_every_setting() {
             "Browser",
             "Language",
             "Account",
-            "Play videos in the timeline"
+            "Play videos in the timeline",
+            "Check for new posts"
         ]
     );
     app.handle_key(key('4'));
@@ -143,7 +144,7 @@ fn the_settings_screen_names_every_setting() {
     app.handle_key(key('k'));
     assert!(matches!(
         app.overlay,
-        Some(Overlay::Settings { selected: 9, .. })
+        Some(Overlay::Settings { selected: 10, .. })
     ));
     app.handle_key(key('j'));
     assert!(matches!(

@@ -51,6 +51,8 @@ pub(crate) struct Filter {
     pub(crate) mentions: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) until: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) since: Option<u64>,
     pub(crate) limit: usize,
 }
 
@@ -72,6 +74,7 @@ impl Filter {
                     .tag_values("p")
                     .any(|p| self.mentions.iter().any(|m| m == p)))
             && self.until.is_none_or(|t| event.created_at <= t)
+            && self.since.is_none_or(|t| event.created_at >= t)
     }
 }
 

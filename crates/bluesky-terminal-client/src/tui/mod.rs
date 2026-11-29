@@ -207,6 +207,7 @@ fn event_loop(
     let video_ahead = player::AheadSession;
     let mut dirty = true;
     while !app.quit {
+        dirty |= app.check_new_posts(worker);
         // Update before drawing: a player started by this frame adopts the
         // same in-flight read instead of issuing three duplicate requests.
         let videos = app.videos_near_selection(app.inline_video() && images.shows());

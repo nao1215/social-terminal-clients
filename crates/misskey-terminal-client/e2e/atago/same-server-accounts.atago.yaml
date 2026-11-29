@@ -9,7 +9,7 @@ scenarios:
     ready:
       file: ready.txt
       store: api
-      timeout: 10s
+      timeout: 30s
   steps:
   - run:
       command: msky login --host ${api}

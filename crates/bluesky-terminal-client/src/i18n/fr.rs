@@ -613,7 +613,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "read further back / forward",
         "lire plus loin en arrière / en avant",
     ),
-    ("refresh the current view", "actualiser la vue actuelle"),
     ("refreshing…", "actualisation…"),
     ("remove picture", "retirer l’image"),
     ("remove the attachment", "retirer la pièce jointe"),
@@ -929,7 +928,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} marqué(s) ; plus de place",
     ),
     ("{} needed, now {}", "{} requis, actuellement {}"),
-    ("{} new", "{} non lu(s)"),
     ("{} pictures", "{} images"),
     (
         "{} runs {}; videos can be at most {}",

@@ -1,4 +1,5 @@
 //! Keys and worker answers change state here; no network or terminal I/O.
+mod arrivals;
 use super::{
     note,
     settings::Settings,
@@ -58,6 +59,8 @@ pub(super) enum Overlay {
 }
 
 pub(super) struct App {
+    pub new_posts: terminal_kit::new_posts::Updates<Event>,
+
     pub extra: super::extras::Extra,
     pub search: super::search::Search,
     pub tab: Tab,
@@ -109,6 +112,7 @@ impl App {
         let (theme_index, theme) = theme::chosen(settings.theme.as_deref(), depth);
         let language = settings.language();
         Self {
+            new_posts: Default::default(),
             extra: super::extras::Extra::default(),
             search: super::search::Search::default(),
             tab: Tab::Home,
@@ -301,7 +305,12 @@ impl App {
                     self.leave_search();
                 }
             }
-            KeyCode::Char('R') | KeyCode::F(5) => return self.load(true),
+            KeyCode::Char('R') | KeyCode::F(5) => {
+                if self.load_new_posts() {
+                    return vec![];
+                }
+                return self.load(true);
+            }
             KeyCode::Char('1'..='4') | KeyCode::Tab | KeyCode::BackTab => {
                 let index = match code {
                     KeyCode::Char(c) => c as usize - '1' as usize,
@@ -431,9 +440,18 @@ impl App {
                 }
             }
             Overlay::Settings(selected) => {
-                *selected = moved(key.code, *selected, 3);
+                *selected = moved(key.code, *selected, 4);
                 match key.code {
                     KeyCode::Esc => keep = false,
+                    KeyCode::Enter if *selected == 3 => {
+                        self.settings.check_new_posts =
+                            Some(self.settings.check_new_posts == Some(false));
+                        self.save_settings();
+                    }
+                    KeyCode::Char('x') if *selected == 3 => {
+                        self.settings.check_new_posts = None;
+                        self.save_settings();
+                    }
                     KeyCode::Enter if *selected == 2 => {
                         if !self.inline_fixed() {
                             self.settings.inline_video = Some(!self.inline_video());

@@ -562,7 +562,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "표시 중에는 15초마다 다시 읽기",
     ),
     ("read further back / forward", "이전 / 이후 읽기"),
-    ("refresh the current view", "현재 화면 새로고침"),
     ("refreshing…", "새로고침하는 중…"),
     ("remove picture", "이미지 제거"),
     ("remove the attachment", "첨부 제거"),
@@ -857,7 +856,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{}개 표시됨, 더 이상 추가할 수 없습니다",
     ),
     ("{} needed, now {}", "{} 필요, 현재 {}"),
-    ("{} new", "새 항목 {}개"),
     ("{} pictures", "이미지 {}개"),
     (
         "{} runs {}; videos can be at most {}",

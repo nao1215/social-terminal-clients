@@ -1,10 +1,10 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 23 scenarios
+1 suite · 24 scenarios
 
 Tags: `behavior` (2), `heavy` (2), `usable` (19)
 ## Contents
-- [bsky official PDS catalog](#bsky-official-pds-catalog): 23 scenarios
+- [bsky official PDS catalog](#bsky-official-pds-catalog): 24 scenarios
   - [usable: login with account password](#scenario-usable-login-with-account-password)
   - [usable: login with app password](#scenario-usable-login-with-app-password)
   - [usable: client post and delete persist in the own repository](#scenario-usable-client-post-and-delete-persist-in-the-own-repository)
@@ -28,6 +28,7 @@ Tags: `behavior` (2), `heavy` (2), `usable` (19)
   - [usable: client reply hydration requires AppView and is not tested by PDS](#scenario-usable-client-reply-hydration-requires-appview-and-is-not-tested-by-pds)
   - [usable: client like hydration requires AppView and is not tested by PDS](#scenario-usable-client-like-hydration-requires-appview-and-is-not-tested-by-pds)
   - [usable: client repost hydration requires AppView and is not tested by PDS](#scenario-usable-client-repost-hydration-requires-appview-and-is-not-tested-by-pds)
+  - [usable: background arrivals require getTimeline from AppView, absent on this PDS](#scenario-usable-background-arrivals-require-gettimeline-from-appview-absent-on-this-pds)
 
 ## bsky official PDS catalog
 Source: `crates/bluesky-terminal-client/e2e/compat/pds.atago.yaml`
@@ -406,6 +407,17 @@ _tags: usable · skipped when env BSKY_NO_APPVIEW is set_
 
 ```shell
 bsky --json repost ${env:BSKY_COMPAT_ROOT_URI}
+```
+
+#### Then
+- exit code is `0`
+
+### Scenario: usable: background arrivals require getTimeline from AppView, absent on this PDS
+_skipped when env BSKY_NO_APPVIEW is set_
+#### When
+
+```shell
+# interactive (pty): bsky
 ```
 
 #### Then

@@ -77,6 +77,8 @@ scenarios:
           - { method: GET, path: /img/alice.png, body_file: testdata/avatar-alice.png, header: { Content-Type: image/png } }
           - { method: GET, path: /img/photo.png, body_file: testdata/photo.png, header: { Content-Type: image/png } }
     steps:
+      # Foreground request counts are checked with background checks disabled.
+      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture: &account
           file: cfg/accounts/127.0.0.1_${api.port}.json
           content: |

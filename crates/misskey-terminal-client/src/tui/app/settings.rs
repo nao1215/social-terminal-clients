@@ -29,7 +29,7 @@ pub(super) const ROW_LANGUAGE: usize = 1;
 pub(super) const ROW_DOWNLOAD: usize = 2;
 pub(super) const ROW_BROWSER: usize = 3;
 pub(super) const ROW_INLINE: usize = 4;
-pub(super) const ROWS: usize = 5;
+pub(super) const ROWS: usize = 6;
 
 /// The environment variables that, set, decide a setting for the run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -306,7 +306,25 @@ impl App {
             editable: !fixed_inline,
             resettable: !fixed_inline && self.settings.inline_video.is_some(),
         };
-        vec![theme, language, download, browser, inline]
+        vec![
+            theme,
+            language,
+            download,
+            browser,
+            inline,
+            SettingRow {
+                name: n!("Check for new posts"),
+                value: t(if self.settings.check_new_posts != Some(false) {
+                    "on"
+                } else {
+                    "off"
+                })
+                .into(),
+                note: String::new(),
+                editable: true,
+                resettable: false,
+            },
+        ]
     }
 
     /// A key on the settings screen.
@@ -376,6 +394,11 @@ impl App {
                                 .position(|l| *l == self.language())
                                 .unwrap_or(0),
                         });
+                    }
+                    5 => {
+                        self.settings.check_new_posts =
+                            Some(self.settings.check_new_posts == Some(false));
+                        self.save_settings(t("Check for new posts").into());
                     }
                     ROW_INLINE => {
                         self.settings.inline_video = Some(!self.inline_video());

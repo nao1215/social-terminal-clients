@@ -402,6 +402,7 @@ impl App {
     /// every list, as the server leaves them out of the next pages. Its
     /// profile, where the change was made, and an open thread stay.
     pub(super) fn remove_posts_by(&mut self, did: &str) {
+        self.new_posts.retain_items(|p| p.author.did != did);
         let feeds = self.columns.post_lists();
         for list in [&mut self.timeline, &mut self.search.posts]
             .into_iter()

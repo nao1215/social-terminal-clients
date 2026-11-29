@@ -113,6 +113,32 @@ pub fn pill(t: &Theme) -> Style {
     }
 }
 
+/// Announce arrivals at the right end of the header without changing list
+/// geometry. Returns the rest of the row, so the header's account label is
+/// drawn beside the pill instead of under it.
+pub fn new_posts(
+    frame: &mut Frame,
+    area: Rect,
+    count: (usize, bool),
+    template: &str,
+    t: &Theme,
+) -> Rect {
+    if count.0 == 0 || area.is_empty() {
+        return area;
+    }
+    let number = format!("{}{}", count.0, if count.1 { "+" } else { "" });
+    let label = format!(" {} ", template.replace("{}", &number));
+    let width = cells(&label).min(usize::from(area.width)) as u16;
+    frame.render_widget(
+        Paragraph::new(truncate(&label, usize::from(width))).style(pill(t)),
+        Rect::new(area.right() - width, area.y, width, 1),
+    );
+    Rect {
+        width: area.width.saturating_sub(width + 1),
+        ..area
+    }
+}
+
 /// Thin separator, clipped to the supplied row.
 pub fn rule(frame: &mut Frame, area: Rect, t: &Theme) {
     if area.is_empty() {
@@ -351,6 +377,68 @@ mod tests {
     use super::*;
     use crate::theme::{ColorDepth, THEMES};
     use ratatui::{Terminal, backend::TestBackend};
+
+    #[test]
+    fn arrival_pill_is_localized_bounded_and_absent_at_zero() {
+        for (count, template, expected) in [
+            ((1, false), "{} new", "1 new"),
+            ((200, true), "{} new", "200+ new"),
+            ((12, false), "新着 {} 件", "新着 12 件"),
+        ] {
+            let mut terminal = Terminal::new(TestBackend::new(40, 1)).unwrap();
+            terminal
+                .draw(|f| {
+                    new_posts(f, f.area(), count, template, &THEMES[0]);
+                })
+                .unwrap();
+            let buffer = terminal.backend().buffer();
+            let mut text = String::new();
+            let mut x = 0;
+            while x < 40 {
+                let symbol = buffer[(x, 0)].symbol();
+                text.push_str(symbol);
+                x += cells(symbol).max(1) as u16;
+            }
+            assert!(text.contains(expected), "{text}");
+            assert_eq!(buffer[(39, 0)].bg, pill(&THEMES[0]).bg.unwrap());
+        }
+        // The rest of the row stops one cell before the pill, so a header
+        // label drawn there is never covered by it.
+        let mut terminal = Terminal::new(TestBackend::new(40, 1)).unwrap();
+        terminal
+            .draw(|f| {
+                let rest = new_posts(f, f.area(), (1, false), "{} new", &THEMES[0]);
+                assert_eq!(rest, Rect::new(0, 0, 40 - 7 - 1, 1));
+                assert_eq!(
+                    new_posts(f, f.area(), (0, false), "{} new", &THEMES[0]),
+                    f.area()
+                );
+            })
+            .unwrap();
+        for width in 1..25 {
+            let mut terminal = Terminal::new(TestBackend::new(width, 1)).unwrap();
+            terminal
+                .draw(|f| {
+                    new_posts(f, f.area(), (200, true), "新着 {} 件", &THEMES[0]);
+                })
+                .unwrap();
+        }
+        let mut terminal = Terminal::new(TestBackend::new(40, 1)).unwrap();
+        terminal
+            .draw(|f| {
+                f.render_widget(Paragraph::new("Header"), f.area());
+                new_posts(f, f.area(), (0, false), "{} new", &THEMES[0]);
+            })
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert_eq!(text.trim(), "Header");
+    }
 
     #[test]
     fn long_status_keeps_the_action_warning_and_destination_visible() {

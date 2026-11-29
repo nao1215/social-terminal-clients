@@ -607,7 +607,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "alle 15 s neu gelesen, solange sichtbar",
     ),
     ("read further back / forward", "weiter zurück / vor lesen"),
-    ("refresh the current view", "aktuelle Ansicht aktualisieren"),
     ("refreshing…", "wird aktualisiert…"),
     ("remove picture", "Bild entfernen"),
     ("remove the attachment", "Anhang entfernen"),
@@ -938,7 +937,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} markiert; kein Platz für mehr",
     ),
     ("{} needed, now {}", "{} nötig, jetzt {}"),
-    ("{} new", "{} neu"),
     ("{} pictures", "{} Bilder"),
     (
         "{} runs {}; videos can be at most {}",

@@ -70,6 +70,9 @@ pub(super) struct Worker {
 }
 
 impl Worker {
+    pub(super) fn config(&self) -> Arc<Config> {
+        self.config.clone()
+    }
     pub(super) fn new(config: Config) -> Self {
         let (tx, rx) = mpsc::channel();
         Self {

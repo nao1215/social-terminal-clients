@@ -120,6 +120,14 @@ pub fn settings(resettable: bool) -> Vec<Hint> {
     hints
 }
 
+/// Prioritize the explicit load action only while arrivals are held.
+pub fn new_posts(mut hints: Vec<Hint>, pending: bool, translate: fn(&str) -> &str) -> Vec<Hint> {
+    if pending {
+        hints.insert(0, ("R", translate("load new posts")));
+    }
+    hints
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

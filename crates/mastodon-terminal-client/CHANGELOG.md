@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Uses Mastodon timeline streaming with polling every 60 seconds when streaming is unavailable. New posts appear as a count in the header and stay out of the list until R loads them and selects the newest. The buffer holds 200 entries and refetches the first page after overflow. Check for new posts can be turned off in settings.
+
 Keep several accounts on the same server in separate `accounts/<escaped-host>_<escaped-user-id>.json` files. Migrate older host files on first read without changing their token bytes, refuse symlinks and conflicting migrations, and keep private file and directory permissions. Select an account for one run with `--account` (`-a`), save the selection with `accounts --use`, or switch in the accounts screen (`A`). Logging out removes only the selected account.
 
 Respect Mastodon status filters in timelines, threads, notifications, search and quoted posts. Hidden posts are omitted, with a placeholder for hidden quotes. Warn and blur filters fold the post behind `Filtered: <title>` and `w` reveals it. Command output omits hidden posts unless `--show-filtered` is given, prints warning titles instead of warned text, and includes filter titles in the Mastodon JSON post shape.

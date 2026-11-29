@@ -334,7 +334,9 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
         .as_ref()
         .map(|s| format!("@{}", s.handle))
         .unwrap_or_default();
-    terminal_kit::chrome::header(frame, area, "bsky", spans, &account, t);
+    let rest =
+        terminal_kit::chrome::new_posts(frame, area, app.new_posts_count(), i18n::t("{} new"), t);
+    terminal_kit::chrome::header(frame, rest, "bsky", spans, &account, t);
 }
 
 /// Position, whole key hints, transient messages and live activity.
@@ -350,11 +352,20 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &App, images: &Images) {
         .as_ref()
         .filter(|s| !s.error || !s.popup)
         .map(|s| Span::styled(i18n::t(&s.text), if s.error { t.error() } else { t.ok() }));
+    let paused = app
+        .new_posts_reason()
+        .filter(|_| app.overlay.is_none())
+        .map(|why| i18n::t("new posts paused: {}").replace("{}", &why));
+    let left = left.or_else(|| paused.as_deref().map(|s| Span::styled(s, t.dim())));
     terminal_kit::chrome::status(
         frame,
         area,
         &view_position(app),
-        &keys::hints(app),
+        &terminal_kit::hints::new_posts(
+            keys::hints(app),
+            app.overlay.is_none() && app.new_posts_count().0 > 0,
+            i18n::t,
+        ),
         left,
         &right,
         t,

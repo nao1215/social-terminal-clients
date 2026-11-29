@@ -305,6 +305,11 @@ impl App {
                 return;
             }
         };
+        if u.is_muted || u.is_blocking {
+            self.new_posts.retain_items(|n| {
+                n.user.id != id && n.renote.as_ref().is_none_or(|n| n.user.id != id)
+            });
+        }
         let name = match u.host.as_deref().filter(|h| !h.is_empty()) {
             Some(h) => format!("@{}@{h}", u.username),
             None => format!("@{}", u.username),

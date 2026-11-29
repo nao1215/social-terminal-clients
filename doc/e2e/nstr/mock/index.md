@@ -1,10 +1,11 @@
 # atago Behavior Specs: Index
-12 suites · 32 scenarios
+13 suites · 33 scenarios
 ## Documents
 - [nstr saved accounts](accounts.md): 1 scenario
 - [nstr metadata avatars](avatars.md): 2 scenarios
 - [nstr inline video](inline-video.md): 1 scenario
 - [nstr Blossom media](media.md): 1 scenario
+- [nstr background arrivals](new-posts.md): 1 scenario
 - [nstr parity screens](parity-tui.md): 4 scenarios
 - [nstr parity protocol](parity.md): 1 scenario
 - [nstr post](post.md): 6 scenarios

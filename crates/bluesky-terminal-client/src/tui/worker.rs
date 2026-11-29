@@ -1068,6 +1068,41 @@ fn read_avatar(path: &std::path::Path) -> Result<(Vec<u8>, String)> {
     Ok((p.bytes, p.mime.to_string()))
 }
 
+type ArrivalPage = std::result::Result<(Vec<Post>, Option<String>), String>;
+
+impl Worker {
+    /// Use the worker's shared client so token refresh remains coordinated.
+    pub(crate) fn arrivals(
+        &self,
+        feed: Feed,
+    ) -> impl FnMut(Option<&str>) -> ArrivalPage + Send + 'static {
+        let mut state = State {
+            acting: self
+                .client
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone(),
+            accounts: self.accounts.clone(),
+            editor_base: None,
+        };
+        move |cursor| match state.page(&feed, cursor) {
+            Ok(MorePage::Posts(page)) => Ok((
+                page.items
+                    .into_iter()
+                    .filter(|p| {
+                        p.author.viewer.as_ref().is_none_or(|v| {
+                            !v.muted && v.muted_by_list.is_none() && v.blocking.is_none()
+                        })
+                    })
+                    .collect(),
+                page.cursor,
+            )),
+            Ok(_) => Ok((vec![], None)),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

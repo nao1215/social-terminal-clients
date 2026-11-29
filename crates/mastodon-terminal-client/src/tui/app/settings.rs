@@ -65,17 +65,33 @@ impl App {
                 ""
             }
         ));
+        rows.push(format!(
+            "{}: {}",
+            t("Check for new posts"),
+            t(
+                if self.settings.as_ref().and_then(|s| s.check_new_posts) != Some(false) {
+                    "on"
+                } else {
+                    "off"
+                }
+            )
+        ));
         rows
     }
 
     pub(super) fn settings_key(&mut self, key: KeyEvent, mut selected: usize) {
         match key.code {
             KeyCode::Esc | KeyCode::Char('q' | 's') => return,
-            KeyCode::Char('j') | KeyCode::Down => selected = (selected + 1) % 5,
-            KeyCode::Char('k') | KeyCode::Up => selected = (selected + 4) % 5,
+            KeyCode::Char('j') | KeyCode::Down => selected = (selected + 1) % 6,
+            KeyCode::Char('k') | KeyCode::Up => selected = (selected + 5) % 6,
             KeyCode::Enter | KeyCode::Char(' ') => {
                 if Self::fixed_setting(selected).is_some() {
                     self.say(t("set by the environment for this run"));
+                } else if selected == 5 {
+                    if let Some(s) = &mut self.settings {
+                        s.check_new_posts = Some(s.check_new_posts == Some(false));
+                        self.settings_save = true;
+                    }
                 } else if selected == 4 {
                     let on = !self.inline_video();
                     if let Some(s) = &mut self.settings {
@@ -123,6 +139,7 @@ impl App {
                         1 => s.language = None,
                         2 => s.download_dir = None,
                         3 => s.browser = None,
+                        5 => s.check_new_posts = None,
                         _ => s.inline_video = None,
                     }
                     self.apply_settings(self.settings.clone(), self.depth);

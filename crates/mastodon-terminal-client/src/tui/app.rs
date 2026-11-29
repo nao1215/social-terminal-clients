@@ -7,6 +7,7 @@
 //! longer waits for (the list was refreshed meanwhile) is dropped, so a
 //! slow old page never lands on top of a new one.
 
+mod arrivals;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
@@ -276,6 +277,8 @@ enum Act {
 
 /// The client's state.
 pub(crate) struct App {
+    pub new_posts: terminal_kit::new_posts::Updates<Status>,
+
     pub chat: chat::Chat,
     pub deck: crate::tui::columns::Deck,
     read_ahead: read_ahead::ReadAhead,
@@ -340,6 +343,7 @@ impl App {
             Tab::Local
         };
         let mut app = Self {
+            new_posts: Default::default(),
             chat: Default::default(),
             deck: Default::default(),
             read_ahead: Default::default(),
@@ -639,6 +643,9 @@ impl App {
 
     /// Ask for the view shown again: the thread on top, else the tab.
     fn refresh(&mut self) -> Jobs {
+        if self.load_new_posts() {
+            return Vec::new();
+        }
         if self.search_results() && self.threads.is_empty() {
             self.search.input = TextInput::single(&self.search.query);
             self.search.accounts = self.search.result_accounts;

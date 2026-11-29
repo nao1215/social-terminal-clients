@@ -22,12 +22,19 @@ Secrets declared: `e2e-fake-token-0101`, `e2e-fake-token-0102`, `e2e-fake-token-
 ### Scenario: the home timeline draws its notes and pictures, and the keys act on them
 #### Given
 - Stub HTTP server `api` serves 7 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/settings.json` is created.
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
 - Fixture file `expected/photo.png` is created.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### Inputs
+_Fixture `cfg/settings.json`:_
+
+```text
+{"checkNewPosts":false}
+```
+
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
 
 ```text

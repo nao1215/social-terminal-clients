@@ -188,6 +188,7 @@ fn event_loop(
     let mut dirty = true;
     let mut login: Option<auth::Login> = None;
     while !app.quit {
+        dirty |= app.check_new_posts(worker);
         if dirty {
             let viewer = matches!(app.overlay, Some(app::Overlay::Viewer { .. }));
             if let Some(delete) = images.viewer_closed(viewer) {

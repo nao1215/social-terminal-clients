@@ -33,6 +33,8 @@ scenarios:
           - { method: POST, path: /api/notes/delete, status: 204, body: "" }
           - { method: POST, path: /api/notifications/mark-all-as-read, status: 204, body: "" }
     steps:
+      # Foreground request counts are checked with background checks disabled.
+      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture: &account
           file: cfg/accounts/127.0.0.1_${api.port}.json
           content: |

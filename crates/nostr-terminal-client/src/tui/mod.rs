@@ -81,6 +81,7 @@ pub(crate) fn run(account: Option<&str>) -> Result<()> {
         let mut input = Input::new().map_err(terminal_error)?;
         let mut dirty = true;
         while !app.quit {
+            dirty |= app.check_new_posts(&worker);
             while let Ok(answer) = worker.rx.try_recv() {
                 app.answer(answer);
                 dirty = true;
