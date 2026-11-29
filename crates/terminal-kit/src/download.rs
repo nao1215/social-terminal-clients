@@ -80,6 +80,14 @@ pub fn create_unique_file(
         let file = match OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(file) => file,
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            // Windows refuses a name a directory holds with PermissionDenied
+            // rather than AlreadyExists; it is taken all the same.
+            Err(e)
+                if e.kind() == io::ErrorKind::PermissionDenied
+                    && std::fs::symlink_metadata(&path).is_ok() =>
+            {
+                continue;
+            }
             Err(e) => {
                 return Err(FileError::Failed {
                     path,
