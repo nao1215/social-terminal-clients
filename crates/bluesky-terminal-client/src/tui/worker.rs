@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 
 use crate::api::types::{
-    ChatMessage, Convo, FeedInfo, Media, Notification, Post, Profile, Record, ReplyRef, StrongRef,
+    ChatMessage, Convo, FeedInfo, Notification, Post, Profile, Record, ReplyRef, StrongRef,
     ThreadNode,
 };
 use crate::api::{self, Client, MAX_AVATAR_BYTES, ProfileEdit, newest};
@@ -136,7 +136,8 @@ pub(crate) enum Job {
     /// Save a picture or video of a post in `dir`, the download folder
     /// (`None` when there is none).
     Download {
-        media: Media,
+        post: Box<Post>,
+        index: Option<usize>,
         dir: Option<PathBuf>,
     },
     /// Open a link in the web browser, with `browser` when one is named.
@@ -336,7 +337,7 @@ pub(crate) enum Event {
     ProfileEditor(Result<ProfileFields>),
     ProfileSaved(Result<()>),
     /// Where the download was saved.
-    Downloaded(Result<PathBuf>),
+    Downloaded(Result<(PathBuf, Option<String>)>),
     Opened {
         url: String,
         result: Result<()>,
@@ -835,8 +836,26 @@ impl State {
                 uri,
             },
             Job::LoadProfileEditor => Event::ProfileEditor(self.profile_fields()),
-            Job::Download { media, dir } => {
-                Event::Downloaded(crate::download::save(&media, dir.as_deref()))
+            Job::Download { post, index, dir } => {
+                let media = post.embed.as_ref().map(|e| e.media()).unwrap_or_default();
+                let result = media
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| index.is_none_or(|n| n == *i))
+                    .try_fold((PathBuf::new(), None), |_, (i, m)| {
+                        crate::download::save(
+                            &post,
+                            m,
+                            i,
+                            dir.as_deref(),
+                            crate::download::DEFAULT_MAX_SIZE_MB,
+                        )
+                        .map(|saved| {
+                            let notice = saved.fallback_notice();
+                            (saved.path, notice)
+                        })
+                    });
+                Event::Downloaded(result)
             }
             Job::OpenLink { url, browser } => Event::Opened {
                 result: crate::browser::open(&url, browser.as_deref()),

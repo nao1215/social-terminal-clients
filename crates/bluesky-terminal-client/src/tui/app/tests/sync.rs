@@ -113,7 +113,10 @@ fn a_download_started_before_a_switch_still_says_where_it_went() {
     app.handle_key(code(KeyCode::Enter));
     app.take_account_switch();
     app.switched_to(work());
-    app.handle_answer(dl, Event::Downloaded(Ok(PathBuf::from("/tmp/x.jpg"))));
+    app.handle_answer(
+        dl,
+        Event::Downloaded(Ok((PathBuf::from("/tmp/x.jpg"), None))),
+    );
     let s = app
         .status
         .as_ref()

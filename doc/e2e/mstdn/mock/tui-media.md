@@ -14,11 +14,11 @@ Source: `crates/mastodon-terminal-client/e2e/atago/tui-media.atago.yaml`
 - Stub HTTP server `api` serves 4 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `want/photo.png` is created.
 - Fixture file `want/clip.mp4` is created.
-- Fixture file `dl/media1-1.png` is created.
+- Fixture file `dl/alice-media1-1.png` is created.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### Inputs
-_Fixture `dl/media1-1.png`:_
+_Fixture `dl/alice-media1-1.png`:_
 
 ```text
 original
@@ -32,9 +32,9 @@ original
 
 #### Then
 - exit code is `0`
-- file `dl/media1-1.png` contains `original`
-- file `dl/media1-1 (1).png` is byte-identical to `want/photo.png`
-- file `dl/media1-2.mp4` is byte-identical to `want/clip.mp4`
+- file `dl/alice-media1-1.png` contains `original`
+- file `dl/alice-media1-1-2.png` is byte-identical to `want/photo.png`
+- file `dl/alice-media1-2.mp4` is byte-identical to `want/clip.mp4`
 - dir `cache/images` has >= 1 entry
 - mock `api` received `/photo.png`
 - mock `api` received `/clip.mp4`

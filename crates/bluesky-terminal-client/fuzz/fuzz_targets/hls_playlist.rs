@@ -60,7 +60,7 @@ fuzz_target!(|data: &[u8]| {
 
     let listed = variants(text, base);
     let play = hls::pick_variant(text, base);
-    let save = hls::pick_best_variant(text, base);
+    let save = hls::download_variants(text, base).into_iter().next().map(|v| v.url);
     assert_eq!(play.is_some(), !listed.is_empty());
     assert_eq!(save.is_some(), !listed.is_empty());
     if let Some(play) = &play {

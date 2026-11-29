@@ -222,8 +222,13 @@ fn main() -> ExitCode {
                     _ => ExitCode::SUCCESS,
                 };
             }
-            let err = Error::new(Kind::Usage, first_paragraph(&e.to_string()))
-                .with_hint("run `bsky --help` for usage");
+            let err = Error::new(Kind::Usage, first_paragraph(&e.to_string())).with_hint(
+                if std::env::args().any(|arg| arg == "download") {
+                    "run `bsky download --help` for usage"
+                } else {
+                    "run `bsky --help` for usage"
+                },
+            );
             report(&err);
             // The flags were not read, so --json is looked for by hand.
             if std::env::args_os()

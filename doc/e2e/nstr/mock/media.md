@@ -95,25 +95,25 @@ python3 "${specdir}/testdata/check_media.py" tui
 #### When
 
 ```shell
-python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_bytes()) if e['content'].startswith('local picture')))"
+python3 "${specdir}/testdata/check_tui.py" download-name
 # capture ${note} from stdout
 # interactive (pty): nstr
 python3 "${specdir}/testdata/check_tui.py" download
 ```
 
 #### Then
-- after `python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_bytes()) if e['content'].startswith('local picture')))"`:
+- after `python3 "${specdir}/testdata/check_tui.py" download-name`:
   - exit code is `0`
 - after `interactive (pty): nstr`:
   - exit code is `0`
 - after `python3 "${specdir}/testdata/check_tui.py" download`:
   - exit code is `0`
   - dir `cfg/downloads` has 2 entries
-  - file `cfg/downloads/${note}-0` is byte-identical to `cfg/downloads/${note}-1`
-  - image `cfg/downloads/${note}-0` width 32, height 32
+  - file `cfg/downloads/${note}-1.png` is byte-identical to `cfg/downloads/${note}-2.png`
+  - image `cfg/downloads/${note}-1.png` width 32, height 32
 
 #### Generated artifacts
-- `cfg/downloads/${note}-0`
+- `cfg/downloads/${note}-1.png`
 
 ### Scenario: download into an unwritable directory exits 3 without a partial file
 _skipped on Windows_

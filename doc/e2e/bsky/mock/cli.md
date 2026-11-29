@@ -1577,7 +1577,7 @@ at://did:plc:dave/app.bsky.feed.post/r1
 #### Given
 - Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/did_plc_me.json` is created.
-- Fixture file `写真 👨‍👩‍👧/bafy1.png` is created.
+- Fixture file `写真 👨‍👩‍👧/alice.test-p1-1.png` is created.
 - Environment variables are set: BSKY_CONFIG_DIR, TZ.
 - Environment variables are set: BSKY_CONFIG_DIR, BSKY_DOWNLOAD_DIR, TZ.
 
@@ -1588,7 +1588,7 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
 ```
 
-_Fixture `写真 👨‍👩‍👧/bafy1.png`:_
+_Fixture `写真 👨‍👩‍👧/alice.test-p1-1.png`:_
 
 ```text
 old
@@ -1604,22 +1604,22 @@ bsky download at://did:plc:alice/app.bsky.feed.post/p1 --json
 #### Then
 - after `bsky download https://bsky.app/profile/alice.test/post/p1 -o "${workdir}/写真 👨‍👩‍👧"`:
   - exit code is `0`
-  - stdout matches `/^\S.*写真 👨‍👩‍👧[/\\]bafy1 \(1\)\.png\n.*[/\\]bafy2\.png\n.*[/\\]bafy3\.png\n.*[/\\]bafy4\.png\n$/`
+  - stdout matches `/^\S.*写真 👨‍👩‍👧[/\\]alice\.test-p1-1-2\.png\n.*[/\\]alice\.test-p1-2\.png\n.*[/\\]alice\.test-p1-3\.png\n.*[/\\]alice\.test-p1-4\.png\n$/`
   - stderr is empty
-  - dir `写真 👨‍👩‍👧` contains `bafy1.png`, contains `bafy1 (1).png`, contains `bafy2.png`, contains `bafy3.png`, contains `bafy4.png`, has 5 entries
-  - file `写真 👨‍👩‍👧/bafy1.png` equals exact bytes
-  - image `写真 👨‍👩‍👧/bafy1 (1).png` width 120, height 90
-  - image `写真 👨‍👩‍👧/bafy4.png` width 120, height 90
+  - dir `写真 👨‍👩‍👧` contains `alice.test-p1-1.png`, contains `alice.test-p1-1-2.png`, contains `alice.test-p1-2.png`, contains `alice.test-p1-3.png`, contains `alice.test-p1-4.png`, has 5 entries
+  - file `写真 👨‍👩‍👧/alice.test-p1-1.png` equals exact bytes
+  - image `写真 👨‍👩‍👧/alice.test-p1-1-2.png` width 120, height 90
+  - image `写真 👨‍👩‍👧/alice.test-p1-4.png` width 120, height 90
   - mock `api` received `/xrpc/app.bsky.feed.getPosts`
 - after `bsky download at://did:plc:alice/app.bsky.feed.post/p1 --json`:
   - exit code is `0`
-  - stdout matches `/^\{"path":"[^"]*dl[/\\]+bafy1\.png","postId":"at://did:plc:alice/app\.bsky\.feed\.post/p1","type":"image","url":"http://[^"]+/img/plain/did:plc:alice/bafy1@jpeg"\}\n(\{"path":[^\n]*bafy[234]\.png","postId":[^\n]*"type":"image"[^\n]*\}\n){3}$/`
-  - dir `dl` contains `bafy1.png`, contains `bafy2.png`, contains `bafy3.png`, contains `bafy4.png`, has 4 entries
+  - stdout matches `/^\{"existing":false,"path":"[^"]*dl[/\\]+alice\.test-p1-1\.png","postId":"at://did:plc:alice/app\.bsky\.feed\.post/p1","type":"image","url":"http://[^"]+/img/plain/did:plc:alice/bafy1@jpeg","variant":null\}\n(\{"existing":false,"path":[^\n]*alice\.test-p1-[234]\.png","postId":[^\n]*"type":"image"[^\n]*\}\n){3}$/`
+  - dir `dl` contains `alice.test-p1-1.png`, contains `alice.test-p1-2.png`, contains `alice.test-p1-3.png`, contains `alice.test-p1-4.png`, has 4 entries
   - mock `api` received `/img/plain/did:plc:alice/bafy4@jpeg` exactly 2 time(s)
 
 #### Generated artifacts
-- `写真 👨‍👩‍👧/bafy1 (1).png`
-- `写真 👨‍👩‍👧/bafy4.png`
+- `写真 👨‍👩‍👧/alice.test-p1-1-2.png`
+- `写真 👨‍👩‍👧/alice.test-p1-4.png`
 
 ### Scenario: download saves a post's video as one .ts file in the download folder
 #### Given
@@ -1643,9 +1643,9 @@ bsky download at://did:plc:alice/app.bsky.feed.post/v1 --json
 
 #### Then
 - exit code is `0`
-- stdout at `$.type` equals `video`; at `$.url` matches `//watch/v1/playlist\.m3u8$/`; at `$.path` matches `/downloads[/\\]v1\.ts$/`
-- dir `downloads` contains `v1.ts`, has 1 entry
-- file `downloads/v1.ts` is byte-identical to `seg0.ts`
+- stdout at `$.type` equals `video`; at `$.url` matches `//watch/v1/playlist\.m3u8$/`; at `$.path` matches `/downloads[/\\]alice\.test-v1-1\.ts$/`
+- dir `downloads` contains `alice.test-v1-1.ts`, has 1 entry
+- file `downloads/alice.test-v1-1.ts` is byte-identical to `seg0.ts`
 - mock `api` received `/watch/v1/v/seg0.ts` exactly 1 time(s)
 
 ### Scenario: download of a post without pictures or video is a usage error and writes nothing
@@ -1703,12 +1703,12 @@ bsky author alice.test -n 1 --download picked --json
 #### Then
 - after `bsky author alice.test --download`:
   - exit code is `0`
-  - stdout matches `/^.*downloads[/\\]bafy1\.png\n.*downloads[/\\]v1\.ts\n$/`
-  - dir `downloads` contains `bafy1.png`, contains `v1.ts`, has 2 entries
+  - stdout matches `/^.*downloads[/\\]alice\.test-p1-1\.png\n.*downloads[/\\]alice\.test-v1-1\.ts\n$/`
+  - dir `downloads` contains `alice.test-p1-1.png`, contains `alice.test-v1-1.ts`, has 2 entries
 - after `bsky author alice.test -n 1 --download picked --json`:
   - exit code is `0`
-  - stdout at `$.postId` equals `at://did:plc:alice/app.bsky.feed.post/p1`; at `$.path` matches `/picked[/\\]bafy1\.png$/`
-  - dir `picked` contains `bafy1.png`, has 1 entry
+  - stdout at `$.postId` equals `at://did:plc:alice/app.bsky.feed.post/p1`; at `$.path` matches `/picked[/\\]alice\.test-p1-1\.png$/`
+  - dir `picked` contains `alice.test-p1-1.png`, has 1 entry
 
 ### Scenario: post --dry-run shows the post and its card and sends nothing
 #### Given

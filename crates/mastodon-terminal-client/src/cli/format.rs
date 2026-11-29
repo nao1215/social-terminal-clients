@@ -159,7 +159,7 @@ pub(crate) fn status_json(s: &Status, origin: &str) -> Value {
             json!({
                 "id": m.id,
                 "type": file_type(&m.kind),
-                "mime": null,
+                "mime": crate::download::mime(m),
                 "url": m.source(),
                 "previewUrl": m.preview_url,
                 "description": m.description,
@@ -421,7 +421,7 @@ mod tests {
         assert_eq!(v["cw"], Value::Null);
         assert_eq!(v["files"][0]["description"], "猫");
         assert_eq!(v["files"][0]["type"], "image");
-        assert_eq!(v["files"][0]["mime"], Value::Null);
+        assert_eq!(v["files"][0]["mime"], "image/png");
         assert_eq!(v["likeCount"], 2);
         assert_eq!(v["repostCount"], 4);
         assert_eq!(v["mentions"][0], "bob@other.example");

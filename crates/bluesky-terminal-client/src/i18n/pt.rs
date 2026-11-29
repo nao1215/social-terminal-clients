@@ -1,6 +1,7 @@
 //! Translations into Portuguese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("save all media of the post", "salvar mídias da publicação"),
     ("open the search box", "abrir a caixa de busca"),
     (
         "Play videos in the timeline",
@@ -167,11 +168,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "cannot determine the config directory",
         "não foi possível determinar a pasta de configuração",
     ),
-    (
-        "cannot download {}: HTTP {}",
-        "não foi possível baixar {}: HTTP {}",
-    ),
-    ("cannot download {}: {}", "não foi possível baixar {}: {}"),
     (
         "cannot load the video: HTTP {}",
         "não foi possível carregar o vídeo: HTTP {}",
@@ -736,10 +732,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("the tabs, in the order shown", "as abas, na ordem exibida"),
     ("the video download stopped", "o download do vídeo parou"),
     (
-        "the video is larger than {} MB",
-        "o vídeo tem mais de {} MB",
-    ),
-    (
         "the video is larger than what is left of today's upload allowance",
         "o vídeo é maior do que o que resta da cota de envio de hoje",
     ),
@@ -971,4 +963,36 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} é um arquivo, não uma pasta",
     ),
     ("cannot make {}: {}", "não foi possível criar {}: {}"),
+    (
+        "saved lower HLS variant {}",
+        "variante HLS de qualidade inferior {} salva",
+    ),
+    (
+        "the download exceeds the {} MB limit; use bsky download --max-size MB to save a larger file",
+        "o download excede o limite de {} MB; use bsky download --max-size MB para salvar um arquivo maior",
+    ),
+    (
+        "download request timed out",
+        "o tempo da solicitação de download esgotou",
+    ),
+    (
+        "download connection was reset",
+        "a conexão de download foi redefinida",
+    ),
+    (
+        "download request failed",
+        "a solicitação de download falhou",
+    ),
+    (
+        "post {}, file {}, variant {}: {}",
+        "publicação {}, arquivo {}, variante {}: {}",
+    ),
+    ("{} bit/s", "{} bit/s"),
+    ("master playlist", "lista de reprodução principal"),
+    ("media playlist", "lista de reprodução de mídia"),
+    ("segment {} of {}: {}", "segmento {} de {}: {}"),
+    (
+        "--info and --max-size require --download or -o",
+        "--info e --max-size exigem --download ou -o",
+    ),
 ];

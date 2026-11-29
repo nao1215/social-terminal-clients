@@ -6,6 +6,10 @@
 # added or taken away then shows in the pull request's diff, to be argued
 # for there; `--update` writes the list again.
 #
+# Download policy exposes only save_file, SavedFile and post_stem; protocol
+# metadata and original-blob lookup stay inside the clients. The legacy
+# create_unique_file entry remains for clients with unchanged save policy.
+#
 # The clients are binaries: `unreachable_pub` keeps their items private to
 # the crate, so they have no list.
 #

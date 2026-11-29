@@ -168,6 +168,9 @@ pub(crate) enum Command {
         /// saves the files as --download does.
         #[arg(short = 'o', long, value_name = "DIR")]
         output: Option<PathBuf>,
+        /// Write post metadata beside downloaded files.
+        #[arg(long)]
+        info: bool,
     },
     /// One post: its ID or its address (mastodon.social/@name/ID).
     #[command(alias = "note")]
@@ -198,13 +201,16 @@ pub(crate) enum Command {
     ///
     /// STATUS is its ID or its address. The files of the post it boosts are
     /// saved for a boost, each named after the post it is attached to, its
-    /// place there and its type (109-1.png); a name already taken gets a
+    /// author, place there and type (alice-109-1.png); a name already taken gets a
     /// number, so nothing is overwritten. Each saved file is printed.
     Download {
         status: String,
         /// The folder to save in instead of the download folder.
         #[arg(short = 'o', long, value_name = "DIR")]
         output: Option<PathBuf>,
+        /// Write post metadata beside downloaded files.
+        #[arg(long)]
+        info: bool,
     },
     /// A timeline, newest first: home (the default), local or public.
     ///
@@ -601,9 +607,10 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             reposts,
             download,
             output,
+            info,
         } => {
             let save_in = if download || output.is_some() {
-                Some(download::download_dir(output)?)
+                Some((download::download_dir(output)?, info))
             } else {
                 None
             };
@@ -624,9 +631,11 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
                 search(ctx, out, &query, limit, max_id.as_deref())
             }
         }
-        Command::Download { status, output } => {
-            download_status(ctx, out, &status, &download::download_dir(output)?)
-        }
+        Command::Download {
+            status,
+            output,
+            info,
+        } => download_status(ctx, out, &status, &download::download_dir(output)?, info),
         Command::Timeline {
             kind,
             limit,
@@ -917,7 +926,7 @@ fn author(
     limit: usize,
     filter: AuthorFilter,
     reposts: bool,
-    save_in: Option<PathBuf>,
+    save_in: Option<(PathBuf, bool)>,
 ) -> Result<()> {
     let who = parse_user(actor)?;
     let client = ctx.client(who.origin.as_deref())?;
@@ -933,10 +942,10 @@ fn author(
             |n, max_id| client.account_statuses(&account.id, asked, n, max_id),
         )?
     };
-    if let Some(dir) = save_in {
+    if let Some((dir, info)) = save_in {
         let agent = api::agent();
         for s in &statuses {
-            save_files(ctx, out, &agent, s, &dir)?;
+            save_files(ctx, out, &agent, s, &dir, info)?;
         }
         return Ok(());
     }
@@ -973,13 +982,19 @@ fn save_files(
     agent: &ureq::Agent,
     s: &Status,
     dir: &std::path::Path,
+    info: bool,
 ) -> Result<()> {
     if !ctx.show_filtered && (s.hidden() || s.filter_warning().is_some()) {
         return Ok(());
     }
     for (owner, i, m) in s.attached() {
-        let path = download::save(agent, m, dir, &download::file_stem(&owner.id, i))?;
-        let shown = path.to_string_lossy();
+        let saved = download::save(
+            agent,
+            m,
+            dir,
+            &download::file_stem(&owner.account.acct, &owner.id, i),
+        )?;
+        let shown = saved.path.to_string_lossy();
         if ctx.json {
             json_line(
                 out,
@@ -988,11 +1003,27 @@ fn save_files(
                     "type": format::file_type(&m.kind),
                     "url": m.source(),
                     "path": shown,
+                    "existing": saved.existing,
                 }),
             )?;
         } else {
             text(out, &format!("{shown}\n"))?;
         }
+    }
+    if info {
+        let owner = s.shown();
+        let value = json!({"uri": owner.uri, "url": owner.url, "author": owner.account.acct,
+            "createdAt": owner.created_at, "text": crate::html::to_text(&owner.content)});
+        let name = format!(
+            "{}.json",
+            terminal_kit::download::post_stem(&owner.account.acct, &owner.id)
+        );
+        std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
+        terminal_kit::download::save_file(dir, &name, |f| {
+            f.write_all(value.to_string().as_bytes())
+                .map_err(terminal_kit::download::CopyError::Write)
+        })
+        .map_err(|e| Error::io(format!("cannot save post info: {e:?}")))?;
     }
     Ok(())
 }
@@ -1114,6 +1145,7 @@ fn download_status(
     out: &mut dyn Write,
     typed: &str,
     dir: &std::path::Path,
+    info: bool,
 ) -> Result<()> {
     let (origin, id) = parse_status(typed)?;
     let client = ctx.client(origin.as_deref())?;
@@ -1124,7 +1156,7 @@ fn download_status(
             format::status_url(client.origin(), s.shown())
         )));
     }
-    save_files(ctx, out, &api::agent(), &s, dir)
+    save_files(ctx, out, &api::agent(), &s, dir, info)
 }
 
 fn timeline(

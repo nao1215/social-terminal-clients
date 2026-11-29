@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Save attachments through the shared download helper, reusing identical files and numbering different content with `-2`. Name files with the first 12 characters of the npub, first 12 hex characters of the event ID, a number from 1 and a MIME/byte-derived extension. Add `download --info` metadata sidecars, print paths in text mode and report `existing` in JSON; full-screen downloads use the same naming.
+
 ### Fixed
 
 - Quitting waits for writes started before an account switch, and panicking jobs return an error and release their write counter.

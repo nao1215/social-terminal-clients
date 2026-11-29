@@ -1,6 +1,10 @@
 //! Translations into French, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "save all media of the post",
+        "enregistrer les médias du post",
+    ),
     ("open the search box", "ouvrir la zone de recherche"),
     ("Play videos in the timeline", "Lire les vidéos dans le fil"),
     (
@@ -172,14 +176,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "cannot determine the config directory",
         "impossible de déterminer le dossier de configuration",
-    ),
-    (
-        "cannot download {}: HTTP {}",
-        "impossible de télécharger {} : HTTP {}",
-    ),
-    (
-        "cannot download {}: {}",
-        "impossible de télécharger {} : {}",
     ),
     (
         "cannot load the video: HTTP {}",
@@ -765,7 +761,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "the video download stopped",
         "le téléchargement de la vidéo s’est arrêté",
     ),
-    ("the video is larger than {} MB", "la vidéo dépasse {} Mo"),
     (
         "the video is larger than what is left of today's upload allowance",
         "la vidéo dépasse ce qui reste du quota d’envoi du jour",
@@ -995,4 +990,36 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} est un fichier, pas un dossier",
     ),
     ("cannot make {}: {}", "impossible de créer {} : {}"),
+    (
+        "saved lower HLS variant {}",
+        "variante HLS de qualité inférieure {} enregistrée",
+    ),
+    (
+        "the download exceeds the {} MB limit; use bsky download --max-size MB to save a larger file",
+        "le téléchargement dépasse la limite de {} Mo ; utilisez bsky download --max-size MB pour enregistrer un fichier plus volumineux",
+    ),
+    (
+        "download request timed out",
+        "le délai de la requête de téléchargement a expiré",
+    ),
+    (
+        "download connection was reset",
+        "la connexion de téléchargement a été réinitialisée",
+    ),
+    (
+        "download request failed",
+        "la requête de téléchargement a échoué",
+    ),
+    (
+        "post {}, file {}, variant {}: {}",
+        "publication {}, fichier {}, variante {} : {}",
+    ),
+    ("{} bit/s", "{} bit/s"),
+    ("master playlist", "liste de lecture principale"),
+    ("media playlist", "liste de lecture multimédia"),
+    ("segment {} of {}: {}", "segment {} sur {} : {}"),
+    (
+        "--info and --max-size require --download or -o",
+        "--info et --max-size nécessitent --download ou -o",
+    ),
 ];

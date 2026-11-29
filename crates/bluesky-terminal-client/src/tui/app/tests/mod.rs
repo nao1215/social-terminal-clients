@@ -341,3 +341,33 @@ fn testdata(name: &str) -> PathBuf {
         .join("e2e/atago/testdata")
         .join(name)
 }
+
+#[test]
+fn list_download_and_actions_and_post_help_include_d() {
+    let mut app = logged_in();
+    let mut p = post("at://did:plc:a/app.bsky.feed.post/1", "did:plc:a", false);
+    p.embed = serde_json::from_value(json!({"$type":"app.bsky.embed.images#view", "images":[
+        {"fullsize":"http://localhost/1.png", "thumb":"", "alt":""},
+        {"fullsize":"http://localhost/2.png", "thumb":"", "alt":""}
+    ]}))
+    .ok();
+    app.handle_event(Event::Timeline(Ok(vec![p].into())));
+    assert!(
+        crate::tui::keys::actions(&app)
+            .iter()
+            .any(|(key, _)| *key == "d")
+    );
+    assert!(
+        crate::tui::keys::HELP
+            .iter()
+            .find(|s| s.title == "Posts")
+            .unwrap()
+            .keys
+            .iter()
+            .any(|(key, _)| *key == "d")
+    );
+    assert!(matches!(
+        app.handle_key(key('d')).as_slice(),
+        [Job::Download { .. }]
+    ));
+}

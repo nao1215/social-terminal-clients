@@ -1,0 +1,1168 @@
+# Original blobs, HLS fallback/retries, size limits, and CLI/viewer downloads.
+# Shared mocks and session/env anchors follow viewer.atago.yaml.
+# Keep uncalled routes only when a mock assertion checks their call count.
+# A failed middle segment stops before last.ts; successful retries reach it.
+# repeated-144-segments.m3u8 repeats first.ts 144 times: the joined video
+# exceeds 1 MiB although each segment fits. Both variants can reuse it.
+version: "1"
+
+suite:
+  name: bsky original downloads
+
+scenarios:
+  - name: original blobs resolve the author PDS and multiple posts and stdin reuse files
+    mock_servers:
+      - &plc
+        name: plc
+        routes:
+          - method: GET
+            path: /did:plc:alice
+            json:
+              id: did:plc:alice
+              service:
+                - id: '#atproto_pds'
+                  type: AtprotoPersonalDataServer
+                  serviceEndpoint: ${pds.url}
+      - &pds_photo
+        name: pds
+        routes:
+          - method: GET
+            path: /xrpc/com.atproto.sync.getBlob
+            body_file: testdata/photo.png
+            header:
+              Content-Type: image/png
+      - name: api
+        routes:
+          - &get_image_post
+            method: GET
+            path: /xrpc/app.bsky.feed.getPosts
+            json:
+              posts:
+                - uri: at://did:plc:alice/app.bsky.feed.post/p1
+                  cid: post-cid
+                  author:
+                    did: did:plc:alice
+                    handle: alice.test
+                  record:
+                    text: Original photo
+                    createdAt: '2026-11-30T00:00:00Z'
+                    embed:
+                      $type: app.bsky.embed.images
+                      images:
+                        - image:
+                            ref:
+                              $link: original-cid
+                            mimeType: image/png
+                  embed:
+                    $type: app.bsky.embed.images#view
+                    images:
+                      - fullsize: ${api.url}/cdn.png
+                        thumb: ''
+                        alt: ''
+          - method: GET
+            path: /cdn.png
+            status: 500
+    steps:
+      - &session
+        fixture:
+          file: cfg/accounts/did_plc_me.json
+          content: |-
+            {"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"acc","refreshJwt":"ref"}
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 at://did:plc:alice/app.bsky.feed.post/p1 -o out
+            --info --json
+          env: &env
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_PLC_DIRECTORY: ${plc.url}
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: '"existing":true'
+      - assert:
+          dir:
+            path: out
+            count: 2
+            contains:
+              - alice.test-p1-1.png
+              - alice.test-p1.json
+      - assert:
+          file:
+            path: out/alice.test-p1.json
+            json:
+              - path: $.author
+                equals: alice.test
+              - path: $.text
+                equals: Original photo
+              - path: $.createdAt
+                equals: '2026-11-30T00:00:00Z'
+      - run:
+          command: bsky download - -o out --json
+          stdin: |+
+            at://did:plc:alice/app.bsky.feed.post/p1
+
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - path: $.existing
+                equals: true
+              - path: $.path
+                matches: alice\.test-p1-1\.png$
+      - assert:
+          mock:
+            name: pds
+            path: /xrpc/com.atproto.sync.getBlob
+            count: 3
+      - assert:
+          mock:
+            name: pds
+            path: /xrpc/com.atproto.sync.getBlob
+            query:
+              name: did
+              equals: did:plc:alice
+      - assert:
+          mock:
+            name: pds
+            path: /xrpc/com.atproto.sync.getBlob
+            query:
+              name: cid
+              equals: original-cid
+      - assert:
+          mock:
+            name: api
+            path: /cdn.png
+            count: 0
+
+  - name: image falls back when the original blob is unavailable
+    mock_servers:
+      - *plc
+      - &pds_missing
+        name: pds
+        routes:
+          - method: GET
+            path: /xrpc/com.atproto.sync.getBlob
+            status: 404
+      - name: api
+        routes:
+          - *get_image_post
+          - method: GET
+            path: /cdn.png
+            body_file: testdata/photo.png
+    steps:
+      - *session
+      - fixture:
+          file: expected
+          from: testdata/photo.png
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - path: $.path
+                matches: alice\.test-p1-1\.png$
+              - path: $.existing
+                equals: false
+      - assert:
+          file:
+            path: out/alice.test-p1-1.png
+            equals_file: expected
+      - assert:
+          mock:
+            name: pds
+            path: /xrpc/com.atproto.sync.getBlob
+            count: 1
+
+  - name: video is saved from the original blob without HLS
+    mock_servers:
+      - *plc
+      - &pds_video
+        name: pds
+        routes:
+          - method: GET
+            path: /xrpc/com.atproto.sync.getBlob
+            body_file: testdata/clip.mp4
+            header:
+              Content-Type: video/mp4
+      - name: api
+        routes:
+          - &get_video_post
+            method: GET
+            path: /xrpc/app.bsky.feed.getPosts
+            json:
+              posts:
+                - uri: at://did:plc:alice/app.bsky.feed.post/p1
+                  cid: post-cid
+                  author:
+                    did: did:plc:alice
+                    handle: alice.test
+                  record:
+                    text: Original photo
+                    createdAt: '2026-11-30T00:00:00Z'
+                    embed:
+                      $type: app.bsky.embed.video
+                      video:
+                        ref:
+                          $link: original-cid
+                        mimeType: video/mp4
+                  embed:
+                    $type: app.bsky.embed.video#view
+                    playlist: ${api.url}/master.m3u8
+          - &master_by_bandwidth
+            method: GET
+            path: /master.m3u8
+            body: |
+              #EXTM3U
+              #EXT-X-STREAM-INF:BANDWIDTH=100
+              low.m3u8
+              #EXT-X-STREAM-INF:BANDWIDTH=10000
+              high.m3u8
+          - &low_unavailable
+            method: GET
+            path: /low.m3u8
+            status: 500
+    steps:
+      - *session
+      - fixture:
+          file: expected
+          from: testdata/clip.mp4
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - path: $.path
+                matches: alice\.test-p1-1\.mp4$
+              - path: $.existing
+                equals: false
+      - assert:
+          file:
+            path: out/alice.test-p1-1.mp4
+            equals_file: expected
+      - assert:
+          mock:
+            name: pds
+            path: /xrpc/com.atproto.sync.getBlob
+            count: 1
+      - assert:
+          mock:
+            name: api
+            path: /master.m3u8
+            count: 0
+      - assert:
+          mock:
+            name: api
+            path: /low.m3u8
+            count: 0
+
+  - name: video falls back when the original blob is unavailable
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - *get_video_post
+          - *master_by_bandwidth
+          - method: GET
+            path: /high.m3u8
+            body: |
+              #EXTM3U
+              #EXTINF:1,
+              segment.ts
+              #EXT-X-ENDLIST
+          - *low_unavailable
+          - method: GET
+            path: /segment.ts
+            body_file: testdata/hls/v/seg0.ts
+    steps:
+      - *session
+      - fixture:
+          file: expected
+          from: testdata/hls/v/seg0.ts
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - path: $.path
+                matches: alice\.test-p1-1\.ts$
+              - path: $.existing
+                equals: false
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals_file: expected
+      - assert:
+          mock:
+            name: pds
+            path: /xrpc/com.atproto.sync.getBlob
+            count: 1
+      - assert:
+          mock:
+            name: api
+            path: /master.m3u8
+            count: 1
+      - assert:
+          mock:
+            name: api
+            path: /low.m3u8
+            count: 0
+
+  - name: list actions save every attachment with pictures disabled and no info file
+    mock_servers:
+      - *plc
+      - *pds_photo
+      - name: api
+        routes:
+          - method: GET
+            path: /xrpc/app.bsky.feed.getTimeline
+            json:
+              feed:
+                - post:
+                    uri: at://did:plc:alice/app.bsky.feed.post/p1
+                    cid: post-cid
+                    author:
+                      did: did:plc:alice
+                      handle: alice.test
+                      viewer:
+                        following: at://did:plc:me/app.bsky.graph.follow/alice
+                    record:
+                      text: Original photo
+                      createdAt: '2026-11-30T00:00:00Z'
+                      embed:
+                        $type: app.bsky.embed.images
+                        images:
+                          - image:
+                              ref:
+                                $link: original-cid
+                              mimeType: image/png
+                          - image:
+                              ref:
+                                $link: original-cid
+                              mimeType: image/png
+                    embed:
+                      $type: app.bsky.embed.images#view
+                      images:
+                        - fullsize: ${api.url}/cdn.png
+                          thumb: ''
+                          alt: ''
+                        - fullsize: ${api.url}/cdn.png
+                          thumb: ''
+                          alt: ''
+    steps:
+      - *session
+      - fixture:
+          file: cfg/settings.json
+          content: '{"pictures":"off"}'
+      - pty:
+          command: bsky
+          graphics: kitty
+          rows: 30
+          cols: 100
+          env:
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_PLC_DIRECTORY: ${plc.url}
+            BSKY_DOWNLOAD_DIR: ${workdir}/out
+          timeout: 20s
+          session:
+            - expect_screen:
+                contains: Original photo
+            - send: .
+            - expect_screen:
+                contains: save all media of the post
+            - send: d
+            - expect_screen:
+                contains: 'saved '
+            - send: q
+      - assert:
+          exit_code: 0
+      - assert:
+          dir:
+            path: out
+            count: 2
+            contains:
+              - alice.test-p1-1.png
+              - alice.test-p1-2.png
+      - assert:
+          mock:
+            name: pds
+            path: /xrpc/com.atproto.sync.getBlob
+            count: 2
+
+  - name: author output directory and video filter save originals and info
+    mock_servers:
+      - *plc
+      - *pds_video
+      - name: api
+        routes:
+          - method: GET
+            path: /xrpc/app.bsky.feed.getAuthorFeed
+            json:
+              feed:
+                - post:
+                    uri: at://did:plc:alice/app.bsky.feed.post/p1
+                    cid: post-cid
+                    author:
+                      did: did:plc:alice
+                      handle: alice.test
+                    record:
+                      text: Original photo
+                      createdAt: '2026-11-30T00:00:00Z'
+                      embed:
+                        $type: app.bsky.embed.video
+                        video:
+                          ref:
+                            $link: original-cid
+                          mimeType: video/mp4
+                    embed:
+                      $type: app.bsky.embed.video#view
+                      playlist: ${api.url}/master.m3u8
+          - *master_by_bandwidth
+          - *low_unavailable
+    steps:
+      - *session
+      - fixture:
+          file: expected
+          from: testdata/clip.mp4
+      - run:
+          command: bsky author alice.test --filter video -o out --info --json
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - path: $.path
+                matches: alice\.test-p1-1\.mp4$
+              - path: $.existing
+                equals: false
+      - assert:
+          file:
+            path: out/alice.test-p1-1.mp4
+            equals_file: expected
+      - assert:
+          mock:
+            name: pds
+            path: /xrpc/com.atproto.sync.getBlob
+            count: 1
+      - assert:
+          mock:
+            name: api
+            path: /master.m3u8
+            count: 0
+      - assert:
+          mock:
+            name: api
+            path: /low.m3u8
+            count: 0
+      - assert:
+          file:
+            path: out/alice.test-p1.json
+            json:
+              path: $.author
+              equals: alice.test
+      - assert:
+          mock:
+            name: api
+            path: /xrpc/app.bsky.feed.getAuthorFeed
+            query:
+              name: filter
+              equals: posts_with_video
+
+  - name: HLS retry exhaustion saves the lower variant
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - *get_video_post
+          - &master_with_resolutions
+            method: GET
+            path: /master.m3u8
+            body: |
+              #EXTM3U
+              #EXT-X-STREAM-INF:BANDWIDTH=100,RESOLUTION=640x360
+              low.m3u8
+              #EXT-X-STREAM-INF:BANDWIDTH=10000,RESOLUTION=1920x1080
+              high.m3u8
+          - &high_three_segments
+            method: GET
+            path: /high.m3u8
+            body: |
+              #EXTM3U
+              #EXTINF:1,
+              first.ts
+              #EXTINF:1,
+              middle.ts?signature=SECRET
+              #EXTINF:1,
+              last.ts
+              #EXT-X-ENDLIST
+          - &low_one_segment
+            method: GET
+            path: /low.m3u8
+            body: |
+              #EXTM3U
+              #EXTINF:1,
+              low.ts
+              #EXT-X-ENDLIST
+          - method: GET
+            path: /first.ts
+            body: FIRST
+          - method: GET
+            path: /middle.ts
+            status: 502
+          - method: GET
+            path: /low.ts
+            body: LOWER
+    steps:
+      - *session
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
+          env: &retry_env
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_PLC_DIRECTORY: ${plc.url}
+            BSKY_E2E_DOWNLOAD_RETRY_MS: '1'
+      - assert:
+          exit_code: 0
+          stderr:
+            contains:
+              - saved lower HLS variant
+              - 640x360
+          stdout:
+            json:
+              path: $.variant
+              equals: 640x360
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals: LOWER
+      - assert:
+          mock:
+            name: api
+            path: /middle.ts
+            count: 3
+
+  - name: HLS permanent 403 skips retries and reports lower variant in text output
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - *get_video_post
+          - *master_with_resolutions
+          - *high_three_segments
+          - *low_one_segment
+          - method: GET
+            path: /first.ts
+            body: FIRST
+          - method: GET
+            path: /middle.ts
+            status: 403
+          - method: GET
+            path: /low.ts
+            body: LOWER
+    steps:
+      - *session
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out
+          env: *retry_env
+      - assert:
+          exit_code: 0
+          stderr:
+            contains:
+              - saved lower HLS variant
+              - 640x360
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals: LOWER
+      - assert:
+          mock:
+            name: api
+            path: /middle.ts
+            count: 1
+
+  - name: HLS all variants fail with post file variant segment and status
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - *get_video_post
+          - *master_with_resolutions
+          - *high_three_segments
+          - *low_one_segment
+          - method: GET
+            path: /first.ts
+            body: FIRST
+          - method: GET
+            path: /middle.ts
+            status: 502
+          - method: GET
+            path: /low.ts
+            status: 502
+    steps:
+      - *session
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
+          env: *retry_env
+      - assert:
+          exit_code: 4
+          stderr:
+            contains:
+              - at://did:plc:alice/app.bsky.feed.post/p1
+              - file 1
+              - 640x360
+              - segment 1 of 1
+              - HTTP 502
+            not_contains: SECRET
+      - assert:
+          mock:
+            name: api
+            path: /middle.ts
+            count: 3
+
+  - name: HLS oversized top variant never replaces a fitting original blob
+    mock_servers:
+      - *plc
+      - name: pds
+        routes:
+          - method: GET
+            path: /xrpc/com.atproto.sync.getBlob
+            body_file: testdata/clip.mp4
+      - name: api
+        routes:
+          - *get_video_post
+          - *master_with_resolutions
+    steps:
+      - *session
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json --max-size 1
+          env: *retry_env
+      - assert:
+          exit_code: 0
+      - fixture:
+          file: expected
+          from: testdata/clip.mp4
+      - assert:
+          file:
+            path: out/alice.test-p1-1.mp4
+            equals_file: expected
+      - assert:
+          mock:
+            name: api
+            path: /master.m3u8
+            count: 0
+
+  - name: HLS joined top variant exceeds the limit and lower fits
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - *get_video_post
+          - *master_with_resolutions
+          - &high_over_limit
+            method: GET
+            path: /high.m3u8
+            body_file: testdata/hls/repeated-144-segments.m3u8
+          - *low_one_segment
+          - method: GET
+            path: /first.ts
+            body_file: testdata/hls/v/seg0.ts
+          - method: GET
+            path: /low.ts
+            body: LOWER
+    steps:
+      - *session
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json --max-size 1
+          env: *retry_env
+      - assert:
+          exit_code: 0
+          stderr:
+            contains:
+              - saved lower HLS variant
+              - 640x360
+          stdout:
+            json:
+              path: $.variant
+              equals: 640x360
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals: LOWER
+
+  - name: HLS every variant exceeds the limit and explains max-size
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - *get_video_post
+          - *master_with_resolutions
+          - *high_over_limit
+          - method: GET
+            path: /low.m3u8
+            body_file: testdata/hls/repeated-144-segments.m3u8
+          - method: GET
+            path: /first.ts
+            body_file: testdata/hls/v/seg0.ts
+    steps:
+      - *session
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json --max-size 1
+          env: *retry_env
+      - assert:
+          exit_code: 4
+          stderr:
+            contains:
+              - 1 MB
+              - --max-size
+              - file 1
+              - 640x360
+
+  - name: HLS full-screen d saves the lower variant
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - method: GET
+            path: /xrpc/app.bsky.feed.getTimeline
+            json:
+              feed:
+                - post:
+                    uri: at://did:plc:alice/app.bsky.feed.post/p1
+                    cid: post-cid
+                    author:
+                      did: did:plc:alice
+                      handle: alice.test
+                      viewer:
+                        following: at://did:plc:me/app.bsky.graph.follow/alice
+                    record:
+                      text: Original photo
+                      createdAt: '2026-11-30T00:00:00Z'
+                      embed:
+                        $type: app.bsky.embed.video
+                        video:
+                          ref:
+                            $link: original-cid
+                          mimeType: video/mp4
+                    embed:
+                      $type: app.bsky.embed.video#view
+                      playlist: ${api.url}/master.m3u8
+          - *master_with_resolutions
+          - *high_three_segments
+          - *low_one_segment
+          - method: GET
+            path: /first.ts
+            body: FIRST
+          - method: GET
+            path: /middle.ts
+            status: 502
+          - method: GET
+            path: /low.ts
+            body: LOWER
+    steps:
+      - *session
+      - fixture:
+          file: cfg/settings.json
+          content: '{"pictures":"off"}'
+      - pty:
+          command: bsky
+          rows: 30
+          cols: 130
+          env: &tui_env
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_PLC_DIRECTORY: ${plc.url}
+            BSKY_E2E_DOWNLOAD_RETRY_MS: '1'
+            BSKY_DOWNLOAD_DIR: ${workdir}/out
+            BSKY_CACHE_DIR: 'off'
+          timeout: 20s
+          session:
+            - expect_screen:
+                contains: Original photo
+            - send: d
+            - expect_screen:
+                contains:
+                  - 'saved '
+                  - 640x360
+            - send: q
+      - assert:
+          exit_code: 0
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals: LOWER
+
+  - name: HLS middle segment recovers on the third attempt and playlist retries once
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - *get_video_post
+          - *master_with_resolutions
+          - *high_three_segments
+          - *low_one_segment
+          - method: GET
+            path: /first.ts
+            body: FIRST
+          - method: GET
+            path: /middle.ts
+            body: MIDDLE
+          - method: GET
+            path: /last.ts
+            body: LAST
+    steps:
+      - *session
+      - run:
+          command: python3 "${specdir}/testdata/download_retry.py" "${api.url}" bsky download at://did:plc:alice/app.bsky.feed.post/p1
+            -o out --json
+          env: *retry_env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              path: $.variant
+              equals: 1920x1080
+          stderr:
+            not_contains: saved lower
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals: FIRSTMIDDLELAST
+      - assert:
+          file:
+            path: retry-counts.json
+            json:
+              - path: $["/middle.ts"]
+                equals: 3
+              - path: $["/high.m3u8"]
+                equals: 2
+      - assert:
+          mock:
+            name: api
+            path: /low.m3u8
+            count: 0
+
+  - name: HLS oversized blob falls through and an oversized individual segment falls back
+    mock_servers:
+      - *plc
+      - &pds_oversized
+        name: pds
+        routes:
+          - method: GET
+            path: /xrpc/com.atproto.sync.getBlob
+            body_file: testdata/hls/over-1mb.gz
+            header:
+              Content-Encoding: gzip
+      - name: api
+        routes:
+          - *get_video_post
+          - *master_with_resolutions
+          - *high_three_segments
+          - *low_one_segment
+          - method: GET
+            path: /first.ts
+            body: FIRST
+          - method: GET
+            path: /middle.ts
+            body_file: testdata/hls/over-1mb.gz
+            header:
+              Content-Encoding: gzip
+          - method: GET
+            path: /low.ts
+            body: LOWER
+    steps:
+      - *session
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json --max-size 1
+          env: *retry_env
+      - assert:
+          exit_code: 0
+          stderr:
+            contains:
+              - saved lower HLS variant
+              - 640x360
+          stdout:
+            json:
+              path: $.variant
+              equals: 640x360
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals: LOWER
+      - assert:
+          mock:
+            name: api
+            path: /middle.ts
+            count: 1
+      - assert:
+          mock:
+            name: pds
+            path: /xrpc/com.atproto.sync.getBlob
+            count: 1
+
+  - name: HLS author download honors a larger max-size for the original blob
+    mock_servers:
+      - *plc
+      - *pds_oversized
+      - name: api
+        routes:
+          - method: GET
+            path: /xrpc/app.bsky.feed.getAuthorFeed
+            json:
+              feed:
+                - post:
+                    uri: at://did:plc:alice/app.bsky.feed.post/p1
+                    cid: post-cid
+                    author:
+                      did: did:plc:alice
+                      handle: alice.test
+                    record:
+                      text: Original photo
+                      createdAt: '2026-11-30T00:00:00Z'
+                      embed:
+                        $type: app.bsky.embed.video
+                        video:
+                          ref:
+                            $link: original-cid
+                          mimeType: video/mp4
+                    embed:
+                      $type: app.bsky.embed.video#view
+                      playlist: ${api.url}/master.m3u8
+          - *master_with_resolutions
+    steps:
+      - *session
+      - run:
+          command: bsky author alice.test --download out --max-size 2 --json
+          env: *retry_env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              path: $.path
+              matches: alice\.test-p1-1\.mp4$
+      - assert:
+          mock:
+            name: api
+            path: /master.m3u8
+            count: 0
+      - run:
+          command: python3 -c "from pathlib import Path; assert Path('out/alice.test-p1-1.mp4').read_bytes() == b'x' * (1024
+            * 1024 + 1)"
+      - assert:
+          exit_code: 0
+
+  - name: HLS only the middle segment fails twice then saves the complete top variant
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - *get_video_post
+          - *master_with_resolutions
+          - *high_three_segments
+          - *low_one_segment
+          - method: GET
+            path: /first.ts
+            body: FIRST
+          - method: GET
+            path: /middle.ts
+            body: MIDDLE
+          - method: GET
+            path: /last.ts
+            body: LAST
+    steps:
+      - *session
+      - run:
+          command: python3 "${specdir}/testdata/download_retry.py" "${api.url}" bsky download at://did:plc:alice/app.bsky.feed.post/p1
+            -o out --json
+          env:
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_PLC_DIRECTORY: ${plc.url}
+            BSKY_E2E_DOWNLOAD_RETRY_MS: '1'
+            BSKY_E2E_FIXTURE_PLAYLIST_RETRY: '0'
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              path: $.variant
+              equals: 1920x1080
+          stderr:
+            not_contains: saved lower
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals: FIRSTMIDDLELAST
+      - assert:
+          file:
+            path: retry-counts.json
+            json:
+              - path: $["/middle.ts"]
+                equals: 3
+              - path: $["/high.m3u8"]
+                equals: 1
+      - assert:
+          mock:
+            name: api
+            path: /low.m3u8
+            count: 0
+
+  - name: HLS author download falls back at its requested max-size
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - method: GET
+            path: /xrpc/app.bsky.feed.getAuthorFeed
+            json:
+              feed:
+                - post:
+                    uri: at://did:plc:alice/app.bsky.feed.post/p1
+                    cid: post-cid
+                    author:
+                      did: did:plc:alice
+                      handle: alice.test
+                    record:
+                      text: Original photo
+                      createdAt: '2026-11-30T00:00:00Z'
+                      embed:
+                        $type: app.bsky.embed.video
+                        video:
+                          ref:
+                            $link: original-cid
+                          mimeType: video/mp4
+                    embed:
+                      $type: app.bsky.embed.video#view
+                      playlist: ${api.url}/master.m3u8
+          - *master_with_resolutions
+          - *high_over_limit
+          - *low_one_segment
+          - method: GET
+            path: /first.ts
+            body_file: testdata/hls/v/seg0.ts
+          - method: GET
+            path: /low.ts
+            body: LOWER
+    steps:
+      - *session
+      - run:
+          command: bsky author alice.test --download out --max-size 1 --json
+          env: *retry_env
+      - assert:
+          exit_code: 0
+          stderr:
+            contains:
+              - saved lower HLS variant
+              - 640x360
+          stdout:
+            json:
+              path: $.variant
+              equals: 640x360
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals: LOWER
+
+  - name: HLS viewer d saves a lower variant after the top segment exhausts retries
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - method: GET
+            path: /xrpc/app.bsky.feed.getTimeline
+            json:
+              feed:
+                - post:
+                    uri: at://did:plc:alice/app.bsky.feed.post/p1
+                    cid: post-cid
+                    author:
+                      did: did:plc:alice
+                      handle: alice.test
+                      viewer:
+                        following: at://did:plc:me/app.bsky.graph.follow/alice
+                    record:
+                      text: Original photo
+                      createdAt: '2026-11-30T00:00:00Z'
+                      embed:
+                        $type: app.bsky.embed.video
+                        video:
+                          ref:
+                            $link: original-cid
+                          mimeType: video/mp4
+                    embed:
+                      $type: app.bsky.embed.video#view
+                      playlist: ${api.url}/master.m3u8
+                      thumbnail: ${api.url}/thumb.png
+                      alt: Fallback video
+                      aspectRatio:
+                        width: 16
+                        height: 9
+          - *master_with_resolutions
+          - *high_three_segments
+          - *low_one_segment
+          - method: GET
+            path: /first.ts
+            body: FIRST
+          - method: GET
+            path: /middle.ts
+            status: 502
+          - method: GET
+            path: /low.ts
+            body_file: testdata/hls/v/seg0.ts
+          - method: GET
+            path: /thumb.png
+            body_file: testdata/photo.png
+            header:
+              Content-Type: image/png
+    steps:
+      - *session
+      - fixture:
+          file: cfg/settings.json
+          content: '{"inline_video":false}'
+      - pty:
+          command: bsky
+          rows: 30
+          cols: 130
+          env: *tui_env
+          timeout: 20s
+          session:
+            - expect_screen:
+                contains:
+                  - Original photo
+                  - ▶ video
+            - send: ' '
+            - expect_screen:
+                contains:
+                  - Fallback video
+                  - ended
+            - send: d
+            - expect_screen:
+                contains:
+                  - 'saved '
+                  - 640x360
+            - send:
+                key: esc
+            - expect_screen:
+                contains: Original photo
+            - send: q
+          graphics: kitty
+      - assert:
+          exit_code: 0
+      - fixture:
+          file: expected
+          from: testdata/hls/v/seg0.ts
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals_file: expected

@@ -34,6 +34,15 @@ else:
         assert p.returncode==0,(args,p.stderr);return p.stdout
     note=json.loads(run('note',event['id']));assert note['files'][0]['description']=='fixture alt'
     saved=json.loads(run('download',event['id'],'--output','saved'));assert Path(saved['path']).read_bytes()==Path('upload.bin').read_bytes()
+    again=json.loads(run('download',event['id'],'--output','saved','--info'))
+    assert again['existing'] is True and again['path']==saved['path']
+    path=Path(again['path'])
+    assert path.name.endswith('-'+event['id'][:12]+'-1.png') and path.name.startswith('npub1')
+    info=json.loads(path.with_name(path.stem[:-2]+'.json').read_text(encoding='utf-8'))
+    assert info['text']==event['content'] and info['uri']==note['uri']
+    text=subprocess.run(['nstr','download',event['id'],'-o','saved'],env=env,text=True,capture_output=True)
+    assert text.returncode==0 and text.stdout.strip()==again['path'],text
+    assert len(list(Path('saved').iterdir()))==2
     before=Path('requests.jsonl').read_bytes()
     run('delete',event['id'],stdin='n\n');run('report',event['id'],stdin='n\n')
     assert Path('requests.jsonl').read_bytes()==before,'declining contacted relay'

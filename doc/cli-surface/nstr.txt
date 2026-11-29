@@ -13,6 +13,7 @@ delete
 delete --yes (-y)
 dm-relays
 download
+download --info
 download --output (-o)
 follow
 followers

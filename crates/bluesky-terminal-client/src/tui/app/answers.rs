@@ -970,8 +970,13 @@ impl App {
                     }
                 }
             }
-            Event::Downloaded(Ok(path)) => {
-                self.info(tf("saved {}", &[&path.display().to_string()]));
+            Event::Downloaded(Ok((path, notice))) => {
+                let mut message = tf("saved {}", &[&path.display().to_string()]);
+                if let Some(notice) = notice {
+                    message.push_str("; ");
+                    message.push_str(&notice);
+                }
+                self.info(message);
             }
             Event::Opened {
                 url,

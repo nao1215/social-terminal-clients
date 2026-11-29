@@ -1,6 +1,7 @@
 //! Translations into Simplified Chinese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("save all media of the post", "保存所选帖子的所有媒体"),
     ("open the search box", "打开搜索框"),
     ("Play videos in the timeline", "在时间线中播放视频"),
     (
@@ -155,8 +156,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("cannot create {}: {}", "无法创建 {}：{}"),
     ("cannot determine the config directory", "无法确定配置目录"),
-    ("cannot download {}: HTTP {}", "无法下载 {}：HTTP {}"),
-    ("cannot download {}: {}", "无法下载 {}：{}"),
     ("cannot load the video: HTTP {}", "无法加载视频：HTTP {}"),
     ("cannot load the video: {}", "无法加载视频：{}"),
     ("cannot open the link with {}: {}", "无法用 {} 打开链接：{}"),
@@ -624,7 +623,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("the tabs, in the order shown", "各标签页（按显示顺序）"),
     ("the video download stopped", "视频下载已中断"),
-    ("the video is larger than {} MB", "视频超过 {} MB"),
     (
         "the video is larger than what is left of today's upload allowance",
         "视频大小超过了今天剩余的上传额度",
@@ -815,4 +813,27 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("{} is a file, not a folder", "{} 是文件，不是文件夹"),
     ("cannot make {}: {}", "无法创建 {}：{}"),
+    (
+        "saved lower HLS variant {}",
+        "已保存较低清晰度的 HLS 版本 {}",
+    ),
+    (
+        "the download exceeds the {} MB limit; use bsky download --max-size MB to save a larger file",
+        "下载超过 {} MB 限制；请使用 bsky download --max-size MB 保存更大的文件",
+    ),
+    ("download request timed out", "下载请求超时"),
+    ("download connection was reset", "下载连接已重置"),
+    ("download request failed", "下载请求失败"),
+    (
+        "post {}, file {}, variant {}: {}",
+        "帖子 {}，文件 {}，版本 {}：{}",
+    ),
+    ("{} bit/s", "{} bit/s"),
+    ("master playlist", "主播放列表"),
+    ("media playlist", "媒体播放列表"),
+    ("segment {} of {}: {}", "分片 {} / {}：{}"),
+    (
+        "--info and --max-size require --download or -o",
+        "--info 和 --max-size 需要 --download 或 -o",
+    ),
 ];

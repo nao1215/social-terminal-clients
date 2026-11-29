@@ -266,6 +266,7 @@ impl App {
             return Vec::new();
         }
         let job = Job::Download {
+            author: s.account.acct.clone(),
             id: s.id.clone(),
             files: s.media_attachments.clone(),
             directory: self.settings.as_ref().and_then(|s| s.download_dir.clone()),
