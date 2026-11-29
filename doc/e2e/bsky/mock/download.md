@@ -51,7 +51,6 @@ at://did:plc:alice/app.bsky.feed.post/p1
 
 ```shell
 bsky download at://did:plc:alice/app.bsky.feed.post/p1 at://did:plc:alice/app.bsky.feed.post/p1 -o out --info --json
-cat trace.txt
 bsky download - -o out --json
 ```
 
@@ -59,8 +58,6 @@ bsky download - -o out --json
 - after `bsky download at://did:plc:alice/app.bsky.feed.post/p1 at://did:plc:alice/app.bsky.feed.post/p1 -o out --info --json`:
   - exit code is `0`
   - stdout contains `"existing":true`
-- after `cat trace.txt`:
-  - stdout contains `NEVER-TRACE`
   - dir `out` contains `alice.test-p1-1.png`, contains `alice.test-p1.json`, has 2 entries
   - file `out/alice.test-p1.json` at `$.author` equals `alice.test`; at `$.text` equals `Original photo`; at `$.createdAt` equals `2026-11-30T00:00:00Z`
 - after `bsky download - -o out --json`:

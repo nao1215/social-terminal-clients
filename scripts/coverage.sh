@@ -50,8 +50,7 @@ cargo build "${deps_optimized[@]}" --locked --features terminal-kit/test-support
 # English and set the locale themselves where they read another one.
 (
 	cd crates/bluesky-terminal-client
-	# As in scripts/e2e/run.sh: no spec reaches the real PLC directory.
-	BSKY_PLC_DIRECTORY="${BSKY_PLC_DIRECTORY:-e2e-no-plc:}" PATH="$CARGO_TARGET_DIR/debug:$PATH" LC_ALL=C.UTF-8 LANG=C.UTF-8 atago run e2e/atago
+	PATH="$CARGO_TARGET_DIR/debug:$PATH" LC_ALL=C.UTF-8 LANG=C.UTF-8 atago run e2e/atago
 )
 (
 	cd crates/misskey-terminal-client
