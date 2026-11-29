@@ -90,14 +90,14 @@ class Versions(unittest.TestCase):
         prefix, _ = path.read_text(encoding="utf-8").split("### terminal-kit", 1)
         path.write_text(prefix + "### terminal-kit\n\nNo changes\n\n[Details](crates/terminal-kit/CHANGELOG.md)\n", encoding="utf-8", newline="\n")
         self.check()
-        crate.write_text(crate.read_text(encoding="utf-8").replace("No changes", ""))
+        crate.write_text(crate.read_text(encoding="utf-8").replace("No changes", ""), encoding="utf-8", newline="\n")
         with self.assertRaisesRegex(ValueError, "needs notes"):
             self.check()
 
     def test_prerelease(self):
         for path in self.root.rglob("*"):
             if path.is_file():
-                path.write_text(path.read_text(encoding="utf-8").replace(self.release, self.release + "-rc.1"))
+                path.write_text(path.read_text(encoding="utf-8").replace(self.release, self.release + "-rc.1"), encoding="utf-8", newline="\n")
         self.assertEqual(self.check(self.tag + "-rc.1"), self.release + "-rc.1")
 
 
