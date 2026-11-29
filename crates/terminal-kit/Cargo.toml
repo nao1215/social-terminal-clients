@@ -16,7 +16,6 @@ categories = ["command-line-interface"]
 test-support = []
 
 [dependencies]
-termwiz = "0.23.3"
 tempfile.workspace = true
 url = "2"
 tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }

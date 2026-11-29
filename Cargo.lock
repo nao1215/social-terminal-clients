@@ -2953,7 +2953,6 @@ dependencies = [
  "serde_json",
  "signal-hook",
  "tempfile",
- "termwiz",
  "tungstenite",
  "unicode-segmentation",
  "unicode-width",

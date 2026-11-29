@@ -5,9 +5,6 @@
 //! iTerm2 inline images); when the answer is none of them, the client runs
 //! as text rather than drawing pictures the terminal cannot show.
 
-mod query;
-pub(crate) mod replay;
-
 use std::io::IsTerminal;
 
 use ratatui_image::picker::{Picker, ProtocolType};
@@ -48,7 +45,11 @@ pub(crate) fn protocol_name(p: ProtocolType) -> &'static str {
 /// Must run after the alternate screen is entered and before any event is
 /// read, because the terminal's answer arrives on stdin.
 pub fn detect_graphics(forced: Option<ProtocolType>) -> Option<Picker> {
-    query::detect(forced)
+    let mut picker = Picker::from_query_stdio().ok()?;
+    if let Some(p) = forced {
+        picker.set_protocol_type(p);
+    }
+    (picker.protocol_type() != ProtocolType::Halfblocks).then_some(picker)
 }
 
 #[cfg(test)]

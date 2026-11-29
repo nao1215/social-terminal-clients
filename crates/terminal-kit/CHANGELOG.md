@@ -2,8 +2,6 @@
 
 ## [Unreleased]
 
-Preserve keys typed during startup graphics detection. Stop the synchronous query at the final status reply or a fixed two-second deadline, leaving no reader thread to consume later input.
-
 Add Browser::open_file for choosing one regular file of any type, with hidden entries visible, no multi-selection and no image preview; media attachment browsing keeps its existing behavior.
 
 - Add `download` for collision-safe file creation, bounded streaming copies, syncing and partial-file cleanup with structured errors. On Windows a name a folder holds counts as taken, where the clients used to stop with "Access is denied".

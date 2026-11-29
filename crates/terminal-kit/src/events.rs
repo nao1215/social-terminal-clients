@@ -77,9 +77,6 @@ impl Input {
         if let Some(event) = self.deferred.take() {
             return Ok(Some(event));
         }
-        if crate::terminal::replay::pending() {
-            return crate::terminal::replay::next(wait);
-        }
         #[cfg(windows)]
         return self.console.next(wait);
         #[cfg(unix)]
@@ -323,7 +320,7 @@ impl Surrogates {
 }
 
 #[cfg(windows)]
-pub(crate) mod windows {
+mod windows {
     use std::collections::VecDeque;
     use std::io;
     use std::time::{Duration, Instant};
@@ -338,16 +335,6 @@ pub(crate) mod windows {
 
     use super::{Surrogates, is_surrogate};
 
-    // A startup query temporarily borrows the console, including any half of
-    // an emoji already read. The application's Input resumes the same decoder.
-    thread_local! {
-        static STARTUP: std::cell::RefCell<Option<Console>> = const { std::cell::RefCell::new(None) };
-    }
-
-    pub(crate) fn restore(console: Console) {
-        STARTUP.with_borrow_mut(|saved| *saved = Some(console));
-    }
-
     pub(crate) struct Console {
         handle: HANDLE,
         surrogates: Surrogates,
@@ -357,9 +344,6 @@ pub(crate) mod windows {
 
     impl Console {
         pub(crate) fn new() -> io::Result<Console> {
-            if let Some(console) = STARTUP.with_borrow_mut(Option::take) {
-                return Ok(console);
-            }
             // SAFETY: GetStdHandle has no preconditions.
             let handle = unsafe { GetStdHandle(STD_INPUT_HANDLE) };
             if handle.is_null() || handle == INVALID_HANDLE_VALUE {

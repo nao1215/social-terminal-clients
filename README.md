@@ -121,7 +121,6 @@ The default Bluesky download limit is 200 MB per file (1 MB = 1,048,576 bytes), 
 
 Bluesky shows active post and author moderation labels as `[label]` in text output and as a deduplicated `labels` list plus `authorLabels` in JSON. Content labels (`sexual`, `nudity`, `porn`, `graphic-media`) populate `cw`; the full-screen list and thread show a translated warning badge while keeping posts and media visible. Link cards retain their title, description and URI in JSON `link`, including when `text` is empty; text output prints the title and URL.
 
-Startup graphics detection preserves keys typed while the terminal replies and stops after at most two seconds.
 
 Bluesky, Mastodon and Nostr translate the footer help hint, picture capability description and Shift-selection guidance into the selected screen language.
 
