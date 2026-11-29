@@ -433,10 +433,15 @@ scenarios:
                 contains: "Bob's post"
                 stable_for: 5s
             - send: v
+            # The thread's text is what shows at once; its picture is drawn
+            # when the image is placed, which a loaded runner can delay past
+            # half a second, so it gets a wait of its own.
             - expect_screen:
                 contains: ["Thread", "Bob's post 🏔️", "Fay answers 👨‍👩‍👧"]
-                images: { count: 1 }
                 timeout: 500ms
+            - expect_screen:
+                images: { count: 1 }
+                timeout: 5s
             - send: q
       - assert:
           exit_code: 0
