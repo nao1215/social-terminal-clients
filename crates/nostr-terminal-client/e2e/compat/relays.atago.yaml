@@ -176,9 +176,14 @@ scenarios:
           session:
             - expect_screen: { contains: "compat reply", images: { min_count: 1 }, timeout: 10s }
             - send: v
-            - expect_screen: { contains: ["Home › Thread", "esc back", "compat reply"], not_contains: "Loading…", timeout: 10s }
+            # The breadcrumb is drawn before the body/status. It can already
+            # say Thread while the previous frame's reply is still visible.
+            # Wait for both loaded notes and the focal selection before k.
+            - expect_screen: { contains: ["Home › Thread", "Thread 2/2", "esc back", "compat reply"], not_contains: "Loading…", timeout: 10s }
             - send: k
-            - expect_screen: { contains: "Content warning", not_contains: "compat own note", timeout: 2s }
+            # Both notes fit now: seeing the parent's warning alone does not
+            # establish that k selected it. w must act on the parent.
+            - expect_screen: { contains: ["Thread 1/2", "Content warning"], not_contains: "compat own note", timeout: 2s }
             - send: w
             - expect_screen: { contains: "compat own note", timeout: 2s }
             - send: { key: esc }

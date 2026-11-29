@@ -283,7 +283,7 @@ pub fn status(
         let message_width = (cells(&message.content) + 2).min(available);
         if message_width > 2 {
             spans.push(Span::styled(
-                crate::text::truncate_start(&message.content, message_width - 2),
+                status_message(&message.content, message_width - 2),
                 message.style,
             ));
             spans.push(Span::raw("  "));
@@ -327,11 +327,95 @@ pub fn status(
     );
 }
 
+// Keep the action/reason at the start and the destination at the end. Dropping
+// the entire beginning hid both "saved" on deep Windows paths and relay NOTICEs
+// followed by a long connection error. Give prose two thirds of the space.
+fn status_message(message: &str, width: usize) -> String {
+    let message = crate::text::drawable(message);
+    if cells(&message) <= width || width == 0 {
+        return truncate(&message, width);
+    }
+    let tail = crate::text::truncate_start(&message, width / 3 + 1);
+    let mut head = truncate(&message, width - cells(&tail) + 1);
+    head.pop(); // The trailing ellipsis is supplied by tail instead.
+    head + &tail
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::theme::{ColorDepth, THEMES};
     use ratatui::{Terminal, backend::TestBackend};
+
+    #[test]
+    fn long_status_keeps_the_action_warning_and_destination_visible() {
+        let download = format!(
+            "saved C:\\Users\\runneradmin\\AppData\\Local\\Temp\\{}\\downloads\\full2.png",
+            "deep-directory\\".repeat(8)
+        );
+        let warning = "ws://127.0.0.1:54321/: fixture relay warning; ws://127.0.0.1:54322/: No connection could be made because the target machine actively refused it. (os error 10061)";
+        for (width, view, message, right, expected) in [
+            (
+                100,
+                "Timeline 1/2",
+                download.as_str(),
+                "",
+                vec!["saved ", "downloads\\full2.png", "? help"],
+            ),
+            (
+                120,
+                "Home 1/4",
+                warning,
+                "relays 1/2",
+                vec!["fixture relay warning", "relays 1/2", "? help"],
+            ),
+        ] {
+            let mut terminal = Terminal::new(TestBackend::new(width, 1)).unwrap();
+            terminal
+                .draw(|f| {
+                    status(
+                        f,
+                        f.area(),
+                        view,
+                        &[("?", "help")],
+                        Some(Span::raw(message)),
+                        right,
+                        &THEMES[0],
+                    )
+                })
+                .unwrap();
+            let row: String = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect();
+            for text in expected {
+                assert!(row.contains(text), "{text:?} missing from {row:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn status_shortening_keeps_graphemes_and_fits_even_tiny_rows() {
+        let message = "saved /写真/👨‍👩‍👧/e\u{301}/🇯🇵/👍🏽/full2.png";
+        for width in 0..=cells(message) + 1 {
+            let result = status_message(message, width);
+            assert!(cells(&result) <= width, "{width}: {result:?}");
+            if let Some((head, tail)) = result.split_once('…') {
+                assert!(message.starts_with(head) && message.ends_with(tail));
+                let boundaries: Vec<_> = crate::text::graphemes(message)
+                    .map(|(i, _)| i)
+                    .chain(std::iter::once(message.len()))
+                    .collect();
+                assert!(boundaries.contains(&head.len()));
+                assert!(boundaries.contains(&(message.len() - tail.len())));
+            } else {
+                assert!(result.is_empty() || result == message);
+            }
+        }
+    }
 
     #[test]
     fn all_themes_cover_chrome_at_every_depth_and_no_color_has_no_backgrounds() {

@@ -44,7 +44,8 @@ echo "coverage: unit tests"
 cargo test "${deps_optimized[@]}" --locked --workspace --all-targets
 
 echo "coverage: end-to-end suites"
-cargo build "${deps_optimized[@]}" --locked -p bluesky-terminal-client -p misskey-terminal-client -p mastodon-terminal-client -p nostr-terminal-client
+# Match the E2E runner: nstr's HTTPS avatar fixtures trust a disposable CA.
+cargo build "${deps_optimized[@]}" --locked --features terminal-kit/test-support -p bluesky-terminal-client -p misskey-terminal-client -p mastodon-terminal-client -p nostr-terminal-client
 # The same locale as each suite's e2e/run.sh: the specs read the clients in
 # English and set the locale themselves where they read another one.
 (

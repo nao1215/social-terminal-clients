@@ -21,7 +21,7 @@ build_features=()
 if [[ "$BINARY" == nstr ]]; then
     build_features=(--features terminal-kit/test-support)
 fi
-cargo build --profile e2e --locked -p "$PACKAGE" "${build_features[@]}"
+cargo build --profile e2e --locked -p "$PACKAGE" ${build_features[@]+"${build_features[@]}"}
 
 export PATH="$WORKSPACE_ROOT/target/e2e:$PATH"
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
