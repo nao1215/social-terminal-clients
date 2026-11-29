@@ -247,12 +247,14 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             if let Some(s) = select {
                 accounts::select(s)?;
             }
+            let current = accounts::current()?;
             return Ok((
                 accounts::list()?
                     .into_iter()
                     .map(|s| {
                         let config = Config::load_account(Some(&s))?;
                         let mut value = output::user(&config.public)?;
+                        value["current"] = json!(current.as_deref() == Some(s.as_str()));
                         value["name"] = json!(s);
                         value["service"] = json!("nostr");
                         Ok(value)
@@ -287,15 +289,18 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
                 )
                 .and_then(|()| login.validate());
             let (name, data) = result.map_err(|mut error| {
-                if interactive {
-                    error.error = crate::i18n::CATALOG.t(login.lang, &error.error).into();
-                }
+                error.error = crate::i18n::CATALOG.t(login.lang, &error.error).into();
                 error
             })?;
             let public = data["publicKey"].as_str().unwrap_or_default();
             accounts::add(Some(&name), data.clone())?;
-            if interactive {
+            // The first saved account, or one replacing a missing current
+            // account, becomes current so that plain `nstr` commands use it.
+            let first = Config::load_account(None).is_err();
+            if interactive || first {
                 accounts::select(&name)?;
+            }
+            if interactive {
                 crate::login::saved(&mut io::stderr().lock(), login.lang, &name)?;
             }
             return Ok((

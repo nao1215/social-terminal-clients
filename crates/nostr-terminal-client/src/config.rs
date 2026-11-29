@@ -68,8 +68,20 @@ impl Config {
 
     pub(crate) fn load_account(account: Option<&str>) -> Result<Self> {
         let path = crate::accounts::path(account)?;
-        let file = File::open(&path)
-            .map_err(|e| Error::file(format!("cannot open config {}: {e}", path.display())))?;
+        let file = File::open(&path).map_err(|e| {
+            let mut error = Error::file(format!("cannot open config {}: {e}", path.display()));
+            if e.kind() == std::io::ErrorKind::NotFound && account.is_none() {
+                error.hint = Some(
+                    if crate::accounts::list().is_ok_and(|names| !names.is_empty()) {
+                        "choose an account with `nstr accounts --use NAME`"
+                    } else {
+                        "no account is saved; run `nstr login` first"
+                    }
+                    .into(),
+                );
+            }
+            error
+        })?;
         let settings: Settings = serde_json::from_reader(file.take(65537))
             .map_err(|e| Error::file(format!("cannot parse config: {e}")))?;
         let key = if settings.public_key.len() == 64 {

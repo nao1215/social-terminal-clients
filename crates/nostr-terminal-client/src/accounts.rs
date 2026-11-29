@@ -59,6 +59,20 @@ pub(crate) fn list() -> Result<Vec<String>> {
     names.sort();
     Ok(names)
 }
+/// The account used without `--account`: the selected one, or `default`
+/// when only the original config.json exists. `None` when nothing is saved.
+pub(crate) fn current() -> Result<Option<String>> {
+    let dir = config_dir()?;
+    match std::fs::read_to_string(dir.join("active-account")) {
+        Ok(s) => return Ok(Some(s.trim().to_owned())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(Error::file(e)),
+    }
+    Ok(dir
+        .join("config.json")
+        .exists()
+        .then(|| "default".to_owned()))
+}
 pub(crate) fn select(account: &str) -> Result<()> {
     crate::config::Config::load_account(Some(account))?;
     std::fs::write(config_dir()?.join("active-account"), name(account)?).map_err(Error::file)

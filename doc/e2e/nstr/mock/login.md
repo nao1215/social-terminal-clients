@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 9 scenarios
+1 suite · 13 scenarios
 ## Contents
-- [nstr guided login](#nstr-guided-login): 9 scenarios
+- [nstr guided login](#nstr-guided-login): 13 scenarios
   - [interactive CLI derives the public key and refuses pasted secrets without echo](#scenario-interactive-cli-derives-the-public-key-and-refuses-pasted-secrets-without-echo)
   - [interactive bunker CLI asks for a public key and saves without contacting the signer](#scenario-interactive-bunker-cli-asks-for-a-public-key-and-saves-without-contacting-the-signer)
   - [first-run form validates fields derives public and saves with enter on relays](#scenario-first-run-form-validates-fields-derives-public-and-saves-with-enter-on-relays)
@@ -12,6 +12,10 @@
   - [CLI login makes a 0644 key private and reports the change](#scenario-cli-login-makes-a-0644-key-private-and-reports-the-change)
   - [form login makes a 0644 key private and keeps the notice](#scenario-form-login-makes-a-0644-key-private-and-keeps-the-notice)
   - [ctrl+o browses hidden folders and chooses a key file in the form](#scenario-ctrlo-browses-hidden-folders-and-chooses-a-key-file-in-the-form)
+  - [Japanese CLI login translates every prompt error and saved account message](#scenario-japanese-cli-login-translates-every-prompt-error-and-saved-account-message)
+  - [Japanese first-run form browses hidden keys validates relays and saves to the timeline](#scenario-japanese-first-run-form-browses-hidden-keys-validates-relays-and-saves-to-the-timeline)
+  - [Japanese Accounts a opens the translated login form](#scenario-japanese-accounts-a-opens-the-translated-login-form)
+  - [Japanese nonterminal login without options reports the translated usage error](#scenario-japanese-nonterminal-login-without-options-reports-the-translated-usage-error)
 
 ## nstr guided login
 Source: `crates/nostr-terminal-client/e2e/atago/login.atago.yaml`
@@ -108,12 +112,21 @@ nstr --account added whoami --json
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 - Environment variables are set: LC_ALL, NSTR_CONFIG_DIR.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: LC_ALL, NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: LC_ALL, NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: LC_ALL, NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### When
 
 ```shell
 nstr login --json
 nstr login file --key-file cfg/key --relay "${relay}" --json
+nstr login reader --public-key 27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589 --relay "${relay}" --json
+nstr accounts
+nstr accounts --json
 nstr login mismatch --key-file cfg/key --public-key 27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589 --relay "${relay}" --json
 nstr login pasted --key-file nsec1never-echo-this --relay "${relay}" --json
 ```
@@ -125,7 +138,16 @@ nstr login pasted --key-file nsec1never-echo-this --relay "${relay}" --json
 - after `nstr login file --key-file cfg/key --relay "${relay}" --json`:
   - exit code is `0`
   - stdout contains `"name":"file"`
-  - file `login/active-account` does not exist
+  - file `login/active-account` equals exact bytes
+- after `nstr login reader --public-key 27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589 --relay "${relay}" --json`:
+  - exit code is `0`
+  - file `login/active-account` equals exact bytes
+- after `nstr accounts`:
+  - exit code is `0`
+  - stdout contains `* file  npub1wmzszgqc4h2r7n2m8ppw`, `  reader  npub1yluhcpenal4x57hawx40`
+- after `nstr accounts --json`:
+  - exit code is `0`
+  - stdout contains `"current":true`, `"current":false`
 - after `nstr login mismatch --key-file cfg/key --public-key 27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589 --relay "${relay}" --json`:
   - exit code is `3`
   - stdout contains `does not match publicKey`
@@ -227,3 +249,89 @@ python3 -c "import json; from pathlib import Path; c=json.loads(Path('login/acco
 - after `python3 -c "import json; from pathlib import Path; c=json.loads(Path('login/accounts/main.json').read_text(encoding='utf-8')); assert Path(c['keyFile']) == Path('browse/.keys/login-key').resolve(); assert c['publicKey'] == '76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742'"`:
   - exit code is `0`
   - file `published.json` does not exist
+
+### Scenario: Japanese CLI login translates every prompt error and saved account message
+_skipped on Windows_
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; Path(\"cfg/key\").chmod(0o644)"
+# interactive (pty): nstr login
+python3 "${specdir}/testdata/check_login_ja.py" cfg/key "${relay}"
+```
+
+#### Then
+- after `interactive (pty): nstr login`:
+  - exit code is `0`
+- after `python3 "${specdir}/testdata/check_login_ja.py" cfg/key "${relay}"`:
+  - exit code is `0`
+  - file `requests.jsonl` does not exist
+
+### Scenario: Japanese first-run form browses hidden keys validates relays and saves to the timeline
+_skipped on Windows_
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; p=Path('.config/nostr'); p.mkdir(parents=True); k=p/'login-key'; k.write_text(Path('cfg/key').read_text(encoding='utf-8'), encoding='utf-8'); k.chmod(0o644); p=Path('login'); p.mkdir(); (p/'settings.json').write_text('{\"language\":\"ja\"}', encoding='utf-8')"
+# interactive (pty): nstr
+python3 "${specdir}/testdata/check_login_ja.py" .config/nostr/login-key "${relay}"
+```
+
+#### Then
+- after `python3 -c "from pathlib import Path; p=Path('.config/nostr'); p.mkdir(parents=True); k=p/'login-key'; k.write_text(Path('cfg/key').read_text(encoding='utf-8'), encoding='utf-8'); k.chmod(0o644); p=Path('login'); p.mkdir(); (p/'settings.json').write_text('{\"language\":\"ja\"}', encoding='utf-8')"`:
+  - exit code is `0`
+- after `interactive (pty): nstr`:
+  - exit code is `0`
+- after `python3 "${specdir}/testdata/check_login_ja.py" .config/nostr/login-key "${relay}"`:
+  - exit code is `0`
+  - file `published.json` does not exist
+
+### Scenario: Japanese Accounts a opens the translated login form
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; Path('cfg/settings.json').write_text('{\"language\":\"ja\"}', encoding='utf-8')"
+# interactive (pty): nstr
+```
+
+#### Then
+- after `python3 -c "from pathlib import Path; Path('cfg/settings.json').write_text('{\"language\":\"ja\"}', encoding='utf-8')"`:
+  - exit code is `0`
+- after `interactive (pty): nstr`:
+  - exit code is `0`
+  - file `cfg/accounts/main.json` does not exist
+  - file `published.json` does not exist
+
+### Scenario: Japanese nonterminal login without options reports the translated usage error
+#### Given
+- Environment variables are set: HOME, LANG, LC_ALL, LC_MESSAGES, NSTR_CONFIG_DIR, USERPROFILE.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+nstr login
+```
+
+#### Then
+- exit code is `1`
+- stderr contains `端末以外でのログインには NAME、--public-key（または --key-file）、--relay が必要です`, does not contain `login requires NAME, --public-key (or --key-file), and --relay without a terminal`
+- file `login/accounts/main.json` does not exist
+- file `login/active-account` does not exist

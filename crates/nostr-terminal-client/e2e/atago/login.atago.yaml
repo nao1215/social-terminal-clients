@@ -159,7 +159,13 @@ scenarios:
       - run: { command: nstr login --json, env: *env }
       - assert: { exit_code: 1, stdout: { contains: '"status":1' } }
       - run: { command: 'nstr login file --key-file cfg/key --relay "${relay}" --json', env: *env }
-      - assert: { exit_code: 0, stdout: { contains: '"name":"file"' }, file: { path: login/active-account, exists: false } }
+      - assert: { exit_code: 0, stdout: { contains: '"name":"file"' }, file: { path: login/active-account, equals: file } }
+      - run: { command: 'nstr login reader --public-key 27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589 --relay "${relay}" --json', env: *env }
+      - assert: { exit_code: 0, file: { path: login/active-account, equals: file } }
+      - run: { command: nstr accounts, env: *env }
+      - assert: { exit_code: 0, stdout: { contains: ["* file  npub1wmzszgqc4h2r7n2m8ppw", "  reader  npub1yluhcpenal4x57hawx40"] } }
+      - run: { command: nstr accounts --json, env: *env }
+      - assert: { exit_code: 0, stdout: { contains: ['"current":true', '"current":false'] } }
       - run: { command: 'nstr login mismatch --key-file cfg/key --public-key 27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589 --relay "${relay}" --json', env: *env }
       - assert: { exit_code: 3, stdout: { contains: "does not match publicKey" }, file: { path: login/accounts/mismatch.json, exists: false } }
       - run: { command: 'nstr login pasted --key-file nsec1never-echo-this --relay "${relay}" --json', env: *env }
@@ -299,3 +305,267 @@ scenarios:
           command: >-
             python3 -c "import json; from pathlib import Path; c=json.loads(Path('login/accounts/main.json').read_text(encoding='utf-8')); assert Path(c['keyFile']) == Path('browse/.keys/login-key').resolve(); assert c['publicKey'] == '76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742'"
       - assert: { exit_code: 0, file: { path: published.json, exists: false } }
+
+  - name: Japanese CLI login translates every prompt error and saved account message
+    skip:
+      os: windows  # This flow checks the Unix-only 0644 to 0600 repair and notice.
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - run: { command: 'python3 -c "from pathlib import Path; Path(\"cfg/key\").chmod(0o644)"' }
+      - pty:
+          command: nstr login
+          rows: 50
+          cols: 180
+          # run.sh exports LC_ALL=C.UTF-8; LANG alone cannot override it.
+          env: &ja_cli_env
+            NSTR_CONFIG_DIR: "${workdir}/login"
+            HOME: "${workdir}"
+            USERPROFILE: "${workdir}"
+            LANG: ja_JP.UTF-8
+            LC_ALL: ja_JP.UTF-8
+            LC_MESSAGES: ja_JP.UTF-8
+          timeout: 30s
+          session:
+            - expect_screen:
+                contains:
+                  - "アカウントは鍵のペアです。別の Nostr アプリで作り、秘密鍵（nsec）をこの端末のファイルに保存します。"
+                  - "nstr は署名と復号のときだけ読みます。秘密鍵は送信しません。"
+                  - "代わりに NIP-46 bunker（遠隔署名）も使えます。"
+                  - "リレーは投稿を送受信するサーバーです。1つ以上選びます。例: wss://relay.damus.io"
+                  - "アカウント名 [main]:"
+                not_contains: &english_cli
+                  - "Your account is a key pair."
+                  - "Create it in another Nostr app; save the secret key (nsec) in a file on this computer."
+                  - "nstr reads that file only to sign and decrypt."
+                  - "It never sends the secret key."
+                  - "Or use a NIP-46 bunker (remote signer) instead."
+                  - "Relays are servers that send and receive your notes."
+                  - "Pick one or more, e.g. wss://relay.damus.io."
+                  - "Account name [main]:"
+                  - "Key file path or bunker URI (not shown as you type):"
+                  - "Save the secret key in a file, then enter its path."
+                  - "Cannot inspect key file; check that it exists and is readable."
+                  - "readable by you only (600)."
+                  - "Key file:"
+                  - "Public key (hex, npub or nprofile):"
+                  - "Enter 1 to 16 relays, one per line or comma separated; an empty line finishes."
+                  - "Relay URL:"
+                  - "each relay must be a ws:// or wss:// URL"
+                  - "relay URLs require ws:// or wss://, a host, no credentials and no fragment"
+                  - "Saved the account main and switched to it."
+                  - "Run nstr to open it."
+                  - "nsec1do-not-echo-this-secret"
+            - send: { key: enter }
+            - expect_screen:
+                contains: "鍵ファイルのパスか bunker URI（入力は表示しません）:"
+                not_contains: *english_cli
+            - send: "nsec1do-not-echo-this-secret"
+            - send: { key: enter }
+            - expect_screen:
+                contains: "秘密鍵をファイルに保存してからパスを入力してください。"
+                matches: '(?s)秘密鍵をファイルに保存してからパスを入力してください。.*鍵ファイルのパスか bunker URI（入力は表示しません）:'
+                not_contains: *english_cli
+            - send: cfg/missing
+            - send: { key: enter }
+            - expect_screen:
+                contains: "cfg/missing: 鍵ファイルを確認できません。存在と読み取り権限を確認してください。"
+                matches: '(?s)cfg/missing:.*鍵ファイルのパスか bunker URI（入力は表示しません）:'
+                not_contains: *english_cli
+            - send: cfg/key
+            - send: { key: enter }
+            - expect_screen:
+                contains:
+                  - "cfg/key を自分だけが読めるようにしました（600）。"
+                  - "鍵ファイル: cfg/key (npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8)"
+                  - "リレーを1〜16個、1行ずつかカンマ区切りで入力してください。空行で完了します。"
+                  - "リレー URL:"
+                not_contains: *english_cli
+            - send: not-a-relay
+            - send: { key: enter }
+            - expect_screen:
+                contains: "リレーには ws:// または wss:// の URL を指定してください"
+                matches: '(?s)リレーには ws:// または wss:// の URL を指定してください.*リレー URL:'
+                not_contains: *english_cli
+            - send: "${relay}"
+            - send: { key: enter }
+            - expect_screen:
+                matches: 'リレー URL: ws://127\.0\.0\.1:[0-9]+/\nリレー URL:'
+                not_contains: *english_cli
+            - send: { key: enter }
+            - expect_screen:
+                contains: "アカウント main を保存して切り替えました。nstr で開けます。"
+                not_contains: *english_cli
+      - assert: { exit_code: 0 }
+      - run: { command: 'python3 "${specdir}/testdata/check_login_ja.py" cfg/key "${relay}"' }
+      - assert: { exit_code: 0, file: { path: requests.jsonl, exists: false } }
+
+  - name: Japanese first-run form browses hidden keys validates relays and saves to the timeline
+    skip:
+      os: windows  # This flow checks the Unix-only 0644 to 0600 repair and notice.
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - run:
+          command: >-
+            python3 -c "from pathlib import Path; p=Path('.config/nostr'); p.mkdir(parents=True); k=p/'login-key'; k.write_text(Path('cfg/key').read_text(encoding='utf-8'), encoding='utf-8'); k.chmod(0o644); p=Path('login'); p.mkdir(); (p/'settings.json').write_text('{\"language\":\"ja\"}', encoding='utf-8')"
+      - assert: { exit_code: 0 }
+      - pty:
+          command: nstr
+          graphics: kitty
+          rows: 32
+          cols: 120
+          # Deliberately use the suite's English locale: settings must select Japanese.
+          env: &ja_form_env
+            NSTR_CONFIG_DIR: "${workdir}/login"
+            HOME: "${workdir}"
+            USERPROFILE: "${workdir}"
+            LANG: C.UTF-8
+            LC_ALL: C.UTF-8
+            LC_MESSAGES: C.UTF-8
+          timeout: 30s
+          session:
+            - expect_screen: &ja_form
+                contains:
+                  - "Nostr にログイン"
+                  - "アカウントは鍵のペアです。別の Nostr アプリで作り、秘密鍵（nsec）"
+                  - "をこの端末のファイルに保存します"
+                  - "nstr は署名と復号のときだけ読みます。秘密鍵は送信しません。"
+                  - "代わりに NIP-46 bunker（遠隔署名）も使えます。"
+                  - "リレーは投稿を送受信するサーバーです。1つ以上選びます。例: wss://relay.damus.io"
+                  - "アカウント名"
+                  - "鍵ファイルのパスか bunker URI"
+                  - "公開鍵（鍵ファイルから導出）"
+                  - "リレー（1〜16個、カンマ区切り。例 wss://relay.damus.io）"
+                  - "tab / shift+tab 項目移動 · enter 次へ / リレー欄で保存"
+                  - "ctrl+o ファイル選択 · ctrl+s 保存 · ctrl+u 消去 · esc 終了"
+                # Short fragments also catch English sentences wrapped by the form.
+                not_contains: &english_form
+                  - "Log in to Nostr"
+                  - "Your account"
+                  - "Create it in another"
+                  - "nstr reads"
+                  - "It never sends"
+                  - "Or use a NIP-46"
+                  - "Relays are servers"
+                  - "Pick one or more"
+                  - "Account name"
+                  - "Key file path"
+                  - "Public key"
+                  - "Relays (1"
+                  - "comma separated"
+                  - "shift+tab field"
+                  - "enter next"
+                  - "save on relays"
+                  - "ctrl+o browse"
+                  - "ctrl+s save"
+                  - "ctrl+u clear"
+                  - "esc quit"
+                  - "Save the secret key"
+                  - "readable by you only"
+                  - "each relay must"
+                  - "relay URLs require"
+                  - "Choose a file"
+                  - "↑/↓ move"
+                  - "enter choose"
+                  - "← parent"
+                  - "~ home"
+                  - ". hidden"
+                  - "esc cancel"
+                  - "nsec1do-not-display-this-secret"
+            - send: { key: enter }
+            - expect_screen: *ja_form
+            - send: { paste: "nsec1do-not-display-this-secret" }
+            - expect_screen:
+                contains: "秘密鍵をファイルに保存してからパスを入力してください。"
+                not_contains: *english_form
+            - send: { key: ctrl-o }
+            - expect_screen:
+                contains: ["ファイルを選択", ".config/", "↑/↓ 移動 · enter 選択 / 開く · ← 親へ · ~ ホーム · . 隠し項目 · esc 戻る"]
+                not_contains: *english_form
+            # Hidden entries start visible. Skip atago's .atago-home directory
+            # to enter .config, then nostr, then choose login-key.
+            - send: { key: down }
+            - send: { key: enter }
+            - expect_screen:
+                contains: ["ファイルを選択", "nostr/", "隠し項目", "esc 戻る"]
+                not_contains: *english_form
+            - send: { key: enter }
+            - expect_screen:
+                contains: ["ファイルを選択", "login-key", "隠し項目", "esc 戻る"]
+                not_contains: *english_form
+            - send: { key: enter }
+            - expect_screen:
+                contains: ["Nostr にログイン", "~/.config/nostr/login-key を自分だけが読めるようにしました（600）。", "npub1wmzszgqc4h2r7n2m8ppw"]
+                not_contains: *english_form
+            - send: not-a-relay
+            - send: { key: ctrl-s }
+            - expect_screen:
+                contains: ["リレーには ws:// または wss:// の URL を指定してください", "自分だけが読めるようにしました（600）。"]
+                not_contains: *english_form
+            - send: { key: ctrl-u }
+            - send: "${relay}"
+            - expect_screen:
+                contains: "${relay}"
+                not_contains: *english_form
+            - send: { key: ctrl-s }
+            - expect_screen:
+                contains: ["1 ホーム", "2 通知", "3 プロフィール", "4 チャット", "返信です"]
+                not_contains: ["Nostr にログイン", "1 Home", "2 Notifications", "3 Profile", "4 Chat"]
+            - expect_screen: { not_contains: *english_form }
+            - send: q
+      - assert: { exit_code: 0 }
+      - run: { command: 'python3 "${specdir}/testdata/check_login_ja.py" .config/nostr/login-key "${relay}"' }
+      - assert: { exit_code: 0, file: { path: published.json, exists: false } }
+
+  - name: Japanese Accounts a opens the translated login form
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - run:
+          command: >-
+            python3 -c "from pathlib import Path; Path('cfg/settings.json').write_text('{\"language\":\"ja\"}', encoding='utf-8')"
+      - assert: { exit_code: 0 }
+      - pty:
+          command: nstr
+          graphics: kitty
+          rows: 32
+          cols: 120
+          env:
+            <<: *ja_form_env
+            NSTR_CONFIG_DIR: "${workdir}/cfg"
+          timeout: 30s
+          session:
+            - expect_screen:
+                contains: ["1 ホーム", "返信です"]
+                not_contains: ["1 Home", "2 Notifications", "3 Profile", "4 Chat"]
+            - send: A
+            - expect_screen:
+                contains: "保存済みアカウント · enter 切替 · a 追加 · x 削除"
+                not_contains: ["Saved accounts", "enter switch", "a add", "x remove"]
+            - send: a
+            - expect_screen: *ja_form
+            - send: { key: esc }
+            - expect_screen:
+                contains: "1 ホーム"
+                not_contains: ["Nostr にログイン", "Log in to Nostr", "1 Home"]
+            - send: q
+      - assert: { exit_code: 0, file: { path: cfg/accounts/main.json, exists: false } }
+      - assert: { file: { path: published.json, exists: false } }
+
+  - name: Japanese nonterminal login without options reports the translated usage error
+    steps:
+      - run: { command: nstr login, env: *ja_cli_env }
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "端末以外でのログインには NAME、--public-key（または --key-file）、--relay が必要です"
+            not_contains: "login requires NAME, --public-key (or --key-file), and --relay without a terminal"
+      - assert: { file: { path: login/accounts/main.json, exists: false } }
+      - assert: { file: { path: login/active-account, exists: false } }

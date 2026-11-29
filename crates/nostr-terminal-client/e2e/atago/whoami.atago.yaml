@@ -101,9 +101,20 @@ scenarios:
           stdout:
             json:
               - { path: "$.status", equals: 3 }
-              - { path: "$.hint", equals: null }
+              - { path: "$.hint", equals: "no account is saved; run `nstr login` first" }
           stderr:
             contains: "error: cannot open config "
+      - fixture:
+          file: unselected/accounts/reader.json
+          content: '{"publicKey": "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", "relays": ["ws://127.0.0.1:1/"]}'
+      - run:
+          command: nstr search "#nostr"
+          env:
+            NSTR_CONFIG_DIR: ${workdir}/unselected
+      - assert:
+          exit_code: 3
+          stderr:
+            contains: "hint: choose an account with `nstr accounts --use NAME`"
       - fixture:
           file: bad/config.json
           content: '{"publicKey": "npub1notakey", "relays": ["ws://127.0.0.1:1/"]}'

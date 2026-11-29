@@ -20,6 +20,8 @@ Login explains keys, remote signers and relays in English and Japanese, makes ow
 
 ### Fixed
 
+- `nstr login` without a terminal makes the first saved account the one in use, as it does in a terminal. `nstr accounts` marks the account in use with `*`, and `--json` gives each account `current`.
+- A command run with no saved account says to run `nstr login`, and one run with saved accounts but none in use says to choose one with `nstr accounts --use NAME`, in place of only naming the missing config.json.
 - Quitting waits for writes started before an account switch, and panicking jobs return an error and release their write counter.
 - Settings and the read state are written through a synced, private temporary file named per process, as the other clients write theirs. Two running copies no longer share one `settings.json.tmp`, and a failed write no longer leaves the temporary file behind.
 
