@@ -99,9 +99,11 @@ Run a client without a command to open the full-screen client.
 | bsky | `bsky login`, the first start, or `A` then `a` in the client: your handle and an [app password](https://bsky.app/settings/app-passwords) | Nothing; bsky needs an account |
 | msky | `msky login`, the first start, or `A` then `a` in the client: MiAuth in the browser | `esc` on the login screen reads a server's local and global timelines |
 | mstdn | `mstdn login`, or `A` then `a` in the client: the server name, then OAuth in the browser | `mstdn` reads the local and federated timelines |
-| nstr | `nstr login`, the first start, or `A` then `a` in the client: an account name, your key file (or a NIP-46 bunker URI and your public key, or only your npub to read) and relays | Nothing; nstr needs a public key and relays |
+| nstr | `nstr login`, the first start, or `A` then `a` in the client: an account name, your key file (or a NIP-46 bunker URI and your public key, or only your npub to read) and relays | Search, author, note, thread and download; use `--relay URL` to choose relays |
 
-nstr has no default relay; you choose one to sixteen, and it checks the ID and signature of every event it reads. If you already use Nostr, export the secret key (nsec) from your app; if not, create an account in a Nostr app first. Save the nsec as one line in a file. Login makes the file private on Unix; ctrl+o in the login form browses for it.
+nstr can search, read an author, note or thread, and download attachments without an account. These commands default to `wss://relay.damus.io` and `wss://nos.lol`; when an account exists they use its relays. Repeat `--relay URL` to override either list for one command (1–16 URLs, `wss://` or `ws://` on localhost). Text search requires the relay to advertise NIP-50; saved accounts keep their separate `searchRelays` unless `--relay` is supplied. Author identifiers accept npub, hex or nprofile. The timeline, notifications and account actions still require login. nstr checks the ID and signature of every event it reads.
+
+For an account, choose one to sixteen relays. If you already use Nostr, export the secret key (nsec) from your app; if not, create an account in a Nostr app first. Save the nsec as one line in a file. Login makes the file private on Unix; ctrl+o in the login form browses for it.
 
 All four keep several accounts. `-a` picks one for a run (`-a alice.example` for bsky, `-a @alice@host` for msky and mstdn, `-a NAME` for nstr), and `A` switches in the full-screen client.
 
@@ -118,6 +120,7 @@ Bluesky tries the original blob first, then HLS variants in descending bandwidth
 The default Bluesky download limit is 200 MB per file (1 MB = 1,048,576 bytes), including the original blob and joined HLS segments. `bsky download POST --max-size 500` and `bsky author ACTOR --download --max-size 500` change it for that command; values must be integers from 1 to 4096. The full-screen `d` uses 200 MB and suggests `bsky download --max-size MB` when a larger file cannot be saved.
 
 Bluesky shows active post and author moderation labels as `[label]` in text output and as a deduplicated `labels` list plus `authorLabels` in JSON. Content labels (`sexual`, `nudity`, `porn`, `graphic-media`) populate `cw`; the full-screen list and thread show a translated warning badge while keeping posts and media visible. Link cards retain their title, description and URI in JSON `link`, including when `text` is empty; text output prints the title and URL.
+
 
 Bluesky, Mastodon and Nostr translate the footer help hint, picture capability description and Shift-selection guidance into the selected screen language.
 

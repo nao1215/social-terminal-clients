@@ -21,6 +21,13 @@ pub(crate) struct Limit {
     limit: NonZeroUsize,
 }
 #[derive(Args, Default)]
+pub(crate) struct ReadRelays {
+    /// Override relays (repeat for 1 to 16 URLs): wss://, or ws:// on localhost. Without an account: wss://relay.damus.io and wss://nos.lol.
+    #[arg(long = "relay", value_name = "URL")]
+    relays: Vec<String>,
+}
+
+#[derive(Args, Default)]
 pub(crate) struct ReadFilter {
     /// Omit posts by this npub or hex key (repeatable); keep reading to --limit.
     #[arg(long)]
@@ -125,16 +132,24 @@ pub(crate) enum Command {
         count: Limit,
         #[command(flatten)]
         continuation: Continuation,
+        #[command(flatten)]
+        read_relays: ReadRelays,
     },
     /// Read one event by ID, note or nevent.
-    Note { id: String },
+    Note {
+        id: String,
+        #[command(flatten)]
+        read_relays: ReadRelays,
+    },
     /// Read a note's ancestors and replies (at most 32 ancestors).
     Thread {
         id: String,
         #[command(flatten)]
         count: Limit,
+        #[command(flatten)]
+        read_relays: ReadRelays,
     },
-    /// Search #hashtags, or text on configured relays advertising NIP-50.
+    /// Search #hashtags, or text on relays advertising NIP-50.
     Search {
         text: String,
         #[command(flatten)]
@@ -143,6 +158,8 @@ pub(crate) enum Command {
         read_filter: ReadFilter,
         #[command(flatten)]
         count: Limit,
+        #[command(flatten)]
+        read_relays: ReadRelays,
     },
     /// Publish a public note.
     Post(Post),
@@ -223,6 +240,8 @@ pub(crate) enum Command {
         /// Write post metadata beside downloaded files.
         #[arg(long)]
         info: bool,
+        #[command(flatten)]
+        read_relays: ReadRelays,
     },
     /// List saved configurations or choose the default account.
     Accounts {
@@ -304,6 +323,9 @@ fn wrote(
 pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>, Vec<String>)> {
     match &command {
         Command::Accounts { select } => {
+            if accounts::list()?.is_empty() {
+                Config::load_account(account)?;
+            }
             if let Some(s) = select {
                 accounts::select(s)?;
             }
@@ -399,7 +421,14 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
     {
         validate_post(p, &p.text)?;
     }
-    let config = Config::load_account(account)?;
+    let config = match &command {
+        Command::Author { read_relays, .. }
+        | Command::Note { read_relays, .. }
+        | Command::Thread { read_relays, .. }
+        | Command::Search { read_relays, .. }
+        | Command::Download { read_relays, .. } => Config::load_read(account, &read_relays.relays)?,
+        _ => Config::load_account(account)?,
+    };
     let client = Client::new(&config);
     match command {
         Command::Whoami | Command::Profile { actor: None } => {
@@ -462,6 +491,7 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             actor,
             count,
             continuation,
+            ..
         } => {
             let author = actions::public(&actor)?;
             continued_posts(
@@ -483,16 +513,17 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
                 },
             )
         }
-        Command::Note { id } => {
+        Command::Note { id, .. } => {
             let out = client.note(&id)?;
             Ok((vec![output::post(&out.value)?], out.warnings))
         }
-        Command::Thread { id, count } => client.posts(client.thread(&id, count.limit.get())?),
+        Command::Thread { id, count, .. } => client.posts(client.thread(&id, count.limit.get())?),
         Command::Search {
             text,
             count,
             continuation,
             read_filter,
+            ..
         } => continued_posts(
             &client,
             count.limit.get(),
@@ -672,6 +703,7 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             id,
             output: dir,
             info,
+            ..
         } => {
             let note = client.note(&id)?.value;
             let saved = media::download(&note, &dir)?;
