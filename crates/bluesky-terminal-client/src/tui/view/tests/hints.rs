@@ -1,30 +1,4 @@
 use super::*;
-use terminal_kit::view::hint_lines;
-
-#[test]
-fn hints_wrap_whole_onto_more_rows_when_narrow() {
-    let t = THEMES[0];
-    let hints: Vec<keys::Hint> = vec![
-        ("?", "help"),
-        ("j k", "move"),
-        ("enter", "profile"),
-        ("q", "quit"),
-    ];
-    let text = |lines: &[Line]| -> Vec<String> {
-        lines
-            .iter()
-            .map(|l| l.spans.iter().map(|s| s.content.as_ref()).collect())
-            .collect()
-    };
-    assert_eq!(
-        text(&hint_lines(&hints, 80, &t)),
-        [" ? help  j k move  enter profile  q quit"]
-    );
-    assert_eq!(
-        text(&hint_lines(&hints, 20, &t)),
-        [" ? help  j k move", " enter profile", " q quit"]
-    );
-}
 
 /// The hints are one row, whatever the width: a narrow screen keeps the
 /// ones that fit, whole, starting with the help key and the list of

@@ -2,7 +2,8 @@
 #
 # fast.sh runs the rules that need no build, in about a second: how the
 # READMEs, CHANGELOGs and doc/ are written (docs.py), no lint switched off
-# in the crates' source (source.py), and, given a commit message, that it
+# in the crates' source (source.py), the paths the workflows and the
+# mutation settings name (paths.py), and, given a commit message, that it
 # carries no co-author or session trailer (trailers.py).
 # A hook can call it before every commit; CI runs the same scripts.
 #
@@ -16,6 +17,7 @@ status=0
 
 python3 "$SCRIPT_DIR/docs.py" || status=1
 python3 "$SCRIPT_DIR/source.py" || status=1
+python3 "$SCRIPT_DIR/paths.py" || status=1
 python3 "$SCRIPT_DIR/../test_download_counts.py" || status=1
 python3 "$SCRIPT_DIR/../release/test_version.py" || status=1
 version="$(python3 -c 'import tomllib; print(tomllib.load(open("crates/terminal-kit/Cargo.toml", "rb"))["package"]["version"])')"

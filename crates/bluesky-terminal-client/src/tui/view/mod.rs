@@ -429,13 +429,7 @@ fn popup(frame: &mut Frame, area: Rect, w: u16, h: u16, title: &str, t: &Theme) 
 }
 
 /// A byte count the way a person reads it.
-fn human_bytes(n: u64) -> String {
-    match n {
-        n if n >= 1024 * 1024 => format!("{:.1} MB", n as f64 / (1024.0 * 1024.0)),
-        n if n >= 1024 => format!("{} KB", n / 1024),
-        n => format!("{n} B"),
-    }
-}
+use terminal_kit::text::human_bytes;
 
 use crate::tui::text::truncate_start;
 

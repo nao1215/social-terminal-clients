@@ -27,7 +27,7 @@ pub fn parse_protocol(value: &str) -> Option<ProtocolType> {
 }
 
 /// Human name of a protocol, for the help screen.
-pub fn protocol_name(p: ProtocolType) -> &'static str {
+pub(crate) fn protocol_name(p: ProtocolType) -> &'static str {
     match p {
         ProtocolType::Kitty => "kitty",
         ProtocolType::Sixel => "sixel",
