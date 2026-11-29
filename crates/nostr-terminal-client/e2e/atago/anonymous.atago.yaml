@@ -1,0 +1,13 @@
+version: "1"
+suite:
+  name: nstr anonymous reads
+scenarios:
+  - name: public reads use explicit local relays without any account
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --parity --pictures --no-key
+        ready: { file: ready.txt, timeout: 30s }
+    steps:
+      - run:
+          command: python3 "${specdir}/testdata/check_anonymous.py"
+      - assert: { exit_code: 0 }
