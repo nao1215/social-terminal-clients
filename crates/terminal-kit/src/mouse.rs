@@ -86,7 +86,7 @@ impl HitMap {
     }
 
     /// Topmost target at a terminal cell. Later paint covers earlier paint.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn lookup(&self, x: u16, y: u16) -> Option<Target> {
         self.hit(x, y).map(|hit| hit.target)
     }
