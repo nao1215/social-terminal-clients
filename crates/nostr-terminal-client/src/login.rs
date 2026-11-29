@@ -413,7 +413,10 @@ mod tests {
         assert_eq!(name, "main");
         assert_eq!(value["publicKey"], public);
         assert_eq!(value["relays"].as_array().unwrap().len(), 3);
-        assert_eq!(value["keyFile"], path.to_str().unwrap());
+        assert_eq!(
+            value["keyFile"],
+            std::fs::canonicalize(&path).unwrap().to_str().unwrap()
+        );
         assert!(!value.to_string().contains(&secret));
     }
 
