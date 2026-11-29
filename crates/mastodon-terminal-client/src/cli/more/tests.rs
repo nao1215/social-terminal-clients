@@ -212,7 +212,7 @@ fn every_list_uses_common_json_and_the_matching_endpoint() {
     lists(&ctx, &mut out, 1).unwrap();
     assert_eq!(json_out(&out), json!({"id":"9","name":"friends"}));
     out.clear();
-    list(&ctx, &mut out, "9", 1).unwrap();
+    list(&ctx, &mut out, "9", 1, None, &ReadFilter::default()).unwrap();
     assert_eq!(json_out(&out)["text"], "hello");
     out.clear();
     search_accounts(&ctx, &mut out, "bob", 1).unwrap();
@@ -327,7 +327,7 @@ fn refused_report_chat_and_marker_writes_print_no_success() {
         )
         .is_err()
     );
-    assert!(notifications(&ctx, &mut out, 1, true).is_err());
+    assert!(notifications(&ctx, &mut out, 1, true, None).is_err());
     assert!(out.is_empty());
     let calls = calls.lock().unwrap();
     let paths: Vec<_> = calls

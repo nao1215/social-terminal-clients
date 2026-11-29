@@ -37,7 +37,7 @@ mstdn author alice -n 1 --json --host ${api.url}
 - after `mstdn author @alice -n 2 --host ${api.url}`:
   - exit code is `0`
   - stdout equals an exact value
-  - stderr is empty
+  - stderr equals an exact value
   - mock `api` received `GET /api/v1/accounts/lookup` exactly 1 time(s)
   - mock `api` received `/api/v1/accounts/7/statuses` exactly 1 time(s)
   - mock `api` received `/api/v1/accounts/7/statuses`
@@ -70,6 +70,12 @@ CW: ネタバレ
 結末は…
 ♡ 0  ⟳ 0  ↩ 0
 ${api.url}/@alice/101
+```
+
+_expected stderr:_
+
+```text
+next: --cursor 101
 ```
 
 ### Scenario: status, thread and profile read one post, its thread and an account, an address on its own server
@@ -145,13 +151,13 @@ mstdn timeline --host ${api.url}
 - after `mstdn timeline local -n 1 --json --host ${api.url}`:
   - exit code is `0`
   - stdout at `$.text` equals `公開`
-  - mock `api` received `/api/v1/timelines/public` exactly 1 time(s)
+  - mock `api` received `/api/v1/timelines/public` exactly 2 time(s)
 - after `mstdn tl federated -n 1 --host ${api.url}`:
   - exit code is `0`
 - after `mstdn timeline --host ${api.url}`:
   - exit code is `1`
   - stderr equals an exact value
-  - mock `api` received `/api/v1/timelines/public` exactly 2 time(s)
+  - mock `api` received `/api/v1/timelines/public` exactly 4 time(s)
 
 #### Expected output
 _expected stderr:_
@@ -202,7 +208,7 @@ mstdn notif -n 1
 - after `mstdn notifications -n 2 --json`:
   - exit code is `0`
   - stdout matches `/^\{[^\n]*"id":"31"[^\n]*\}\n\{[^\n]*"id":"30"[^\n]*\}\n$/`
-  - mock `api` received `/api/v1/notifications` exactly 1 time(s)
+  - mock `api` received `/api/v1/notifications` where query limit exactly 1 time(s)
 - after `mstdn notif -n 1`:
   - exit code is `0`
   - stdout contains `ボブ 🇯🇵`, `本文 🐈‍⬛`

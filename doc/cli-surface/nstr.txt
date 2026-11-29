@@ -6,6 +6,7 @@
 accounts
 accounts --use
 author
+author --cursor
 author --limit (-n)
 chat
 chat --limit (-n)
@@ -57,11 +58,14 @@ repost
 reposts
 reposts --limit (-n)
 search
-search --before
+search --cursor
+search --exclude-author
 search --limit (-n)
 thread
 thread --limit (-n)
 timeline
+timeline --cursor
+timeline --exclude-author
 timeline --limit (-n)
 timeline [hidden alias tl]
 unfollow

@@ -1,0 +1,22 @@
+version: "1"
+suite:
+  name: nstr continuation
+scenarios:
+  - name: continuation and exclusion keep disjoint pages and count printed posts
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, timeout: 30s }
+    steps:
+      - run:
+          command: python3 "${specdir}/testdata/check_continuation.py"
+      - assert: { exit_code: 0 }
+  - name: continuation keeps every event at a shared timestamp and accepts npub exclusions
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --continuation-fixtures
+        ready: { file: ready.txt, timeout: 30s }
+    steps:
+      - run:
+          command: python3 "${specdir}/testdata/check_continuation.py" --ties
+      - assert: { exit_code: 0 }

@@ -212,6 +212,12 @@ Hello from the terminal
 | `login`, `logout`, `accounts` | Yes | Yes | Yes | Yes |
 | Only in this client | `feed`, `lists`, `list`, `app-passwords` | `note`, `servers` | `status`, `bookmark`, `bookmarks`, `favourites`, `lists`, `list` | `note`, `upload`, `profile-update`, `dm-relays` |
 
+`bsky`, `mstdn` and `nstr` let you continue reading with `--cursor TOKEN`. When another page is available, they print `next: --cursor TOKEN` to stderr, including with `--json`; stdout remains posts or JSON lines. Repeat the same command and filters with that token. Bluesky supports this on search, author, timeline, feed, notifications, followers and follows; Mastodon on author, timeline, hashtag search, notifications and list reads; Nostr on search, author and timeline. Mastodon's `--max-id` and Nostr's `--before` remain aliases. Nostr also accepts an exclusive RFC 3339 time with `--before`; copy emitted tokens intact because events sharing a second can require IDs in the token. Bluesky timelines stop after at most 20 fetched pages and provide a cursor to continue.
+
+Use repeatable `--exclude-author` on search, timeline and feed/list reads to omit selected authors for that invocation while continuing to fill `--limit`. Bluesky accepts handles or DIDs, Mastodon accepts acct names with or without a leading `@` and with or without the local domain, and Nostr accepts npub or hex keys. These options do not change your mute list.
+
+`bsky search rust --sort latest --since 2026-01-01 --until 2026-12-01 --lang en --author alice.example --tag rust --tag cli` sends these conditions to Bluesky. Dates must be ISO 8601 calendar dates or datetimes with a timezone, such as `2026-01-01T09:00:00+09:00`. Add `--media` for pictures or `--video` for videos; these filter after fetching and read further pages to collect `--limit` matching posts or reach the end.
+
 `download` saves a post's pictures and video where `d` does in the full-screen client. Without a login, `mstdn search` reads only a hashtag's posts, because Mastodon's full-text search finds nothing for a visitor. `nstr search` finds hashtags on any relay and text only on relays that offer NIP-50. `nstr post` sends a note to each configured relay and succeeds when one of them accepts it.
 
 The exit status is 0 on success, 1 for a usage error, 2 for a terminal error, 3 for a local file error and 4 for a network or server error. msky, mstdn and nstr exit with 5 when the server or relay does not offer the feature.

@@ -41,6 +41,11 @@ pub(crate) enum Command {
     Timeline {
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
+        #[command(flatten)]
+        read_filter: ReadFilter,
     },
     /// A custom feed: its at:// URI, its bsky.app address, or the name of a
     /// pinned feed.
@@ -48,6 +53,11 @@ pub(crate) enum Command {
         feed: String,
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
+        #[command(flatten)]
+        read_filter: ReadFilter,
     },
     /// An account's posts, newest first.
     ///
@@ -58,7 +68,7 @@ pub(crate) enum Command {
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
         /// Which of the account's posts.
-        #[arg(long, value_enum, default_value_t = AuthorFilter::WithReplies)]
+        #[arg(long, value_enum, default_value_t = AuthorFilter::WithReplies, hide_default_value = true)]
         filter: AuthorFilter,
         /// Keep the posts the account reposted too.
         #[arg(long)]
@@ -78,6 +88,9 @@ pub(crate) enum Command {
         /// are tried if a larger variant fails or exceeds this limit.
         #[arg(long, value_name = "MB", value_parser = clap::value_parser!(u64).range(1..=crate::download::MAX_SIZE_MB))]
         max_size: Option<u64>,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// Save original pictures and videos from one or more posts.
     ///
@@ -112,14 +125,26 @@ pub(crate) enum Command {
         /// Mark them seen, which nothing else here does.
         #[arg(long)]
         seen: bool,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// Posts that match QUERY, or accounts with --accounts.
     Search {
         query: String,
+        /// Search accounts instead of posts.
         #[arg(long)]
         accounts: bool,
+        /// Maximum posts or accounts to print.
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
+        #[command(flatten)]
+        read_filter: ReadFilter,
+        #[command(flatten)]
+        search_filter: Box<SearchFilter>,
     },
     /// A profile; your own without ACTOR.
     Profile { actor: Option<String> },
@@ -131,12 +156,18 @@ pub(crate) enum Command {
         actor: Option<String>,
         #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
         limit: usize,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// The accounts ACTOR follows (you by default).
     Follows {
         actor: Option<String>,
         #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
         limit: usize,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// Send a post; TEXT `-` reads it from stdin.
     Post {
@@ -256,6 +287,59 @@ pub(crate) enum Command {
     },
 }
 
+#[derive(Debug, Default, clap::Args)]
+pub(crate) struct ReadFilter {
+    /// Omit posts by this handle or DID (repeatable); keep reading to --limit.
+    #[arg(long)]
+    exclude_author: Vec<String>,
+}
+
+impl ReadFilter {
+    fn keeps(&self, post: &Post) -> bool {
+        !self.exclude_author.iter().any(|a| {
+            let a = a.trim_start_matches('@');
+            a == post.author.did || a.eq_ignore_ascii_case(&post.author.handle)
+        })
+    }
+}
+
+#[derive(Debug, Default, clap::Args)]
+pub(crate) struct SearchFilter {
+    /// Search order.
+    #[arg(long, value_parser = ["top", "latest"])]
+    sort: Option<String>,
+    /// ISO 8601 date or datetime with timezone, inclusive.
+    #[arg(long, value_parser = search_date)]
+    since: Option<String>,
+    /// ISO 8601 date or datetime with timezone, exclusive.
+    #[arg(long, value_parser = search_date)]
+    until: Option<String>,
+    /// Language code.
+    #[arg(long)]
+    lang: Option<String>,
+    /// Author handle or DID.
+    #[arg(long)]
+    author: Option<String>,
+    /// Hashtag to require (repeatable).
+    #[arg(long)]
+    tag: Vec<String>,
+    /// Keep posts with pictures, filtering after fetching while paging.
+    #[arg(long, conflicts_with = "video")]
+    media: bool,
+    /// Keep posts with a video, filtering after fetching while paging.
+    #[arg(long)]
+    video: bool,
+}
+
+fn search_date(value: &str) -> std::result::Result<String, String> {
+    let valid = if value.len() == 10 {
+        value.parse::<jiff::civil::Date>().is_ok()
+    } else {
+        value.parse::<jiff::Timestamp>().is_ok()
+    };
+    valid.then(|| value.to_string()).ok_or_else(|| "expected an ISO 8601 date (YYYY-MM-DD) or datetime with timezone (YYYY-MM-DDTHH:MM:SSZ)".into())
+}
+
 /// Which posts of an account `author` lists: `app.bsky.feed.getAuthorFeed`'s
 /// `filter`, also taken by its lexicon name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -371,10 +455,20 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
     let mut out = io::stdout().lock();
     let o = &mut out;
     match cmd {
-        Command::Timeline { limit } => timeline(ctx, o, limit),
-        Command::Feed { feed, limit } => custom_feed(ctx, o, &feed, limit),
+        Command::Timeline {
+            limit,
+            cursor,
+            read_filter,
+        } => timeline(ctx, o, limit, cursor.as_deref(), &read_filter),
+        Command::Feed {
+            feed,
+            limit,
+            cursor,
+            read_filter,
+        } => custom_feed(ctx, o, &feed, limit, cursor.as_deref(), &read_filter),
         Command::Author {
             actor,
+            cursor,
             limit,
             filter,
             reposts,
@@ -403,7 +497,15 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
                 }
                 _ => AuthorOutput::Print,
             };
-            author(ctx, o, &actor, limit, filter, reposts, mode)
+            author(
+                ctx,
+                o,
+                &actor,
+                (limit, cursor.as_deref()),
+                filter,
+                reposts,
+                mode,
+            )
         }
         Command::Download {
             posts,
@@ -419,26 +521,49 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             max_size.unwrap_or(crate::download::DEFAULT_MAX_SIZE_MB),
         ),
         Command::Thread { post } => thread(ctx, o, &post),
-        Command::Notifications { limit, seen } => notifications(ctx, o, limit, seen),
+        Command::Notifications {
+            limit,
+            seen,
+            cursor,
+        } => notifications(ctx, o, limit, seen, cursor.as_deref()),
         Command::Search {
             query,
             accounts,
             limit,
-        } => search(ctx, o, &query, accounts, limit),
+            cursor,
+            read_filter,
+            search_filter,
+        } => search(
+            ctx,
+            o,
+            &query,
+            accounts,
+            (limit, cursor.as_deref()),
+            &read_filter,
+            &search_filter,
+        ),
         Command::Profile { actor } => profile(ctx, o, actor.as_deref()),
-        Command::Followers { actor, limit } => graph(
+        Command::Followers {
+            actor,
+            limit,
+            cursor,
+        } => graph(
             ctx,
             o,
             actor.as_deref(),
-            limit,
+            (limit, cursor.as_deref()),
             "app.bsky.graph.getFollowers",
             "followers",
         ),
-        Command::Follows { actor, limit } => graph(
+        Command::Follows {
+            actor,
+            limit,
+            cursor,
+        } => graph(
             ctx,
             o,
             actor.as_deref(),
-            limit,
+            (limit, cursor.as_deref()),
             "app.bsky.graph.getFollows",
             "follows",
         ),
@@ -544,31 +669,73 @@ fn collect_by(
     field: &str,
     limit: usize,
 ) -> Result<Vec<Value>> {
+    Ok(read_pages(get, query, field, (limit, None), |_| true)?.0)
+}
+
+fn next_cursor(cursor: Option<&str>) -> Result<()> {
+    if let Some(cursor) = cursor {
+        terminal_kit::output::write_next_cursor(&mut io::stderr().lock(), cursor)
+            .map_err(write_err)?;
+    }
+    Ok(())
+}
+
+fn read_pages(
+    get: impl Fn(&[(&str, &str)]) -> Result<Value>,
+    query: &[(&str, &str)],
+    field: &str,
+    (limit, start): (usize, Option<&str>),
+    keep: impl FnMut(&Value) -> bool,
+) -> Result<(Vec<Value>, Option<String>)> {
+    read_pages_capped(get, query, field, (limit, start), usize::MAX, keep)
+}
+
+fn read_pages_capped(
+    get: impl Fn(&[(&str, &str)]) -> Result<Value>,
+    query: &[(&str, &str)],
+    field: &str,
+    (limit, start): (usize, Option<&str>),
+    max_pages: usize,
+    mut keep: impl FnMut(&Value) -> bool,
+) -> Result<(Vec<Value>, Option<String>)> {
     let mut items = Vec::new();
-    let mut cursor: Option<String> = None;
-    while items.len() < limit {
+    let mut cursor = start.map(str::to_string);
+    let mut cursors = std::collections::HashSet::new();
+    if let Some(c) = &cursor {
+        cursors.insert(c.clone());
+    }
+    for _ in 0..max_pages {
+        if items.len() >= limit {
+            break;
+        }
         let page = (limit - items.len()).min(100).to_string();
-        let mut q: Vec<(&str, &str)> = query.to_vec();
+        let mut q = query.to_vec();
         q.push(("limit", &page));
         if let Some(c) = &cursor {
             q.push(("cursor", c));
         }
-        let v = get(&q)?;
-        let got = v
+        let value = get(&q)?;
+        let got = value
             .get(field)
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        let next = v.get("cursor").and_then(Value::as_str).map(str::to_string);
+        let next = value
+            .get("cursor")
+            .and_then(Value::as_str)
+            .filter(|c| !c.is_empty())
+            .map(str::to_string);
         let empty = got.is_empty();
-        items.extend(got);
-        if empty || next.is_none() || next == cursor {
+        items.extend(got.into_iter().filter(&mut keep).take(limit - items.len()));
+        cursor = next.filter(|c| cursors.insert(c.clone()));
+        if empty {
+            cursor = None;
+        }
+        if cursor.is_none() {
             break;
         }
-        cursor = next;
     }
-    items.truncate(limit);
-    Ok(items)
+    Ok((items, cursor))
 }
 
 /// Print `raw` with `--raw`, else what `shaped` makes of it.
@@ -598,77 +765,67 @@ fn print_posts<'a>(
     Ok(())
 }
 
-fn timeline(ctx: &Ctx, out: &mut dyn Write, limit: usize) -> Result<()> {
+fn timeline(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    limit: usize,
+    cursor: Option<&str>,
+    filter: &ReadFilter,
+) -> Result<()> {
     let client = ctx.client()?;
     let did = client.did().to_string();
-    // As the client shows it: posts by the accounts followed and your own,
-    // not reposts. A page can be mostly reposts, so pages are read until
-    // `limit` posts are kept or there are no more.
-    let mut kept: Vec<(Value, Post)> = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    let mut cursor: Option<String> = None;
-    for _ in 0..MAX_PAGES {
-        if kept.len() >= limit {
-            break;
-        }
-        let page = (limit - kept.len()).clamp(1, 100).to_string();
-        let mut q: Vec<(&str, &str)> = vec![("limit", &page)];
-        if let Some(c) = &cursor {
-            q.push(("cursor", c));
-        }
-        let v = client.get_value("app.bsky.feed.getTimeline", &q)?;
-        let got = v
-            .get("feed")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let next = v.get("cursor").and_then(Value::as_str).map(str::to_string);
-        let empty = got.is_empty();
-        for raw in got {
-            let Ok(item) = FeedItem::deserialize(&raw) else {
-                continue;
+    let (raw, next) = read_pages_capped(
+        |q| client.get_value("app.bsky.feed.getTimeline", q),
+        &[],
+        "feed",
+        (limit, cursor),
+        MAX_PAGES,
+        |v| {
+            let Ok(item) = FeedItem::deserialize(v) else {
+                return false;
             };
-            let Some(p) = crate::timeline::followed_posts(vec![item], &did)
-                .into_iter()
-                .next()
-            else {
-                continue;
-            };
-            if seen.insert(p.uri.clone()) {
-                kept.push((raw, p));
-            }
-        }
-        if empty || next.is_none() || next == cursor {
-            break;
-        }
-        cursor = next;
-    }
-    kept.truncate(limit);
-    print_posts(ctx, out, kept.iter().map(|(v, p)| (v, p.clone())))
+            crate::timeline::followed_posts(vec![item], &did)
+                .first()
+                .is_some_and(|p| filter.keeps(p) && seen.insert(p.uri.clone()))
+        },
+    )?;
+    print_posts(
+        ctx,
+        out,
+        raw.iter()
+            .filter_map(|v| Some((v, FeedItem::deserialize(v).ok()?.post))),
+    )?;
+    next_cursor(next.as_deref())
 }
 
 /// How many pages the timeline reads at most for one `-n`: a timeline of
 /// nothing but reposts would otherwise be read to its end.
 const MAX_PAGES: usize = 20;
 
-fn custom_feed(ctx: &Ctx, out: &mut dyn Write, feed: &str, limit: usize) -> Result<()> {
+fn custom_feed(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    feed: &str,
+    limit: usize,
+    cursor: Option<&str>,
+    filter: &ReadFilter,
+) -> Result<()> {
     let client = ctx.client()?;
     let uri = feed_uri(&client, feed)?;
-    let raw = collect(
-        &client,
-        "app.bsky.feed.getFeed",
+    let (raw, next) = read_pages(
+        |q| client.get_value("app.bsky.feed.getFeed", q),
         &[("feed", &uri)],
         "feed",
-        limit,
+        (limit, cursor),
+        |v| FeedItem::deserialize(v).is_ok_and(|i| filter.keeps(&i.post)),
     )?;
-    let items: Vec<(Value, FeedItem)> = raw
+    let items: Vec<_> = raw
         .into_iter()
-        .filter_map(|v| {
-            let item = FeedItem::deserialize(&v).ok()?;
-            Some((v, item))
-        })
+        .filter_map(|v| Some((v.clone(), FeedItem::deserialize(&v).ok()?)))
         .collect();
-    print_feed(ctx, out, &items)
+    print_feed(ctx, out, &items)?;
+    next_cursor(next.as_deref())
 }
 
 /// Print the items of a feed: a repost as the repost of its post, under
@@ -718,7 +875,7 @@ fn author(
     ctx: &Ctx,
     out: &mut dyn Write,
     actor: &str,
-    limit: usize,
+    (limit, cursor): (usize, Option<&str>),
     filter: AuthorFilter,
     reposts: bool,
     output: AuthorOutput,
@@ -726,12 +883,12 @@ fn author(
     let client = ctx.client()?;
     // getAuthorFeed takes a handle as it is, without a resolveHandle first.
     let actor = actor.trim().trim_start_matches('@');
-    let items = author_feed(
+    let (items, next) = author_page(
         |q| client.get_value("app.bsky.feed.getAuthorFeed", q),
         actor,
         filter,
         reposts,
-        limit,
+        (limit, cursor),
     )?;
     if let AuthorOutput::Download {
         directory: dir,
@@ -746,9 +903,10 @@ fn author(
                 crate::download::save_info(&item.post, &dir)?;
             }
         }
-        return Ok(());
+        return next_cursor(next.as_deref());
     }
-    print_feed(ctx, out, &items)
+    print_feed(ctx, out, &items)?;
+    next_cursor(next.as_deref())
 }
 
 /// The handle that reposted `item` into the feed, if a repost brought it.
@@ -770,6 +928,7 @@ const REASON_REPOST: &str = "app.bsky.feed.defs#reasonRepost";
 /// that many or the feed ends: a page can be all reposts, and leaving the
 /// rest unread would leave posts out. A post a later page repeats is kept
 /// once, and a cursor seen before ends the reading rather than going round.
+#[cfg(test)]
 fn author_feed(
     get: impl Fn(&[(&str, &str)]) -> Result<Value>,
     actor: &str,
@@ -777,52 +936,41 @@ fn author_feed(
     reposts: bool,
     limit: usize,
 ) -> Result<Vec<(Value, FeedItem)>> {
-    let mut kept: Vec<(Value, FeedItem)> = Vec::new();
+    Ok(author_page(get, actor, filter, reposts, (limit, None))?.0)
+}
+
+type AuthorPage = (Vec<(Value, FeedItem)>, Option<String>);
+
+fn author_page(
+    get: impl Fn(&[(&str, &str)]) -> Result<Value>,
+    actor: &str,
+    filter: AuthorFilter,
+    reposts: bool,
+    page: (usize, Option<&str>),
+) -> Result<AuthorPage> {
     let mut seen = std::collections::HashSet::new();
-    let mut cursors = std::collections::HashSet::new();
-    let mut cursor: Option<String> = None;
-    while kept.len() < limit {
-        // Full pages when reposts are dropped: a page of one could take as
-        // many requests as the account has reposts.
-        let want = if reposts { limit - kept.len() } else { 100 };
-        let page = want.clamp(1, 100).to_string();
-        let mut q: Vec<(&str, &str)> = vec![
-            ("actor", actor),
-            ("filter", filter.token()),
-            ("limit", &page),
-        ];
-        if let Some(c) = &cursor {
-            q.push(("cursor", c));
-        }
-        let v = get(&q)?;
-        let got = v
-            .get("feed")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default();
-        let next = v.get("cursor").and_then(Value::as_str).map(str::to_string);
-        let empty = got.is_empty();
-        for raw in got {
-            let Ok(item) = FeedItem::deserialize(&raw) else {
-                continue;
+    let (raw, next) = read_pages(
+        get,
+        &[("actor", actor), ("filter", filter.token())],
+        "feed",
+        page,
+        |v| {
+            let Ok(item) = FeedItem::deserialize(v) else {
+                return false;
             };
             let key = match (&item.reason, reposted_by(&item)) {
                 (None, _) => item.post.uri.clone(),
                 (Some(_), Some(by)) if reposts => format!("{by} {}", item.post.uri),
-                // A repost left out, or another reason (a pinned post is
-                // out of the feed's order and comes again in its place).
-                _ => continue,
+                _ => return false,
             };
-            if seen.insert(key) && kept.len() < limit {
-                kept.push((raw, item));
-            }
-        }
-        match next {
-            Some(n) if !empty && cursors.insert(n.clone()) => cursor = Some(n),
-            _ => break,
-        }
-    }
-    Ok(kept)
+            seen.insert(key)
+        },
+    )?;
+    let items = raw
+        .into_iter()
+        .filter_map(|v| Some((v.clone(), FeedItem::deserialize(&v).ok()?)))
+        .collect();
+    Ok((items, next))
 }
 
 fn download(
@@ -1069,14 +1217,20 @@ fn thread_posts(node: &crate::api::types::ThreadNode) -> Vec<&Post> {
     above
 }
 
-fn notifications(ctx: &Ctx, out: &mut dyn Write, limit: usize, seen: bool) -> Result<()> {
+fn notifications(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    limit: usize,
+    seen: bool,
+    cursor: Option<&str>,
+) -> Result<()> {
     let client = ctx.client()?;
-    let raw = collect(
-        &client,
-        "app.bsky.notification.listNotifications",
+    let (raw, next) = read_pages(
+        |q| client.get_value("app.bsky.notification.listNotifications", q),
         &[],
         "notifications",
-        limit,
+        (limit, cursor),
+        |_| true,
     )?;
     for (i, v) in raw.iter().enumerate() {
         if ctx.raw {
@@ -1102,7 +1256,7 @@ fn notifications(ctx: &Ctx, out: &mut dyn Write, limit: usize, seen: bool) -> Re
     if seen {
         client.update_seen(&seen_at(&raw))?;
     }
-    Ok(())
+    next_cursor(next.as_deref())
 }
 
 /// The time to mark notifications seen up to: the newest of `raw`, by the
@@ -1115,30 +1269,65 @@ fn seen_at(raw: &[Value]) -> String {
     .unwrap_or_else(api::now)
 }
 
-fn search(ctx: &Ctx, out: &mut dyn Write, q: &str, accounts: bool, limit: usize) -> Result<()> {
+fn search(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    q: &str,
+    accounts: bool,
+    page: (usize, Option<&str>),
+    read: &ReadFilter,
+    filter: &SearchFilter,
+) -> Result<()> {
     let client = ctx.client()?;
-    if accounts {
-        let raw = collect(
-            &client,
-            "app.bsky.actor.searchActors",
-            &[("q", q)],
-            "actors",
-            limit,
-        )?;
-        return print_profiles(ctx, out, &raw);
+    let mut query = vec![("q", q)];
+    for (key, value) in [
+        ("sort", &filter.sort),
+        ("since", &filter.since),
+        ("until", &filter.until),
+        ("lang", &filter.lang),
+        ("author", &filter.author),
+    ] {
+        if let Some(v) = value {
+            query.push((key, v.as_str()));
+        }
     }
-    let raw = collect(
-        &client,
-        "app.bsky.feed.searchPosts",
-        &[("q", q)],
-        "posts",
-        limit,
+    for tag in &filter.tag {
+        query.push(("tag", tag));
+    }
+    let (nsid, field) = if accounts {
+        ("app.bsky.actor.searchActors", "actors")
+    } else {
+        ("app.bsky.feed.searchPosts", "posts")
+    };
+    let (raw, next) = read_pages(
+        |q| client.get_value(nsid, q),
+        &query,
+        field,
+        page,
+        |v| {
+            if accounts {
+                return true;
+            }
+            let Ok(post) = Post::deserialize(v) else {
+                return false;
+            };
+            let media = post.embed.as_ref().map(|e| e.media()).unwrap_or_default();
+            read.keeps(&post)
+                && (!filter.media || media.iter().any(|m| matches!(m, Media::Image { .. })))
+                && (!filter.video || media.iter().any(|m| matches!(m, Media::Video { .. })))
+        },
     )?;
-    let posts: Vec<(Value, Post)> = raw
-        .into_iter()
-        .filter_map(|v| Some((v.clone(), serde_json::from_value(v).ok()?)))
-        .collect();
-    print_posts(ctx, out, posts.iter().map(|(v, p)| (v, p.clone())))
+    if accounts {
+        print_profiles(ctx, out, &raw)?;
+    } else {
+        print_posts(
+            ctx,
+            out,
+            raw.iter()
+                .filter_map(|v| Some((v, Post::deserialize(v).ok()?))),
+        )?;
+    }
+    next_cursor(next.as_deref())
 }
 
 fn print_profiles(ctx: &Ctx, out: &mut dyn Write, raw: &[Value]) -> Result<()> {
@@ -1286,7 +1475,7 @@ fn graph(
     ctx: &Ctx,
     out: &mut dyn Write,
     actor: Option<&str>,
-    limit: usize,
+    page: (usize, Option<&str>),
     nsid: &str,
     field: &str,
 ) -> Result<()> {
@@ -1294,8 +1483,15 @@ fn graph(
     let actor = actor
         .map(|a| a.trim().trim_start_matches('@').to_string())
         .unwrap_or_else(|| client.did().to_string());
-    let raw = collect(&client, nsid, &[("actor", &actor)], field, limit)?;
-    print_profiles(ctx, out, &raw)
+    let (raw, next) = read_pages(
+        |q| client.get_value(nsid, q),
+        &[("actor", &actor)],
+        field,
+        page,
+        |_| true,
+    )?;
+    print_profiles(ctx, out, &raw)?;
+    next_cursor(next.as_deref())
 }
 
 /// What a write answered, printed.
@@ -2389,6 +2585,107 @@ mod tests {
         ];
         let e = no_pinned_feed("dogs", &pinned);
         assert_eq!(e.hint(), Some("pinned: Cats 🐱]52;c;cHduZWQ=[2J, 日本 語"));
+    }
+
+    #[test]
+    fn search_dates_validate_calendar_and_timezone() {
+        for value in [
+            "2024-02-29",
+            "2026-11-30T12:34:56Z",
+            "2026-11-30T12:34:56+09:00",
+        ] {
+            assert!(search_date(value).is_ok(), "{value}");
+        }
+        for value in [
+            "2025-02-29",
+            "2026-13-01",
+            "yesterday",
+            "2026-11-30T12:34:56",
+            "2026-11-30junk",
+        ] {
+            assert!(search_date(value).is_err(), "{value}");
+        }
+    }
+
+    #[test]
+    fn capped_pages_resume_after_the_last_consumed_page() {
+        let fetch = |q: &[(&str, &str)]| {
+            let start = q
+                .iter()
+                .find(|(k, _)| *k == "cursor")
+                .map(|(_, v)| v.parse::<usize>().unwrap())
+                .unwrap_or(0);
+            Ok(json!({"posts": [start], "cursor": (start + 1).to_string()}))
+        };
+        let (first, next) =
+            read_pages_capped(fetch, &[], "posts", (50, None), MAX_PAGES, |_| true).unwrap();
+        assert_eq!(first.len(), MAX_PAGES);
+        assert_eq!(first.last(), Some(&json!(19)));
+        assert_eq!(next.as_deref(), Some("20"));
+        let (second, _) = read_pages(fetch, &[], "posts", (1, next.as_deref()), |_| true).unwrap();
+        assert_eq!(second, [json!(20)]);
+    }
+
+    #[test]
+    fn filtered_pages_request_only_remaining_slots_and_clear_end_cursor() {
+        let sizes = std::cell::RefCell::new(Vec::new());
+        let (got, next) = read_pages(
+            |q| {
+                sizes
+                    .borrow_mut()
+                    .push(q.iter().find(|(k, _)| *k == "limit").unwrap().1.to_string());
+                Ok(if q.iter().any(|(k, _)| *k == "cursor") {
+                    json!({"posts": [2]})
+                } else {
+                    json!({"posts": [0, 1], "cursor": "next"})
+                })
+            },
+            &[],
+            "posts",
+            (2, None),
+            |v| v != &json!(0),
+        )
+        .unwrap();
+        assert_eq!(got, [json!(1), json!(2)]);
+        assert_eq!(*sizes.borrow(), ["2", "1"]);
+        assert_eq!(next, None);
+        let filter = ReadFilter {
+            exclude_author: vec!["@ALICE.TEST".into(), "did:plc:bob".into()],
+        };
+        let post = Post::deserialize(&feed_post("at://a/p/1", "x")["post"]).unwrap();
+        assert!(!filter.keeps(&post));
+    }
+
+    #[test]
+    fn continuation_search_flags_parse() {
+        use clap::Parser;
+        assert!(
+            crate::Cli::try_parse_from([
+                "bsky",
+                "search",
+                "rust",
+                "--cursor",
+                "c2",
+                "--sort",
+                "latest",
+                "--since",
+                "2024-02-29",
+                "--until",
+                "2026-11-30T00:00:00Z",
+                "--lang",
+                "en",
+                "--author",
+                "did:plc:a",
+                "--tag",
+                "rust",
+                "--tag",
+                "cli",
+                "--media",
+                "--exclude-author",
+                "bot.test"
+            ])
+            .is_ok()
+        );
     }
 
     fn feed_post(uri: &str, text: &str) -> Value {

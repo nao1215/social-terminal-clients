@@ -36,6 +36,34 @@ fn at_least_one(s: &str) -> std::result::Result<usize, String> {
     }
 }
 
+#[derive(Debug, Default, clap::Args)]
+pub(crate) struct ReadFilter {
+    /// Omit posts by this acct (repeatable); keep reading to --limit.
+    #[arg(long)]
+    exclude_author: Vec<String>,
+}
+
+impl ReadFilter {
+    fn keeps(&self, status: &Status, origin: &str) -> bool {
+        let acct = &status.shown().account.acct;
+        let local = api::authority(origin);
+        let full = if acct.contains('@') {
+            acct.clone()
+        } else {
+            format!("{acct}@{local}")
+        };
+        !self.exclude_author.iter().any(|a| {
+            let a = a.trim_start_matches('@');
+            let candidate = if a.contains('@') {
+                a.to_string()
+            } else {
+                format!("{a}@{local}")
+            };
+            candidate.eq_ignore_ascii_case(&full)
+        })
+    }
+}
+
 /// The commands.
 #[derive(Debug, Subcommand)]
 pub(crate) enum Command {
@@ -126,6 +154,11 @@ pub(crate) enum Command {
         id: String,
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
+        /// Resume with posts older than this ID (exclusive).
+        #[arg(long, visible_alias = "max-id", value_name = "TOKEN")]
+        cursor: Option<String>,
+        #[command(flatten)]
+        read_filter: ReadFilter,
     },
     /// Report a post ID or @account to your server's moderators.
     Report {
@@ -171,6 +204,9 @@ pub(crate) enum Command {
         /// Write post metadata beside downloaded files.
         #[arg(long)]
         info: bool,
+        /// Resume with posts older than this ID (exclusive).
+        #[arg(long, visible_alias = "max-id", value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// One post: its ID or its address (mastodon.social/@name/ID).
     #[command(alias = "note")]
@@ -189,13 +225,20 @@ pub(crate) enum Command {
     Search {
         query: String,
         /// Continue a hashtag search with posts older than this ID (exclusive).
-        #[arg(long, conflicts_with = "accounts")]
+        #[arg(
+            long = "cursor",
+            visible_alias = "max-id",
+            value_name = "TOKEN",
+            conflicts_with = "accounts"
+        )]
         max_id: Option<String>,
         /// Search accounts instead of posts.
         #[arg(long)]
         accounts: bool,
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
+        #[command(flatten)]
+        read_filter: ReadFilter,
     },
     /// Save the files attached to a post in the download folder.
     ///
@@ -228,6 +271,11 @@ pub(crate) enum Command {
         /// Keep the boosts too.
         #[arg(long)]
         reposts: bool,
+        /// Resume with posts older than this ID (exclusive).
+        #[arg(long, visible_alias = "max-id", value_name = "TOKEN")]
+        cursor: Option<String>,
+        #[command(flatten)]
+        read_filter: ReadFilter,
     },
     /// Your notifications, newest first.
     #[command(visible_alias = "notif")]
@@ -237,6 +285,9 @@ pub(crate) enum Command {
         seen: bool,
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
+        /// Resume with posts older than this ID (exclusive).
+        #[arg(long, visible_alias = "max-id", value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// The account logged in on the server.
     Whoami,
@@ -571,7 +622,12 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             more::follows(ctx, out, actor.as_deref(), limit, false, false)
         }
         Command::Lists { limit } => more::lists(ctx, out, limit),
-        Command::List { id, limit } => more::list(ctx, out, &id, limit),
+        Command::List {
+            id,
+            limit,
+            cursor,
+            read_filter,
+        } => more::list(ctx, out, &id, limit, cursor.as_deref(), &read_filter),
         Command::Chat { actor, text, limit } => more::chat(
             ctx,
             out,
@@ -602,6 +658,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
 
         Command::Author {
             actor,
+            cursor,
             limit,
             filter,
             reposts,
@@ -614,7 +671,15 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             } else {
                 None
             };
-            author(ctx, out, &actor, limit, filter, reposts, save_in)
+            author(
+                ctx,
+                out,
+                &actor,
+                (limit, cursor.as_deref()),
+                filter,
+                reposts,
+                save_in,
+            )
         }
         Command::Status { status } => show_status(ctx, out, &status),
         Command::Thread { status } => thread(ctx, out, &status),
@@ -624,11 +689,12 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             limit,
             accounts,
             max_id,
+            read_filter,
         } => {
             if accounts {
                 more::search_accounts(ctx, out, &query, limit)
             } else {
-                search(ctx, out, &query, limit, max_id.as_deref())
+                search(ctx, out, &query, limit, max_id.as_deref(), &read_filter)
             }
         }
         Command::Download {
@@ -640,8 +706,22 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             kind,
             limit,
             reposts,
-        } => timeline(ctx, out, kind, limit, reposts),
-        Command::Notifications { limit, seen } => notifications(ctx, out, limit, seen),
+            cursor,
+            read_filter,
+        } => timeline(
+            ctx,
+            out,
+            kind,
+            limit,
+            reposts,
+            cursor.as_deref(),
+            &read_filter,
+        ),
+        Command::Notifications {
+            limit,
+            seen,
+            cursor,
+        } => notifications(ctx, out, limit, seen, cursor.as_deref()),
         Command::Whoami => whoami(ctx, out),
         Command::Post {
             text,
@@ -739,12 +819,44 @@ fn pages<T: Paged>(
     limit: usize,
     full_pages: bool,
     keep: impl Fn(&T) -> bool,
-    mut fetch: impl FnMut(usize, Option<&str>) -> Result<Page<T>>,
+    fetch: impl FnMut(usize, Option<&str>) -> Result<Page<T>>,
 ) -> Result<Vec<T>> {
+    Ok(read_pages(limit, full_pages, None, false, keep, fetch)?.0)
+}
+
+fn next_cursor(cursor: Option<&str>) -> Result<()> {
+    if let Some(cursor) = cursor {
+        terminal_kit::output::write_next_cursor(&mut io::stderr().lock(), cursor)
+            .map_err(write_err)?;
+    }
+    Ok(())
+}
+
+fn continued_pages<T: Paged>(
+    limit: usize,
+    full_pages: bool,
+    start: Option<&str>,
+    keep: impl Fn(&T) -> bool,
+    fetch: impl FnMut(usize, Option<&str>) -> Result<Page<T>>,
+) -> Result<(Vec<T>, Option<String>)> {
+    read_pages(limit, full_pages, start, true, keep, fetch)
+}
+
+fn read_pages<T: Paged>(
+    limit: usize,
+    full_pages: bool,
+    start: Option<&str>,
+    check_more: bool,
+    keep: impl Fn(&T) -> bool,
+    mut fetch: impl FnMut(usize, Option<&str>) -> Result<Page<T>>,
+) -> Result<(Vec<T>, Option<String>)> {
     let mut items = Vec::new();
     let mut seen = HashSet::new();
     let mut cursors = HashSet::new();
-    let mut max_id: Option<String> = None;
+    let mut max_id = start.map(str::to_string);
+    if let Some(id) = &max_id {
+        cursors.insert(id.clone());
+    }
     while items.len() < limit {
         let want = if full_pages {
             api::MAX_PAGE
@@ -753,28 +865,38 @@ fn pages<T: Paged>(
         };
         let page = fetch(want, max_id.as_deref())?;
         let Some(last) = page.items.last().map(|n| n.id().to_string()) else {
-            break;
+            return Ok((items, None));
         };
         let mut new = false;
-        for n in page.items {
-            if seen.insert(n.id().to_string()) {
+        let mut iter = page.items.into_iter().peekable();
+        while let Some(n) = iter.next() {
+            let id = n.id().to_string();
+            if seen.insert(id.clone()) {
                 new = true;
-                if keep(&n) && items.len() < limit {
+                if keep(&n) {
                     items.push(n);
+                }
+                if items.len() == limit && iter.peek().is_some() {
+                    return Ok((items, Some(id)));
                 }
             }
         }
         let next = match page.next {
-            Next::End => break,
+            Next::End => return Ok((items, None)),
             Next::MaxId(id) => id,
+            Next::Unsaid if check_more && items.len() == limit => {
+                let probe = fetch(1, Some(&last))?;
+                let more = probe.items.iter().any(|n| !seen.contains(n.id()));
+                return Ok((items, more.then_some(last)));
+            }
             Next::Unsaid => last,
         };
         if !new || !cursors.insert(next.clone()) {
-            break;
+            return Ok((items, None));
         }
         max_id = Some(next);
     }
-    Ok(items)
+    Ok((items, max_id))
 }
 
 /// An account as typed: on which server to ask, its name, and the server it
@@ -923,22 +1045,23 @@ fn author(
     ctx: &Ctx,
     out: &mut dyn Write,
     actor: &str,
-    limit: usize,
+    (limit, cursor): (usize, Option<&str>),
     filter: AuthorFilter,
     reposts: bool,
     save_in: Option<(PathBuf, bool)>,
 ) -> Result<()> {
     let who = parse_user(actor)?;
     let client = ctx.client(who.origin.as_deref())?;
-    let statuses = if limit == 0 {
-        Vec::new()
+    let (statuses, next) = if limit == 0 {
+        (Vec::new(), None)
     } else {
         let account = find_account(&client, &who)?;
         let asked = filter.asked(reposts);
-        pages(
+        continued_pages(
             limit,
             filter.narrows(),
-            |s| filter.keeps(s),
+            cursor,
+            |s| filter.keeps(s) && (ctx.show_filtered || !s.hidden()),
             |n, max_id| client.account_statuses(&account.id, asked, n, max_id),
         )?
     };
@@ -947,9 +1070,10 @@ fn author(
         for s in &statuses {
             save_files(ctx, out, &agent, s, &dir, info)?;
         }
-        return Ok(());
+        return next_cursor(next.as_deref());
     }
-    print_statuses(ctx, out, client.origin(), &statuses)
+    print_statuses(ctx, out, client.origin(), &statuses)?;
+    next_cursor(next.as_deref())
 }
 
 /// Print statuses: one JSON line each, or text with a blank line between.
@@ -1084,23 +1208,26 @@ fn search(
     query: &str,
     limit: usize,
     start_id: Option<&str>,
+    read: &ReadFilter,
 ) -> Result<()> {
     if query.trim().is_empty() {
         return Err(Error::usage("the search query is empty"));
     }
     if start_id.is_some() && hashtag(query).is_none() {
-        return Err(Error::usage("--max-id requires a hashtag query"));
+        return Err(Error::usage("--cursor (--max-id) requires a hashtag query"));
     }
     let client = ctx.client(None)?;
     if let Some(tag) = hashtag(query) {
         let path = format!("v1/timelines/tag/{}", api::percent_encode(tag));
-        let statuses = pages(
+        let (statuses, next) = continued_pages(
             limit,
             false,
-            |_| true,
-            |n, max_id| client.timeline(&path, &[], n, max_id.or(start_id)),
+            start_id,
+            |s: &Status| read.keeps(s, client.origin()) && (ctx.show_filtered || !s.hidden()),
+            |n, max_id| client.timeline(&path, &[], n, max_id),
         )?;
-        return print_statuses(ctx, out, client.origin(), &statuses);
+        print_statuses(ctx, out, client.origin(), &statuses)?;
+        return next_cursor(next.as_deref());
     }
     // Mastodon answers a visitor's full-text search with no posts at all,
     // whatever matches: that is said before anything is asked.
@@ -1128,7 +1255,10 @@ fn search(
         for s in found.statuses {
             if seen.insert(s.id.clone()) {
                 new = true;
-                if statuses.len() < limit {
+                if statuses.len() < limit
+                    && read.keeps(&s, client.origin())
+                    && (ctx.show_filtered || !s.hidden())
+                {
                     statuses.push(s);
                 }
             }
@@ -1165,6 +1295,8 @@ fn timeline(
     kind: TimelineKind,
     limit: usize,
     reposts: bool,
+    cursor: Option<&str>,
+    read: &ReadFilter,
 ) -> Result<()> {
     let client = if kind.needs_login() {
         ctx.account_client()?
@@ -1172,22 +1304,35 @@ fn timeline(
         ctx.client(None)?
     };
     let (path, extra) = kind.path();
-    let statuses = pages(
+    let (statuses, next) = continued_pages(
         limit,
         !reposts,
-        |s: &Status| reposts || s.reblog.is_none(),
+        cursor,
+        |s: &Status| {
+            (reposts || s.reblog.is_none())
+                && read.keeps(s, client.origin())
+                && (ctx.show_filtered || !s.hidden())
+        },
         |n, max_id| client.timeline(path, extra, n, max_id),
     )
     .map_err(|e| ctx.explained(e))?;
-    print_statuses(ctx, out, client.origin(), &statuses)
+    print_statuses(ctx, out, client.origin(), &statuses)?;
+    next_cursor(next.as_deref())
 }
 
-fn notifications(ctx: &Ctx, out: &mut dyn Write, limit: usize, seen: bool) -> Result<()> {
+fn notifications(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    limit: usize,
+    seen: bool,
+    cursor: Option<&str>,
+) -> Result<()> {
     let client = ctx.account_client()?;
-    let all = pages(
+    let (all, next) = continued_pages(
         limit,
         false,
-        |_| true,
+        cursor,
+        |n: &Notification| ctx.show_filtered || !n.status.as_ref().is_some_and(Status::hidden),
         |n, max_id| client.notifications(n, max_id),
     )
     .map_err(|e| ctx.explained(e))?;
@@ -1212,7 +1357,7 @@ fn notifications(ctx: &Ctx, out: &mut dyn Write, limit: usize, seen: bool) -> Re
             &format::notification_with_filters(n, client.origin(), ctx.show_filtered),
         )?;
     }
-    Ok(())
+    next_cursor(next.as_deref())
 }
 
 /// `mstdn accounts`: the accounts logged in, by host, the one in use

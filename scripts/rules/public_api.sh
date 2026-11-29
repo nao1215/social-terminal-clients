@@ -10,6 +10,9 @@
 # metadata and original-blob lookup stay inside the clients. The legacy
 # create_unique_file entry remains for clients with unchanged save policy.
 #
+# Continuation exposes only output::write_next_cursor; token semantics,
+# filtering and paging remain private to each protocol client.
+#
 # The clients are binaries: `unreachable_pub` keeps their items private to
 # the crate, so they have no list.
 #

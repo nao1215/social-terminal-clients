@@ -159,6 +159,8 @@ def store(args):
         make(CAROL, T + 500, 1, [["p", alice]], "@alice こんにちは"),
         make(BOB, T + 600, 1, [["e", first["id"], "", "reply"], ["p", alice]], "返信です"),
     ]
+    if args.continuation_fixtures:
+        events += [make(BOB, T + 700, 1, [["t", "continuation"]], f"tied {i}") for i in range(3)]
     if args.many:
         # More than a pipe holds, as text and as JSON, so a reader that stops early closes it mid-write.
         events += [make(BOB, T + 1000 + i, 1, [], f"note {i} " + "猫" * 400) for i in range(120)]
@@ -343,6 +345,7 @@ def main():
     ap.add_argument("--dead", action="store_true", help="also name a relay address nothing listens on")
     ap.add_argument("--no-contacts", action="store_true", help="store no kind-3 contact list")
     ap.add_argument("--no-key", action="store_true", help="leave keyFile out of the config")
+    ap.add_argument("--continuation-fixtures", action="store_true")
     ap.add_argument("--many", action="store_true", help="store 120 more long notes by bob")
     ap.add_argument("--arrivals", action="store_true")
     ap.add_argument("--notice", action="store_true")

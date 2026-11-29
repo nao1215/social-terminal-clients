@@ -950,7 +950,8 @@ scenarios:
         name: api
         path: /api/v1/timelines/list/9
         method: GET
-        count: 1
+        # Probe once when the server omits its Link header.
+        count: 2
 - name: search bob --accounts reads its matching API and common JSON
   mock_servers:
   - name: api

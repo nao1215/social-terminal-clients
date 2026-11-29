@@ -38,13 +38,13 @@ scenarios:
               nostr:note1hn0f0axwprt4m0a8zazmgz47up8mr5kfpej7tx0cs4nftjrz8ztseakpkp
 
           stderr:
-            empty: true
+            equals: "next: --cursor 1767225899\n"
       # The notes are asked of the authors of the contact list and alice;
-      # the p tag that is not a key is left out.
+      # the p tag that is not a key is left out. One extra note checks continuation.
       - assert:
           file:
             path: requests.jsonl
-            contains: '{"authors": ["27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589", "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742"], "kinds": [1], "limit": 2}'
+            contains: '{"authors": ["27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589", "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742"], "kinds": [1], "limit": 3}'
       - assert:
           file: { path: requests.jsonl, not_contains: not-a-key }
       # All of them: carol's notes are not in it, alice's own note is.

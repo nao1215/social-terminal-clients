@@ -11,6 +11,7 @@ app-passwords add
 app-passwords add --privileged
 app-passwords revoke
 author
+author --cursor
 author --download
 author --filter
 author --info
@@ -29,11 +30,15 @@ download --info
 download --max-size
 download --output (-o)
 feed
+feed --cursor
+feed --exclude-author
 feed --limit (-n)
 follow
 followers
+followers --cursor
 followers --limit (-n)
 follows
+follows --cursor
 follows --limit (-n)
 like
 likes
@@ -50,6 +55,7 @@ mute
 mutes
 mutes --limit (-n)
 notifications
+notifications --cursor
 notifications --limit (-n)
 notifications --seen
 notifications [alias notif]
@@ -70,9 +76,21 @@ reposts
 reposts --limit (-n)
 search
 search --accounts
+search --author
+search --cursor
+search --exclude-author
+search --lang
 search --limit (-n)
+search --media
+search --since
+search --sort
+search --tag
+search --until
+search --video
 thread
 timeline
+timeline --cursor
+timeline --exclude-author
 timeline --limit (-n)
 timeline [alias tl]
 unblock

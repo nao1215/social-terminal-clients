@@ -8,6 +8,7 @@
 accounts
 accounts --use
 author
+author --cursor
 author --download
 author --filter
 author --info
@@ -40,6 +41,8 @@ like [alias favourite]
 likes
 likes --limit (-n)
 list
+list --cursor
+list --exclude-author
 list --limit (-n)
 lists
 lists --limit (-n)
@@ -52,6 +55,7 @@ mute
 mutes
 mutes --limit (-n)
 notifications
+notifications --cursor
 notifications --limit (-n)
 notifications --seen
 notifications [alias notif]
@@ -76,12 +80,15 @@ reposts
 reposts --limit (-n)
 search
 search --accounts
+search --cursor
+search --exclude-author
 search --limit (-n)
-search --max-id
 status
 status [hidden alias note]
 thread
 timeline
+timeline --cursor
+timeline --exclude-author
 timeline --limit (-n)
 timeline --reposts
 timeline [alias tl]
