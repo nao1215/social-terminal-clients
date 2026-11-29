@@ -32,6 +32,7 @@ pub mod clipboard;
 pub mod clock;
 pub mod columns;
 pub mod composer;
+pub mod download;
 pub mod dwell;
 pub mod emoji;
 pub mod events;
