@@ -217,7 +217,7 @@ impl App {
                             ));
                         } else {
                             c.browser = Some(Browser::open(
-                                &browse_start(&self.browse_from),
+                                &browse_start(self.browse_from.as_ref()),
                                 room,
                                 c.media.is_empty(),
                             ));
@@ -300,7 +300,11 @@ impl App {
                     KeyCode::Tab => e.focus = (e.focus + 1) % 3,
                     KeyCode::BackTab => e.focus = (e.focus + 2) % 3,
                     KeyCode::Char('o') if ctrl => {
-                        e.browser = Some(Browser::open(&browse_start(&self.browse_from), 1, false));
+                        e.browser = Some(Browser::open(
+                            &browse_start(self.browse_from.as_ref()),
+                            1,
+                            false,
+                        ));
                     }
                     KeyCode::Char('s') if ctrl => {
                         let [display_name, description, avatar_text] =

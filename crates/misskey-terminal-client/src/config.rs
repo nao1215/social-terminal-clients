@@ -557,7 +557,7 @@ mod tests {
         // The tabs setting of an earlier version is not read, and not an
         // error; saved, it stays, as everything this version does not know.
         assert_eq!(s.other["tabs"], serde_json::json!(["home", "social"]));
-        let mut s2 = s.clone();
+        let mut s2 = s;
         s2.theme = Some("dracula".into());
         save_settings(dir.path(), &s2).unwrap();
         let v: serde_json::Value =

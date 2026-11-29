@@ -524,7 +524,7 @@ pub(crate) fn run(job: Job, client: &Client) -> Event {
         }
         Job::Profile { who } => Event::Profile(profile(client, &who).map(Box::new)),
         Job::UserNotes { user_id, until } => Event::UserNotes {
-            result: client.user_notes(&user_id, &ALL_NOTES, PAGE, Some(&until)),
+            result: client.user_notes(&user_id, ALL_NOTES, PAGE, Some(&until)),
             user_id,
             until,
         },
@@ -660,7 +660,7 @@ fn profile(client: &Client, who: &Who) -> Result<(User, Vec<Note>)> {
     // The account and its notes at once, as bsky's profile: the notes are
     // asked for by the ID, which need not wait for the account.
     let (user, notes) = std::thread::scope(|s| {
-        let notes = s.spawn(|| client.user_notes(&id, &ALL_NOTES, PAGE, None));
+        let notes = s.spawn(|| client.user_notes(&id, ALL_NOTES, PAGE, None));
         (client.user_by_id(&id), joined(notes, "users/notes"))
     });
     Ok((user?, notes?))
@@ -716,7 +716,7 @@ fn column_page(client: &Client, source: &Source, until: Option<&str>) -> Result<
             .map(ColumnPage::Notifications),
         Source::Search { query } => client.search(query, PAGE, until).map(ColumnPage::Notes),
         Source::Author { id, .. } => client
-            .user_notes(id, &ALL_NOTES, PAGE, until)
+            .user_notes(id, ALL_NOTES, PAGE, until)
             .map(ColumnPage::Notes),
     }
 }

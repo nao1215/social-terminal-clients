@@ -501,7 +501,7 @@ impl App {
         now.as_deref()
             .and_then(|p| p.ancestors().find(|a| a.is_dir()))
             .map(PathBuf::from)
-            .unwrap_or_else(|| browse_start(&self.browse_from))
+            .unwrap_or_else(|| browse_start(self.browse_from.as_ref()))
     }
 
     /// `x`: a setting kept in `settings.json` goes back to its default.

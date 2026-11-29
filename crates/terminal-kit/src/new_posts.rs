@@ -95,7 +95,7 @@ impl<T> Shared<T> {
 pub struct Sink<T>(Arc<Shared<T>>);
 impl<T> Clone for Sink<T> {
     fn clone(&self) -> Self {
-        Self(self.0.clone())
+        Self(Arc::clone(&self.0))
     }
 }
 impl<T> Sink<T> {
@@ -164,7 +164,7 @@ impl<T> Clone for Watch<T> {
         Self {
             sink: self.sink.clone(),
             revision: self.revision,
-            lease: self.lease.clone(),
+            lease: Arc::clone(&self.lease),
         }
     }
 }
@@ -501,20 +501,21 @@ mod tests {
         );
         drop(held.join());
     }
-    fn key(n: &usize) -> String {
-        n.to_string()
-    }
     #[test]
     fn closing_a_source_cancels_its_wait_without_a_network_or_draw_thread_join() {
         let mut updates = Updates::default();
         let (send, receive) = std::sync::mpsc::channel();
-        updates.ensure("home".into(), &[1usize], key, key, move |sink| {
-            send.send(sink).unwrap()
-        });
+        updates.ensure(
+            "home".into(),
+            &[1usize],
+            usize::to_string,
+            usize::to_string,
+            move |sink| send.send(sink).unwrap(),
+        );
         let sink = receive.recv_timeout(Duration::from_secs(2)).unwrap();
         drop(updates.clone());
         assert!(sink.active());
-        sink.offer(vec![2], key, key);
+        sink.offer(vec![2], usize::to_string, usize::to_string);
         assert!(updates.changed());
         assert_eq!(updates.count("home"), (1, false));
         updates.retain(&[]);
@@ -525,12 +526,14 @@ mod tests {
     fn polling_reads_to_the_old_top_and_overflow_remains_bounded() {
         let mut updates = Updates::default();
         let (send, receive) = std::sync::mpsc::channel();
-        fn order(n: &usize) -> String {
-            format!("{n:05}")
-        }
-        updates.ensure("home".into(), &[1usize], key, order, move |sink| {
-            send.send(sink).unwrap()
-        });
+        let order = |n: &usize| format!("{n:05}");
+        updates.ensure(
+            "home".into(),
+            &[1usize],
+            usize::to_string,
+            order,
+            move |sink| send.send(sink).unwrap(),
+        );
         let sink = receive.recv_timeout(Duration::from_secs(2)).unwrap();
         let mut requests = 0;
         let items = catch_up(
@@ -544,27 +547,27 @@ mod tests {
                     (bottom > 1).then(|| (bottom - 1).to_string()),
                 ))
             },
-            key,
+            usize::to_string,
             order,
         )
         .unwrap();
         assert!(requests > 1);
-        sink.offer(items, key, order);
+        sink.offer(items, usize::to_string, order);
         assert_eq!(updates.count("home"), (CAP, true));
     }
 
     #[test]
     fn arrivals_do_not_move_selection_until_loaded_and_are_deduplicated_and_ordered() {
-        let mut list = vec![3, 2, 1];
+        let mut list = vec![3usize, 2, 1];
         let (mut selected, mut offset) = (2, 1);
-        let shown = list.iter().map(key).collect();
+        let shown = list.iter().map(usize::to_string).collect();
         let mut buffer = Buffer::default();
         for n in [4, 3, 5, 4] {
-            buffer.offer(key(&n), format!("{n:03}"), n, &shown);
+            buffer.offer(n.to_string(), format!("{n:03}"), n, &shown);
         }
         assert_eq!(buffer.count(), (2, false));
         assert_eq!((&list, selected, offset), (&vec![3, 2, 1], 2, 1));
-        assert!(buffer.load(&mut list, &mut selected, &mut offset, key));
+        assert!(buffer.load(&mut list, &mut selected, &mut offset, usize::to_string));
         assert_eq!((list, selected, offset), (vec![5, 4, 3, 2, 1], 0, 0));
         assert_eq!(buffer.count(), (0, false));
     }
@@ -572,11 +575,11 @@ mod tests {
     fn overflow_requires_a_refetch_and_never_inserts_a_gap() {
         let mut b = Buffer::default();
         for n in 0..=CAP {
-            b.offer(key(&n), format!("{n:03}"), n, &HashSet::new());
+            b.offer(n.to_string(), format!("{n:03}"), n, &HashSet::new());
         }
         assert_eq!(b.count(), (CAP, true));
         let mut list = vec![999];
-        assert!(!b.load(&mut list, &mut 0, &mut 0, key));
+        assert!(!b.load(&mut list, &mut 0, &mut 0, usize::to_string));
         assert_eq!(list, [999]);
         assert_eq!(b.count(), (0, false));
     }

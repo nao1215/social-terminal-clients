@@ -653,7 +653,7 @@ fn profile(client: &Client, id: Option<&str>, max_id: Option<&str>) -> Result<Pr
     };
     let posts = client.account_statuses(
         &account.id,
-        &crate::api::StatusFilter::default(),
+        crate::api::StatusFilter::default(),
         PAGE,
         max_id,
     )?;

@@ -89,7 +89,7 @@ impl Client<'_> {
         let filter = self.home_filter()?;
         let mut notes = self.relays().query(filter.value, limit)?;
         notes.warnings.extend(filter.warnings);
-        self.visible(notes)
+        Ok(self.visible(notes))
     }
 
     pub(crate) fn notifications(&self, limit: usize) -> Result<Outcome<Vec<Event>>> {
@@ -101,7 +101,7 @@ impl Client<'_> {
             },
             limit,
         )?;
-        self.visible(notes)
+        Ok(self.visible(notes))
     }
 }
 

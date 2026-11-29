@@ -228,7 +228,9 @@ fn session_matches_publication_ack_and_reports_rejection() {
 #[test]
 fn deadline_is_checked_even_for_buffered_frames() {
     let (mut client, _relay) = pair();
-    client.deadline = Instant::now() - Duration::from_millis(1);
+    client.deadline = Instant::now()
+        .checked_sub(Duration::from_millis(1))
+        .expect("the test clock supports a deadline one millisecond ago");
     assert!(client.receive().is_err());
     assert!(client.send(json!(["REQ", "sub", {}])).is_err());
 }

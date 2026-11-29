@@ -78,7 +78,7 @@ impl App {
     /// Forget all state belonging to a logged-out account, including late replies.
     pub(crate) fn logged_out(&mut self, host: &str) -> Jobs {
         self.accounts.retain(|s| s.key() != host);
-        if !self.session.as_ref().is_some_and(|s| s.key() == host) {
+        if self.session.as_ref().is_none_or(|s| s.key() != host) {
             self.overlay = Some(Overlay::Accounts { selected: 0 });
             return Vec::new();
         }

@@ -1143,8 +1143,8 @@ impl App {
 
 /// Where the picture browser opens: the folder it last showed, else the
 /// current directory, else the home directory.
-fn browse_start(last: &Option<PathBuf>) -> PathBuf {
-    last.clone()
+fn browse_start(last: Option<&PathBuf>) -> PathBuf {
+    last.cloned()
         .or_else(|| std::env::current_dir().ok())
         .or_else(dirs::home_dir)
         .unwrap_or_else(|| PathBuf::from("."))

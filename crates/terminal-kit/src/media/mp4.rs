@@ -93,10 +93,10 @@ fn boxes_checked(buf: &[u8]) -> (Boxes<'_>, bool) {
     (out, false)
 }
 
-fn child<'a>(buf: &'a [u8], kind: &[u8; 4]) -> Option<&'a [u8]> {
+fn child(buf: &[u8], kind: [u8; 4]) -> Option<&[u8]> {
     boxes(buf)
         .into_iter()
-        .find(|(k, _)| k == kind)
+        .find(|(k, _)| *k == kind)
         .map(|(_, b)| b)
 }
 
@@ -120,23 +120,23 @@ pub(crate) fn video_track(file: &[u8]) -> Result<Track, String> {
         .filter(|(k, _)| k == b"trak")
         .map(|(_, b)| b)
         .find(|t| {
-            child(t, b"mdia")
-                .and_then(|m| child(m, b"hdlr"))
+            child(t, *b"mdia")
+                .and_then(|m| child(m, *b"hdlr"))
                 .is_some_and(|h| h.get(8..12) == Some(b"vide"))
         })
         .ok_or("the file has no video track")?;
-    let mdia = child(trak, b"mdia").ok_or("the video track has no mdia")?;
-    let mdhd = child(mdia, b"mdhd").ok_or("the video track has no mdhd")?;
+    let mdia = child(trak, *b"mdia").ok_or("the video track has no mdia")?;
+    let mdhd = child(mdia, *b"mdhd").ok_or("the video track has no mdhd")?;
     let timescale = match mdhd.first() {
         Some(1) => be32(mdhd, 20),
         _ => be32(mdhd, 12),
     }
     .filter(|t| *t > 0)
     .ok_or("the video track has no time scale")?;
-    let stbl = child(mdia, b"minf")
-        .and_then(|m| child(m, b"stbl"))
+    let stbl = child(mdia, *b"minf")
+        .and_then(|m| child(m, *b"stbl"))
         .ok_or("the video track has no sample table")?;
-    let stsd = child(stbl, b"stsd").ok_or("the video track has no stsd")?;
+    let stsd = child(stbl, *b"stsd").ok_or("the video track has no stsd")?;
     let entries = boxes(stsd.get(8..).unwrap_or_default());
     let (codec, entry) = entries
         .first()
@@ -148,8 +148,8 @@ pub(crate) fn video_track(file: &[u8]) -> Result<Track, String> {
         ));
     }
     // A visual sample entry's fields take 78 bytes before its boxes.
-    let avcc =
-        child(entry.get(78..).unwrap_or_default(), b"avcC").ok_or("the H.264 track has no avcC")?;
+    let avcc = child(entry.get(78..).unwrap_or_default(), *b"avcC")
+        .ok_or("the H.264 track has no avcC")?;
     let (length_size, config) = parse_avcc(avcc).ok_or("the H.264 track's avcC is broken")?;
     let samples = sample_table(stbl, timescale, file.len())
         .ok_or("the video track's sample table is broken")?;
@@ -231,7 +231,7 @@ fn entries(b: &[u8]) -> Option<(u8, usize, &[u8])> {
 /// allocated for.
 fn sample_table(stbl: &[u8], timescale: u32, file_len: usize) -> Option<Vec<(usize, usize, u64)>> {
     // Sizes.
-    let stsz = child(stbl, b"stsz")?;
+    let stsz = child(stbl, *b"stsz")?;
     let fixed = be32(stsz, 4)? as usize;
     let count = be32(stsz, 8)? as usize;
     if count > file_len {
@@ -245,19 +245,19 @@ fn sample_table(stbl: &[u8], timescale: u32, file_len: usize) -> Option<Vec<(usi
             .collect::<Option<_>>()?
     };
     // Chunk offsets.
-    let chunks: Vec<usize> = if let Some(stco) = child(stbl, b"stco") {
+    let chunks: Vec<usize> = if let Some(stco) = child(stbl, *b"stco") {
         let (_, n, e) = entries(stco)?;
         (0..n)
             .map(|i| be32(e, i * 4).map(|o| o as usize))
             .collect::<Option<_>>()?
     } else {
-        let (_, n, e) = entries(child(stbl, b"co64")?)?;
+        let (_, n, e) = entries(child(stbl, *b"co64")?)?;
         (0..n)
             .map(|i| be64(e, i * 8).and_then(|o| usize::try_from(o).ok()))
             .collect::<Option<_>>()?
     };
     // Samples per chunk, as runs starting at a chunk (from 1).
-    let (_, n, e) = entries(child(stbl, b"stsc")?)?;
+    let (_, n, e) = entries(child(stbl, *b"stsc")?)?;
     let runs: Vec<(usize, usize)> = (0..n)
         .map(|i| Some((be32(e, i * 12)? as usize, be32(e, i * 12 + 4)? as usize)))
         .collect::<Option<_>>()?;
@@ -281,7 +281,7 @@ fn sample_table(stbl: &[u8], timescale: u32, file_len: usize) -> Option<Vec<(usi
         }
     }
     // Decode times, and the offsets to the times shown.
-    let (_, n, e) = entries(child(stbl, b"stts")?)?;
+    let (_, n, e) = entries(child(stbl, *b"stts")?)?;
     let mut dts = Vec::with_capacity(count);
     let mut t: u64 = 0;
     'runs: for i in 0..n {
@@ -295,7 +295,7 @@ fn sample_table(stbl: &[u8], timescale: u32, file_len: usize) -> Option<Vec<(usi
         }
     }
     let mut cts: Vec<i64> = vec![0; dts.len()];
-    if let Some(ctts) = child(stbl, b"ctts") {
+    if let Some(ctts) = child(stbl, *b"ctts") {
         let (version, n, e) = entries(ctts)?;
         let mut at = 0;
         for i in 0..n {
@@ -433,19 +433,19 @@ mod tests {
         );
     }
 
-    fn mp4_box(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
+    fn mp4_box(kind: [u8; 4], body: &[u8]) -> Vec<u8> {
         let mut v = u32::try_from(body.len() + 8)
             .unwrap()
             .to_be_bytes()
             .to_vec();
-        v.extend_from_slice(kind);
+        v.extend_from_slice(&kind);
         v.extend_from_slice(body);
         v
     }
 
     /// A full box: its version, zero flags, and then `fields` as 32-bit
     /// big-endian numbers.
-    fn full_box(kind: &[u8; 4], version: u8, fields: &[u32]) -> Vec<u8> {
+    fn full_box(kind: [u8; 4], version: u8, fields: &[u32]) -> Vec<u8> {
         let mut body = vec![version, 0, 0, 0];
         for f in fields {
             body.extend_from_slice(&f.to_be_bytes());
@@ -458,7 +458,7 @@ mod tests {
     // its type.
     #[test]
     fn a_box_sized_to_the_end_or_by_64_bits_after_another_is_read() {
-        let mut buf = mp4_box(b"free", &[]);
+        let mut buf = mp4_box(*b"free", &[]);
         buf.extend_from_slice(&[0, 0, 0, 0]);
         buf.extend_from_slice(b"mdat");
         buf.extend_from_slice(&[1, 2, 3, 4]);
@@ -467,12 +467,12 @@ mod tests {
         assert_eq!(b.len(), 2);
         assert_eq!(b[1], (*b"mdat", &[1u8, 2, 3, 4][..]));
 
-        let mut buf = mp4_box(b"free", &[]);
+        let mut buf = mp4_box(*b"free", &[]);
         buf.extend_from_slice(&[0, 0, 0, 1]);
         buf.extend_from_slice(b"wide");
         buf.extend_from_slice(&20u64.to_be_bytes());
         buf.extend_from_slice(&[5, 6, 7, 8]);
-        buf.extend_from_slice(&mp4_box(b"skip", &[9]));
+        buf.extend_from_slice(&mp4_box(*b"skip", &[9]));
         let (b, broken) = boxes_checked(&buf);
         assert!(!broken);
         assert_eq!(b.len(), 3);
@@ -524,11 +524,11 @@ mod tests {
     #[test]
     fn the_sample_table_gives_each_sample_its_offset_size_and_time() {
         let t = stbl(&[
-            full_box(b"stsz", 0, &[0, 5, 10, 20, 30, 40, 50]),
-            full_box(b"stco", 0, &[3, 100, 1000, 2000]),
-            full_box(b"stsc", 0, &[2, 1, 1, 1, 2, 2, 1]),
-            full_box(b"stts", 0, &[2, 2, 3000, 3, 1500]),
-            full_box(b"ctts", 0, &[2, 1, 6000, 4, 3000]),
+            full_box(*b"stsz", 0, &[0, 5, 10, 20, 30, 40, 50]),
+            full_box(*b"stco", 0, &[3, 100, 1000, 2000]),
+            full_box(*b"stsc", 0, &[2, 1, 1, 1, 2, 2, 1]),
+            full_box(*b"stts", 0, &[2, 2, 3000, 3, 1500]),
+            full_box(*b"ctts", 0, &[2, 1, 6000, 4, 3000]),
         ]);
         assert_eq!(
             sample_table(&t, 3000, 10_000),
@@ -549,10 +549,10 @@ mod tests {
         co64.extend_from_slice(&100u64.to_be_bytes());
         co64.extend_from_slice(&5000u64.to_be_bytes());
         let t = stbl(&[
-            full_box(b"stsz", 0, &[7, 2]),
-            mp4_box(b"co64", &co64),
-            full_box(b"stsc", 0, &[1, 1, 1, 1]),
-            full_box(b"stts", 0, &[1, 2, 1000]),
+            full_box(*b"stsz", 0, &[7, 2]),
+            mp4_box(*b"co64", &co64),
+            full_box(*b"stsc", 0, &[1, 1, 1, 1]),
+            full_box(*b"stts", 0, &[1, 2, 1000]),
         ]);
         assert_eq!(
             sample_table(&t, 1000, 10_000),
@@ -565,11 +565,11 @@ mod tests {
     #[test]
     fn a_version_1_ctts_offset_is_signed() {
         let t = stbl(&[
-            full_box(b"stsz", 0, &[1, 2]),
-            full_box(b"stco", 0, &[1, 0]),
-            full_box(b"stsc", 0, &[1, 1, 2, 1]),
-            full_box(b"stts", 0, &[1, 2, 3000]),
-            full_box(b"ctts", 1, &[1, 2, (-1500i32) as u32]),
+            full_box(*b"stsz", 0, &[1, 2]),
+            full_box(*b"stco", 0, &[1, 0]),
+            full_box(*b"stsc", 0, &[1, 1, 2, 1]),
+            full_box(*b"stts", 0, &[1, 2, 3000]),
+            full_box(*b"ctts", 1, &[1, 2, (-1500i32) as u32]),
         ]);
         assert_eq!(
             sample_table(&t, 3000, 10_000),
@@ -582,10 +582,10 @@ mod tests {
     fn a_sample_count_past_the_file_length_is_refused() {
         let table = |count| {
             stbl(&[
-                full_box(b"stsz", 0, &[1, count]),
-                full_box(b"stco", 0, &[1, 0]),
-                full_box(b"stsc", 0, &[1, 1, count, 1]),
-                full_box(b"stts", 0, &[1, count, 1]),
+                full_box(*b"stsz", 0, &[1, count]),
+                full_box(*b"stco", 0, &[1, 0]),
+                full_box(*b"stsc", 0, &[1, 1, count, 1]),
+                full_box(*b"stts", 0, &[1, count, 1]),
             ])
         };
         assert_eq!(
@@ -599,22 +599,22 @@ mod tests {
     /// track timed by `mdhd`, a second apart at a time scale of 1000.
     fn two_picture_mp4(mdhd: Vec<u8>) -> Vec<u8> {
         let nal = [0, 0, 0, 2, 0x65, 0x88];
-        let mut file = mp4_box(b"mdat", &[nal, nal].concat());
+        let mut file = mp4_box(*b"mdat", &[nal, nal].concat());
         let avcc = [
             1, 0x42, 0, 0x1e, 0xff, 0xe1, 0, 2, 0x67, 0x42, 1, 0, 2, 0x68, 0xce,
         ];
         let mut entry = vec![0u8; 78];
-        entry.extend_from_slice(&mp4_box(b"avcC", &avcc));
+        entry.extend_from_slice(&mp4_box(*b"avcC", &avcc));
         let mut stsd = vec![0, 0, 0, 0, 0, 0, 0, 1];
-        stsd.extend_from_slice(&mp4_box(b"avc1", &entry));
+        stsd.extend_from_slice(&mp4_box(*b"avc1", &entry));
         let stbl = mp4_box(
-            b"stbl",
+            *b"stbl",
             &[
-                mp4_box(b"stsd", &stsd),
-                full_box(b"stsz", 0, &[6, 2]),
-                full_box(b"stco", 0, &[1, 8]),
-                full_box(b"stsc", 0, &[1, 1, 2, 1]),
-                full_box(b"stts", 0, &[1, 2, 1000]),
+                mp4_box(*b"stsd", &stsd),
+                full_box(*b"stsz", 0, &[6, 2]),
+                full_box(*b"stco", 0, &[1, 8]),
+                full_box(*b"stsc", 0, &[1, 1, 2, 1]),
+                full_box(*b"stts", 0, &[1, 2, 1000]),
             ]
             .concat(),
         );
@@ -622,10 +622,10 @@ mod tests {
         hdlr.extend_from_slice(b"vide");
         hdlr.extend_from_slice(&[0; 12]);
         let mdia = mp4_box(
-            b"mdia",
-            &[mp4_box(b"hdlr", &hdlr), mdhd, mp4_box(b"minf", &stbl)].concat(),
+            *b"mdia",
+            &[mp4_box(*b"hdlr", &hdlr), mdhd, mp4_box(*b"minf", &stbl)].concat(),
         );
-        file.extend_from_slice(&mp4_box(b"moov", &mp4_box(b"trak", &mdia)));
+        file.extend_from_slice(&mp4_box(*b"moov", &mp4_box(*b"trak", &mdia)));
         file
     }
 
@@ -641,15 +641,15 @@ mod tests {
                 .map(|s| s.pts)
                 .collect()
         };
-        let v0 = two_picture_mp4(full_box(b"mdhd", 0, &[0, 0, 1000, 0]));
+        let v0 = two_picture_mp4(full_box(*b"mdhd", 0, &[0, 0, 1000, 0]));
         assert_eq!(pts(&v0), [0, 90_000]);
-        let v1 = two_picture_mp4(full_box(b"mdhd", 1, &[0, 0, 0, 0, 1000, 0, 0]));
+        let v1 = two_picture_mp4(full_box(*b"mdhd", 1, &[0, 0, 0, 0, 1000, 0, 0]));
         assert_eq!(pts(&v1), [0, 90_000]);
         assert_eq!(
             video_track(&v1).unwrap().samples[0].data,
             [0, 0, 0, 1, 0x65, 0x88]
         );
-        let zero = two_picture_mp4(full_box(b"mdhd", 0, &[0, 0, 0, 0]));
+        let zero = two_picture_mp4(full_box(*b"mdhd", 0, &[0, 0, 0, 0]));
         assert_eq!(
             video_track(&zero).err().unwrap(),
             "the video track has no time scale"
