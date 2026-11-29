@@ -19,7 +19,7 @@ scenarios:
           session:
             - expect_screen: { stable_for: 300ms, contains: ["An animated scene", "NIP-05: yuna@atelier.example", "21 and 100 sat zaps", "relays 1/1", "npub1"], images: { min_count: 1 } }
             - send: " "
-            - expect_screen: { stable_for: 300ms, contains: "scene.jpg", images: { min_count: 1 } }
+            - expect_screen: { stable_for: 300ms, contains: "lobby.jpg", images: { min_count: 1 } }
             - send: { key: esc }
             - expect_screen: { stable_for: 300ms, contains: "An animated scene" }
             - send: j
