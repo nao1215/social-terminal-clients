@@ -1,4 +1,147 @@
 pub(super) const TABLE: terminal_kit::i18n::Table = &[
+    (
+        "Save the secret key in a file, run chmod 600, then enter its path.",
+        "秘密鍵をファイルに保存し、chmod 600 を実行してからパスを入力してください。",
+    ),
+    (
+        "Enter a key file path or a NIP-46 bunker URI.",
+        "鍵ファイルのパスか NIP-46 bunker URI を入力してください。",
+    ),
+    (
+        "Enter a valid public key as hex, npub or nprofile.",
+        "有効な公開鍵を16進数、npub または nprofile で入力してください。",
+    ),
+    (
+        "Cannot resolve the key file path.",
+        "鍵ファイルのパスを解決できません。",
+    ),
+    (
+        "Public key is required for a bunker or read-only account.",
+        "bunker または読み取り専用アカウントには公開鍵が必要です。",
+    ),
+    ("Account name [main]: ", "アカウント名 [main]: "),
+    (
+        "Key file path or bunker URI (not shown as you type): ",
+        "鍵ファイルのパスか bunker URI（入力は表示しません）: ",
+    ),
+    ("Key file:", "鍵ファイル:"),
+    (
+        "Signing with the NIP-46 bunker.",
+        "NIP-46 の bunker で署名します。",
+    ),
+    (
+        "Saved the account {} and switched to it. Run nstr to open it.",
+        "アカウント {} を保存して切り替えました。nstr で開けます。",
+    ),
+    (
+        "Public key (hex, npub or nprofile): ",
+        "公開鍵（16進数、npub または nprofile）: ",
+    ),
+    (
+        "Enter 1 to 16 relays, one per line or comma separated; an empty line finishes.",
+        "リレーを1〜16個、1行ずつかカンマ区切りで入力してください。空行で完了します。",
+    ),
+    ("Relay URL: ", "リレー URL: "),
+    (
+        "Login cancelled: end of input.",
+        "入力が終了したためログインを中止しました。",
+    ),
+    ("Login cancelled.", "ログインを中止しました。"),
+    ("Login input is too long.", "ログインの入力が長すぎます。"),
+    (
+        "Login input must be UTF-8.",
+        "ログインの入力は UTF-8 にしてください。",
+    ),
+    ("Log in to Nostr", "Nostr にログイン"),
+    (
+        "Your key stays in your file. Use nsec or 64-hex and chmod 600.\nEnter a file path or NIP-46 bunker URI, never the secret key.\nTab or enter checks the file.",
+        "鍵は自分のファイルに保持されます。nsec か64桁の16進数で保存し chmod 600 を実行してください。\n秘密鍵ではなくファイルのパスか NIP-46 bunker URI を入力します。\ntab か enter でファイルを確かめます。",
+    ),
+    ("Account name", "アカウント名"),
+    (
+        "Key file path or bunker URI",
+        "鍵ファイルのパスか bunker URI",
+    ),
+    (
+        "Public key (hex, npub or nprofile)",
+        "公開鍵（16進数、npub または nprofile）",
+    ),
+    (
+        "Public key (derived from key file)",
+        "公開鍵（鍵ファイルから導出）",
+    ),
+    (
+        "Relays (1–16, comma separated, such as wss://relay.damus.io)",
+        "リレー（1〜16個、カンマ区切り。例 wss://relay.damus.io）",
+    ),
+    (
+        "tab / shift+tab field · enter next / save on relays\nctrl+s save · ctrl+u clear · esc quit",
+        "tab / shift+tab 項目移動 · enter 次へ / リレー欄で保存\nctrl+s 保存 · ctrl+u 消去 · esc 終了",
+    ),
+    (
+        "account names use 1–64 ASCII letters, digits, - or _",
+        "アカウント名には半角英数字、-、_ を1〜64文字使ってください",
+    ),
+    (
+        "keyFile and bunker cannot be configured together",
+        "鍵ファイルと bunker は同時に指定できません",
+    ),
+    (
+        "key file does not match publicKey",
+        "鍵ファイルと公開鍵が一致しません",
+    ),
+    (
+        "keyFile must be a regular file, not a symlink",
+        "鍵ファイルにはシンボリックリンクではなく通常のファイルを指定してください",
+    ),
+    (
+        "key file must be a regular file of at most 1024 bytes",
+        "鍵ファイルは1024バイト以下の通常のファイルにしてください",
+    ),
+    (
+        "key file must be accessible only to its owner; run chmod 600 on it",
+        "鍵ファイルの権限を所有者のみ読み書き可能にしてください。chmod 600 を実行してください",
+    ),
+    (
+        "cannot read key file as UTF-8",
+        "鍵ファイルを UTF-8 として読み込めません",
+    ),
+    (
+        "key file exceeds 1024 bytes",
+        "鍵ファイルが1024バイトを超えています",
+    ),
+    (
+        "key file must contain one hex or nsec secret key",
+        "鍵ファイルには16進数または nsec の秘密鍵を1つ保存してください",
+    ),
+    (
+        "key file contains an invalid secret scalar",
+        "鍵ファイルの秘密鍵の値が無効です",
+    ),
+    (
+        "configure between 1 and 16 relays",
+        "リレーは1〜16個指定してください",
+    ),
+    (
+        "each relay must be a ws:// or wss:// URL",
+        "リレーには ws:// または wss:// の URL を指定してください",
+    ),
+    (
+        "relay URLs require ws:// or wss://, a host, no credentials and no fragment",
+        "リレー URL には ws:// または wss:// とホスト名が必要です。認証情報とフラグメントは指定できません",
+    ),
+    (
+        "bunker must be a bunker:// hex signer public key with relay parameters and an optional secret",
+        "bunker:// に署名者の16進数公開鍵、relay パラメーター、必要なら secret を指定してください",
+    ),
+    (
+        "Cannot inspect key file; check that it exists and is readable.",
+        "鍵ファイルを確認できません。存在と読み取り権限を確認してください。",
+    ),
+    (
+        "Cannot open key file; check its permissions.",
+        "鍵ファイルを開けません。権限を確認してください。",
+    ),
     ("Inline video", "インライン動画"),
     ("Home", "ホーム"),
     ("Notifications", "通知"),
@@ -10,10 +153,6 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
     ("3 Profile", "3 プロフィール"),
     ("4 Chat", "4 チャット"),
     ("Actions", "操作一覧"),
-    (
-        "Add account: name JSON · enter",
-        "アカウント追加: 名前 JSON · enter",
-    ),
     ("At most eight attachments", "添付は最大8件です"),
     (
         "Attach pictures (up to {}) or a video",
@@ -44,10 +183,6 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
     (
         "Edit profile · tab field · ctrl+o picture · ctrl+s save",
         "プロフィール編集 · tab 項目 · ctrl+o 画像 · ctrl+s 保存",
-    ),
-    (
-        "Enter name followed by configuration JSON",
-        "名前と設定 JSON を空白で区切って入力してください",
     ),
     ("Follow / unfollow", "フォロー / 解除"),
     ("Following", "フォロー中"),

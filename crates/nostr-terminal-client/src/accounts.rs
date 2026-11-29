@@ -12,9 +12,9 @@ pub(crate) fn name(value: &str) -> Result<&str> {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
     {
-        return Err(Error::usage(
-            "account names use 1–64 ASCII letters, digits, - or _",
-        ));
+        return Err(Error::usage(terminal_kit::n!(
+            "account names use 1–64 ASCII letters, digits, - or _"
+        )));
     }
     Ok(value)
 }

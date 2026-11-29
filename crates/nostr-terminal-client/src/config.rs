@@ -84,9 +84,9 @@ impl Config {
         VerifyingKey::from_slice(&key)
             .map_err(|_invalid| Error::file("publicKey is not a secp256k1 public key"))?;
         if settings.key_file.is_some() && settings.bunker.is_some() {
-            return Err(Error::file(
-                "keyFile and bunker cannot be configured together",
-            ));
+            return Err(Error::file(terminal_kit::n!(
+                "keyFile and bunker cannot be configured together"
+            )));
         }
         if !(1..=300).contains(&settings.timeout_seconds) {
             return Err(Error::file("timeoutSeconds must be between 1 and 300"));
@@ -121,67 +121,92 @@ impl Config {
             .key_file
             .as_ref()
             .ok_or_else(|| Error::usage("posting requires keyFile or bunker in the config"))?;
-        let meta = std::fs::symlink_metadata(path)
-            .map_err(|e| Error::file(format!("cannot inspect key file: {e}")))?;
-        if !meta.file_type().is_file() {
-            return Err(Error::file("keyFile must be a regular file, not a symlink"));
-        }
-        let file =
-            File::open(path).map_err(|e| Error::file(format!("cannot open key file: {e}")))?;
-        let meta = file.metadata().map_err(Error::file)?;
-        if !meta.is_file() || meta.len() > 1024 {
-            return Err(Error::file(
-                "key file must be a regular file of at most 1024 bytes",
-            ));
-        }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            if meta.permissions().mode() & 0o077 != 0 {
-                return Err(Error::file(
-                    "key file must be accessible only to its owner; run chmod 600 on it",
-                ));
-            }
-        }
-        let mut content = Zeroizing::new(String::new());
-        file.take(1025)
-            .read_to_string(&mut content)
-            .map_err(|_invalid| Error::file("cannot read key file as UTF-8"))?;
-        if content.len() > 1024 {
-            return Err(Error::file("key file exceeds 1024 bytes"));
-        }
-        let raw = Zeroizing::new(if content.trim().len() == 64 {
-            bytes::<32>(content.trim()).map_err(|_invalid| {
-                Error::file("key file must contain one hex or nsec secret key")
-            })?
-        } else {
-            match Identifier::decode(content.trim()) {
-                Ok(Identifier::Secret(k)) => k,
-                _ => {
-                    return Err(Error::file(
-                        "key file must contain one hex or nsec secret key",
-                    ));
-                }
-            }
-        });
-        let key = SigningKey::from_slice(raw.as_ref())
-            .map_err(|_invalid| Error::file("key file contains an invalid secret scalar"))?;
+        let key = read_signing_key(path)?;
         if hex::encode(key.verifying_key().to_bytes()) != self.public {
-            return Err(Error::file("key file does not match publicKey"));
+            return Err(Error::file(terminal_kit::n!(
+                "key file does not match publicKey"
+            )));
         }
         Ok(key)
     }
 }
 
+/// Read a user-owned key file. Login and signing share these checks.
+pub(crate) fn read_signing_key(path: &Path) -> Result<SigningKey> {
+    let meta = std::fs::symlink_metadata(path).map_err(|_invalid| {
+        Error::file(terminal_kit::n!(
+            "Cannot inspect key file; check that it exists and is readable."
+        ))
+    })?;
+    if !meta.file_type().is_file() {
+        return Err(Error::file(terminal_kit::n!(
+            "keyFile must be a regular file, not a symlink"
+        )));
+    }
+    let file = File::open(path).map_err(|_invalid| {
+        Error::file(terminal_kit::n!(
+            "Cannot open key file; check its permissions."
+        ))
+    })?;
+    let meta = file.metadata().map_err(Error::file)?;
+    if !meta.is_file() || meta.len() > 1024 {
+        return Err(Error::file(terminal_kit::n!(
+            "key file must be a regular file of at most 1024 bytes"
+        )));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if meta.permissions().mode() & 0o777 != 0o600 {
+            return Err(Error::file(terminal_kit::n!(
+                "key file must be accessible only to its owner; run chmod 600 on it"
+            )));
+        }
+    }
+    let mut content = Zeroizing::new(String::new());
+    file.take(1025)
+        .read_to_string(&mut content)
+        .map_err(|_invalid| Error::file(terminal_kit::n!("cannot read key file as UTF-8")))?;
+    if content.len() > 1024 {
+        return Err(Error::file(terminal_kit::n!("key file exceeds 1024 bytes")));
+    }
+    let raw = Zeroizing::new(if content.trim().len() == 64 {
+        let normalized = Zeroizing::new(content.trim().to_ascii_lowercase());
+        bytes::<32>(&normalized).map_err(|_invalid| {
+            Error::file(terminal_kit::n!(
+                "key file must contain one hex or nsec secret key"
+            ))
+        })?
+    } else {
+        match Identifier::decode(content.trim()) {
+            Ok(Identifier::Secret(k)) => k,
+            _ => {
+                return Err(Error::file(terminal_kit::n!(
+                    "key file must contain one hex or nsec secret key"
+                )));
+            }
+        }
+    });
+    let key = SigningKey::from_slice(raw.as_ref()).map_err(|_invalid| {
+        Error::file(terminal_kit::n!(
+            "key file contains an invalid secret scalar"
+        ))
+    })?;
+    Ok(key)
+}
+
 /// Normalize user-configured relay addresses without reflecting credentials in errors.
 pub(crate) fn relay_urls(values: Vec<String>) -> Result<Vec<String>> {
     if values.is_empty() || values.len() > 16 {
-        return Err(Error::file("configure between 1 and 16 relays"));
+        return Err(Error::file(terminal_kit::n!(
+            "configure between 1 and 16 relays"
+        )));
     }
     let mut relays = Vec::new();
     for value in values {
-        let url = url::Url::parse(&value)
-            .map_err(|_invalid| Error::file("each relay must be a ws:// or wss:// URL"))?;
+        let url = url::Url::parse(&value).map_err(|_invalid| {
+            Error::file(terminal_kit::n!("each relay must be a ws:// or wss:// URL"))
+        })?;
         if !matches!(url.scheme(), "ws" | "wss")
             || url.host_str().is_none()
             || !url.username().is_empty()
@@ -189,9 +214,9 @@ pub(crate) fn relay_urls(values: Vec<String>) -> Result<Vec<String>> {
             || url.fragment().is_some()
             || value.chars().any(char::is_whitespace)
         {
-            return Err(Error::file(
-                "relay URLs require ws:// or wss://, a host, no credentials and no fragment",
-            ));
+            return Err(Error::file(terminal_kit::n!(
+                "relay URLs require ws:// or wss://, a host, no credentials and no fragment"
+            )));
         }
         let normalized = url.to_string();
         if !relays.contains(&normalized) {

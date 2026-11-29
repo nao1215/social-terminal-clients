@@ -249,6 +249,7 @@ impl App {
         }
         if let Some(dialog) = &mut self.extra.dialog {
             match dialog {
+                super::extras::Dialog::Login(form) => form.paste(text),
                 super::extras::Dialog::Input { text: input, .. } => input.insert_str(text),
                 super::extras::Dialog::Profile(editor) => {
                     editor.fields[editor.selected].insert_str(text)

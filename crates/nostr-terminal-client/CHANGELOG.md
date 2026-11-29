@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+- `nstr login` in a terminal asks for what its options leave out: an account name (main by default), the key file or a NIP-46 bunker URI, the bunker's public key, and 1 to 16 relays. The key file's public key is derived from it and shown as an npub, `~/` is expanded, and the saved account becomes the one in use. Without a terminal the options are still required.
+
+### Changed
+
+- The first start and `a` in Accounts open a login form with the same fields in place of the JSON editor. A pasted secret key is refused, and the account's npub is shown in the header when the profile has no name.
+
+- Login checks the key file as posting does (a regular file, mode 600 on Unix, one nsec or hex key matching the public key), so a wrong file is reported then rather than at the first post. `nstr login --help` explains each option.
+
 ### Fixed
 
 - Quitting waits for writes started before an account switch, and panicking jobs return an error and release their write counter.

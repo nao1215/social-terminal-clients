@@ -170,15 +170,23 @@ pub(crate) enum Command {
         select: Option<String>,
     },
     /// Save an account configuration; key material remains in your key file.
+    #[command(
+        long_about = "Save an account configuration, prompting for missing values in a terminal.\nThe key stays in your file; nstr reads it only to sign and decrypt (and validates it at login).\nGive the file one nsec or 64-hex secret key and run chmod 600 on it.\nUse a NIP-46 bunker URI instead of a key file for remote signing.\nConfigure 1 to 16 relays. Never paste a secret key into a prompt or flag."
+    )]
     Login {
-        name: String,
+        /// Account name (prompt default: main).
+        name: Option<String>,
+        /// Public key as hex, npub or nprofile; derived when a key file is given.
         #[arg(long)]
-        public_key: String,
+        public_key: Option<String>,
+        /// Path to your secret-key file (nsec or 64-hex, chmod 600).
         #[arg(long, conflicts_with = "bunker")]
         key_file: Option<PathBuf>,
+        /// NIP-46 bunker URI to use instead of a key file.
         #[arg(long)]
         bunker: Option<String>,
-        #[arg(long, required = true)]
+        /// Relay URL (ws:// or wss://); repeat or comma-separate for 1 to 16 relays.
+        #[arg(long, value_delimiter = ',')]
         relay: Vec<String>,
     },
     /// Remove a saved configuration (does not delete the key file).
@@ -260,24 +268,36 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             bunker,
             relay,
         } => {
-            accounts::name(name)?;
-            let key = key_file
-                .as_ref()
-                .map(std::fs::canonicalize)
-                .transpose()
-                .map_err(Error::file)?;
-            let data = json!({"publicKey":actions::public(public_key)?,"keyFile":key,"bunker":bunker,"relays":crate::config::relay_urls(relay.clone())?});
-            if let Some(uri) = bunker {
-                crate::api::nip46::Bunker::parse(uri)?;
+            let mut login = crate::login::Details {
+                name: name.clone(),
+                public: public_key.clone(),
+                key_file: key_file.clone(),
+                bunker: bunker.clone(),
+                relays: relay.clone(),
+                lang: crate::login::locale_lang(),
+            };
+            use std::io::IsTerminal;
+            let interactive = io::stdin().is_terminal();
+            login.complete(
+                &mut io::stdin().lock(),
+                &mut io::stderr().lock(),
+                interactive,
+            )?;
+            let (name, data) = login.validate()?;
+            let public = data["publicKey"].as_str().unwrap_or_default();
+            accounts::add(Some(&name), data.clone())?;
+            if interactive {
+                accounts::select(&name)?;
+                crate::login::saved(&mut io::stderr().lock(), login.lang, &name)?;
             }
-            accounts::add(Some(name), data)?;
             return Ok((
                 vec![
-                    json!({"id":actions::public(public_key)?,"username":output::user(&actions::public(public_key)?)?["username"],"host":null,"service":"nostr","name":name}),
+                    json!({"id":public,"username":output::user(public)?["username"],"host":null,"service":"nostr","name":name}),
                 ],
                 vec![],
             ));
         }
+
         Command::Logout { name, yes } => {
             if confirm(*yes, "Remove saved account")? {
                 accounts::remove(name)?;

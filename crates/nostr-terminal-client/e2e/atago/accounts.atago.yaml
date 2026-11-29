@@ -40,8 +40,8 @@ scenarios:
             - expect_screen: { contains: ["Saved accounts", "bob", "default"] }
             - send: { key: enter }
             - expect_screen:
-                contains: ["27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589", "bob の一つ目"]
-                not_contains: ["Saved accounts", "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742"]
+                contains: ["npub1yluhcpenal4x57hawx40", "bob の一つ目"]
+                not_contains: ["Saved accounts", "npub1wmzszgqc4h2r7n2m8ppw"]
                 stable_for: 500ms
             - send: q
       - assert: { exit_code: 0, file: { path: published.json, exists: false } }
