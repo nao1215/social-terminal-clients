@@ -10,7 +10,7 @@ from relay import BOB, public_of
 os.environ['NSTR_CONFIG_DIR'] = str(Path('cfg').absolute())
 
 def run(*args):
-    result = subprocess.run(['nstr', *args, '--json'], text=True, capture_output=True)
+    result = subprocess.run(['nstr', *args, '--json'], text=True, encoding='utf-8', capture_output=True)
     assert result.returncode == 0, result.stderr
     values = [json.loads(line) for line in result.stdout.splitlines()]
     hints = [line for line in result.stderr.splitlines() if line.startswith('next: --cursor ')]
