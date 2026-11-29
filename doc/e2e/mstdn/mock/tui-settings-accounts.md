@@ -74,7 +74,7 @@ _Fixture `cfg/accounts.json`:_
 
 #### Then
 - exit code is `0`
-- file `cfg/accounts.json` at `$.current` equals `localhost:${second.port}`
+- file `cfg/accounts.json` at `$.current` equals `localhost%3A${second.port}_2`
 - mock `second` received `/api/v1/timelines/home`
 - mock `second` received `/api/v1/statuses/new1/favourite` exactly 1 time(s)
 - mock `api` received `/api/v1/statuses/new1/favourite` exactly 0 time(s)

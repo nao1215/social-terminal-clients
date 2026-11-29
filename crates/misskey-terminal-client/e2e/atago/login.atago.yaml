@@ -60,7 +60,7 @@ scenarios:
       # and the account is the one in use.
       - assert:
           file:
-            path: cfg/accounts/127.0.0.1_${api.port}.json
+            path: cfg/accounts/127.0.0.1%3A${api.port}_u-alice.json
             json:
               - { path: "$.service", equals: "${api.url}" }
               - { path: "$.userId", equals: u-alice }
@@ -69,7 +69,7 @@ scenarios:
       - assert:
           file:
             path: cfg/accounts.json
-            json: { path: "$.current", equals: "127.0.0.1:${api.port}" }
+            json: { path: "$.current", equals: "127.0.0.1%3A${api.port}_u-alice" }
       # Without --host, the server is the account in use's.
       - run:
           command: msky whoami
@@ -116,7 +116,7 @@ scenarios:
             equals: "logged out @alice@127.0.0.1:${api.port}\n"
       - assert:
           file:
-            path: cfg/accounts/127.0.0.1_${api.port}.json
+            path: cfg/accounts/127.0.0.1%3A${api.port}_u-alice.json
             exists: false
       # Logged out, whoami says so before anything is asked.
       - run:

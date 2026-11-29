@@ -86,7 +86,7 @@ scenarios:
       # login.
       - assert:
           file:
-            path: cfg/accounts/127.0.0.1_${api.port}.json
+            path: cfg/accounts/127.0.0.1%3A${api.port}_7.json
             json:
               - { path: "$.service", equals: "${api.url}" }
               - { path: "$.userId", equals: "7" }
@@ -96,7 +96,7 @@ scenarios:
       - assert:
           file:
             path: cfg/accounts.json
-            json: { path: "$.current", equals: "127.0.0.1:${api.port}" }
+            json: { path: "$.current", equals: "127.0.0.1%3A${api.port}_7" }
       - assert:
           file:
             path: cfg/apps/127.0.0.1_${api.port}.json
@@ -145,7 +145,7 @@ scenarios:
             equals: "logged out @alice@127.0.0.1:${api.port}\n"
       - assert:
           file:
-            path: cfg/accounts/127.0.0.1_${api.port}.json
+            path: cfg/accounts/127.0.0.1%3A${api.port}_7.json
             exists: false
       - run:
           command: mstdn whoami --host ${api.url}

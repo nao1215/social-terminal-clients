@@ -56,6 +56,8 @@ fn ctx_of(origin: &str, dir: &std::path::Path, json: bool, scopes: &[&str]) -> C
         host_given: true,
         accounts: Ok(AccountStore::open(dir)),
         env_token: None,
+        selected: None,
+        show_filtered: false,
     }
 }
 
@@ -413,6 +415,8 @@ fn what_is_wrong_on_the_command_line_is_a_usage_error(
         host_given: true,
         accounts: Err(Error::io("no config directory")),
         env_token: None,
+        selected: None,
+        show_filtered: false,
     };
     let e = post(
         &ctx,

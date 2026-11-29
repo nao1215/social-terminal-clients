@@ -62,8 +62,8 @@ mstdn whoami --host ${api.url}
   - mock `api` received `/api/v1/apps` exactly 1 time(s)
   - mock `api` received `/oauth/token` exactly 1 time(s)
   - mock `api` received `/api/v1/accounts/verify_credentials`
-  - file `cfg/accounts/127.0.0.1_${api.port}.json` at `$.service` equals `${api.url}`; at `$.userId` equals `7`; at `$.username` equals `alice`; at `$.token` equals `e2e-fake-token-0001`; at `$.scopes[1]` equals `write`
-  - file `cfg/accounts.json` at `$.current` equals `127.0.0.1:${api.port}`
+  - file `cfg/accounts/127.0.0.1%3A${api.port}_7.json` at `$.service` equals `${api.url}`; at `$.userId` equals `7`; at `$.username` equals `alice`; at `$.token` equals `e2e-fake-token-0001`; at `$.scopes[1]` equals `write`
+  - file `cfg/accounts.json` at `$.current` equals `127.0.0.1%3A${api.port}_7`
   - file `cfg/apps/127.0.0.1_${api.port}.json` at `$.clientId` equals `e2e-client-id`
 - after `mstdn whoami`:
   - exit code is `0`
@@ -79,7 +79,7 @@ mstdn whoami --host ${api.url}
 - after `mstdn logout`:
   - exit code is `0`
   - stdout equals an exact value
-  - file `cfg/accounts/127.0.0.1_${api.port}.json` does not exist
+  - file `cfg/accounts/127.0.0.1%3A${api.port}_7.json` does not exist
 - after `mstdn whoami --host ${api.url}`:
   - exit code is `1`
   - stderr equals an exact value

@@ -369,6 +369,9 @@ pub(super) fn chat(
             |_, cursor| client.conversations(cursor),
         )?;
         for c in all {
+            if !ctx.show_filtered && c.last_status.as_ref().is_some_and(Status::hidden) {
+                continue;
+            }
             if ctx.json {
                 json_line(
                     out,
@@ -446,6 +449,7 @@ pub(super) fn chat(
             }
         }
     }
+    statuses.retain(|s| ctx.show_filtered || !s.hidden());
     statuses.sort_by(|a, b| a.id.len().cmp(&b.id.len()).then(a.id.cmp(&b.id)));
     for s in statuses.iter().skip(statuses.len().saturating_sub(limit)) {
         if ctx.json {

@@ -2948,6 +2948,8 @@ dependencies = [
  "ratatui",
  "ratatui-image",
  "rstest",
+ "serde",
+ "serde_json",
  "signal-hook",
  "tempfile",
  "unicode-segmentation",

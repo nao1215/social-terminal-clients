@@ -130,6 +130,21 @@ pub(crate) struct Poll {
     pub options: Vec<PollOption>,
 }
 
+/// A server-side match against the authenticated user's filters.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub(crate) struct FilterResult {
+    pub filter: Filter,
+    pub keyword_matches: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub(crate) struct Filter {
+    pub filter_action: String,
+    pub title: String,
+}
+
 /// A post (`Status`).
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
@@ -145,6 +160,7 @@ pub(crate) struct Status {
     pub content: String,
     /// The content warning; empty when there is none.
     pub spoiler_text: String,
+    pub filtered: Vec<FilterResult>,
     pub sensitive: bool,
     /// `public`, `unlisted`, `private` or `direct`.
     pub visibility: String,
@@ -191,6 +207,73 @@ pub(crate) struct PleromaStatus {
 }
 
 impl Status {
+    pub(crate) fn warning_ids(&self, ids: &mut Vec<String>) {
+        if self.warning().is_some() {
+            ids.push(self.shown().id.clone());
+        }
+        if let Some((_, Some(q))) = self.shown().quote_view() {
+            q.warning_ids(ids);
+        }
+    }
+    pub(crate) fn prepare_filters(&mut self) {
+        if let Some(s) = &mut self.reblog {
+            for f in &self.filtered {
+                if !s.filtered.contains(f) {
+                    s.filtered.push(f.clone());
+                }
+            }
+            s.prepare_filters();
+        }
+        if let Some(q) = &mut self.quote
+            && let Some(s) = &mut q.quoted_status
+        {
+            s.prepare_filters();
+        }
+        if let Some(s) = &mut self.pleroma.quote {
+            s.prepare_filters();
+        }
+    }
+    pub(crate) fn hidden(&self) -> bool {
+        self.filtered
+            .iter()
+            .any(|f| f.filter.filter_action == "hide")
+            || self.reblog.as_deref().is_some_and(Self::hidden)
+    }
+    pub(crate) fn filter_titles(&self) -> Vec<&str> {
+        let mut titles: Vec<&str> = self
+            .filtered
+            .iter()
+            .map(|f| f.filter.title.as_str())
+            .collect();
+        if let Some(s) = &self.reblog {
+            titles.extend(s.filter_titles());
+        }
+        titles
+    }
+    pub(crate) fn filter_warning(&self) -> Option<String> {
+        let titles: Vec<&str> = self
+            .filtered
+            .iter()
+            .filter(|f| matches!(f.filter.filter_action.as_str(), "warn" | "blur"))
+            .map(|f| f.filter.title.as_str())
+            .collect();
+        let mut labels: Vec<String> = titles
+            .into_iter()
+            .map(|title| format!("Filtered: {title}"))
+            .collect();
+        if let Some(s) = &self.reblog {
+            labels.extend(s.filter_warning());
+        }
+        (!labels.is_empty()).then(|| labels.join("\n"))
+    }
+    pub(crate) fn warning(&self) -> Option<String> {
+        let mut labels: Vec<String> = self.filter_warning().into_iter().collect();
+        if !self.shown().spoiler_text.is_empty() {
+            labels.push(format!("⚠ CW: {}", self.shown().spoiler_text));
+        }
+        (!labels.is_empty()).then(|| labels.join("\n"))
+    }
+
     pub(crate) fn quote_view(&self) -> Option<(&str, Option<&Status>)> {
         if let Some(quote) = &self.quote {
             Some((&quote.state, quote.quoted_status.as_deref()))

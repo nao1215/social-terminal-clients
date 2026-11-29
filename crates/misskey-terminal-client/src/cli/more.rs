@@ -670,6 +670,7 @@ mod tests {
             host_given: true,
             accounts: Ok(AccountStore::open(dir)),
             env_token: None,
+            selected: None,
         }
     }
 
@@ -948,6 +949,7 @@ mod chat_tests {
             host_given: true,
             accounts: Ok(AccountStore::open(dir.path())),
             env_token: None,
+            selected: None,
         };
         let run = |a: Option<&str>, m: Option<&str>| {
             let mut out = Vec::new();
@@ -1015,6 +1017,7 @@ mod report_tests {
             host_given: true,
             accounts: Ok(AccountStore::open(dir)),
             env_token: None,
+            selected: None,
         }
     }
 

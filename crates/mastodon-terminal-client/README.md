@@ -87,7 +87,7 @@ Building it needs Rust 1.90 or later. Binaries for Linux, macOS and Windows are 
 | `ctrl+o` in the composer | Browse for pictures or a video; `space` marks files, `enter` chooses, `h` goes up, `.` shows hidden files, `esc` returns |
 | `tab`, `shift+tab` in the composer | Move between text, content warning and attachment alt text; `ctrl+x` removes the focused attachment or the last |
 | `n`, `r` | A new post, a reply; `ctrl+s` sends, `ctrl+w` adds a content warning, `ctrl+p` changes who may see it |
-| `w` | Show the text behind a content warning |
+| `w` | Show the text behind a content warning or filter warning |
 | `o`, `c` | Open the post in the browser, copy its address |
 | `.` | What the keys do to the post |
 | `T` | The theme, from 42 choices; `j`/`k` and `pgdn`/`pgup` preview, `enter` saves, `esc` restores the original |
@@ -161,7 +161,7 @@ Without a login, Mastodon's full-text search finds nothing, so `mstdn search` as
 
 `mstdn login` registers mstdn on the server (once; the client ID and secret are kept in `apps/<host>.json`), prints the server's page that asks for the access, and opens it in the browser. Allow it there; the browser is sent back to mstdn on `http://127.0.0.1:<port>/callback`. With `--oob` the page shows a code to paste instead, for a browser on another machine. mstdn asks for `read write`, uses PKCE, and never sees the password.
 
-The token is saved per server in `accounts/<host>.json` in the config folder, readable by you alone (mode 0600), and goes only to that server. `mstdn logout` removes it; the access stays listed in the server's settings (Authorized apps), where it can be revoked.
+Each account has a token in `accounts/<escaped-host>_<escaped-user-id>.json` in the config folder, readable by you alone (mode 0600), and the token goes only to its server. `mstdn logout` removes the selected account; the access stays listed in the server's settings (Authorized apps), where it can be revoked.
 
 For a job with no one at the keyboard, set `MSTDN_TOKEN` to an access token made in Preferences, Development, with `read` and `write`. mstdn uses it on `MSTDN_HOST` only and never prints it.
 
@@ -263,3 +263,7 @@ Notification unread counts use the server's notification marker and capped unrea
 Direct posts are addressed to mentioned accounts and are not end-to-end encrypted. `chat ACTOR` reads the available direct contexts for one-to-one conversations; group conversations remain in `chat` summaries. Sending text containing additional mentions can add recipients. CLI history reading leaves conversation read state unchanged. Reports are sent to the current server with `forward=false`; interactive confirmation or `--yes` is required. Logout removes the local saved login; revoke OAuth access in the server's authorized applications settings if needed.
 
 Mastodon has no standard arbitrary emoji reactions, per-post link-card suppression, outgoing follow-request listing, Misskey social timeline or Bluesky feed-generator API. Those commands and flags are omitted. Incoming requests are available through `followers --pending`; `unfollow` cancels an outgoing request when its account is known. Quote posts require Mastodon 4.5 or later.
+
+Mastodon filters apply to timelines, threads, notifications, searches and quotes. Hidden posts are omitted; hidden quotes show `[hidden by a filter]`. Warn and blur actions show `Filtered: <title>` and fold the text until `w` reveals it. Command text prints the filter warning instead of the text. `--json` retains warned posts and adds a `filtered` array of filter titles. `--show-filtered` includes hidden posts in command output.
+
+Several accounts can be saved on one server. `--account @user@host` (`-a`) selects one for a run, `accounts --use @user@host` saves the selection, and `A` switches accounts in the full-screen client. Logins are saved in `accounts/<escaped-host>_<escaped-user-id>.json`, with the storage key in `accounts.json`. Older host files migrate on first read without changing their contents. Files use mode 0600 and account directories use mode 0700 on Unix; symlinks and conflicting migrations are refused.

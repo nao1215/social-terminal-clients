@@ -404,9 +404,7 @@ impl App {
                     }
                     KeyCode::Char('x') => {
                         if let Some(s) = self.accounts.get(selected) {
-                            self.overlay = Some(Overlay::Logout {
-                                host: s.host().to_string(),
-                            });
+                            self.overlay = Some(Overlay::Logout { host: s.key() });
                         }
                         return Vec::new();
                     }

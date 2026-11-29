@@ -594,7 +594,7 @@ impl App {
 
     /// Whether the text behind `s`'s warning is shown.
     pub(crate) fn text_shown(&self, s: &Status) -> bool {
-        s.spoiler_text.is_empty() || self.opened.contains(&s.id)
+        s.warning().is_none() || self.opened.contains(&s.id)
     }
 
     /// Move the selection of the list shown by `by`, asking for the next
@@ -877,12 +877,15 @@ impl App {
     /// Show or hide the text behind the selected status's warning.
     fn toggle_warning(&mut self) {
         let Some(s) = self.selected() else { return };
-        if s.spoiler_text.is_empty() {
-            return;
-        }
-        let id = s.id.clone();
-        if !self.opened.remove(&id) {
-            self.opened.insert(id);
+        let mut ids = Vec::new();
+        s.warning_ids(&mut ids);
+        let reveal = ids.iter().any(|id| !self.opened.contains(id));
+        for id in ids {
+            if reveal {
+                self.opened.insert(id);
+            } else {
+                self.opened.remove(&id);
+            }
         }
     }
 

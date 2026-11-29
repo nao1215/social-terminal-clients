@@ -69,3 +69,6 @@ pub mod view;
 
 pub mod output;
 pub mod paths;
+
+/// Private storage for multiple accounts on the same server.
+pub mod accounts;

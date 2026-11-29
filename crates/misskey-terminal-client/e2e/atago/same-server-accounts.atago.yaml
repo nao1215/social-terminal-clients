@@ -1,0 +1,156 @@
+version: '1'
+suite:
+  name: msky same server accounts
+scenarios:
+- name: two logins on one server remain selectable in commands and the TUI
+  services:
+  - name: api
+    command: python3 "${specdir}/../../../../scripts/e2e/account_server.py"
+    ready:
+      file: ready.txt
+      store: api
+      timeout: 10s
+  steps:
+  - run:
+      command: msky login --host ${api}
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        MSKY_TOKEN: ''
+        LC_ALL: C.UTF-8
+        MSKY_MIAUTH_SESSION: alice
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'logged in as @alice@127.0.0.1:'
+  - run:
+      command: msky login --host ${api}
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        MSKY_TOKEN: ''
+        LC_ALL: C.UTF-8
+        MSKY_MIAUTH_SESSION: bob
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'logged in as @bob@127.0.0.1:'
+  - run:
+      command: msky accounts
+      env: &id001
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        MSKY_TOKEN: ''
+        LC_ALL: C.UTF-8
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - '@alice@127.0.0.1:'
+        - '* @bob@127.0.0.1:'
+  - run:
+      command: python3 "${specdir}/../../../../scripts/e2e/select_account.py" msky alice whoami --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.username
+          equals: alice
+  - run:
+      command: python3 "${specdir}/../../../../scripts/e2e/select_account.py" msky bob whoami --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.username
+          equals: bob
+  - run:
+      command: msky whoami --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.username
+          equals: bob
+  - run:
+      command: python3 "${specdir}/../../../../scripts/e2e/select_account.py" msky alice accounts --use
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: '* @alice@127.0.0.1:'
+  - pty:
+      command: msky
+      env: *id001
+      rows: 30
+      cols: 130
+      timeout: 30s
+      session:
+      - expect_screen:
+          contains: Timeline for alice
+          stable_for: 300ms
+      - send: A
+      - expect_screen:
+          contains:
+          - '@alice@127.0.0.1:'
+          - '@bob@127.0.0.1:'
+      - send: j
+      - send:
+          key: enter
+      - expect_screen:
+          contains: Timeline for bob
+          not_contains: Timeline for alice
+          stable_for: 300ms
+      - send: q
+  - assert:
+      exit_code: 0
+  - run:
+      command: msky whoami --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.username
+          equals: bob
+  - run:
+      command: python3 "${specdir}/../../../../scripts/e2e/select_account.py" msky alice logout
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'logged out @alice@127.0.0.1:'
+  - run:
+      command: msky accounts
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: '* @bob@127.0.0.1:'
+        not_contains: '@alice@'
+  - run:
+      command: msky whoami --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.username
+          equals: bob
+  - run:
+      command: msky logout
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'logged out @bob@127.0.0.1:'
+  - run:
+      command: msky accounts
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: not logged in

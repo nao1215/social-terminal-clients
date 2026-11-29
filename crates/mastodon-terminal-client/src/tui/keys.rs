@@ -428,7 +428,7 @@ fn status_actions(app: &App, s: &Status) -> Vec<Hint> {
             },
         ));
     }
-    if !s.spoiler_text.is_empty() {
+    if s.warning().is_some() {
         v.push((
             "w",
             if app.text_shown(s) {

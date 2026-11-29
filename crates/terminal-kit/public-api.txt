@@ -1,4 +1,24 @@
 pub mod terminal_kit
+pub mod terminal_kit::accounts
+pub struct terminal_kit::accounts::Store<'a, S>
+impl<'a, S: terminal_kit::accounts::Identity + serde_core::ser::Serialize + serde_core::de::DeserializeOwned> terminal_kit::accounts::Store<'a, S>
+pub fn terminal_kit::accounts::Store<'a, S>::current(&self) -> core::io::error::Result<core::option::Option<S>>
+pub fn terminal_kit::accounts::Store<'a, S>::current_key(&self) -> core::io::error::Result<core::option::Option<alloc::string::String>>
+pub fn terminal_kit::accounts::Store<'a, S>::find(&self, &str) -> core::io::error::Result<core::option::Option<S>>
+pub fn terminal_kit::accounts::Store<'a, S>::list(&self) -> core::io::error::Result<alloc::vec::Vec<S>>
+pub fn terminal_kit::accounts::Store<'a, S>::new(&'a std::path::Path) -> Self
+pub fn terminal_kit::accounts::Store<'a, S>::path(&self, &str) -> std::path::PathBuf
+pub fn terminal_kit::accounts::Store<'a, S>::remove(&self, &str) -> core::io::error::Result<bool>
+pub fn terminal_kit::accounts::Store<'a, S>::remove_all(&self) -> core::io::error::Result<alloc::vec::Vec<(core::option::Option<S>, alloc::string::String)>>
+pub fn terminal_kit::accounts::Store<'a, S>::save(&self, &S) -> core::io::error::Result<()>
+pub fn terminal_kit::accounts::Store<'a, S>::select(&self, &str) -> core::io::error::Result<()>
+pub trait terminal_kit::accounts::Identity
+pub fn terminal_kit::accounts::Identity::host(&self) -> &str
+pub fn terminal_kit::accounts::Identity::id(&self) -> &str
+pub fn terminal_kit::accounts::Identity::key(&self) -> alloc::string::String
+pub fn terminal_kit::accounts::Identity::username(&self) -> &str
+pub fn terminal_kit::accounts::check_path(&std::path::Path) -> core::io::error::Result<()>
+pub fn terminal_kit::accounts::private_dir(&std::path::Path) -> core::io::error::Result<()>
 pub mod terminal_kit::browser
 pub fn terminal_kit::browser::open(&str, &str, core::option::Option<&str>) -> bool
 pub mod terminal_kit::chrome

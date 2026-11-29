@@ -291,11 +291,11 @@ pub(crate) enum Command {
     },
     /// The accounts logged in, the one in use marked.
     ///
-    /// --use makes the account on HOST the one in use: the commands read
+    /// --use makes @user@host the account in use: the commands read
     /// its server when --host does not name one.
     Accounts {
-        /// The host of the account to use from now on.
-        #[arg(long = "use", value_name = "HOST")]
+        /// The account to use from now on: @user@host.
+        #[arg(long = "use", value_name = "ACCOUNT")]
         use_host: Option<String>,
     },
     /// Log the account in use (or the one on --host) out: its saved token
@@ -394,6 +394,7 @@ pub(crate) struct Ctx {
     /// The server `--host` names, else that of the account in use.
     pub origin: String,
     pub json: bool,
+    pub show_filtered: bool,
     /// Whether `--host` (or `MSTDN_HOST`) named the server.
     pub host_given: bool,
     /// The saved logins, or why there is no config directory to keep them.
@@ -401,6 +402,7 @@ pub(crate) struct Ctx {
     /// The token `MSTDN_TOKEN` holds: used on `origin` in place of a saved
     /// login.
     pub env_token: Option<String>,
+    pub selected: Option<Session>,
 }
 
 impl Ctx {
@@ -422,6 +424,9 @@ impl Ctx {
                 token: token.clone(),
                 scopes: Vec::new(),
             }));
+        }
+        if let Some(s) = &self.selected {
+            return Ok((s.service == origin).then(|| s.clone()));
         }
         let Ok(store) = &self.accounts else {
             return Ok(None);
@@ -940,7 +945,11 @@ fn author(
 
 /// Print statuses: one JSON line each, or text with a blank line between.
 fn print_statuses(ctx: &Ctx, out: &mut dyn Write, origin: &str, statuses: &[Status]) -> Result<()> {
-    for (i, s) in statuses.iter().enumerate() {
+    for (i, s) in statuses
+        .iter()
+        .filter(|s| ctx.show_filtered || !s.hidden())
+        .enumerate()
+    {
         if ctx.json {
             json_line(out, &format::status_json(s, origin))?;
             continue;
@@ -948,7 +957,10 @@ fn print_statuses(ctx: &Ctx, out: &mut dyn Write, origin: &str, statuses: &[Stat
         if i > 0 {
             text(out, "\n")?;
         }
-        text(out, &format::status(s, origin))?;
+        text(
+            out,
+            &format::status_with_filters(s, origin, ctx.show_filtered),
+        )?;
     }
     Ok(())
 }
@@ -962,6 +974,9 @@ fn save_files(
     s: &Status,
     dir: &std::path::Path,
 ) -> Result<()> {
+    if !ctx.show_filtered && (s.hidden() || s.filter_warning().is_some()) {
+        return Ok(());
+    }
     for (owner, i, m) in s.attached() {
         let path = download::save(agent, m, dir, &download::file_stem(&owner.id, i))?;
         let shown = path.to_string_lossy();
@@ -1148,7 +1163,11 @@ fn notifications(ctx: &Ctx, out: &mut dyn Write, limit: usize, seen: bool) -> Re
         ctx.writer(&["write:statuses"], "save notification markers")?
             .mark_notifications(&n.id)?;
     }
-    for (i, n) in all.iter().enumerate() {
+    for (i, n) in all
+        .iter()
+        .filter(|n| ctx.show_filtered || !n.status.as_ref().is_some_and(Status::hidden))
+        .enumerate()
+    {
         if ctx.json {
             json_line(out, &format::notification_json(n, client.origin()))?;
             continue;
@@ -1156,7 +1175,10 @@ fn notifications(ctx: &Ctx, out: &mut dyn Write, limit: usize, seen: bool) -> Re
         if i > 0 {
             text(out, "\n")?;
         }
-        text(out, &format::notification(n, client.origin()))?;
+        text(
+            out,
+            &format::notification_with_filters(n, client.origin(), ctx.show_filtered),
+        )?;
     }
     Ok(())
 }
@@ -1166,7 +1188,11 @@ fn notifications(ctx: &Ctx, out: &mut dyn Write, limit: usize, seen: bool) -> Re
 fn accounts(ctx: &Ctx, out: &mut dyn Write, use_host: Option<&str>) -> Result<()> {
     let store = ctx.store()?;
     if let Some(typed) = use_host {
-        let host = api::authority(&api::normalize_host(typed)?).to_string();
+        let host = if typed.contains('@') {
+            typed.to_string()
+        } else {
+            api::authority(&api::normalize_host(typed)?).to_string()
+        };
         if store.find(&host)?.is_none() {
             let known: Vec<String> = store.list()?.iter().map(|s| s.host().to_string()).collect();
             let hint = if known.is_empty() {
@@ -1178,13 +1204,17 @@ fn accounts(ctx: &Ctx, out: &mut dyn Write, use_host: Option<&str>) -> Result<()
         }
         store.set_current(&host)?;
     }
-    let current = store.current()?.map(|s| s.service);
+    let current = ctx
+        .selected
+        .as_ref()
+        .map(Session::key)
+        .or(store.current()?.map(|s| s.key()));
     let all = store.list()?;
     if all.is_empty() && !ctx.json {
         return text(out, "not logged in\n");
     }
     for s in all {
-        let used = current.as_deref() == Some(s.service.as_str());
+        let used = current.as_deref() == Some(s.key().as_str());
         if ctx.json {
             json_line(
                 out,
@@ -1316,13 +1346,19 @@ fn logout(ctx: &Ctx, out: &mut dyn Write, all: bool) -> Result<()> {
     let gone: Vec<(Option<Session>, String)> = if all {
         store.remove_all()?
     } else {
-        let host = match store.current_host() {
-            Some(h) if !ctx.host_given => h,
+        let host = match ctx
+            .selected
+            .as_ref()
+            .map(Session::key)
+            .or_else(|| store.current_host())
+        {
+            Some(h) if ctx.selected.is_some() || !ctx.host_given => h,
             _ => api::authority(&ctx.origin).to_string(),
         };
         let was = store.find(&host).ok().flatten();
         if store.remove(&host)? {
-            vec![(was, host)]
+            let shown_host = was.as_ref().map_or(host, |s| s.host().to_string());
+            vec![(was, shown_host)]
         } else {
             Vec::new()
         }

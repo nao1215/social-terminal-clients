@@ -103,7 +103,7 @@ Run the client without a command to open the full-screen client. Each one logs i
 
 nstr has no default relay: you choose one to sixteen. It checks the ID and signature of every event it reads. The key file is yours to create (`chmod 600` on Unix); nstr opens it to sign and to read encrypted direct messages, and with a NIP-46 bunker it asks the bunker for both and does not need the key file.
 
-bsky and nstr keep several accounts. msky and mstdn keep one account per server: logging in again on the same server replaces the saved login.
+bsky and nstr keep several accounts. msky and mstdn keep several accounts per server, selected with `-a @user@host`, `accounts --use @user@host` or the accounts screen (`A`).
 
 `?` lists every key and `.` lists what the keys do to the selected post.
 
@@ -354,7 +354,7 @@ From their READMEs and source, November 2026. "Not stated" means their documents
 | Timeline refreshes by itself | No | Yes, by streaming | Not stated |
 | Notifications | Yes | No | No |
 | Direct messages | On servers with the chat API | No | No |
-| Several accounts | One per server | Yes | No |
+| Several accounts | Yes | Yes | No |
 | Key bindings | Fixed | Not applicable | Not stated |
 | JSON output | Every command | No | Not applicable |
 
@@ -366,7 +366,7 @@ From their READMEs and source, November 2026. "Not stated" means their documents
 | Timeline refreshes by itself | No | Not stated | Yes |
 | Notifications | Yes | Yes | Mentions |
 | Direct messages | Yes | Yes | Yes |
-| Several accounts | One per server | Yes | Yes |
+| Several accounts | Yes | Yes | Yes |
 | Key bindings | Fixed | Not stated | Set in a keymap editor |
 | JSON output | Every command | Yes | Not stated |
 

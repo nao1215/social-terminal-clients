@@ -64,7 +64,7 @@ msky accounts --use c.test
 - after `msky accounts --use b.test --json`:
   - exit code is `0`
   - stdout equals an exact value
-  - file `cfg/accounts.json` contains `"current": "b.test"`
+  - file `cfg/accounts.json` contains `"current": "b.test_u-b"`
 - after `msky accounts --use c.test`:
   - exit code is `1`
   - stderr equals an exact value

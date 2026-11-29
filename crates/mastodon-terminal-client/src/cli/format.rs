@@ -52,6 +52,10 @@ fn file_lines(files: &[Media]) -> String {
 
 /// The text of a status, its lines as they are to be printed.
 fn body(s: &Status, out: &mut String) {
+    if let Some(warning) = s.filter_warning() {
+        out.push_str(&format!("{}\n", drawable(&warning)));
+        return;
+    }
     if !s.spoiler_text.trim().is_empty() {
         out.push_str(&format!("CW: {}\n", one_line(&s.spoiler_text)));
     }
@@ -79,6 +83,10 @@ fn body(s: &Status, out: &mut String) {
 /// counts, its address. A boost shows the status it boosts, under a line
 /// that says who boosted it, as msky says who renoted a note.
 pub(crate) fn status(s: &Status, origin: &str) -> String {
+    status_with_filters(s, origin, false)
+}
+
+pub(crate) fn status_with_filters(s: &Status, origin: &str, show_filtered: bool) -> String {
     let mut out = String::new();
     let shown = s.shown();
     if s.reblog.is_some() {
@@ -89,7 +97,7 @@ pub(crate) fn status(s: &Status, origin: &str) -> String {
         who(&shown.account),
         time(&shown.created_at)
     ));
-    body(shown, &mut out);
+    status_body(s, &mut out, show_filtered);
     out.push_str(&format!(
         "♡ {}  ⟳ {}  ↩ {}\n{}\n",
         shown.favourites_count,
@@ -98,6 +106,23 @@ pub(crate) fn status(s: &Status, origin: &str) -> String {
         one_line(&status_url(origin, shown))
     ));
     out
+}
+
+fn status_body(s: &Status, out: &mut String, show_filtered: bool) {
+    let shown = s.shown();
+    if let Some(warning) = s.filter_warning() {
+        out.push_str(&format!("{}\n", drawable(&warning)));
+    } else {
+        body(shown, out);
+        if let Some(("accepted", Some(quoted))) = shown.quote_view() {
+            out.push_str("Quoted post\n");
+            if quoted.hidden() && !show_filtered {
+                out.push_str("[hidden by a filter]\n");
+            } else {
+                status_body(quoted, out, show_filtered);
+            }
+        }
+    }
 }
 
 /// An account as a status's `user` is printed with `--json`: `host` of an
@@ -157,6 +182,7 @@ pub(crate) fn status_json(s: &Status, origin: &str) -> Value {
         "text": html::to_text(&s.content),
         "content": s.content,
         "cw": (!s.spoiler_text.is_empty()).then_some(&s.spoiler_text),
+        "filtered": s.filter_titles(),
         "sensitive": s.sensitive,
         "visibility": s.visibility,
         "language": s.language,
@@ -241,7 +267,15 @@ fn happened(n: &Notification) -> String {
 /// A notification: who did what and when, the status it is about (its
 /// warning and text), and the address to go on from: the status's, else
 /// the account's.
+#[cfg(test)]
 pub(crate) fn notification(n: &Notification, origin: &str) -> String {
+    notification_with_filters(n, origin, false)
+}
+pub(crate) fn notification_with_filters(
+    n: &Notification,
+    origin: &str,
+    show_filtered: bool,
+) -> String {
     let did = happened(n);
     let mut out = match &n.account {
         Some(a) => format!("{} {did} · {}\n", who(a), time(&n.created_at)),
@@ -249,7 +283,7 @@ pub(crate) fn notification(n: &Notification, origin: &str) -> String {
     };
     if let Some(s) = &n.status {
         let shown = s.shown();
-        body(shown, &mut out);
+        status_body(s, &mut out, show_filtered);
         out.push_str(&format!("{}\n", one_line(&status_url(origin, shown))));
     } else if let Some(a) = &n.account {
         out.push_str(&format!("{}\n", one_line(&account_url(a, origin))));
@@ -404,6 +438,7 @@ mod tests {
                 "createdAt",
                 "cw",
                 "files",
+                "filtered",
                 "id",
                 "language",
                 "likeCount",

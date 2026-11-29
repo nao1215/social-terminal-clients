@@ -31,6 +31,11 @@ Mastodon stage; expanding the shared API for them is deferred. The existing
 bsky/msky viewer fit calculation also has a new fingerprint after moving
 the adjacent byte-count formatter. None of these entries adds copied code.
 
+The account storage implementation and migration now live in terminal-kit.
+The remaining account matches are client error adapters and existing CLI/TUI
+selection code updated together to use account IDs. They retain each client's
+session type, environment token policy, and command output.
+
 The Nostr TUI extraction shares the theme inventory across all four clients
 and locale parsing between mstdn and nstr. Removing mstdn's locale helpers
 changed the fingerprint of its existing translation-table/process-state

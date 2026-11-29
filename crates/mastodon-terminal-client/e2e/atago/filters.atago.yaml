@@ -1,0 +1,510 @@
+version: '1'
+suite:
+  name: mstdn server filters
+scenarios:
+- name: hide warn and blur apply to timeline thread notification search and quote
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /api/v1/accounts/verify_credentials
+      json: {id: "7", username: me, acct: me}
+    - method: GET
+      path: /api/v1/timelines/home
+      json: &id007
+      - &id002
+        id: '12'
+        account:
+          acct: alice
+        content: <p>WARN BODY</p>
+        filtered:
+        - filter:
+            filter_action: warn
+            title: Topic warn
+          keyword_matches:
+          - match
+      - &id001
+        id: '11'
+        account:
+          acct: alice
+        content: <p>HIDDEN BODY</p>
+        filtered:
+        - filter:
+            filter_action: hide
+            title: Topic hide
+          keyword_matches:
+          - match
+      - &id003
+        id: '13'
+        account:
+          acct: alice
+        content: <p>BLUR BODY</p>
+        filtered:
+        - filter:
+            filter_action: blur
+            title: Topic blur
+          keyword_matches:
+          - match
+      - &id004
+        id: '14'
+        account:
+          acct: alice
+        content: <p>OUTER BODY</p>
+        quote:
+          state: accepted
+          quoted_status: *id001
+      - &id005
+        id: '15'
+        account:
+          acct: alice
+        content: <p>QUOTE WARN OUTER</p>
+        quote:
+          state: accepted
+          quoted_status:
+            id: '16'
+            account:
+              acct: alice
+            content: <p>QUOTE WARN BODY</p>
+            filtered:
+            - filter:
+                filter_action: warn
+                title: Topic warn
+              keyword_matches:
+              - match
+      - &id006
+        id: '17'
+        account:
+          acct: alice
+        content: <p></p>
+        reblog: *id001
+    - method: GET
+      path: /api/v1/statuses/12
+      json: *id002
+    - method: GET
+      path: /api/v1/statuses/12/context
+      json:
+        ancestors:
+        - *id001
+        descendants:
+        - *id003
+        - *id004
+        - *id005
+        - *id006
+    - method: GET
+      path: /api/v1/notifications
+      json:
+      - id: '0'
+        type: mention
+        status: *id002
+      - id: '1'
+        type: mention
+        status: *id001
+      - id: '2'
+        type: mention
+        status: *id003
+      - id: '3'
+        type: mention
+        status: *id004
+      - id: '4'
+        type: mention
+        status: *id005
+      - id: '5'
+        type: mention
+        status: *id006
+    - method: GET
+      path: /api/v2/search
+      json:
+        statuses: *id007
+    - method: GET
+      path: /api/v1/timelines/list/1
+      json: *id007
+    - method: GET
+      path: /api/v1/favourites
+      json: *id007
+    - method: GET
+      path: /api/v1/bookmarks
+      json: *id007
+    - method: GET
+      path: /api/v2/instance
+      json: {}
+  steps:
+  - run:
+      command: mstdn timeline
+      env: &id008
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+        MSTDN_HOST: ${api.url}
+        MSTDN_TOKEN: fake-filter-token
+        MSTDN_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'Filtered: Topic warn'
+        not_contains:
+        - HIDDEN BODY
+        - WARN BODY
+        - BLUR BODY
+  - assert:
+      stdout:
+        contains:
+        - OUTER BODY
+        - '[hidden by a filter]'
+  - run:
+      command: mstdn timeline --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - WARN BODY
+        - '"filtered":["Topic warn"]'
+        not_contains:
+        - HIDDEN BODY
+        - '"id":"11"'
+        - '"id":"17"'
+  - run:
+      command: mstdn timeline --show-filtered
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn timeline --show-filtered --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn thread 12
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'Filtered: Topic warn'
+        not_contains:
+        - HIDDEN BODY
+        - WARN BODY
+        - BLUR BODY
+  - assert:
+      stdout:
+        contains:
+        - OUTER BODY
+        - '[hidden by a filter]'
+  - run:
+      command: mstdn thread 12 --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - WARN BODY
+        - '"filtered":["Topic warn"]'
+        not_contains:
+        - HIDDEN BODY
+        - '"id":"11"'
+        - '"id":"17"'
+  - run:
+      command: mstdn thread 12 --show-filtered
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn thread 12 --show-filtered --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn notifications
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'Filtered: Topic warn'
+        not_contains:
+        - HIDDEN BODY
+        - WARN BODY
+        - BLUR BODY
+  - assert:
+      stdout:
+        contains:
+        - OUTER BODY
+        - '[hidden by a filter]'
+  - run:
+      command: mstdn notifications --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - WARN BODY
+        - '"filtered":["Topic warn"]'
+        not_contains:
+        - HIDDEN BODY
+        - '"id":"11"'
+        - '"id":"17"'
+  - run:
+      command: mstdn notifications --show-filtered
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn notifications --show-filtered --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn search match
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'Filtered: Topic warn'
+        not_contains:
+        - HIDDEN BODY
+        - WARN BODY
+        - BLUR BODY
+  - assert:
+      stdout:
+        contains:
+        - OUTER BODY
+        - '[hidden by a filter]'
+  - run:
+      command: mstdn search match --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - WARN BODY
+        - '"filtered":["Topic warn"]'
+        not_contains:
+        - HIDDEN BODY
+        - '"id":"11"'
+        - '"id":"17"'
+  - run:
+      command: mstdn search match --show-filtered
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn search match --show-filtered --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn list 1
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'Filtered: Topic warn'
+        not_contains:
+        - HIDDEN BODY
+        - WARN BODY
+        - BLUR BODY
+  - assert:
+      stdout:
+        contains:
+        - OUTER BODY
+        - '[hidden by a filter]'
+  - run:
+      command: mstdn list 1 --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - WARN BODY
+        - '"filtered":["Topic warn"]'
+        not_contains:
+        - HIDDEN BODY
+        - '"id":"11"'
+        - '"id":"17"'
+  - run:
+      command: mstdn list 1 --show-filtered
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn list 1 --show-filtered --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn favourites
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'Filtered: Topic warn'
+        not_contains:
+        - HIDDEN BODY
+        - WARN BODY
+        - BLUR BODY
+  - assert:
+      stdout:
+        contains:
+        - OUTER BODY
+        - '[hidden by a filter]'
+  - run:
+      command: mstdn favourites --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - WARN BODY
+        - '"filtered":["Topic warn"]'
+        not_contains:
+        - HIDDEN BODY
+        - '"id":"11"'
+        - '"id":"17"'
+  - run:
+      command: mstdn favourites --show-filtered
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn favourites --show-filtered --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn bookmarks
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'Filtered: Topic warn'
+        not_contains:
+        - HIDDEN BODY
+        - WARN BODY
+        - BLUR BODY
+  - assert:
+      stdout:
+        contains:
+        - OUTER BODY
+        - '[hidden by a filter]'
+  - run:
+      command: mstdn bookmarks --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - WARN BODY
+        - '"filtered":["Topic warn"]'
+        not_contains:
+        - HIDDEN BODY
+        - '"id":"11"'
+        - '"id":"17"'
+  - run:
+      command: mstdn bookmarks --show-filtered
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn bookmarks --show-filtered --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: HIDDEN BODY
+  - run:
+      command: mstdn status 12
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'Filtered: Topic warn'
+        not_contains:
+        - HIDDEN BODY
+        - WARN BODY
+        - BLUR BODY
+  - run:
+      command: mstdn status 12 --json
+      env: *id008
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - WARN BODY
+        - '"filtered":["Topic warn"]'
+        not_contains:
+        - HIDDEN BODY
+        - '"id":"11"'
+        - '"id":"17"'
+  - pty:
+      command: mstdn
+      env: *id008
+      rows: 55
+      cols: 140
+      timeout: 30s
+      session:
+      - expect_screen:
+          contains:
+          - 'Filtered: Topic warn'
+          - 'Filtered: Topic blur'
+          - '[hidden by a filter]'
+          - OUTER BODY
+          not_contains:
+          - HIDDEN BODY
+          - WARN BODY
+          - BLUR BODY
+          stable_for: 300ms
+      - send: w
+      - expect_screen:
+          contains: WARN BODY
+          not_contains:
+          - HIDDEN BODY
+          - BLUR BODY
+      - send: w
+      - expect_screen:
+          not_contains: WARN BODY
+      - send: v
+      - expect_screen:
+          contains:
+          - Thread
+          - 'Filtered: Topic warn'
+          - '[hidden by a filter]'
+          not_contains:
+          - HIDDEN BODY
+          - WARN BODY
+      - send:
+          key: esc
+      - send: '4'
+      - expect_screen:
+          contains:
+          - Notifications
+          - 'Filtered: Topic warn'
+          not_contains:
+          - HIDDEN BODY
+          - WARN BODY
+          stable_for: 300ms
+      - send: q
+  - assert:
+      exit_code: 0

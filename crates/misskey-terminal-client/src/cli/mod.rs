@@ -282,11 +282,11 @@ pub(crate) enum Command {
     },
     /// The accounts logged in, the one in use marked.
     ///
-    /// --use makes the account on HOST the one in use: the commands and
+    /// --use makes @user@host the account in use: the commands and
     /// the client read its server when --host does not name one.
     Accounts {
-        /// The host of the account to use from now on.
-        #[arg(long = "use", value_name = "HOST")]
+        /// The account to use from now on: @user@host.
+        #[arg(long = "use", value_name = "ACCOUNT")]
         use_host: Option<String>,
     },
     /// Log the account in use (or the one on --host) out: its saved token
@@ -430,6 +430,7 @@ pub(crate) struct Ctx {
     /// The token `MSKY_TOKEN` holds: used on `origin` in place of a saved
     /// login.
     pub env_token: Option<String>,
+    pub selected: Option<Session>,
 }
 
 impl Ctx {
@@ -457,6 +458,9 @@ impl Ctx {
                 token: token.clone(),
                 permissions: Vec::new(),
             }));
+        }
+        if let Some(s) = &self.selected {
+            return Ok((s.service == origin).then(|| s.clone()));
         }
         let Ok(store) = &self.accounts else {
             return Ok(None);
@@ -1148,7 +1152,11 @@ fn relations(
 fn accounts(ctx: &Ctx, out: &mut dyn Write, use_host: Option<&str>) -> Result<()> {
     let store = ctx.store()?;
     if let Some(typed) = use_host {
-        let host = api::authority(&api::normalize_host(typed)?).to_string();
+        let host = if typed.contains('@') {
+            typed.to_string()
+        } else {
+            api::authority(&api::normalize_host(typed)?).to_string()
+        };
         if store.find(&host)?.is_none() {
             let known: Vec<String> = store.list()?.iter().map(|s| s.host().to_string()).collect();
             let hint = if known.is_empty() {
@@ -1160,13 +1168,17 @@ fn accounts(ctx: &Ctx, out: &mut dyn Write, use_host: Option<&str>) -> Result<()
         }
         store.set_current(&host)?;
     }
-    let current = store.current()?.map(|s| s.service);
+    let current = ctx
+        .selected
+        .as_ref()
+        .map(Session::key)
+        .or(store.current()?.map(|s| s.key()));
     let all = store.list()?;
     if all.is_empty() && !ctx.json {
         return text(out, "not logged in\n");
     }
     for s in all {
-        let used = current.as_deref() == Some(s.service.as_str());
+        let used = current.as_deref() == Some(s.key().as_str());
         if ctx.json {
             json_line(
                 out,
@@ -1371,13 +1383,19 @@ fn logout(ctx: &Ctx, out: &mut dyn Write, all: bool) -> Result<()> {
     let gone: Vec<(Option<Session>, String)> = if all {
         store.remove_all()?
     } else {
-        let host = match store.current_host() {
-            Some(h) if !ctx.host_given => h,
+        let host = match ctx
+            .selected
+            .as_ref()
+            .map(Session::key)
+            .or_else(|| store.current_host())
+        {
+            Some(h) if ctx.selected.is_some() || !ctx.host_given => h,
             _ => api::authority(&ctx.origin).to_string(),
         };
         let was = store.find(&host).ok().flatten();
         if store.remove(&host)? {
-            vec![(was, host)]
+            let shown_host = was.as_ref().map_or(host, |s| s.host().to_string());
+            vec![(was, shown_host)]
         } else {
             Vec::new()
         }
@@ -1750,6 +1768,7 @@ mod tests {
             host_given: true,
             accounts: Err(Error::io("no config directory")),
             env_token: None,
+            selected: None,
         };
         let e = search(&ctx, &mut Vec::new(), "  ", 5, None).unwrap_err();
         assert_eq!(e.kind(), crate::error::Kind::Usage);
@@ -1785,6 +1804,7 @@ mod tests {
             host_given: true,
             accounts: Ok(AccountStore::open(dir)),
             env_token: None,
+            selected: None,
         }
     }
 
@@ -1859,7 +1879,7 @@ mod tests {
         );
         assert_eq!(
             AccountStore::open(dir.path()).current_host().as_deref(),
-            Some(host)
+            Some(saved.key().as_str())
         );
     }
 
