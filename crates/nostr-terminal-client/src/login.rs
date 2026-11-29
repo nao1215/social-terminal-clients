@@ -425,6 +425,10 @@ impl Drop for RawInput {
     }
 }
 
+thread_local! {
+    static ENDED_WITH_CR: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 fn ask(
     reader: &mut impl BufRead,
     writer: &mut impl Write,
@@ -442,13 +446,24 @@ fn ask(
     write!(writer, "{}", crate::i18n::CATALOG.t(lang, label)).map_err(Error::file)?;
     writer.flush().map_err(Error::file)?;
     let mut value = zeroize::Zeroizing::new(Vec::new());
+    let mut first = true;
     loop {
         let mut byte = [0];
         if reader.read(&mut byte).map_err(Error::file)? == 0 {
             return Err(Error::usage(n!("Login cancelled: end of input.")));
         }
+        // A CRLF answer leaves its LF for the next prompt (Windows consoles send
+        // both). Taking that LF as an empty answer would skip the hidden key
+        // prompt, and the next paste would be echoed by a visible prompt.
+        let after_cr = std::mem::replace(&mut first, false) && ENDED_WITH_CR.get();
+        ENDED_WITH_CR.set(false);
         match byte[0] {
-            b'\n' | b'\r' => break,
+            b'\n' if after_cr => continue,
+            b'\r' => {
+                ENDED_WITH_CR.set(true);
+                break;
+            }
+            b'\n' => break,
             3 | 4 => return Err(Error::usage(n!("Login cancelled."))),
             8 | 127 => while value.pop().is_some_and(|b| b & 0xc0 == 0x80) {},
             21 => value.clear(),
@@ -592,6 +607,20 @@ mod tests {
             std::fs::canonicalize(&path).unwrap().to_str().unwrap()
         );
         assert!(!value.to_string().contains(&secret));
+    }
+
+    #[test]
+    fn crlf_answers_do_not_leave_an_empty_answer_for_the_key_prompt() {
+        let (_dir, path, _secret, public) = fixture();
+        let mut details = Details::default();
+        run_prompt(
+            &mut details,
+            &format!("crlf\r\n{}\r\nws://127.0.0.1:1\r\n\r\n", path.display()),
+        );
+        let (name, value) = details.validate().unwrap();
+        assert_eq!(name, "crlf");
+        assert_eq!(value["publicKey"], public);
+        assert!(!value["keyFile"].is_null());
     }
 
     #[test]

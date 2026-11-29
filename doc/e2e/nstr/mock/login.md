@@ -264,13 +264,13 @@ python3 -c "from pathlib import Path; assert Path(\"cfg/key\").stat().st_mode & 
 ```shell
 python3 -c "from pathlib import Path; p=Path('browse/.keys'); p.mkdir(parents=True); k=p/'login-key'; k.write_text(Path('cfg/key').read_text(encoding='utf-8'), encoding='utf-8'); k.chmod(0o600)"
 # interactive (pty): nstr
-python3 -c "import json; from pathlib import Path; c=json.loads(Path('login/accounts/main.json').read_text(encoding='utf-8')); assert Path(c['keyFile']) == Path('browse/.keys/login-key').resolve(); assert c['publicKey'] == '76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742'"
+python3 -c "import json, os; from pathlib import Path; c=json.loads(Path('login/accounts/main.json').read_text(encoding='utf-8')); assert os.path.samefile(c['keyFile'], 'browse/.keys/login-key'); assert c['publicKey'] == '76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742'"
 ```
 
 #### Then
 - after `interactive (pty): nstr`:
   - exit code is `0`
-- after `python3 -c "import json; from pathlib import Path; c=json.loads(Path('login/accounts/main.json').read_text(encoding='utf-8')); assert Path(c['keyFile']) == Path('browse/.keys/login-key').resolve(); assert c['publicKey'] == '76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742'"`:
+- after `python3 -c "import json, os; from pathlib import Path; c=json.loads(Path('login/accounts/main.json').read_text(encoding='utf-8')); assert os.path.samefile(c['keyFile'], 'browse/.keys/login-key'); assert c['publicKey'] == '76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742'"`:
   - exit code is `0`
   - file `published.json` does not exist
 
