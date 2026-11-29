@@ -48,6 +48,11 @@ Their existing palette-readability tests now index the shared inventory
 instead of local BLUESKY arrays; matches with terminal-kit are retained tests.
 No Nostr TUI implementation is copied from another client.
 
+The Unix startup-input fix splits the existing bsky/msky terminal-wrapper
+match around bsky's new detector call. The unchanged validation and error
+adapters remain client-local; msky deliberately keeps its original detector.
+No new implementation is copied.
+
 The fourth Mastodon stage moved emoji cell substitution and drawing, dwell
 tracking, and column geometry into terminal-kit. The changed HELP and terminal
 startup fingerprints remain client-specific for the reasons above. Extending

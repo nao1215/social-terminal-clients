@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Preserve keys typed during startup graphics detection on Unix, and stop waiting after the terminal status reply or a fixed two-second deadline.
+
 Show active post and author moderation labels in text and JSON, derive `cw` from content labels, and display a translated content-warning badge without hiding posts or media. Include link-card metadata in JSON while preserving empty record text, and print the card title and URL in text output. Translate the help hint, picture capability description and mouse text-selection guidance in the full-screen client using the selected language. Use the app language for search-edit hints.
 
 Add search sort, date, language, author and repeatable hashtag options, plus picture/video filters that continue fetching until the printed limit. Add --cursor and stderr continuation hints to search, author, timeline, feed, notifications, followers and follows. Add repeatable --exclude-author to search, timeline and feed; keep cursors aligned with consumed pages, including the timeline page cap. Clarify search help and remove the repeated author filter default.

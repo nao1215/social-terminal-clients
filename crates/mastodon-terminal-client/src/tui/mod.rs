@@ -133,7 +133,7 @@ pub(crate) fn run(
             "MSTDN_GRAPHICS must be kitty, sixel, or iterm2",
         )));
     }
-    let mut images = match terminal_kit::terminal::detect_graphics(protocol) {
+    let mut images = match terminal_kit::terminal::detect_graphics_keeping_input(protocol) {
         Some(p) => {
             let dir = terminal_kit::paths::resolve_cache_dir(
                 std::env::var_os("MSTDN_CACHE_DIR").as_deref(),

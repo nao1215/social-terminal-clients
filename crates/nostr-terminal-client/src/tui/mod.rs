@@ -72,7 +72,7 @@ pub(crate) fn run(account: Option<&str>) -> Result<()> {
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| -> Result<()> {
         let mut term = screen::init_terminal().map_err(terminal_error)?;
         execute!(io::stdout(), EnableBracketedPaste).map_err(terminal_error)?;
-        let mut images = match terminal::detect_graphics(
+        let mut images = match terminal::detect_graphics_keeping_input(
             std::env::var("NSTR_GRAPHICS")
                 .ok()
                 .as_deref()

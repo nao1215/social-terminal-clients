@@ -643,6 +643,7 @@ pub fn terminal_kit::screen::write_now(&str) -> core::io::error::Result<()>
 pub type terminal_kit::screen::Term = ratatui_core::terminal::Terminal<terminal_kit::screen::TerminalBackend<terminal_kit::screen::FrameWriter>>
 pub mod terminal_kit::terminal
 pub fn terminal_kit::terminal::detect_graphics(core::option::Option<ratatui_image::picker::ProtocolType>) -> core::option::Option<ratatui_image::picker::Picker>
+pub fn terminal_kit::terminal::detect_graphics_keeping_input(core::option::Option<ratatui_image::picker::ProtocolType>) -> core::option::Option<ratatui_image::picker::Picker>
 pub fn terminal_kit::terminal::is_interactive() -> bool
 pub fn terminal_kit::terminal::parse_protocol(&str) -> core::option::Option<ratatui_image::picker::ProtocolType>
 pub mod terminal_kit::test_support

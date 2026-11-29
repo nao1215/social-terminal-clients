@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+Add `terminal::detect_graphics_keeping_input` for Unix startup queries with one two-second deadline and no surviving stdin reader. Replay supported keys through `events::Input` on the calling thread; keep `detect_graphics` and the Windows query path unchanged.
+
 Add Browser::open_file for choosing one regular file of any type, with hidden entries visible, no multi-selection and no image preview; media attachment browsing keeps its existing behavior.
 
 - Add `download` for collision-safe file creation, bounded streaming copies, syncing and partial-file cleanup with structured errors. On Windows a name a folder holds counts as taken, where the clients used to stop with "Access is denied".

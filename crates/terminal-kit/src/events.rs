@@ -77,6 +77,10 @@ impl Input {
         if let Some(event) = self.deferred.take() {
             return Ok(Some(event));
         }
+        #[cfg(unix)]
+        if let Some(event) = crate::terminal::replay::next() {
+            return Ok(Some(event));
+        }
         #[cfg(windows)]
         return self.console.next(wait);
         #[cfg(unix)]

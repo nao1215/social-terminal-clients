@@ -1,0 +1,33 @@
+# All keys and relay traffic belong to this local fixture.
+version: "1"
+suite:
+  name: nstr startup keys
+scenarios:
+  - name: help typed immediately at startup opens the help screen
+    skip:
+      os: windows
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, store: relay, timeout: 30s }
+    steps:
+      - pty:
+          command: nstr
+          graphics: kitty
+          rows: 40
+          cols: 120
+          env:
+            NSTR_CONFIG_DIR: ${workdir}/cfg
+          timeout: 20s
+          session:
+            - send: "?"
+            - expect_screen:
+                contains: ["Help", "send note / message; save profile"]
+            - send: { key: esc }
+            - expect_screen:
+                not_contains: "send note / message; save profile"
+            - send: q
+      - assert:
+          exit_code: 0
+      - run: { command: 'python3 "${specdir}/testdata/check_tui.py" none' }
+      - assert: { exit_code: 0, stdout: { contains: "checked none" } }
