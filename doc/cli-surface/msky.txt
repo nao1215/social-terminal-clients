@@ -47,6 +47,7 @@ post --image
 post --no-card
 post --quote
 post --reply
+post --to
 post --video
 post --visibility
 profile

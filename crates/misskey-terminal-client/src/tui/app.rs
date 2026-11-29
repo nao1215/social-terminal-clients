@@ -477,6 +477,7 @@ pub(crate) struct App {
     pub theme: Theme,
     /// Where the theme is in bsky's list.
     pub theme_index: usize,
+    pub kitty_graphics: bool,
     pub color_depth: crate::tui::theme::ColorDepth,
     /// The settings, as `settings.json` keeps them.
     pub settings: crate::config::Settings,
@@ -574,6 +575,7 @@ impl App {
             opened: HashSet::new(),
             theme: theme::chosen(None, theme::ColorDepth::TrueColor).1,
             theme_index: theme::chosen(None, theme::ColorDepth::TrueColor).0,
+            kitty_graphics: false,
             color_depth: theme::ColorDepth::TrueColor,
             settings: crate::config::Settings::default(),
             settings_writable: true,

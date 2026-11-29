@@ -247,6 +247,25 @@ pub mod terminal_kit::locale
 pub fn terminal_kit::locale::language_code(&str) -> core::option::Option<&'static str>
 pub fn terminal_kit::locale::language_from_locale(impl core::ops::function::Fn(&str) -> core::option::Option<alloc::string::String>) -> &'static str
 pub mod terminal_kit::media
+pub mod terminal_kit::media::ahead
+pub struct terminal_kit::media::ahead::Cache<T: terminal_kit::media::ahead::Source>(_)
+impl<T: terminal_kit::media::ahead::Source> terminal_kit::media::ahead::Cache<T>
+pub fn terminal_kit::media::ahead::Cache<T>::get(&self, &str, &core::sync::atomic::AtomicBool) -> core::result::Result<core::option::Option<alloc::sync::Arc<T>>, terminal_kit::media::ahead::Cancelled>
+pub fn terminal_kit::media::ahead::Cache<T>::new() -> Self
+pub fn terminal_kit::media::ahead::Cache<T>::update(&self, &[alloc::string::String])
+impl<T: terminal_kit::media::ahead::Source> core::default::Default for terminal_kit::media::ahead::Cache<T>
+pub fn terminal_kit::media::ahead::Cache<T>::default() -> Self
+impl<T: terminal_kit::media::ahead::Source> core::ops::drop::Drop for terminal_kit::media::ahead::Cache<T>
+pub fn terminal_kit::media::ahead::Cache<T>::drop(&mut self)
+pub struct terminal_kit::media::ahead::Cancelled
+impl core::fmt::Debug for terminal_kit::media::ahead::Cancelled
+pub fn terminal_kit::media::ahead::Cancelled::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::media::ahead::Fetch
+impl terminal_kit::media::ahead::Fetch
+pub fn terminal_kit::media::ahead::Fetch::bytes(&self, &str, usize) -> core::option::Option<alloc::vec::Vec<u8>>
+pub fn terminal_kit::media::ahead::Fetch::url(&self) -> &str
+pub trait terminal_kit::media::ahead::Source: core::marker::Send + core::marker::Sync + core::marker::Sized + 'static
+pub fn terminal_kit::media::ahead::Source::read(&terminal_kit::media::ahead::Fetch) -> core::option::Option<Self>
 pub mod terminal_kit::media::images
 pub struct terminal_kit::media::images::DiskCache
 impl terminal_kit::media::images::DiskCache
@@ -266,6 +285,8 @@ pub fn terminal_kit::media::images::Images::draw_file(&mut self, &mut ratatui_co
 pub fn terminal_kit::media::images::Images::draw_first(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &[&str])
 pub fn terminal_kit::media::images::Images::draw_https(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str)
 pub fn terminal_kit::media::images::Images::draw_video(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, u32) -> terminal_kit::media::player::State
+pub fn terminal_kit::media::images::Images::end_frame(&mut self)
+pub fn terminal_kit::media::images::Images::inline_selected(&self, &str) -> bool
 pub fn terminal_kit::media::images::Images::loading(&self) -> bool
 pub fn terminal_kit::media::images::Images::new(ratatui_image::picker::Picker, core::option::Option<terminal_kit::media::images::DiskCache>) -> core::io::error::Result<Self>
 pub fn terminal_kit::media::images::Images::none() -> Self
@@ -273,9 +294,12 @@ pub fn terminal_kit::media::images::Images::playing(&self) -> bool
 pub fn terminal_kit::media::images::Images::poll(&mut self) -> bool
 pub fn terminal_kit::media::images::Images::prefetch(&mut self, &str, u16, u16)
 pub fn terminal_kit::media::images::Images::protocol_type(&self) -> ratatui_image::picker::ProtocolType
+pub fn terminal_kit::media::images::Images::select_inline_video(&mut self, core::option::Option<&str>)
+pub fn terminal_kit::media::images::Images::set_inline_focus(&mut self, bool)
 pub fn terminal_kit::media::images::Images::set_player(&mut self, terminal_kit::media::images::VideoFactory)
 pub fn terminal_kit::media::images::Images::shows(&self) -> bool
 pub fn terminal_kit::media::images::Images::stop_video(&mut self)
+pub fn terminal_kit::media::images::Images::supports_inline_video(&self) -> bool
 pub fn terminal_kit::media::images::Images::video_shown(&self) -> bool
 pub fn terminal_kit::media::images::Images::viewer_closed(&mut self, bool) -> core::option::Option<&'static str>
 pub fn terminal_kit::media::images::Images::warm(&mut self, &str)
@@ -284,6 +308,9 @@ impl core::ops::drop::Drop for terminal_kit::media::images::Images
 pub fn terminal_kit::media::images::Images::drop(&mut self)
 pub const terminal_kit::media::images::CACHE_BYTES: u64
 pub type terminal_kit::media::images::VideoFactory = fn(ratatui_image::picker::Picker, &str, (u16, u16), u32) -> alloc::boxed::Box<dyn terminal_kit::media::player::Video>
+pub mod terminal_kit::media::inline
+pub fn terminal_kit::media::inline::override_value(core::option::Option<&str>) -> core::option::Option<bool>
+pub fn terminal_kit::media::inline::preference(core::option::Option<&str>, core::option::Option<bool>, bool) -> bool
 pub mod terminal_kit::media::metadata
 pub enum terminal_kit::media::metadata::Format
 pub terminal_kit::media::metadata::Format::Gif

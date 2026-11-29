@@ -323,8 +323,10 @@ class Pictures(http.server.BaseHTTPRequestHandler):
             self.send_header("Location", f"https://127.0.0.1:{self.server.server_port}/forbidden.png")
             self.end_headers()
             return
+        if self.path.endswith(".mp4"):
+            data = (Path(__file__).resolve().parents[4] / "terminal-kit/src/media/testdata/clip.mp4").read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Type", "video/mp4" if self.path.endswith(".mp4") else "image/png")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -339,6 +341,7 @@ def main():
     ap.add_argument("--many", action="store_true", help="store 120 more long notes by bob")
     ap.add_argument("--notice", action="store_true")
     ap.add_argument("--pictures", action="store_true")
+    ap.add_argument("--inline-video", action="store_true")
     ap.add_argument("--avatars", action="store_true")
     ap.add_argument("--avatar-failure", choices=["missing", "redirect", "http"], default="missing")
     ap.add_argument("--parity", action="store_true")
@@ -362,6 +365,13 @@ def main():
         threading.Thread(target=media.serve_forever, daemon=True).start()
         origin = f"http://127.0.0.1:{media.server_address[1]}"
         server.events.append(make(BOB, T + 700, 1, [["imeta", f"url {origin}/imeta", "m image/png"]], f"local picture {origin}/picture.png"))
+    if args.inline_video:
+        media = LoopbackHTTPServer(("127.0.0.1", 0), Pictures)
+        threading.Thread(target=media.serve_forever, daemon=True).start()
+        origin = f"http://127.0.0.1:{media.server_port}"
+        server.events += [make(BOB, T + 702, 1, [["imeta", f"url {origin}/clip.mp4", "m video/mp4", f"image {origin}/preview.png"]], "Selected inline clip"),
+                         make(BOB, T + 701, 1, [], "Plain next post"),
+                         make(BOB, T + 700, 1, [["imeta", f"url {origin}/never.mp4", "m video/mp4", f"image {origin}/preview.png"]], "Unselected clip")]
     if args.avatars:
         from avatar_tls import enable
         media = LoopbackHTTPServer(("127.0.0.1", 0), Pictures)

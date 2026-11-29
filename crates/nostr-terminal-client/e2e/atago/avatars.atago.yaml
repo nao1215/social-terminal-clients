@@ -14,6 +14,7 @@ scenarios:
           rows: 40
           cols: 80
           env:
+            NSTR_INLINE_VIDEO: "0"
             NSTR_CONFIG_DIR: ${workdir}/cfg
             TERMINAL_KIT_TEST_CA: ${workdir}/tls/ca.pem
             LC_ALL: en_US.UTF-8
@@ -60,6 +61,7 @@ scenarios:
           rows: 30
           cols: 80
           env:
+            NSTR_INLINE_VIDEO: "0"
             NSTR_CONFIG_DIR: ${workdir}/cfg
             TERMINAL_KIT_TEST_CA: ${workdir}/tls/ca.pem
             LC_ALL: en_US.UTF-8

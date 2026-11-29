@@ -18,6 +18,23 @@ use terminal_kit::{
 pub(super) use super::keys::HELP;
 
 pub(super) fn draw(frame: &mut Frame, app: &App, images: &mut Images) {
+    let url = if app.inline_video()
+        && app.overlay.is_none()
+        && app.extra.dialog.is_none()
+        && app.extra.browser.is_none()
+    {
+        app.selected()
+            .filter(|n| !app.hidden(n))
+            .and_then(note::video_url)
+    } else {
+        None
+    };
+    images.select_inline_video(url.as_deref());
+    draw_screen(frame, app, images);
+    images.end_frame();
+}
+
+fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
     let area = frame.area();
     images.begin_frame(area.as_size(), app.theme.dim());
     frame.render_widget(Block::new().style(app.theme.base()), area);
@@ -200,6 +217,7 @@ fn draw_lists(frame: &mut Frame, body: Rect, app: &App, images: &mut Images) {
         let first = areas.first().map_or(0, |(i, _)| *i);
         let end = first + areas.len();
         for (i, area) in areas {
+            images.set_inline_focus(i == focus);
             let list_area = terminal_kit::columns::heading(
                 frame,
                 area,
@@ -212,6 +230,7 @@ fn draw_lists(frame: &mut Frame, body: Rect, app: &App, images: &mut Images) {
             );
             draw_notes(frame, list_area, app, images, app.extra.column_lists.get(i));
         }
+        images.set_inline_focus(true);
     } else {
         draw_notes(frame, body, app, images, None);
     }
@@ -439,6 +458,7 @@ fn post_model(
             https_only: true,
         }),
         files,
+        video: (!hidden).then(|| note::video_url(note)).flatten(),
         ..Default::default()
     }
 }
@@ -530,7 +550,20 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
             frame,
             inner,
             app,
-            &[app.t("Theme"), app.t("Language")],
+            &[
+                app.t("Theme"),
+                app.t("Language"),
+                &format!(
+                    "{}: {}{}",
+                    app.t("Inline video"),
+                    app.t(if app.inline_video() { "on" } else { "off" }),
+                    if app.inline_fixed() {
+                        " (NSTR_INLINE_VIDEO)"
+                    } else {
+                        ""
+                    }
+                ),
+            ],
             *selected,
         ),
         Overlay::Themes { selected, .. } => menu(

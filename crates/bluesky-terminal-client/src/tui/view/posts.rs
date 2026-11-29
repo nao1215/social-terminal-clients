@@ -6,7 +6,7 @@ use super::*;
 
 use terminal_kit::post::{self as shared, File, Post as RenderPost};
 #[cfg(test)]
-pub(super) use terminal_kit::post::{draw_media as draw_post_media, image_box_width, image_rows};
+pub(super) use terminal_kit::post::{image_box_width, image_rows};
 
 pub(super) fn post_model(
     post: &Post,

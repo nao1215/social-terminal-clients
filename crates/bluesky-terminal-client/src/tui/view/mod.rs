@@ -94,7 +94,21 @@ const MIN_H: u16 = 8;
 
 /// Draw the whole UI.
 pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
+    let url = if app.inline_video() && app.overlay.is_none() {
+        app.selected_post().and_then(|p| {
+            p.embed.as_ref().and_then(|e| {
+                e.media().into_iter().find_map(|m| match m {
+                    Media::Video { playlist, .. } => Some(playlist),
+                    _ => None,
+                })
+            })
+        })
+    } else {
+        None
+    };
+    images.select_inline_video(url.as_deref());
     draw_screen(frame, app, images);
+    images.end_frame();
 }
 
 fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
@@ -209,23 +223,6 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
             replay,
         }) => draw_viewer(frame, area, media, *index, *replay, images, &t),
         None => {}
-    }
-    let viewer_video = matches!(
-        &app.overlay,
-        Some(Overlay::Viewer { media, index, .. })
-            if matches!(media.get(*index), Some(Media::Video { .. }))
-    );
-    // With nothing over the list, the selected post's video plays in its
-    // picture box (posts::draw_posts); moving off it stops it here.
-    let inline_playing = app.inline_video()
-        && app.overlay.is_none()
-        && app.selected_post().is_some_and(|p| {
-            p.embed
-                .as_ref()
-                .is_some_and(|e| e.media().iter().any(|m| matches!(m, Media::Video { .. })))
-        });
-    if !viewer_video && !inline_playing {
-        images.stop_video();
     }
     if let Some(s) = app.status.as_ref().filter(|s| s.error && s.popup) {
         draw_error(frame, area, &s.text, &t);

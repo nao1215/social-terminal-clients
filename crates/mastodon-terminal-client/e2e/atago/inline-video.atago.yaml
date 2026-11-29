@@ -1,0 +1,170 @@
+version: '1'
+suite:
+  name: mstdn inline video
+scenarios:
+- name: selected inline video restores thumbnails and settings survive restart
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /api/v1/timelines/home
+      json:
+      - id: '3'
+        created_at: '2026-11-26T10:00:00Z'
+        account: &id001
+          id: b
+          username: bob
+          acct: bob
+        content: <p>Selected inline clip</p>
+        media_attachments:
+        - id: f
+          type: video
+          url: ${api.url}/clip.mp4
+          preview_url: ${api.url}/preview.png
+      - id: '2'
+        account: *id001
+        content: <p>Plain next post</p>
+      - id: '1'
+        account: *id001
+        content: <p>Unselected clip</p>
+        media_attachments:
+        - id: g
+          type: video
+          url: ${api.url}/never.mp4
+          preview_url: ${api.url}/preview.png
+    - method: GET
+      path: /api/v1/notifications
+      json: []
+    - method: GET
+      path: /api/v1/accounts/verify_credentials
+      json:
+        id: me
+        username: me
+        acct: me
+    - method: GET
+      path: /clip.mp4
+      body_file: testdata/clip.mp4
+      header:
+        Content-Type: video/mp4
+    - method: GET
+      path: /preview.png
+      body_file: testdata/photo.png
+      header:
+        Content-Type: image/png
+  steps:
+  - fixture:
+      file: cfg/accounts/127.0.0.1_${api.port}.json
+      content: '{"service":"${api.url}","userId":"me","username":"me","token":"inline-fixture"}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"127.0.0.1:${api.port}"}'
+  - pty:
+      command: mstdn
+      graphics: kitty
+      rows: 50
+      cols: 100
+      sandbox_home: true
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+        MSTDN_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+      timeout: 30s
+      session:
+      - expect_screen:
+          contains: Selected inline clip
+          images:
+            min_count: 2
+          stable_for: 1200ms
+      - send: j
+      - expect_screen:
+          matches: ▌.*Plain next post
+          images:
+            contains:
+            - width: 220
+              height: 160
+          stable_for: 300ms
+      - send: s
+      - expect_screen:
+          contains: Inline video
+      - send: j
+      - send: j
+      - send: j
+      - send: j
+      - send:
+          key: enter
+      - expect_screen:
+          matches: Inline video.*off
+      - send:
+          key: esc
+      - expect_screen:
+          not_contains: Settings
+          contains: Selected inline clip
+          stable_for: 100ms
+      - send: q
+  - assert:
+      exit_code: 0
+      file:
+        path: cfg/settings.json
+        json:
+          path: $.inline_video
+          equals: false
+  - pty:
+      command: mstdn
+      graphics: kitty
+      rows: 50
+      cols: 100
+      sandbox_home: true
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+        MSTDN_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+      timeout: 30s
+      session:
+      - expect_screen:
+          contains: Selected inline clip
+          images:
+            count: 1
+          stable_for: 500ms
+      - send: q
+  - assert:
+      exit_code: 0
+  - pty:
+      command: mstdn
+      graphics: kitty
+      rows: 50
+      cols: 100
+      sandbox_home: true
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+        MSTDN_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+        MSTDN_INLINE_VIDEO: '1'
+      timeout: 30s
+      session:
+      - expect_screen:
+          contains: Selected inline clip
+          images:
+            min_count: 2
+          stable_for: 1200ms
+      - send: s
+      - expect_screen:
+          contains: MSTDN_INLINE_VIDEO
+      - send:
+          key: esc
+      - expect_screen:
+          not_contains: Settings
+          contains: Selected inline clip
+          stable_for: 100ms
+      - send: q
+  - assert:
+      exit_code: 0
+      file:
+        path: cfg/settings.json
+        json:
+          path: $.inline_video
+          equals: false
+  - assert:
+      mock:
+        name: api
+        path: /never.mp4
+        count: 0

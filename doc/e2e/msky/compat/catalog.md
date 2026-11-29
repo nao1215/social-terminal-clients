@@ -43,9 +43,9 @@
   - [behavior: deleted post](#scenario-behavior-deleted-post)
   - [behavior: blocked followers-only post is not exposed](#scenario-behavior-blocked-followers-only-post-is-not-exposed)
   - [usable: gap: JSON Lines unique ordered ID set across pages](#scenario-usable-gap-json-lines-unique-ordered-id-set-across-pages)
-  - [usable: gap: specified visibility writes have no recipient command flag](#scenario-usable-gap-specified-visibility-writes-have-no-recipient-command-flag)
+  - [usable: specified notes reach only the chosen recipient](#scenario-usable-specified-notes-reach-only-the-chosen-recipient)
   - [heavy: gap: each visible media post has its own thumbnail](#scenario-heavy-gap-each-visible-media-post-has-its-own-thumbnail)
-  - [heavy: gap: inline timeline video playback is not implemented](#scenario-heavy-gap-inline-timeline-video-playback-is-not-implemented)
+  - [heavy: selected MP4 plays inline and resumes after settings](#scenario-heavy-selected-mp4-plays-inline-and-resumes-after-settings)
   - [heavy: gap: grapheme cell spill detection needs screen geometry predicates](#scenario-heavy-gap-grapheme-cell-spill-detection-needs-screen-geometry-predicates)
   - [speed: gap: per-expect latency and distinct video frame measurements](#scenario-speed-gap-per-expect-latency-and-distinct-video-frame-measurements)
   - [behavior: gap: real-server request tracing for writes sent exactly once](#scenario-behavior-gap-real-server-request-tracing-for-writes-sent-exactly-once)
@@ -718,19 +718,50 @@ msky whoami --json
 #### Then
 - exit code is `0`
 
-### Scenario: usable: gap: specified visibility writes have no recipient command flag
-_skipped when env MSKY_SKIP_GAP is set_
+### Scenario: usable: specified notes reach only the chosen recipient
 #### Given
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSKY_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSKY_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### When
 
 ```shell
-msky whoami --json
+msky post "compat-specified-private" --visibility specified --to @compat_user --json
+# capture ${private} from stdout
+msky note ${private} --json
+msky note ${private} --json
+msky post "compat-specified-reply" --reply ${private} --visibility specified --to @compat_user --json
+msky post "compat-specified-quote" --quote ${env:MSKY_SEED_DEEP_ROOT} --visibility specified --to @compat_user --json
+msky post private --visibility specified --json
+msky post private --to @compat_user --json
 ```
 
 #### Then
-- exit code is `0`
+- after `msky post "compat-specified-private" --visibility specified --to @compat_user --json`:
+  - exit code is `0`
+  - stdout at `$.visibility` equals `specified`; at `$.visibleUserIds[0]` equals `${env:MSKY_SEED_RECIPIENT_ID}`
+- after `msky note ${private} --json`:
+  - exit code is `0`
+  - stdout at `$.text` equals `compat-specified-private`; at `$.visibility` equals `specified`
+- after `msky note ${private} --json`:
+  - stdout does not contain `compat-specified-private`
+- after `msky post "compat-specified-reply" --reply ${private} --visibility specified --to @compat_user --json`:
+  - exit code is `0`
+  - stdout at `$.visibleUserIds[0]` equals `${env:MSKY_SEED_RECIPIENT_ID}`
+- after `msky post "compat-specified-quote" --quote ${env:MSKY_SEED_DEEP_ROOT} --visibility specified --to @compat_user --json`:
+  - exit code is `0`
+  - stdout at `$.visibleUserIds[0]` equals `${env:MSKY_SEED_RECIPIENT_ID}`
+- after `msky post private --visibility specified --json`:
+  - exit code is `1`
+- after `msky post private --to @compat_user --json`:
+  - exit code is `1`
 
 ### Scenario: heavy: gap: each visible media post has its own thumbnail
 _skipped when env MSKY_SKIP_GAP is set_
@@ -746,19 +777,19 @@ msky whoami --json
 #### Then
 - exit code is `0`
 
-### Scenario: heavy: gap: inline timeline video playback is not implemented
-_skipped when env MSKY_SKIP_GAP is set_
+### Scenario: heavy: selected MP4 plays inline and resumes after settings
 #### Given
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### When
 
 ```shell
-msky whoami --json
+# interactive (pty): msky
 ```
 
 #### Then
 - exit code is `0`
+- rendered screen shows an image like ${env:MSKY_SEED_VIDEO_LAST_FRAME}
 
 ### Scenario: heavy: gap: grapheme cell spill detection needs screen geometry predicates
 _skipped when env MSKY_SKIP_GAP is set_

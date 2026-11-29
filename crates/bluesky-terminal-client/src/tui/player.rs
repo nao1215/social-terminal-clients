@@ -351,6 +351,27 @@ mod tests {
         (result, frames)
     }
 
+    #[test]
+    fn shared_startup_cache_feeds_the_hls_decoder() {
+        let cache = terminal_kit::media::ahead::Cache::<ahead::Startup>::new();
+        let url = format!("{}/playlist.m3u8", serve());
+        cache.update(std::slice::from_ref(&url));
+        let stop = AtomicBool::new(false);
+        let ready = cache.get(&url, &stop).unwrap();
+        assert!(ready.as_ref().unwrap().first.is_some());
+        let (tx, rx) = channel();
+        play_ready(
+            &Picker::halfblocks(),
+            &url,
+            &stop,
+            &Mutex::new((20, 10)),
+            &tx,
+            ready,
+        )
+        .unwrap();
+        assert!(rx.try_iter().count() >= 8);
+    }
+
     // Times that jump far ahead (the next part of a stream starting at
     // another clock) play on at once; they do not wait out the jump.
     #[test]

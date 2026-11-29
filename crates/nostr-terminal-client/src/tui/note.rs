@@ -141,3 +141,14 @@ mod avatar_tests {
         }
     }
 }
+
+/// First playable video, including the original of a repost.
+pub(super) fn video_url(note: &Event) -> Option<String> {
+    let embedded = crate::api::actions::reposted(note);
+    crate::api::media::files(embedded.as_ref().unwrap_or(note))
+        .iter()
+        .find(|f| f["type"] == "video" || f["url"].as_str().is_some_and(video))
+        .and_then(|f| f["url"].as_str())
+        .filter(|u| crate::api::media::valid_url(u))
+        .map(str::to_string)
+}

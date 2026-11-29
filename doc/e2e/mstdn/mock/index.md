@@ -1,8 +1,9 @@
 # atago Behavior Specs: Index
-21 suites · 119 scenarios
+22 suites · 120 scenarios
 ## Documents
 - [mstdn narrow screen chrome](chrome.md): 1 scenario
 - [mstdn download](download.md): 2 scenarios
+- [mstdn inline video](inline-video.md): 1 scenario
 - [mstdn login](login.md): 6 scenarios
 - [mstdn CLI parity](parity-cli.md): 40 scenarios
 - [mstdn TUI parity](parity-tui.md): 5 scenarios

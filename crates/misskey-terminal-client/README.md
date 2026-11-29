@@ -45,6 +45,10 @@ gh attestation verify <archive> --repo nao1215/social-terminal-clients
 
 A release of 0.1.1 or earlier is checked the same way with `nao1215/misskey-terminal-client` in place of `nao1215/social-terminal-clients`, `release.yml` in place of `release-msky.yml`, and the tag `v<version>` in place of `msky-v<version>`; its provenance is in `msky-v<version>.intoto.jsonl` too.
 
+On kitty, the selected timeline post’s MP4/H.264 video plays without sound. Moving to another post restores its thumbnail; other terminals keep thumbnails. `s` → Inline video changes the preference in `settings.json`. `MSKY_INLINE_VIDEO=0` disables playback and `=1` enables it on kitty for the current run. Only the selected video is read ahead: one complete file up to 1 MiB; larger files use the player’s 100 MiB download limit.
+
+`msky post "private note" --visibility specified --to @alice --to @bob@host` sends only to the named recipients. Repeat `--to` for more accounts, including with `--reply` or `--quote`. Other visibilities reject `--to`; specified requires it. Invalid combinations exit 1 before any request, and every recipient resolves before uploads. `--dry-run` and `--json` include recipient handles and IDs. In the composer, Ctrl+P cycles to specified and focuses To; separate recipients with spaces and use Tab to move between fields. A reply to a specified note starts with its author as the recipient.
+
 ## Use
 
 Run `msky`, pick a server, and allow msky in the browser that opens. MiAuth logs you in, so msky never sees your password, and `esc` reads the server as a visitor. `?` lists every key, `.` what the keys do to the selected note or account.

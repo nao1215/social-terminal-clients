@@ -311,6 +311,7 @@ pub(crate) struct App {
     pub message: Option<Message>,
     pub theme: Theme,
     pub theme_index: usize,
+    pub kitty_graphics: bool,
     depth: ColorDepth,
     /// The settings kept for the next run, when they can be.
     settings: Option<Settings>,
@@ -369,6 +370,7 @@ impl App {
             message: None,
             theme,
             theme_index,
+            kitty_graphics: false,
             depth: ColorDepth::TrueColor,
             settings: None,
             settings_save: false,

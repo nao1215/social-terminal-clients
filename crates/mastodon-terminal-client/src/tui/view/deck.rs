@@ -8,6 +8,7 @@ pub(super) fn draw(frame: &mut Frame, area: Rect, app: &mut App, images: &mut Im
     let end = first + visible.len();
     let count = app.deck.columns.len();
     for (id, area) in visible {
+        images.set_inline_focus(id == app.deck.focus);
         let c = &mut app.deck.columns[id];
         let body = terminal_kit::columns::heading(
             frame,
@@ -32,6 +33,7 @@ pub(super) fn draw(frame: &mut Frame, area: Rect, app: &mut App, images: &mut Im
             );
         }
     }
+    images.set_inline_focus(true);
 }
 pub(super) fn picker(
     frame: &mut Frame,

@@ -1,0 +1,177 @@
+version: '1'
+suite:
+  name: msky inline video
+scenarios:
+- name: selected inline video restores thumbnails and settings survive restart
+  mock_servers:
+  - name: api
+    routes:
+    - method: POST
+      path: /api/notes/timeline
+      json:
+      - id: v1
+        createdAt: '2026-11-26T10:00:00Z'
+        user: &id001
+          username: bob
+        text: Selected inline clip
+        files:
+        - id: f
+          type: video/mp4
+          url: ${api.url}/clip.mp4
+          thumbnailUrl: ${api.url}/preview.png
+          properties:
+            width: 64
+            height: 36
+      - id: plain
+        user: *id001
+        text: Plain next post
+      - id: v2
+        user: *id001
+        text: Unselected clip
+        files:
+        - id: g
+          type: video/mp4
+          url: ${api.url}/never.mp4
+    - method: POST
+      path: /api/i/notifications
+      json: []
+    - method: GET
+      path: /clip.mp4
+      body_file: testdata/clip.mp4
+      header:
+        Content-Type: video/mp4
+    - method: GET
+      path: /preview.png
+      body_file: testdata/photo.png
+      header:
+        Content-Type: image/png
+  steps:
+  - fixture:
+      file: cfg/accounts/127.0.0.1_${api.port}.json
+      content: '{"service":"${api.url}","userId":"me","username":"me","token":"inline-fixture"}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"127.0.0.1:${api.port}"}'
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 50
+      cols: 100
+      sandbox_home: true
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+        MSKY_SERVERS_URL: 'off'
+      timeout: 30s
+      session:
+      - expect_screen:
+          contains: Selected inline clip
+          images:
+            contains:
+            - width: 360
+              height: 203
+          stable_for: 1200ms
+      - send: j
+      - expect_screen:
+          matches: ▌.*Plain next post
+          images:
+            contains:
+            - width: 300
+              height: 220
+          stable_for: 300ms
+      - send: s
+      - expect_screen:
+          contains: Inline video
+      - send: j
+      - send: j
+      - send: j
+      - send: j
+      - send:
+          key: enter
+      - expect_screen:
+          matches: Inline video.*off
+      - send:
+          key: esc
+      - expect_screen:
+          not_contains: Settings
+          contains: Selected inline clip
+          stable_for: 100ms
+      - send: q
+  - assert:
+      exit_code: 0
+      file:
+        path: cfg/settings.json
+        json:
+          path: $.inlineVideo
+          equals: false
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 50
+      cols: 100
+      sandbox_home: true
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+        MSKY_SERVERS_URL: 'off'
+      timeout: 30s
+      session:
+      - expect_screen:
+          contains: Selected inline clip
+          images:
+            count: 1
+          stable_for: 500ms
+      - send: q
+  - assert:
+      exit_code: 0
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 50
+      cols: 100
+      sandbox_home: true
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+        MSKY_SERVERS_URL: 'off'
+        MSKY_INLINE_VIDEO: '1'
+      timeout: 30s
+      session:
+      - expect_screen:
+          contains: Selected inline clip
+          images:
+            contains:
+            - width: 360
+              height: 203
+          stable_for: 1200ms
+      - send: s
+      - send: k
+      - expect_screen:
+          contains: MSKY_INLINE_VIDEO
+      - send:
+          key: esc
+      - expect_screen:
+          not_contains: Settings
+          contains: Selected inline clip
+          stable_for: 100ms
+      - send: q
+  - assert:
+      exit_code: 0
+      file:
+        path: cfg/settings.json
+        json:
+          path: $.inlineVideo
+          equals: false
+  - assert:
+      mock:
+        name: api
+        path: /never.mp4
+        count: 0
+  - assert:
+      mock:
+        name: api
+        path: /clip.mp4
+        count: 3

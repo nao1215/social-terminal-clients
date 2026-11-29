@@ -116,6 +116,7 @@ pub(crate) fn run(account: Option<&str>) -> Result<()> {
                 state::save(&app)?;
             }
             if dirty {
+                app.kitty_graphics = images.supports_inline_video();
                 if let Some(delete) =
                     images.viewer_closed(matches!(app.overlay, Some(Overlay::Pictures { .. })))
                 {

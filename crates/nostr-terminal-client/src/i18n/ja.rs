@@ -1,4 +1,5 @@
 pub(super) const TABLE: terminal_kit::i18n::Table = &[
+    ("Inline video", "インライン動画"),
     ("Home", "ホーム"),
     ("Notifications", "通知"),
     ("Profile", "プロフィール"),

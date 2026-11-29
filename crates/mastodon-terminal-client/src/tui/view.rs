@@ -46,6 +46,21 @@ pub(crate) fn draw(frame: &mut Frame, app: &mut App) {
 }
 
 pub(crate) fn draw_with_images(frame: &mut Frame, app: &mut App, images: &mut Images) {
+    app.kitty_graphics = images.supports_inline_video();
+    let url = if app.inline_video() && app.overlay.is_none() {
+        app.selected()
+            .filter(|n| n.spoiler_text.is_empty() || app.opened.contains(&n.id))
+            .and_then(status_video)
+            .map(str::to_string)
+    } else {
+        None
+    };
+    images.select_inline_video(url.as_deref());
+    draw_screen(frame, app, images);
+    images.end_frame();
+}
+
+fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     let area = frame.area();
     let th = app.theme;
     images.begin_frame(area.as_size(), th.dim());
@@ -806,6 +821,7 @@ fn post_model(
         stats,
         emoji,
         files,
+        video: status_video(shown).map(str::to_string),
         avatar: (!shown.account.avatar.is_empty()).then(|| shown.account.avatar.clone().into()),
         ..Default::default()
     }
@@ -1225,4 +1241,12 @@ fn view_position(app: &App) -> String {
         }
     };
     pos(t(app.tab.title()), selected, len)
+}
+
+fn status_video(status: &Status) -> Option<&str> {
+    status
+        .media_attachments
+        .iter()
+        .find(|f| matches!(f.kind.as_str(), "video" | "gifv"))
+        .and_then(|f| f.source())
 }

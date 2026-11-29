@@ -23,6 +23,7 @@ pub(super) fn draw_compose(
         (None, None) => (i18n::t("New note").to_string(), None),
     };
     let n = c.media.len() as u16;
+    let recipients = u16::from(c.visibility == crate::cli::Visibility::Specified);
     let typing = !c.sending && c.browser.is_none();
     let regions = terminal_kit::composer::draw(
         frame,
@@ -44,11 +45,27 @@ pub(super) fn draw_compose(
             input: &c.input,
             text_focus: typing && c.focus == 0,
             warning_focus: typing && c.cw_focused(),
-            attachment_rows: if n > 0 { THUMB.1 + n } else { 0 },
+            attachment_rows: (if n > 0 { THUMB.1 + n } else { 0 }) + recipients,
         },
         t,
     );
-    let pics = regions.attachments;
+    let mut pics = regions.attachments;
+    if recipients > 0 && pics.height > 0 {
+        let row = Rect { height: 1, ..pics };
+        frame.render_widget(Paragraph::new(" To: ").style(t.dim()), row);
+        draw_single_input(
+            frame,
+            Rect {
+                x: row.x + 5.min(row.width),
+                width: row.width.saturating_sub(5),
+                ..row
+            },
+            &c.recipients,
+            typing && c.focus == 1 + usize::from(c.cw.is_some()),
+        );
+        pics.y += 1;
+        pics.height -= 1;
+    }
     let foot = regions.footer;
     if n > 0 {
         draw_attachments(frame, pics, c, images, typing, t);
@@ -61,6 +78,7 @@ pub(super) fn draw_compose(
             crate::cli::Visibility::Public => i18n::t("public"),
             crate::cli::Visibility::Home => i18n::t("home"),
             crate::cli::Visibility::Followers => i18n::t("followers"),
+            crate::cli::Visibility::Specified => i18n::t("specified"),
         };
         format!(
             "{}  ·  {who}",

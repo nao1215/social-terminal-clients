@@ -4170,14 +4170,70 @@ scenarios:
       command: msky whoami --json
   - assert:
       exit_code: 0
-- name: 'usable: gap: specified visibility writes have no recipient command flag'
-  skip:
-    env: MSKY_SKIP_GAP
+- name: 'usable: specified notes reach only the chosen recipient'
   steps:
   - run:
-      command: msky whoami --json
+      command: msky post "compat-specified-private" --visibility specified --to @compat_user
+        --json
   - assert:
       exit_code: 0
+      stdout:
+        json:
+        - path: $.visibility
+          equals: specified
+        - path: $.visibleUserIds[0]
+          equals: ${env:MSKY_SEED_RECIPIENT_ID}
+  - store:
+      name: private
+      from:
+        stdout:
+          json:
+            path: $.id
+  - run:
+      command: msky note ${private} --json
+      env:
+        MSKY_TOKEN: ${env:MSKY_SECOND_TOKEN}
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+        - path: $.text
+          equals: compat-specified-private
+        - path: $.visibility
+          equals: specified
+  - run:
+      command: msky note ${private} --json
+      env:
+        MSKY_TOKEN: ${env:MSKY_THIRD_TOKEN}
+  - assert:
+      stdout:
+        not_contains: compat-specified-private
+  - run:
+      command: msky post "compat-specified-reply" --reply ${private} --visibility
+        specified --to @compat_user --json
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.visibleUserIds[0]
+          equals: ${env:MSKY_SEED_RECIPIENT_ID}
+  - run:
+      command: msky post "compat-specified-quote" --quote ${env:MSKY_SEED_DEEP_ROOT} --visibility
+        specified --to @compat_user --json
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.visibleUserIds[0]
+          equals: ${env:MSKY_SEED_RECIPIENT_ID}
+  - run:
+      command: msky post private --visibility specified --json
+  - assert:
+      exit_code: 1
+  - run:
+      command: msky post private --to @compat_user --json
+  - assert:
+      exit_code: 1
 - name: 'heavy: gap: each visible media post has its own thumbnail'
   skip:
     env: MSKY_SKIP_GAP
@@ -4186,14 +4242,66 @@ scenarios:
       command: msky whoami --json
   - assert:
       exit_code: 0
-- name: 'heavy: gap: inline timeline video playback is not implemented'
-  skip:
-    env: MSKY_SKIP_GAP
+- name: 'heavy: selected MP4 plays inline and resumes after settings'
   steps:
-  - run:
-      command: msky whoami --json
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 40
+      cols: 120
+      sandbox_home: true
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        MSKY_INLINE_VIDEO: '1'
+        NO_COLOR: ''
+      timeout: 60s
+      session:
+      - expect_screen:
+          contains: 1 Home
+          stable_for: 200ms
+      - send: /
+      - expect_screen:
+          contains: Search · Posts
+      - send: compat-video-099
+      - send:
+          key: enter
+      - expect_screen:
+          contains: compat-video-099
+          images:
+            min_count: 2
+            contains:
+            - width: 213
+              height: 160
+          stable_for: 3s
+          timeout: 20s
+      - send: s
+      - expect_screen:
+          contains: Inline video
+      - send: k
+      - expect_screen:
+          contains:
+          - Inline video
+          - MSKY_INLINE_VIDEO
+      - send:
+          key: esc
+      - expect_screen:
+          contains: compat-video-099
+          not_contains: Inline video
+          images:
+            contains:
+            - width: 213
+              height: 160
+          stable_for: 3s
+      - send: q
   - assert:
       exit_code: 0
+      screen:
+        images:
+          contains:
+          - similar_to: ${env:MSKY_SEED_VIDEO_LAST_FRAME}
+            max_diff: 0.025
 - name: 'heavy: gap: grapheme cell spill detection needs screen geometry predicates'
   skip:
     env: MSKY_SKIP_GAP

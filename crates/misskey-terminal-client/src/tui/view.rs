@@ -56,6 +56,21 @@ const REACTIONS_SHOWN: usize = 3;
 
 /// Draw the whole UI.
 pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
+    app.kitty_graphics = images.supports_inline_video();
+    let url = if app.inline_video() && app.overlay.is_none() && !app.search.editing {
+        app.shown_note()
+            .filter(|n| n.cw.is_none() || app.opened.contains(&n.id))
+            .and_then(note_video)
+            .map(str::to_string)
+    } else {
+        None
+    };
+    images.select_inline_video(url.as_deref());
+    draw_screen(frame, app, images);
+    images.end_frame();
+}
+
+fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     let area = frame.area();
     let t = app.theme;
     images.begin_frame(Size::new(area.width, area.height), t.dim());
@@ -168,15 +183,6 @@ pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
             draw_viewer(frame, area, files, *index, *replay, images, &t);
         }
         None => {}
-    }
-    // A video plays only while the viewer shows it.
-    let video_shown = matches!(
-        &app.overlay,
-        Some(Overlay::Viewer { files, index, .. })
-            if files.get(*index).is_some_and(|f| f.2.mime.starts_with("video/"))
-    );
-    if !video_shown {
-        images.stop_video();
     }
     if let Some(Overlay::EditProfile(e)) = &mut app.overlay {
         edit_profile::draw_edit_profile(frame, area, e, images, &t);
@@ -811,6 +817,7 @@ fn post_model(n: &Note, width: u16, cell: Option<(u16, u16)>, ctx: &Ctx) -> Rend
         context,
         body,
         files: images,
+        video: note_video(shown).map(str::to_string),
         avatar: shown
             .user
             .avatar_url
@@ -1156,6 +1163,7 @@ fn draw_columns(
     let focus = columns.focus.min(n - 1);
     let t = &ctx.t;
     for &(i, area) in &areas {
+        images.set_inline_focus(i == focus);
         let col = &mut columns.items[i];
         let list = terminal_kit::columns::heading(
             frame,
@@ -1182,6 +1190,7 @@ fn draw_columns(
             Rows::Notifications(l) => draw_notifications(frame, list, l, images, ctx),
         }
     }
+    images.set_inline_focus(true);
 }
 
 /// A list to choose from over the screen; `current` is marked.
@@ -1581,4 +1590,11 @@ fn view_position(app: &App) -> String {
             .unwrap_or_default(),
     };
     pos(i18n::t(app.tab.title()), selected, len)
+}
+
+fn note_video(note: &Note) -> Option<&str> {
+    note.files
+        .iter()
+        .find(|f| f.mime == "video/mp4")
+        .and_then(|f| f.url.as_deref())
 }

@@ -6,6 +6,7 @@ use std::{fs, path::Path};
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Settings {
+    pub inline_video: Option<bool>,
     pub theme: Option<String>,
     pub language: Option<String>,
     #[serde(flatten)]

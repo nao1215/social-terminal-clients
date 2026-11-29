@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+- Silent playback of the selected MP4/H.264 timeline video on kitty, with thumbnail restoration, a saved Inline video setting, and the `NSTR_INLINE_VIDEO` environment override. Startup reads are bounded and cancelled when the selection changes.
+
 ### Changed
 
 - The full-screen client has a new look shared by bsky, msky, mstdn and nstr: a header bar with the client name, the tabs, a breadcrumb for an open thread or search, and the account; a rule between posts; the selected post marked by the accent bar alone; and a status bar with the view, the position and the key hints. On a narrow terminal whole hints are left out from the end, and `? help` always stays.

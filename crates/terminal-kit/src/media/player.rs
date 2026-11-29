@@ -190,6 +190,26 @@ fn agent() -> &'static ureq::Agent {
     AGENT.get_or_init(super::agent)
 }
 
+// MP4 needs its sample table before decoding. Keep only complete small files;
+// large files use the player's existing bounded download instead.
+struct Startup(Vec<u8>);
+impl super::ahead::Source for Startup {
+    fn read(fetch: &super::ahead::Fetch) -> Option<Self> {
+        fetch.bytes(fetch.url(), 1024 * 1024).map(Self)
+    }
+}
+static AHEAD: OnceLock<super::ahead::Cache<Startup>> = OnceLock::new();
+pub(super) fn read_ahead(urls: &[String]) {
+    let cache = if urls.is_empty() {
+        AHEAD.get()
+    } else {
+        Some(AHEAD.get_or_init(super::ahead::Cache::new))
+    };
+    if let Some(cache) = cache {
+        cache.update(urls);
+    }
+}
+
 /// The video file at `url`, up to [`MAX_BYTES`].
 fn fetch(url: &str) -> Result<Vec<u8>, String> {
     if !(url.starts_with("https://") || url.starts_with("http://")) {
@@ -219,6 +239,16 @@ fn play(
     size: &Mutex<(u16, u16)>,
     tx: &Sender<Box<Protocol>>,
 ) -> Result<(), String> {
+    if let Some(cache) = AHEAD.get() {
+        match cache.get(url, stop) {
+            Ok(Some(startup)) => return play_file(picker, &startup.0, stop, size, tx),
+            Err(_) => return Ok(()),
+            Ok(None) => {}
+        }
+    }
+    if stop.load(Ordering::Relaxed) {
+        return Ok(());
+    }
     let file = fetch(url)?;
     play_file(picker, &file, stop, size, tx)
 }
@@ -472,6 +502,34 @@ fn encode_picture(picker: &Picker, img: DynamicImage, area: Size, nth: usize) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "test-support")]
+    #[test]
+    fn mp4_startup_is_reused_by_the_player() {
+        let server = crate::test_support::http::serve_http(|_, _| {
+            Some(crate::test_support::http::Response {
+                status: 200,
+                headers: vec![],
+                body: include_bytes!("testdata/clip.mp4").to_vec(),
+            })
+        })
+        .unwrap();
+        let cache = super::super::ahead::Cache::<Startup>::new();
+        cache.update(&[server.url().to_string()]);
+        let stop = AtomicBool::new(false);
+        let startup = cache.get(server.url(), &stop).unwrap().unwrap();
+        let (tx, rx) = channel();
+        play_file(
+            &Picker::halfblocks(),
+            &startup.0,
+            &stop,
+            &Mutex::new((20, 10)),
+            &tx,
+        )
+        .unwrap();
+        assert!(rx.try_iter().count() >= 2);
+        assert_eq!(server.calls().len(), 1);
+    }
+
     #[test]
     fn mp4_decodes_to_encoded_frames_and_webm_explains_why_it_cannot() {
         let picker = Picker::halfblocks();

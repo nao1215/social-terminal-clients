@@ -282,7 +282,7 @@ scenarios:
       - assert:
           exit_code: 1
           stderr:
-            contains: "invalid value 'specified' for '--visibility <VISIBILITY>'"
+            contains: "specified visibility requires --to"
       - run:
           command: msky post x --image gone.png --host ${api.url}
           env: *env3

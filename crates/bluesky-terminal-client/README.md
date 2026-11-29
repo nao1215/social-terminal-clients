@@ -223,3 +223,5 @@ Everyone who reports a bug, suggests a feature, sends a pull request, or package
 ## License
 
 [MIT](LICENSE). Not made by or affiliated with Bluesky Social PBC.
+
+The timeline’s playback lifetime and bounded startup scheduler are shared with msky, mstdn and nstr in terminal-kit. Bluesky’s HLS playlist and segment loading remain in bsky.

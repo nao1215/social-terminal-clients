@@ -1,6 +1,12 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "enter toggles it; kitty only, without sound",
+        "enterで切り替え・kittyのみ・音声なし",
+    ),
+    ("specified", "宛先指定"),
+    ("Inline video", "インライン動画"),
     ("Pictures", "画像"),
     ("posts/accounts", "投稿/アカウント"),
     ("open the search box", "検索ボックスを開く"),

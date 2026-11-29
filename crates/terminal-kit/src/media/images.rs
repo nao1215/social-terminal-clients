@@ -220,6 +220,10 @@ pub struct Images {
     /// The video playing in the viewer.
     video: Option<Box<dyn Video>>,
     player: VideoFactory,
+    mp4_player: bool,
+    inline_url: Option<String>,
+    inline_focus: bool,
+    video_requested: bool,
     /// Whether the full-screen viewer was open in the last frame.
     viewer_open: bool,
     /// Pictures are sent inside tmux's passthrough, which a delete would
@@ -382,6 +386,10 @@ impl Images {
             tmux: picker.tmux_detected(),
             picker,
             video: None,
+            mp4_player: true,
+            inline_url: None,
+            inline_focus: true,
+            video_requested: false,
             player: super::player::start,
             viewer_open: false,
             shows: true,
@@ -400,6 +408,46 @@ impl Images {
     pub fn set_player(&mut self, player: VideoFactory) {
         self.stop_video();
         self.player = player;
+        self.mp4_player = false;
+    }
+
+    /// Whether inline playback is supported by the detected terminal.
+    pub fn supports_inline_video(&self) -> bool {
+        self.shows && self.protocol_type() == ProtocolType::Kitty
+    }
+
+    /// Select the only timeline video allowed this frame. Kitty is required,
+    /// even when an environment override asks for playback on another protocol.
+    pub fn select_inline_video(&mut self, url: Option<&str>) {
+        let url = url.filter(|_| self.supports_inline_video());
+        if self.inline_url.as_deref() != url {
+            self.inline_url = url.map(str::to_string);
+        }
+        if self.mp4_player {
+            super::player::read_ahead(&self.inline_url.iter().cloned().collect::<Vec<_>>());
+        }
+    }
+
+    pub(crate) fn inline_url(&self) -> Option<&str> {
+        self.inline_url.as_deref().filter(|_| self.inline_focus)
+    }
+
+    /// Allow playback only in the focused column, even if another column
+    /// contains the same video URL. Restore this after drawing the columns.
+    pub fn set_inline_focus(&mut self, focused: bool) {
+        self.inline_focus = focused;
+    }
+
+    /// Whether this URL belongs to the selected post on a supported terminal.
+    pub fn inline_selected(&self, url: &str) -> bool {
+        self.inline_url() == Some(url)
+    }
+
+    /// Release playback if no visible box requested it in this frame.
+    pub fn end_frame(&mut self) {
+        if !self.video_requested {
+            self.stop_video();
+        }
     }
 
     /// Whether pictures and video are shown at all.
@@ -502,6 +550,7 @@ impl Images {
     /// the last frames, so a long session does not keep every image it saw.
     pub fn begin_frame(&mut self, size: Size, placeholder: Style) {
         self.frame += 1;
+        self.video_requested = false;
         self.placeholder = placeholder;
         if size != self.frame_size {
             self.frame_size = size;
@@ -588,6 +637,10 @@ impl Images {
             return State::Warning("this terminal cannot show video".into());
         }
         let area = area.intersection(frame.area());
+        if area.is_empty() {
+            return State::Loading;
+        }
+        self.video_requested = true;
         let size = (area.width, area.height);
         let v = match &mut self.video {
             Some(v) if v.is(playlist, generation) => {
@@ -777,6 +830,9 @@ impl Images {
 impl Drop for Images {
     /// The loader and encoder threads end with the images they serve.
     fn drop(&mut self) {
+        if self.mp4_player {
+            super::player::read_ahead(&[]);
+        }
         self.fetch.close();
         self.encode.close();
     }

@@ -658,3 +658,19 @@ fn avatars_keep_text_geometry_and_selection_in_every_note_list() {
         }
     }
 }
+
+#[test]
+fn inline_playback_setting_survives_serialization_and_reset() {
+    let (mut app, _) = fixture();
+    app.kitty_graphics = true;
+    app.overlay = Some(Overlay::Settings(2));
+    assert!(app.inline_video());
+    key(&mut app, KeyCode::Enter);
+    assert_eq!(app.settings.inline_video, Some(false));
+    assert!(app.save);
+    let file = serde_json::to_string(&app.settings).unwrap();
+    let saved: Settings = serde_json::from_str(&file).unwrap();
+    assert_eq!(saved.inline_video, Some(false));
+    ch(&mut app, 'x');
+    assert_eq!(app.settings.inline_video, None);
+}

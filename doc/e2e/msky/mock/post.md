@@ -212,7 +212,7 @@ msky post x --image gone.png --host ${api.url}
   - stderr contains `error: the note is empty`
 - after `msky post x --visibility specified --host ${api.url}`:
   - exit code is `1`
-  - stderr contains `invalid value 'specified' for '--visibility <VISIBILITY>'`
+  - stderr contains `specified visibility requires --to`
 - after `msky post x --image gone.png --host ${api.url}`:
   - exit code is `3`
   - stderr contains `error: cannot read gone.png`

@@ -214,6 +214,9 @@ pub(crate) enum Command {
         /// Who may see the note.
         #[arg(long, value_enum, default_value_t = Visibility::Public)]
         visibility: Visibility,
+        /// Recipient for specified visibility; repeat for multiple accounts.
+        #[arg(long, value_name = "USER")]
+        to: Vec<String>,
         /// Print what would be sent and the server's preview of the first
         /// link, and send nothing.
         #[arg(long)]
@@ -634,6 +637,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             no_card,
             cw,
             visibility,
+            to,
             dry_run,
         } => post::post(
             ctx,
@@ -648,6 +652,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
                 no_card,
                 cw,
                 visibility,
+                to,
                 dry_run,
             },
             &mut io::stdin(),

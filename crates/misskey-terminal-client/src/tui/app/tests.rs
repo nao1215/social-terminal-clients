@@ -1269,6 +1269,7 @@ fn n_composes_and_ctrl_s_posts_once() {
             text: "こんにちは 👨‍👩‍👧 🇯🇵".into(),
             cw: Some("ネタバレ".into()),
             visibility: crate::cli::Visibility::Followers,
+            to: vec![],
             reply: None,
             renote: None,
             files: vec![],
@@ -2132,9 +2133,18 @@ fn the_settings_screen_changes_and_keeps_theme_and_language() {
     assert_eq!(app.take_settings_save().unwrap().language, None);
     assert_eq!(crate::i18n::current(), crate::i18n::Lang::En);
     // No row for the tabs, which are always the same: the last row is
-    // the browser, and j from it comes back to the theme.
+    // Inline video, and j from it comes back to the theme.
     let names: Vec<&str> = app.settings_rows().iter().map(|r| r.name).collect();
-    assert_eq!(names, ["Theme", "Language", "Download folder", "Browser"]);
+    assert_eq!(
+        names,
+        [
+            "Theme",
+            "Language",
+            "Download folder",
+            "Browser",
+            "Inline video"
+        ]
+    );
     for _ in 0..2 {
         app.handle_key(key('j'));
     }
@@ -2147,6 +2157,7 @@ fn the_settings_screen_changes_and_keeps_theme_and_language() {
         })
     ));
     app.handle_key(code(KeyCode::Esc));
+    app.handle_key(key('j'));
     app.handle_key(key('j'));
     assert!(matches!(
         app.overlay,
@@ -3366,4 +3377,42 @@ fn a_repeated_query_ignores_an_old_page_and_reopening_cancels_pending_search() {
     );
     app.handle_key(code(KeyCode::Esc));
     assert_eq!(app.search.notes.items.len(), 3);
+}
+
+#[test]
+fn specified_composer_requires_recipients_and_keeps_replies_private() {
+    let (mut app, _) = App::new(Some(session()), ORIGIN);
+    app.handle_key(key('n'));
+    type_str(&mut app, "private draft");
+    for _ in 0..3 {
+        app.handle_key(ctrl('p'));
+    }
+    assert_eq!(compose(&app).visibility, crate::cli::Visibility::Specified);
+    assert!(app.handle_key(ctrl('s')).is_empty());
+    // The next typed key dismisses the error and still fills To.
+    type_str(&mut app, "@bob @alice@remote.test");
+    let jobs = app.handle_key(ctrl('s'));
+    assert!(
+        matches!(&jobs[0].1, Job::Post { visibility: crate::cli::Visibility::Specified, to, .. } if to == &["@bob", "@alice@remote.test"])
+    );
+    let (mut app, _) = App::new(Some(session()), ORIGIN);
+    app.timelines[0].items = vec![note(
+        json!({"id":"private", "text":"secret", "visibility":"specified", "user":{"username":"bob"}}),
+    )];
+    app.handle_key(key('r'));
+    assert_eq!(compose(&app).visibility, crate::cli::Visibility::Specified);
+    assert_eq!(compose(&app).to(), ["@bob"]);
+}
+
+#[test]
+fn inline_setting_is_saved_and_environment_override_is_read_only() {
+    let (mut app, _) = App::new(Some(session()), ORIGIN);
+    app.kitty_graphics = true;
+    app.settings_key(KeyEvent::from(KeyCode::Enter), settings::ROW_INLINE, None);
+    assert_eq!(app.take_settings_save().unwrap().inline_video, Some(false));
+    app.env.inline_video = Some("1".into());
+    assert!(app.inline_video());
+    app.settings_key(KeyEvent::from(KeyCode::Enter), settings::ROW_INLINE, None);
+    assert!(app.take_settings_save().is_none());
+    assert!(!app.settings_rows()[settings::ROW_INLINE].editable);
 }

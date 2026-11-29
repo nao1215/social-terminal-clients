@@ -1608,3 +1608,37 @@ fn cross_client_post_alignment() {
     };
     sample::alignment(|width, cell| post_model(&n, width, cell, &ctx)).unwrap();
 }
+
+#[test]
+fn selected_mp4_reaches_the_shared_player_and_selection_stops_it() {
+    use terminal_kit::media::player::{State, Video};
+    struct Loading;
+    impl Video for Loading {
+        fn is(&self, url: &str, generation: u32) -> bool {
+            url.ends_with("clip.mp4") && generation == terminal_kit::post::INLINE_REPLAY
+        }
+        fn resize(&self, _: (u16, u16)) {}
+        fn poll(&mut self) -> bool {
+            false
+        }
+        fn frame(&self) -> Option<&ratatui_image::protocol::Protocol> {
+            None
+        }
+        fn state(&self) -> &State {
+            &State::Loading
+        }
+    }
+    let mut picker = Picker::halfblocks();
+    picker.set_protocol_type(ratatui_image::picker::ProtocolType::Kitty);
+    let mut images = Images::new(picker, None).unwrap();
+    images.set_player(|_, _, _, _| Box::new(Loading));
+    let mut app = with_notes(vec![
+        json!({"id":"video","text":"selected", "files":[{"type":"video/mp4", "url":"http://127.0.0.1:9/clip.mp4", "thumbnailUrl":"http://127.0.0.1:9/preview.png"}]}),
+        json!({"id":"plain","text":"next"}),
+    ]);
+    rows(&mut app, &mut images, 100, 50);
+    assert!(images.playing());
+    app.handle_key(key('j'));
+    rows(&mut app, &mut images, 100, 50);
+    assert!(!images.playing());
+}

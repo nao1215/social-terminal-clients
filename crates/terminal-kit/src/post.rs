@@ -143,10 +143,16 @@ pub fn image_rows(aspect: Option<(u32, u32)>, width: u16, cell: (u16, u16)) -> u
 
 impl Post {
     fn previews(&self) -> impl Iterator<Item = &File> {
+        // A selected clip without a server thumbnail still needs one box.
+        let fallback = self.video.is_some() && self.files.iter().all(|f| f.preview.is_none());
         self.files
             .iter()
-            .filter(|f| f.preview.is_some() && self.warning.as_ref().is_none_or(|w| w.revealed))
-            .take(4)
+            .filter(move |f| {
+                (f.preview.is_some()
+                    || (fallback && (f.kind.starts_with("video") || f.kind == "gifv")))
+                    && self.warning.as_ref().is_none_or(|w| w.revealed)
+            })
+            .take(if fallback { 1 } else { 4 })
     }
     /// Form the author row, with a summary header for notifications/placeholders.
     pub fn header_line(&self, theme: &Theme) -> Line<'static> {
@@ -356,7 +362,9 @@ pub fn draw(
             },
             &urls,
             if selected {
-                post.video.as_deref()
+                post.video
+                    .as_deref()
+                    .filter(|url| images.inline_selected(url))
             } else {
                 None
             },
@@ -412,6 +420,14 @@ pub fn draw_list(
     };
     let mut cache = HashMap::new();
     let selected = state.selected.min(len - 1);
+    let inline = images.inline_url().map(str::to_string);
+    let mut convert = |i, width, cell| {
+        let mut post = convert(i, width, cell);
+        if i != selected || post.video.as_deref() != inline.as_deref() {
+            post.video = None;
+        }
+        post
+    };
     state.offset = crate::view::scroll_offset(selected, state.offset, len, area.height, |i| {
         cache
             .entry(i)

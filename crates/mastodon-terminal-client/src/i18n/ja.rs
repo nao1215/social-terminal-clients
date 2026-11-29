@@ -1,6 +1,7 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Inline video", "インライン動画"),
     ("Pictures", "画像"),
     ("open search box", "検索ボックスを開く"),
     ("posts/accounts", "投稿/アカウント"),

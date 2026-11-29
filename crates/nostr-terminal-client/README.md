@@ -29,6 +29,8 @@ PATH="$PWD/target/debug:$PATH" atago run crates/nostr-terminal-client/doc/verify
 
 With `CARGO_TARGET_DIR` set, put its `debug` directory on PATH instead.
 
+On kitty, the selected timeline post’s MP4/H.264 video plays without sound. Moving to another post restores its thumbnail; other terminals keep thumbnails. `s` → Inline video changes the preference in `settings.json`. `NSTR_INLINE_VIDEO=0` disables playback and `=1` enables it on kitty for the current run. Only the selected video is read ahead: one complete file up to 1 MiB; larger files use the player’s 100 MiB download limit.
+
 ## Install
 
 ```sh
