@@ -590,6 +590,7 @@ impl terminal_kit::theme::Theme
 pub fn terminal_kit::theme::Theme::accent(&self) -> ratatui_core::style::Style
 pub fn terminal_kit::theme::Theme::base(&self) -> ratatui_core::style::Style
 pub fn terminal_kit::theme::Theme::dim(&self) -> ratatui_core::style::Style
+pub fn terminal_kit::theme::Theme::dim_color(&self) -> ratatui_core::style::color::Color
 pub fn terminal_kit::theme::Theme::error(&self) -> ratatui_core::style::Style
 pub fn terminal_kit::theme::Theme::for_depth(&self, terminal_kit::theme::ColorDepth) -> terminal_kit::theme::Theme
 pub fn terminal_kit::theme::Theme::like(&self) -> ratatui_core::style::Style
@@ -612,6 +613,7 @@ pub static terminal_kit::theme::THEMES: [terminal_kit::theme::Theme; 42]
 pub fn terminal_kit::theme::chosen(core::option::Option<&str>, terminal_kit::theme::ColorDepth) -> (usize, terminal_kit::theme::Theme)
 pub fn terminal_kit::theme::color_depth(impl core::ops::function::Fn(&str) -> core::option::Option<alloc::string::String>) -> terminal_kit::theme::ColorDepth
 pub const fn terminal_kit::theme::palette(&'static str, [u32; 8]) -> terminal_kit::theme::Theme
+pub fn terminal_kit::theme::picker_lines(&[terminal_kit::theme::Theme], usize, usize, &terminal_kit::theme::Theme) -> alloc::vec::Vec<ratatui_core::text::line::Line<'static>>
 pub mod terminal_kit::view
 pub const terminal_kit::view::HELP_KEYS: usize
 pub fn terminal_kit::view::centered_rect(ratatui_core::layout::rect::Rect, u16, u16) -> ratatui_core::layout::rect::Rect

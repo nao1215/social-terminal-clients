@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Changed
 
+- Secondary text (authors' handles, times, hints) is drawn at least 4.5:1 against the background in every theme. Palettes whose own dim color is fainter, such as Dracula and Catppuccin Latte, have it moved toward the text color until it reaches that contrast.
 - Posts cut off at the bottom of the timeline keep their avatar visible when it fits and fit pictures into the remaining space when at least two rows are available. Authors without an avatar show their initial in a block colored by their handle, or in reverse video with a monochrome theme.
 
 - Inline video lifetime and bounded, cancellable startup scheduling are shared through terminal-kit; HLS playlist and segment handling remain in bsky.

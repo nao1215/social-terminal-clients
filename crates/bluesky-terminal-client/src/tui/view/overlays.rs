@@ -521,28 +521,9 @@ pub(super) fn draw_themes(frame: &mut Frame, area: Rect, selected: usize, t: &Th
     // the middle where it can; not a list from the top of the screen to the
     // bottom.
     let rows = usize::from(area.height.saturating_sub(6)).clamp(1, THEME_ROWS.min(n));
-    let first = selected.saturating_sub(rows / 2).min(n - rows);
     let width = THEMES.iter().map(|t| t.name.len()).max().unwrap_or(0) + 1;
-    let lines: Vec<Line> = THEMES
-        .iter()
-        .enumerate()
-        .skip(first)
-        .take(rows)
-        .map(|(i, theme)| {
-            let marker = if i == selected { "▶ " } else { "  " };
-            let name = format!("{marker}{:<width$}", theme.name);
-            let mut spans = vec![if i == selected {
-                Span::styled(name, t.accent().bold())
-            } else {
-                Span::raw(name)
-            }];
-            // A swatch in the theme's own colors, whatever the current one is.
-            for c in [theme.accent, theme.like, theme.repost, theme.ok, theme.dim] {
-                spans.push(Span::styled("██", Style::new().fg(c).bg(theme.bg)));
-            }
-            Line::from(spans)
-        })
-        .collect();
+    let first = selected.saturating_sub(rows / 2).min(n - rows);
+    let lines = terminal_kit::theme::picker_lines(&THEMES, selected, rows, t);
     // Wide enough for its keys too, which some languages make longer than
     // the names: cut there, the row ended in half a word.
     let keys = i18n::t("enter apply  esc cancel");
