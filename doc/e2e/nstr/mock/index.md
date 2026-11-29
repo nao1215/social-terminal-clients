@@ -1,10 +1,10 @@
 # atago Behavior Specs: Index
-15 suites · 55 scenarios
+15 suites · 58 scenarios
 ## Documents
 - [nstr saved accounts](accounts.md): 1 scenario
 - [nstr metadata avatars](avatars.md): 2 scenarios
 - [nstr inline video](inline-video.md): 1 scenario
-- [nstr guided login](login.md): 6 scenarios
+- [nstr guided login](login.md): 9 scenarios
 - [nstr Blossom media](media.md): 4 scenarios
 - [nstr mouse](mouse.md): 1 scenario
 - [nstr background arrivals](new-posts.md): 1 scenario

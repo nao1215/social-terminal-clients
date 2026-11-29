@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Login explains keys, remote signers and relays in English and Japanese, makes owned regular key files private on Unix, and offers ctrl+o to browse for a key file with hidden folders visible. Validation errors and permission notices follow the selected language.
+
 ### Added
 
 - `nstr login` in a terminal asks for what its options leave out: an account name (main by default), the key file or a NIP-46 bunker URI, the bunker's public key, and 1 to 16 relays. The key file's public key is derived from it and shown as an npub, `~/` is expanded, and the saved account becomes the one in use. Without a terminal the options are still required.

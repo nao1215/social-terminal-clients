@@ -171,21 +171,21 @@ pub(crate) enum Command {
     },
     /// Save an account configuration; key material remains in your key file.
     #[command(
-        long_about = "Save an account configuration, prompting for missing values in a terminal.\nThe key stays in your file; nstr reads it only to sign and decrypt (and validates it at login).\nGive the file one nsec or 64-hex secret key and run chmod 600 on it.\nUse a NIP-46 bunker URI instead of a key file for remote signing.\nConfigure 1 to 16 relays. Never paste a secret key into a prompt or flag."
+        long_about = crate::login::localized(terminal_kit::n!("Save an account configuration, prompting for missing values in a terminal.\nThe key stays in your file; nstr reads it only to sign and decrypt (and validates it at login).\nSave one nsec or 64-hex secret key in the file; login makes it private on Unix.\nUse a NIP-46 bunker URI instead of a key file for remote signing.\nConfigure 1 to 16 relays. Never paste a secret key into a prompt or flag."))
     )]
     Login {
-        /// Account name (prompt default: main).
+        #[arg(help = crate::login::localized(terminal_kit::n!("Account name (prompt default: main).")))]
         name: Option<String>,
-        /// Public key as hex, npub or nprofile; derived when a key file is given.
+        #[arg(help = crate::login::localized(terminal_kit::n!("Public key as hex, npub or nprofile; derived when a key file is given.")))]
         #[arg(long)]
         public_key: Option<String>,
-        /// Path to your secret-key file (nsec or 64-hex, chmod 600).
+        #[arg(help = crate::login::localized(terminal_kit::n!("Path to your secret-key file (nsec or 64-hex).")))]
         #[arg(long, conflicts_with = "bunker")]
         key_file: Option<PathBuf>,
-        /// NIP-46 bunker URI to use instead of a key file.
+        #[arg(help = crate::login::localized(terminal_kit::n!("NIP-46 bunker URI to use instead of a key file.")))]
         #[arg(long)]
         bunker: Option<String>,
-        /// Relay URL (ws:// or wss://); repeat or comma-separate for 1 to 16 relays.
+        #[arg(help = crate::login::localized(terminal_kit::n!("Relay URL (ws:// or wss://); repeat or comma-separate for 1 to 16 relays.")))]
         #[arg(long, value_delimiter = ',')]
         relay: Vec<String>,
     },
@@ -275,15 +275,23 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
                 bunker: bunker.clone(),
                 relays: relay.clone(),
                 lang: crate::login::locale_lang(),
+                repaired: None,
             };
             use std::io::IsTerminal;
             let interactive = io::stdin().is_terminal();
-            login.complete(
-                &mut io::stdin().lock(),
-                &mut io::stderr().lock(),
-                interactive,
-            )?;
-            let (name, data) = login.validate()?;
+            let result = login
+                .complete(
+                    &mut io::stdin().lock(),
+                    &mut io::stderr().lock(),
+                    interactive,
+                )
+                .and_then(|()| login.validate());
+            let (name, data) = result.map_err(|mut error| {
+                if interactive {
+                    error.error = crate::i18n::CATALOG.t(login.lang, &error.error).into();
+                }
+                error
+            })?;
             let public = data["publicKey"].as_str().unwrap_or_default();
             accounts::add(Some(&name), data.clone())?;
             if interactive {

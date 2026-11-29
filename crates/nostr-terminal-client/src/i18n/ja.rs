@@ -1,7 +1,54 @@
 pub(super) const TABLE: terminal_kit::i18n::Table = &[
+    ("Cannot restore terminal: {}", "端末を復元できません: {}"),
     (
-        "Save the secret key in a file, run chmod 600, then enter its path.",
-        "秘密鍵をファイルに保存し、chmod 600 を実行してからパスを入力してください。",
+        "Save an account configuration, prompting for missing values in a terminal.\nThe key stays in your file; nstr reads it only to sign and decrypt (and validates it at login).\nSave one nsec or 64-hex secret key in the file; login makes it private on Unix.\nUse a NIP-46 bunker URI instead of a key file for remote signing.\nConfigure 1 to 16 relays. Never paste a secret key into a prompt or flag.",
+        "端末では不足する項目を尋ねて、アカウント設定を保存します。\n鍵はファイルに保持します。nstr は署名と復号のときだけ読み、ログイン時にも検証します。\nファイルに nsec または64桁の16進数の秘密鍵を1つ保存します。Unix ではログイン時に権限を600にします。\n遠隔署名には鍵ファイルの代わりに NIP-46 bunker URI を使えます。\nリレーは1〜16個指定します。秘密鍵を入力欄やオプションに貼り付けないでください。",
+    ),
+    (
+        "Account name (prompt default: main).",
+        "アカウント名（入力時の既定値: main）。",
+    ),
+    (
+        "Public key as hex, npub or nprofile; derived when a key file is given.",
+        "公開鍵（16進数、npub または nprofile）。鍵ファイルを指定した場合は導出します。",
+    ),
+    (
+        "Path to your secret-key file (nsec or 64-hex).",
+        "秘密鍵のファイルのパス（nsec または64桁の16進数）。",
+    ),
+    (
+        "NIP-46 bunker URI to use instead of a key file.",
+        "鍵ファイルの代わりに使う NIP-46 bunker URI。",
+    ),
+    (
+        "Relay URL (ws:// or wss://); repeat or comma-separate for 1 to 16 relays.",
+        "リレー URL（ws:// または wss://）。繰り返し指定かカンマ区切りで1〜16個指定します。",
+    ),
+    (
+        "The key file must belong to you.",
+        "自分が所有する鍵ファイルを指定してください。",
+    ),
+    (
+        "Cannot make the key file private (600). Check its ownership and filesystem permissions.",
+        "鍵ファイルの権限を600に変更できません。所有者とファイルシステムの権限を確認してください。",
+    ),
+    (
+        "Made {} readable by you only (600).",
+        "{} を自分だけが読めるようにしました（600）。",
+    ),
+    (
+        "login requires NAME, --public-key (or --key-file), and --relay without a terminal",
+        "端末以外でのログインには NAME、--public-key（または --key-file）、--relay が必要です",
+    ),
+    ("Choose a file", "ファイルを選択"),
+    ("Cannot read folder.", "フォルダーを読み込めません。"),
+    (
+        "↑/↓ move · enter choose / open · ← parent · ~ home · . hidden · esc cancel",
+        "↑/↓ 移動 · enter 選択 / 開く · ← 親へ · ~ ホーム · . 隠し項目 · esc 戻る",
+    ),
+    (
+        "Save the secret key in a file, then enter its path.",
+        "秘密鍵をファイルに保存してからパスを入力してください。",
     ),
     (
         "Enter a key file path or a NIP-46 bunker URI.",
@@ -54,8 +101,8 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
     ),
     ("Log in to Nostr", "Nostr にログイン"),
     (
-        "Your key stays in your file. Use nsec or 64-hex and chmod 600.\nEnter a file path or NIP-46 bunker URI, never the secret key.\nTab or enter checks the file.",
-        "鍵は自分のファイルに保持されます。nsec か64桁の16進数で保存し chmod 600 を実行してください。\n秘密鍵ではなくファイルのパスか NIP-46 bunker URI を入力します。\ntab か enter でファイルを確かめます。",
+        "Your account is a key pair. Create it in another Nostr app; save the secret key (nsec) in a file on this computer.\nnstr reads that file only to sign and decrypt. It never sends the secret key.\nOr use a NIP-46 bunker (remote signer) instead.\nRelays are servers that send and receive your notes. Pick one or more, e.g. wss://relay.damus.io.",
+        "アカウントは鍵のペアです。別の Nostr アプリで作り、秘密鍵（nsec）をこの端末のファイルに保存します。\nnstr は署名と復号のときだけ読みます。秘密鍵は送信しません。\n代わりに NIP-46 bunker（遠隔署名）も使えます。\nリレーは投稿を送受信するサーバーです。1つ以上選びます。例: wss://relay.damus.io",
     ),
     ("Account name", "アカウント名"),
     (
@@ -75,8 +122,8 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
         "リレー（1〜16個、カンマ区切り。例 wss://relay.damus.io）",
     ),
     (
-        "tab / shift+tab field · enter next / save on relays\nctrl+s save · ctrl+u clear · esc quit",
-        "tab / shift+tab 項目移動 · enter 次へ / リレー欄で保存\nctrl+s 保存 · ctrl+u 消去 · esc 終了",
+        "tab / shift+tab field · enter next / save on relays\nctrl+o browse · ctrl+s save · ctrl+u clear · esc quit",
+        "tab / shift+tab 項目移動 · enter 次へ / リレー欄で保存\nctrl+o ファイル選択 · ctrl+s 保存 · ctrl+u 消去 · esc 終了",
     ),
     (
         "account names use 1–64 ASCII letters, digits, - or _",
@@ -99,8 +146,8 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
         "鍵ファイルは1024バイト以下の通常のファイルにしてください",
     ),
     (
-        "key file must be accessible only to its owner; run chmod 600 on it",
-        "鍵ファイルの権限を所有者のみ読み書き可能にしてください。chmod 600 を実行してください",
+        "key file must be accessible only to its owner; nstr login fixes it",
+        "鍵ファイルは所有者のみ読み書き可能にする必要があります。nstr login で修正できます",
     ),
     (
         "cannot read key file as UTF-8",

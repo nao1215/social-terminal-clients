@@ -21,10 +21,14 @@ pub(crate) struct Details {
     pub relays: Vec<String>,
     /// The language prompts and messages are written in.
     pub lang: Lang,
+    pub repaired: Option<PathBuf>,
 }
 
-pub(crate) const SAVE_KEY: &str =
-    n!("Save the secret key in a file, run chmod 600, then enter its path.");
+pub(crate) const SAVE_KEY: &str = n!("Save the secret key in a file, then enter its path.");
+pub(crate) const INTRO: &str = n!(
+    "Your account is a key pair. Create it in another Nostr app; save the secret key (nsec) in a file on this computer.\nnstr reads that file only to sign and decrypt. It never sends the secret key.\nOr use a NIP-46 bunker (remote signer) instead.\nRelays are servers that send and receive your notes. Pick one or more, e.g. wss://relay.damus.io."
+);
+
 pub(crate) const NEED_SOURCE: &str = n!("Enter a key file path or a NIP-46 bunker URI.");
 
 /// Catch pasted secrets before treating them as paths or including them in errors.
@@ -36,6 +40,69 @@ pub(crate) fn refuse_secret(value: &str) -> Result<()> {
         return Err(Error::usage(SAVE_KEY));
     }
     Ok(())
+}
+
+/// Repair permissions through an open descriptor, never through a symlink.
+fn make_private(path: &Path) -> Result<bool> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
+        let meta = std::fs::symlink_metadata(path).map_err(|_invalid| {
+            Error::file(n!(
+                "Cannot inspect key file; check that it exists and is readable."
+            ))
+        })?;
+        if !meta.is_file() {
+            return Err(Error::file(n!(
+                "keyFile must be a regular file, not a symlink"
+            )));
+        }
+        let file = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(path)
+            .map_err(|_invalid| Error::file(n!("Cannot open key file; check its permissions.")))?;
+        let meta = file.metadata().map_err(Error::file)?;
+        if !meta.is_file() {
+            return Err(Error::file(n!(
+                "keyFile must be a regular file, not a symlink"
+            )));
+        }
+        // SAFETY: geteuid has no arguments or memory preconditions.
+        if meta.uid() != unsafe { libc::geteuid() } {
+            return Err(Error::file(n!("The key file must belong to you.")));
+        }
+        if meta.permissions().mode() & 0o777 != 0o600 {
+            file.set_permissions(std::fs::Permissions::from_mode(0o600))
+                .map_err(|_error| Error::file(n!("Cannot make the key file private (600). Check its ownership and filesystem permissions.")))?;
+            return Ok(true);
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = path;
+    Ok(false)
+}
+
+pub(crate) fn private_message(lang: Lang, path: &Path) -> String {
+    crate::i18n::CATALOG.tf(
+        lang,
+        n!("Made {} readable by you only (600)."),
+        &[&home_relative(path)],
+    )
+}
+
+/// `path` with the home folder written as `~`, as people type it.
+pub(crate) fn home_relative(path: &Path) -> String {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    match home
+        .as_deref()
+        .and_then(|home| path.strip_prefix(home).ok())
+    {
+        Some(rest) if !rest.as_os_str().is_empty() => {
+            format!("~{}{}", std::path::MAIN_SEPARATOR, rest.display())
+        }
+        _ => path.display().to_string(),
+    }
 }
 
 pub(crate) fn file_public(path: &Path) -> Result<String> {
@@ -74,6 +141,7 @@ impl Default for Details {
             bunker: None,
             relays: Vec::new(),
             lang: Lang::En,
+            repaired: None,
         }
     }
 }
@@ -91,6 +159,9 @@ impl Details {
             self.key_file = None;
         } else {
             let path = terminal_kit::files::expand_home(value);
+            if make_private(&path)? {
+                self.repaired = Some(path.clone());
+            }
             self.public = Some(file_public(&path)?);
             self.key_file = Some(path);
             self.bunker = None;
@@ -142,17 +213,24 @@ impl Details {
         writer: &mut impl Write,
         terminal: bool,
     ) -> Result<()> {
+        if let Some(path) = &self.key_file {
+            refuse_secret(&path.to_string_lossy())?;
+            if make_private(path)? {
+                message(writer, self.lang, &private_message(self.lang, path))?;
+            }
+        }
         if !terminal {
             if self.name.is_none()
                 || (self.public.is_none() && self.key_file.is_none())
                 || self.relays.is_empty()
             {
-                return Err(Error::usage(
-                    "login requires NAME, --public-key (or --key-file), and --relay without a terminal",
-                ));
+                return Err(Error::usage(n!(
+                    "login requires NAME, --public-key (or --key-file), and --relay without a terminal"
+                )));
             }
             return Ok(());
         }
+        message(writer, self.lang, INTRO)?;
         self.prompt(reader, writer, true)
     }
 
@@ -192,7 +270,11 @@ impl Details {
                     raw,
                 )?;
                 let supplied = self.public.clone();
-                match self.source(&source) {
+                let result = self.source(&source);
+                if let Some(path) = self.repaired.take() {
+                    message(writer, self.lang, &private_message(self.lang, &path))?;
+                }
+                match result {
                     Ok(()) => {
                         if supplied.is_some() {
                             self.public = supplied;
@@ -299,6 +381,11 @@ pub(crate) fn saved(writer: &mut impl Write, lang: Lang, name: &str) -> Result<(
     message(writer, lang, &text)
 }
 
+/// CLI help in the current locale. Prompts keep their explicit language.
+pub(crate) fn localized(value: &str) -> &str {
+    label(locale_lang(), value)
+}
+
 /// `value` in the user's language, for text put together around it.
 fn label(lang: Lang, value: &str) -> &str {
     crate::i18n::CATALOG.t(lang, value)
@@ -320,7 +407,11 @@ struct RawInput;
 impl Drop for RawInput {
     fn drop(&mut self) {
         if let Err(error) = crossterm::terminal::disable_raw_mode() {
-            crate::diagnostics(&format!("cannot restore terminal: {error}"));
+            crate::diagnostics(&crate::i18n::CATALOG.tf(
+                locale_lang(),
+                n!("Cannot restore terminal: {}"),
+                &[&error.to_string()],
+            ));
         }
     }
 }
@@ -392,6 +483,80 @@ mod tests {
             .prompt(&mut Cursor::new(input), &mut output, false)
             .unwrap();
         String::from_utf8(output).unwrap()
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn login_repairs_permissions_reports_once_in_both_languages_and_refuses_links() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        for lang in [Lang::En, Lang::Ja] {
+            let (dir, path, _secret, _) = fixture();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+            let mut details = Details {
+                lang,
+                ..Details::default()
+            };
+            let output = run_prompt(
+                &mut details,
+                &format!("\n{}\nws://127.0.0.1:1\n\n", path.display()),
+            );
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+            assert_eq!(output.matches(&private_message(lang, &path)).count(), 1);
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+            let mut output = Vec::new();
+            details
+                .complete(&mut Cursor::new(""), &mut output, false)
+                .unwrap();
+            assert!(
+                String::from_utf8(output)
+                    .unwrap()
+                    .contains(&private_message(lang, &path))
+            );
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+            let link = dir.path().join("link");
+            symlink(&path, &link).unwrap();
+            assert!(
+                details
+                    .source(link.to_str().unwrap())
+                    .unwrap_err()
+                    .error
+                    .contains("symlink")
+            );
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o644
+            );
+        }
+    }
+
+    #[test]
+    fn japanese_prompt_translates_validation_errors() {
+        let (_dir, path, _secret, _) = fixture();
+        let mut details = Details {
+            lang: Lang::Ja,
+            ..Details::default()
+        };
+        let output = run_prompt(
+            &mut details,
+            &format!(
+                "bad name\nmain\nnsec1refused\n{}\ninvalid\nws://127.0.0.1:1\n\n",
+                path.display()
+            ),
+        );
+        for en in [
+            "account names use",
+            "Save the secret key",
+            "each relay must",
+        ] {
+            assert!(!output.contains(en), "{output}");
+        }
+        for ja in ["アカウント名には", "秘密鍵をファイルに保存", "リレーには"]
+        {
+            assert!(output.contains(ja), "{output}");
+        }
     }
 
     #[test]
@@ -510,6 +675,7 @@ mod tests {
             relays: vec!["ws://127.0.0.1:1".into()],
             bunker: None,
             lang: Lang::En,
+            repaired: None,
         };
         assert_eq!(details.validate().unwrap().1["publicKey"], public);
         // Uppercase hexadecimal is still a 64-hex key; the event parser itself stays strict.
@@ -580,7 +746,7 @@ mod tests {
             use std::os::unix::fs::{PermissionsExt, symlink};
             for mode in [0o644, 0o666, 0o700, 0o400] {
                 std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
-                assert!(file_public(&path).unwrap_err().error.contains("chmod 600"));
+                assert!(file_public(&path).unwrap_err().error.contains("nstr login"));
             }
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
             let link = dir.path().join("link");

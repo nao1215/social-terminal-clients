@@ -133,7 +133,7 @@ scenarios:
       - assert:
           exit_code: 3
           stderr:
-            equals: "error: key file must be accessible only to its owner; run chmod 600 on it\n"
+            equals: "error: key file must be accessible only to its owner; nstr login fixes it\n"
       - assert:
           file:
             path: requests.jsonl

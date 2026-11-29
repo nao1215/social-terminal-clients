@@ -158,7 +158,7 @@ fn config_and_keys_are_validated_without_disclosing_secret_contents() {
                 .signing_key()
                 .unwrap_err()
                 .error
-                .contains("chmod 600")
+                .contains("nstr login")
         );
         std::fs::set_permissions(&key_path, std::fs::Permissions::from_mode(0o600)).unwrap();
     }

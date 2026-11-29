@@ -46,6 +46,9 @@ url = "2"
 ureq.workspace = true
 zeroize = "1"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 ratatui-image.workspace = true
 terminal-kit = { path = "../terminal-kit", version = "0.16.0", features = ["test-support"] }

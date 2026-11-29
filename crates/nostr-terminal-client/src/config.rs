@@ -159,7 +159,7 @@ pub(crate) fn read_signing_key(path: &Path) -> Result<SigningKey> {
         use std::os::unix::fs::PermissionsExt;
         if meta.permissions().mode() & 0o777 != 0o600 {
             return Err(Error::file(terminal_kit::n!(
-                "key file must be accessible only to its owner; run chmod 600 on it"
+                "key file must be accessible only to its owner; nstr login fixes it"
             )));
         }
     }

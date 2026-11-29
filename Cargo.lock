@@ -1636,6 +1636,7 @@ dependencies = [
  "hmac",
  "jiff",
  "k256",
+ "libc",
  "proptest",
  "ratatui",
  "ratatui-image",

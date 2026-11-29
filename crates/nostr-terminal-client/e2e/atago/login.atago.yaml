@@ -23,7 +23,7 @@ scenarios:
             - send: "nsec1do-not-echo-this-secret"
             - send: { key: enter }
             - expect_screen:
-                contains: ["Save the secret key in a file", "chmod 600"]
+                contains: "Save the secret key in a file"
                 not_contains: "nsec1do-not-echo-this-secret"
             - send: cfg/key
             - send: { key: enter }
@@ -198,3 +198,104 @@ scenarios:
             - send: q
       - assert: { exit_code: 0, file: { path: login/accounts/main.json, contains: "bunker://" } }
       - assert: { file: { path: published.json, exists: false } }
+
+  - name: CLI login makes a 0644 key private and reports the change
+    skip:
+      os: windows  # Unix file modes do not apply on Windows.
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - run: { command: 'python3 -c "from pathlib import Path; Path(\"cfg/key\").chmod(0o644)"' }
+      - pty:
+          command: nstr login --json
+          rows: 30
+          cols: 120
+          env: *env
+          timeout: 20s
+          session:
+            - expect_screen: { contains: ["Your account is a key pair", "Account name [main]:"] }
+            - send: { key: enter }
+            - expect_screen: { contains: "Key file path or bunker URI (not shown as you type):" }
+            - send: cfg/key
+            - send: { key: enter }
+            - expect_screen: { contains: ["readable by you only (600).", "Relay URL:"] }
+            - send: "${relay}"
+            - send: { key: enter }
+            - expect_screen: { matches: '(?s)Relay URL:.*Relay URL:' }
+            - send: { key: enter }
+            - expect: '"name":"main"'
+      - assert: { exit_code: 0 }
+      - run: { command: 'python3 -c "from pathlib import Path; assert Path(\"cfg/key\").stat().st_mode & 0o777 == 0o600"' }
+      - assert: { exit_code: 0, file: { path: login/accounts/main.json, exists: true } }
+      - assert: { file: { path: requests.jsonl, exists: false } }
+
+  - name: form login makes a 0644 key private and keeps the notice
+    skip:
+      os: windows  # Unix file modes do not apply on Windows.
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - run: { command: 'python3 -c "from pathlib import Path; Path(\"cfg/key\").chmod(0o644)"' }
+      - pty:
+          command: nstr
+          graphics: kitty
+          rows: 30
+          cols: 120
+          env: *env
+          timeout: 30s
+          session:
+            - expect_screen: { contains: ["Log in to Nostr", "ctrl+o browse"] }
+            - send: { key: enter }
+            - expect_screen: { contains: "Key file path or bunker URI" }
+            - send: cfg/key
+            - send: { key: enter }
+            - expect_screen: { contains: ["readable by you only (600).", "npub1wmzszgqc4h2r7n2m8ppw"] }
+            - send: "${relay}"
+            - send: { key: enter }
+            - expect_screen: { contains: ["1 Home", "返信です"], not_contains: "Log in to Nostr" }
+            - send: q
+      - assert: { exit_code: 0 }
+      - run: { command: 'python3 -c "from pathlib import Path; assert Path(\"cfg/key\").stat().st_mode & 0o777 == 0o600"' }
+      - assert: { exit_code: 0, file: { path: login/accounts/main.json, exists: true } }
+      - assert: { file: { path: published.json, exists: false } }
+
+  - name: ctrl+o browses hidden folders and chooses a key file in the form
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - run:
+          command: >-
+            python3 -c "from pathlib import Path; p=Path('browse/.keys'); p.mkdir(parents=True); k=p/'login-key'; k.write_text(Path('cfg/key').read_text(encoding='utf-8'), encoding='utf-8'); k.chmod(0o600)"
+      - pty:
+          command: nstr
+          graphics: kitty
+          rows: 30
+          cols: 120
+          env: *env
+          timeout: 30s
+          session:
+            - expect_screen: { contains: ["Log in to Nostr", "ctrl+o browse"] }
+            - send: { key: enter }
+            - expect_screen: { contains: "Key file path or bunker URI" }
+            - send: browse/
+            - send: { key: ctrl-o }
+            - expect_screen: { contains: ["Choose a file", ".keys/", ". hidden"], not_contains: "Attach pictures" }
+            - send: { key: enter }
+            - expect_screen: { contains: ["Choose a file", "login-key"] }
+            - send: { key: enter }
+            - expect_screen: { contains: ["Log in to Nostr", "npub1wmzszgqc4h2r7n2m8ppw"], not_contains: "Choose a file" }
+            - send: "${relay}"
+            - send: { key: enter }
+            - expect_screen: { contains: ["1 Home", "返信です"], not_contains: "Log in to Nostr" }
+            - send: q
+      - assert: { exit_code: 0 }
+      - run:
+          command: >-
+            python3 -c "import json; from pathlib import Path; c=json.loads(Path('login/accounts/main.json').read_text(encoding='utf-8')); assert Path(c['keyFile']) == Path('browse/.keys/login-key').resolve(); assert c['publicKey'] == '76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742'"
+      - assert: { exit_code: 0, file: { path: published.json, exists: false } }

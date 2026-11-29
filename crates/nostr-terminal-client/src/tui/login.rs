@@ -22,6 +22,8 @@ pub(super) struct Form {
     fields: [TextInput; 4],
     focus: usize,
     message: String,
+    repaired: Option<std::path::PathBuf>,
+    browser: Option<terminal_kit::files::Browser>,
 }
 pub(super) enum Action {
     None,
@@ -40,18 +42,24 @@ impl Form {
             ],
             focus: 0,
             message: String::new(),
+            repaired: None,
+            browser: None,
         }
     }
     fn bunker(&self) -> bool {
         self.fields[1].text().trim().starts_with("bunker://")
     }
-    fn details(&self) -> Result<Details> {
+    fn details(&mut self) -> Result<Details> {
         let mut details = Details {
             name: Some(self.fields[0].text().trim().into()),
             relays: crate::login::relays(&self.fields[3].text()),
             ..Details::default()
         };
-        details.source(&self.fields[1].text())?;
+        let result = details.source(&self.fields[1].text());
+        if details.repaired.is_some() {
+            self.repaired = details.repaired.take();
+        }
+        result?;
         if details.bunker.is_some() || !self.fields[2].is_empty() {
             details.public = Some(self.fields[2].text().trim().into());
         }
@@ -64,7 +72,11 @@ impl Form {
             }
             1 => {
                 let mut details = Details::default();
-                details.source(&self.fields[1].text())?;
+                let result = details.source(&self.fields[1].text());
+                if details.repaired.is_some() {
+                    self.repaired = details.repaired.take();
+                }
+                result?;
                 if let Some(public) = details.public {
                     let npub = crate::output::user(&public)?["username"]
                         .as_str()
@@ -82,6 +94,9 @@ impl Form {
         Ok(())
     }
     pub(super) fn paste(&mut self, value: &str) {
+        if self.browser.is_some() {
+            return;
+        }
         if (self.focus == 1 || value.trim().starts_with("nsec"))
             && let Err(e) = crate::login::refuse_secret(value)
         {
@@ -101,6 +116,46 @@ impl Form {
     }
     pub(super) fn key(&mut self, key: KeyEvent) -> Action {
         if key.kind == KeyEventKind::Release {
+            return Action::None;
+        }
+        if let Some(browser) = &mut self.browser {
+            match browser.key(key) {
+                terminal_kit::files::Action::Choose(paths) => {
+                    self.browser = None;
+                    if let Some(path) = paths.first() {
+                        self.fields[1] = TextInput::single(&crate::login::home_relative(path));
+                        self.fields[2] = TextInput::single("");
+                        match self.validate_field() {
+                            Ok(()) => {
+                                self.message.clear();
+                                self.focus = 3;
+                            }
+                            Err(e) => self.message = e.error,
+                        }
+                    }
+                }
+                terminal_kit::files::Action::Close => self.browser = None,
+                terminal_kit::files::Action::None => (),
+            }
+            return Action::None;
+        }
+        if self.focus == 1
+            && ((key.code == KeyCode::Char('o') && key.modifiers.contains(KeyModifiers::CONTROL))
+                || (key.code == KeyCode::Enter && self.fields[1].is_empty()))
+        {
+            let value = self.fields[1].text();
+            let path = terminal_kit::files::expand_home(value.trim());
+            let dir = if value.trim().is_empty() || self.bunker() {
+                dirs::home_dir().unwrap_or_else(|| std::path::PathBuf::from("."))
+            } else if path.is_dir() {
+                path
+            } else {
+                path.parent()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .unwrap_or_else(|| std::path::Path::new("."))
+                    .to_path_buf()
+            };
+            self.browser = Some(terminal_kit::files::Browser::open_file(&dir));
             return Action::None;
         }
         if key.code == KeyCode::Esc
@@ -158,8 +213,9 @@ impl Form {
     pub(super) fn draw(&self, frame: &mut Frame, area: Rect, language: &str, theme: &Theme) {
         let lang = Lang::from_code(language).unwrap_or(Lang::En);
         let t = |s| crate::i18n::CATALOG.t(lang, s);
-        let width = area.width.min(84);
-        let height = area.height.min(22);
+        let outer = area;
+        let width = area.width.min(100);
+        let height = area.height.min(28);
         let area = Rect::new(
             area.x + (area.width - width) / 2,
             area.y + (area.height - height) / 2,
@@ -178,14 +234,23 @@ impl Form {
             frame.render_widget(Paragraph::new(t(n!("Terminal too small"))), inner);
             return;
         }
+        // Wrapped by display cells, so wide characters never run into the border.
+        let intro_lines: Vec<String> = t(crate::login::INTRO)
+            .lines()
+            .flat_map(|line| terminal_kit::text::wrap(line, usize::from(inner.width.max(1))))
+            .collect();
+        let room = inner.height.saturating_sub(13);
         let [intro, fields, message, hints] = Layout::vertical([
-            Constraint::Length(inner.height.saturating_sub(13).min(5)),
+            Constraint::Length((intro_lines.len() as u16 + 1).min(room)),
             Constraint::Length(8),
             Constraint::Min(2),
             Constraint::Length(3),
         ])
         .areas(inner);
-        frame.render_widget(Paragraph::new(t(n!("Your key stays in your file. Use nsec or 64-hex and chmod 600.\nEnter a file path or NIP-46 bunker URI, never the secret key.\nTab or enter checks the file."))).style(theme.dim()).wrap(Wrap { trim: false }), intro);
+        frame.render_widget(
+            Paragraph::new(intro_lines.join("\n")).style(theme.dim()),
+            intro,
+        );
         let labels = [
             n!("Account name"),
             n!("Key file path or bunker URI"),
@@ -224,13 +289,37 @@ impl Form {
                 terminal_kit::view::draw_single_input(frame, field, &self.fields[i], focused);
             }
         }
-        frame.render_widget(
-            Paragraph::new(t(&self.message))
-                .style(theme.error())
-                .wrap(Wrap { trim: false }),
-            message,
-        );
-        frame.render_widget(Paragraph::new(t(n!("tab / shift+tab field · enter next / save on relays\nctrl+s save · ctrl+u clear · esc quit"))).style(theme.dim()).wrap(Wrap { trim: false }), hints);
+        // The permission notice is news, not a problem; only errors are red.
+        let mut lines = Vec::new();
+        if let Some(path) = &self.repaired {
+            lines.push(ratatui::text::Line::styled(
+                crate::login::private_message(lang, path),
+                theme.accent(),
+            ));
+        }
+        if !self.message.is_empty() {
+            lines.push(ratatui::text::Line::styled(
+                t(&self.message).to_owned(),
+                theme.error(),
+            ));
+        }
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), message);
+        frame.render_widget(Paragraph::new(t(n!("tab / shift+tab field · enter next / save on relays\nctrl+o browse · ctrl+s save · ctrl+u clear · esc quit"))).style(theme.dim()).wrap(Wrap { trim: false }), hints);
+        if let Some(browser) = &self.browser {
+            // Keep the form border, without clipped text beside the browser.
+            frame.render_widget(Clear, inner);
+            browser.clone().draw(
+                frame,
+                outer,
+                &mut terminal_kit::media::images::Images::none(),
+                theme,
+                if lang == Lang::Ja {
+                    super::keys::browser_ja
+                } else {
+                    |s| s
+                },
+            );
+        }
     }
 }
 
@@ -298,6 +387,121 @@ mod tests {
     }
     fn next(form: &mut Form) {
         form.key(KeyEvent::from(KeyCode::Enter));
+    }
+
+    #[test]
+    fn browser_selects_key_derives_npub_and_cancel_keeps_form() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = k256::schnorr::SigningKey::from_slice(&[1; 32]).unwrap();
+        let config = crate::config::Config::test_key(&key, dir.path());
+        let mut form = Form::new(None);
+        next(&mut form);
+        form.paste(dir.path().to_str().unwrap());
+        form.key(KeyEvent::new(KeyCode::Char('o'), KeyModifiers::CONTROL));
+        let rendered = screen(&form, "en", 100, 28);
+        assert!(rendered.contains("Choose a file"));
+        assert!(!rendered.contains("Attach pictures"));
+        // The browser starts on the first file, after the parent directory.
+        next(&mut form);
+        assert!(form.browser.is_none());
+        assert_eq!(form.focus, 3);
+        assert_eq!(
+            crate::login::public(&form.fields[2].text()).unwrap(),
+            config.public
+        );
+        form.focus = 1;
+        form.fields[1] = TextInput::single("");
+        next(&mut form);
+        assert!(form.browser.is_some());
+        assert!(matches!(
+            form.key(KeyEvent::from(KeyCode::Esc)),
+            Action::None
+        ));
+        assert!(form.browser.is_none());
+        assert!(form.fields[1].is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn form_repairs_key_permissions_and_keeps_notice_after_validation() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("key");
+        std::fs::write(&path, "01".repeat(32)).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        let mut form = Form::new(None);
+        next(&mut form);
+        form.paste(path.to_str().unwrap());
+        next(&mut form);
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert!(screen(&form, "en", 120, 30).contains("readable by you only (600)."));
+        assert!(screen(&form, "ja", 120, 30).contains("自分だけが読めるようにしました（600）"));
+        assert!(!form.fields[2].is_empty());
+    }
+
+    #[test]
+    fn japanese_form_has_no_english_sentences_in_intro_labels_hints_or_errors() {
+        let mut form = Form::new(None);
+        for error in [
+            "",
+            crate::login::SAVE_KEY,
+            "configure between 1 and 16 relays",
+            "Cannot inspect key file; check that it exists and is readable.",
+            "keyFile must be a regular file, not a symlink",
+            "Enter a valid public key as hex, npub or nprofile.",
+        ] {
+            form.message = error.into();
+            let rendered = screen(&form, "ja", 120, 32);
+            for english in [
+                "Your account",
+                "nstr reads",
+                "Or use",
+                "Relays are",
+                "Account name",
+                "Key file path",
+                "Public key",
+                "comma separated",
+                "browse",
+                "save",
+                "quit",
+                "next",
+            ] {
+                assert!(!rendered.contains(english), "{rendered}");
+            }
+            if !error.is_empty() {
+                assert!(!rendered.contains(error), "{rendered}");
+            }
+            for japanese in [
+                "鍵のペア",
+                "別の Nostr アプリ",
+                "秘密鍵は送信しません",
+                "遠隔署名",
+                "送受信するサーバー",
+                "ctrl+o ファイル選択",
+            ] {
+                assert!(rendered.contains(japanese), "{rendered}");
+            }
+        }
+        let dir = tempfile::tempdir().unwrap();
+        form.focus = 1;
+        form.fields[1] = TextInput::single(dir.path().to_str().unwrap());
+        form.key(KeyEvent::new(KeyCode::Char('o'), KeyModifiers::CONTROL));
+        let rendered = screen(&form, "ja", 120, 32);
+        for english in [
+            "Choose a file",
+            "move",
+            "choose",
+            "parent",
+            "hidden",
+            "cancel",
+        ] {
+            assert!(!rendered.contains(english), "{rendered}");
+        }
+        assert!(rendered.contains("ファイルを選択"));
+        assert!(rendered.contains("隠し項目"));
     }
 
     #[test]
@@ -397,7 +601,7 @@ mod tests {
             }
         }
         next(&mut form);
-        next(&mut form);
+        form.key(KeyEvent::from(KeyCode::Tab));
         assert!(
             screen(&form, "ja", 100, 26).contains("鍵ファイルのパスか NIP-46 bunker URI を入力")
         );

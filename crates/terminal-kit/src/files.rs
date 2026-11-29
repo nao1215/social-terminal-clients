@@ -1,5 +1,6 @@
-//! A directory browser for choosing pictures or a video, with keyboard
-//! navigation, multi-selection and a picture preview shared by the clients.
+//! A directory browser for media attachments or one regular file. Media mode
+//! supports multi-selection and picture previews; single-file mode shows all
+//! file types and hidden entries without previews.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -7,6 +8,11 @@ use std::path::{Path, PathBuf};
 use crossterm::event::{KeyCode, KeyEvent};
 
 mod view;
+
+const FILE_TITLE: &str = crate::n!("Choose a file");
+const FILE_ERROR: &str = crate::n!("Cannot read folder.");
+const FILE_HINTS: &str =
+    crate::n!("↑/↓ move · enter choose / open · ← parent · ~ home · . hidden · esc cancel");
 
 /// The pictures a note can carry, by extension.
 const PICTURES: &[&str] = &["jpg", "jpeg", "png", "gif", "webp", "avif"];
@@ -92,6 +98,8 @@ pub struct Browser {
     room: usize,
     /// Whether videos are listed too (not next to pictures attached).
     videos: bool,
+    /// Choose any single regular file, with no preview or marking.
+    single_file: bool,
     /// A message about the last key, such as "no room for more".
     note: Option<String>,
 }
@@ -126,10 +134,22 @@ impl Browser {
             marked: Vec::new(),
             room: room.max(1),
             videos,
+            single_file: false,
             note: None,
         };
         b.read(None);
         b
+    }
+
+    /// Choose one regular file of any type at `dir`. Hidden entries start
+    /// visible and `.` toggles them. No marking or image previews are used.
+    /// Symlink files are excluded; folder links remain navigable.
+    pub fn open_file(dir: &Path) -> Self {
+        let mut browser = Self::open(dir, 1, false);
+        browser.single_file = true;
+        browser.show_hidden = true;
+        browser.read(None);
+        browser
     }
 
     /// The selected entry.
@@ -164,7 +184,10 @@ impl Browser {
                     let kind = if meta.is_dir() {
                         EntryKind::Dir
                     } else if meta.is_file()
-                        && (is_picture_name(&name) || (self.videos && is_video_name(&name)))
+                        && (self.single_file
+                            || is_picture_name(&name)
+                            || (self.videos && is_video_name(&name)))
+                        && (!self.single_file || entry.file_type().is_ok_and(|kind| kind.is_file()))
                     {
                         EntryKind::Media
                     } else {
@@ -276,7 +299,7 @@ impl Browser {
                     self.enter(home, None);
                 }
             }
-            KeyCode::Char(' ') => self.toggle_mark(),
+            KeyCode::Char(' ') if !self.single_file => self.toggle_mark(),
             KeyCode::Enter | KeyCode::Char('l') | KeyCode::Right => {
                 let Some(e) = self.current().cloned() else {
                     return Action::None;
@@ -328,6 +351,32 @@ mod tests {
 
     fn names(b: &Browser) -> Vec<&str> {
         b.items.iter().map(|e| e.name.as_str()).collect()
+    }
+
+    #[test]
+    fn single_file_lists_hidden_and_nonmedia_without_marking_or_following_file_links() {
+        let dir = tree();
+        let pics = dir.path().join("pics");
+        fs::write(pics.join(".key"), "secret").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(pics.join(".key"), pics.join("link")).unwrap();
+        let mut b = Browser::open_file(&pics);
+        assert!(names(&b).contains(&".key"));
+        assert!(names(&b).contains(&"notes.txt"));
+        assert!(names(&b).contains(&"clip.mp4"));
+        assert!(!names(&b).contains(&"link"));
+        b.key(key('j'));
+        assert_eq!(b.current().unwrap().name, ".key");
+        b.key(key(' '));
+        assert!(b.marked.is_empty());
+        assert_eq!(
+            b.key(code(KeyCode::Enter)),
+            Action::Choose(vec![pics.join(".key")])
+        );
+        b.key(key('.'));
+        assert!(!names(&b).contains(&".key"));
+        b.key(code(KeyCode::Esc));
+        assert!(!names(&Browser::open(&pics, 4, false)).contains(&".key"));
     }
 
     #[test]

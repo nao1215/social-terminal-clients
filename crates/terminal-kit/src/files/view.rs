@@ -13,7 +13,8 @@ use ratatui::{
 };
 
 impl Browser {
-    /// Draw the browser and its picture preview using the client's translation function.
+    /// Draw the browser using the client's translation function. Picture previews
+    /// are drawn only in media mode, never for [`Browser::open_file`].
     pub fn draw(
         &mut self,
         frame: &mut Frame,
@@ -36,7 +37,9 @@ fn draw_browser(
     t: &Theme,
     translate: fn(&str) -> &str,
 ) {
-    let title = if b.videos {
+    let title = if b.single_file {
+        translate(super::FILE_TITLE)
+    } else if b.videos {
         translate("Attach pictures (up to {}) or a video")
     } else {
         translate("Attach pictures (up to {})")
@@ -83,10 +86,19 @@ fn draw_browser(
     );
     let [left, right] =
         Layout::horizontal([Constraint::Percentage(45), Constraint::Min(10)]).areas(body);
+    let left = if b.single_file { body } else { left };
     let mut rows = left;
     if let Some(e) = &b.error {
         frame.render_widget(
-            Paragraph::new(format!(" {e}")).style(t.error()),
+            Paragraph::new(format!(
+                " {}",
+                if b.single_file {
+                    translate(super::FILE_ERROR)
+                } else {
+                    e
+                }
+            ))
+            .style(t.error()),
             Rect { height: 1, ..left },
         );
         rows.y += 1;
@@ -145,40 +157,47 @@ fn draw_browser(
         width: right.width.saturating_sub(2),
         ..right
     };
-    match b.current() {
-        Some(e) if e.kind == EntryKind::Media => {
-            let pic = Rect {
-                height: preview.height.saturating_sub(3),
-                ..preview
-            };
-            if super::is_picture_name(&e.name) {
-                images.draw_file(frame, pic, &e.path);
-            }
-            frame.render_widget(
-                Paragraph::new(vec![
-                    Line::styled(
-                        truncate(&e.name, usize::from(preview.width)),
-                        Style::new().bold(),
-                    ),
-                    Line::styled(human_bytes(e.bytes), t.dim()),
-                ]),
-                Rect {
-                    y: pic.bottom() + 1,
-                    height: 2,
+    if !b.single_file {
+        match b.current() {
+            Some(e) if e.kind == EntryKind::Media => {
+                let pic = Rect {
+                    height: preview.height.saturating_sub(3),
                     ..preview
-                },
-            );
+                };
+                if super::is_picture_name(&e.name) {
+                    images.draw_file(frame, pic, &e.path);
+                }
+                frame.render_widget(
+                    Paragraph::new(vec![
+                        Line::styled(
+                            truncate(&e.name, usize::from(preview.width)),
+                            Style::new().bold(),
+                        ),
+                        Line::styled(human_bytes(e.bytes), t.dim()),
+                    ]),
+                    Rect {
+                        y: pic.bottom() + 1,
+                        height: 2,
+                        ..preview
+                    },
+                );
+            }
+            Some(_) => frame.render_widget(
+                Paragraph::new(translate("enter opens the folder")).style(t.dim()),
+                preview,
+            ),
+            None => frame.render_widget(
+                Paragraph::new(translate("no folders, pictures, or videos here")).style(t.dim()),
+                preview,
+            ),
         }
-        Some(_) => frame.render_widget(
-            Paragraph::new(translate("enter opens the folder")).style(t.dim()),
-            preview,
-        ),
-        None => frame.render_widget(
-            Paragraph::new(translate("no folders, pictures, or videos here")).style(t.dim()),
-            preview,
-        ),
     }
-    if let Some(note) = &b.note {
+    if b.single_file {
+        frame.render_widget(
+            Paragraph::new(translate(super::FILE_HINTS)).style(t.dim()),
+            foot,
+        );
+    } else if let Some(note) = &b.note {
         frame.render_widget(Line::styled(format!(" {note}"), t.error()), foot);
     } else {
         crate::hints::draw_attachments(frame, foot, t, translate);

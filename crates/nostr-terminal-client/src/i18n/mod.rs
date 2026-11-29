@@ -19,6 +19,10 @@ mod tests {
                     marks: &["n!(", "t(", "tf("],
                 },
                 SourceRoot {
+                    path: "../terminal-kit/src/files.rs",
+                    marks: &["n!("],
+                },
+                SourceRoot {
                     path: "../terminal-kit/src/files/view.rs",
                     marks: &["translate("],
                 },

@@ -1,14 +1,17 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 6 scenarios
+1 suite · 9 scenarios
 ## Contents
-- [nstr guided login](#nstr-guided-login): 6 scenarios
+- [nstr guided login](#nstr-guided-login): 9 scenarios
   - [interactive CLI derives the public key and refuses pasted secrets without echo](#scenario-interactive-cli-derives-the-public-key-and-refuses-pasted-secrets-without-echo)
   - [interactive bunker CLI asks for a public key and saves without contacting the signer](#scenario-interactive-bunker-cli-asks-for-a-public-key-and-saves-without-contacting-the-signer)
   - [first-run form validates fields derives public and saves with enter on relays](#scenario-first-run-form-validates-fields-derives-public-and-saves-with-enter-on-relays)
   - [Accounts a opens the same form and ctrl+s adds a usable account](#scenario-accounts-a-opens-the-same-form-and-ctrls-adds-a-usable-account)
   - [noninteractive missing values fail and explicit key files derive without prompting](#scenario-noninteractive-missing-values-fail-and-explicit-key-files-derive-without-prompting)
   - [Japanese bunker form edits the public key and never contacts the signer](#scenario-japanese-bunker-form-edits-the-public-key-and-never-contacts-the-signer)
+  - [CLI login makes a 0644 key private and reports the change](#scenario-cli-login-makes-a-0644-key-private-and-reports-the-change)
+  - [form login makes a 0644 key private and keeps the notice](#scenario-form-login-makes-a-0644-key-private-and-keeps-the-notice)
+  - [ctrl+o browses hidden folders and chooses a key file in the form](#scenario-ctrlo-browses-hidden-folders-and-chooses-a-key-file-in-the-form)
 
 ## nstr guided login
 Source: `crates/nostr-terminal-client/e2e/atago/login.atago.yaml`
@@ -148,3 +151,79 @@ nstr login pasted --key-file nsec1never-echo-this --relay "${relay}" --json
 - exit code is `0`
 - file `login/accounts/main.json` contains `bunker://`
 - file `published.json` does not exist
+
+### Scenario: CLI login makes a 0644 key private and reports the change
+_skipped on Windows_
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; Path(\"cfg/key\").chmod(0o644)"
+# interactive (pty): nstr login --json
+python3 -c "from pathlib import Path; assert Path(\"cfg/key\").stat().st_mode & 0o777 == 0o600"
+```
+
+#### Then
+- after `interactive (pty): nstr login --json`:
+  - exit code is `0`
+- after `python3 -c "from pathlib import Path; assert Path(\"cfg/key\").stat().st_mode & 0o777 == 0o600"`:
+  - exit code is `0`
+  - file `login/accounts/main.json` exists
+  - file `requests.jsonl` does not exist
+
+#### Generated artifacts
+- `login/accounts/main.json`
+
+### Scenario: form login makes a 0644 key private and keeps the notice
+_skipped on Windows_
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; Path(\"cfg/key\").chmod(0o644)"
+# interactive (pty): nstr
+python3 -c "from pathlib import Path; assert Path(\"cfg/key\").stat().st_mode & 0o777 == 0o600"
+```
+
+#### Then
+- after `interactive (pty): nstr`:
+  - exit code is `0`
+- after `python3 -c "from pathlib import Path; assert Path(\"cfg/key\").stat().st_mode & 0o777 == 0o600"`:
+  - exit code is `0`
+  - file `login/accounts/main.json` exists
+  - file `published.json` does not exist
+
+#### Generated artifacts
+- `login/accounts/main.json`
+
+### Scenario: ctrl+o browses hidden folders and chooses a key file in the form
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; p=Path('browse/.keys'); p.mkdir(parents=True); k=p/'login-key'; k.write_text(Path('cfg/key').read_text(encoding='utf-8'), encoding='utf-8'); k.chmod(0o600)"
+# interactive (pty): nstr
+python3 -c "import json; from pathlib import Path; c=json.loads(Path('login/accounts/main.json').read_text(encoding='utf-8')); assert Path(c['keyFile']) == Path('browse/.keys/login-key').resolve(); assert c['publicKey'] == '76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742'"
+```
+
+#### Then
+- after `interactive (pty): nstr`:
+  - exit code is `0`
+- after `python3 -c "import json; from pathlib import Path; c=json.loads(Path('login/accounts/main.json').read_text(encoding='utf-8')); assert Path(c['keyFile']) == Path('browse/.keys/login-key').resolve(); assert c['publicKey'] == '76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742'"`:
+  - exit code is `0`
+  - file `published.json` does not exist
