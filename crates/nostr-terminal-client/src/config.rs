@@ -17,11 +17,23 @@ use zeroize::Zeroizing;
 /// Environment variable that overrides the config directory.
 pub(crate) const CONFIG_DIR_ENV: &str = "NSTR_CONFIG_DIR";
 
+#[cfg(not(test))]
+fn platform_config_dir() -> Option<PathBuf> {
+    dirs::config_dir().map(|d| d.join("nstr"))
+}
+// Unit tests never look at the person's own accounts.
+#[cfg(test)]
+fn platform_config_dir() -> Option<PathBuf> {
+    // Keep the platform lookup so both builds fail the same way without one.
+    dirs::config_dir()
+        .map(|_| std::env::temp_dir().join(format!("nstr-test-no-config-{}", std::process::id())))
+}
+
 pub(crate) fn config_dir() -> Result<PathBuf> {
     if let Some(dir) = std::env::var_os(CONFIG_DIR_ENV).filter(|v| !v.is_empty()) {
         return Ok(PathBuf::from(dir));
     }
-    dirs::config_dir().map(|d| d.join("nstr")).ok_or_else(|| {
+    platform_config_dir().ok_or_else(|| {
         Error::file(format!(
             "cannot locate the config directory; set {CONFIG_DIR_ENV}"
         ))

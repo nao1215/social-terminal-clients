@@ -66,7 +66,7 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
         "Public key is required for a bunker or read-only account.",
         "bunker または読み取り専用アカウントには公開鍵が必要です。",
     ),
-    ("Account name [main]: ", "アカウント名 [main]: "),
+    ("Account name [{}]: ", "アカウント名 [{}]: "),
     (
         "Key file path or bunker URI (not shown as you type): ",
         "鍵ファイルのパスか bunker URI（入力は表示しません）: ",
@@ -101,8 +101,8 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
     ),
     ("Log in to Nostr", "Nostr にログイン"),
     (
-        "Your account is a key pair. Create it in another Nostr app; save the secret key (nsec) in a file on this computer.\nnstr reads that file only to sign and decrypt. It never sends the secret key.\nOr use a NIP-46 bunker (remote signer) instead.\nRelays are servers that send and receive your notes. Pick one or more, e.g. wss://relay.damus.io.",
-        "アカウントは鍵のペアです。別の Nostr アプリで作り、秘密鍵（nsec）をこの端末のファイルに保存します。\nnstr は署名と復号のときだけ読みます。秘密鍵は送信しません。\n代わりに NIP-46 bunker（遠隔署名）も使えます。\nリレーは投稿を送受信するサーバーです。1つ以上選びます。例: wss://relay.damus.io",
+        "Your account is a key pair. If you already use Nostr, export its secret key (nsec) from your app; if not, create an account in a Nostr app first. Save the nsec as one line in a file on this computer.\nnstr reads that file only to sign and decrypt. It never sends the secret key.\nOr use a NIP-46 bunker (remote signer), or leave the key file empty and enter your npub to read only.\nRelays are servers that send and receive your notes. Copy them from your Nostr app's relay settings, or start with wss://relay.damus.io.",
+        "アカウントは鍵のペアです。Nostr をもう使っているなら、そのアプリから秘密鍵（nsec）を書き出します。初めてなら、先に Nostr アプリでアカウントを作ります。nsec を1行だけ書いたファイルをこの端末に保存します。\nnstr は署名と復号のときだけ読みます。秘密鍵は送信しません。\nNIP-46 bunker（遠隔署名）も使えます。鍵ファイルを空にして npub を入れると、読むだけで使えます。\nリレーは投稿を送受信するサーバーです。Nostr アプリのリレー設定から写すか、wss://relay.damus.io から始めます。",
     ),
     ("Account name", "アカウント名"),
     (
@@ -110,8 +110,24 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
         "鍵ファイルのパスか bunker URI",
     ),
     (
-        "Public key (hex, npub or nprofile)",
-        "公開鍵（16進数、npub または nprofile）",
+        "Your account's public key (the npub on your profile)",
+        "アカウントの公開鍵（プロフィールに出ている npub）",
+    ),
+    (
+        "Public key to read only (npub); empty key file above",
+        "読むだけのときの公開鍵（npub）。上の鍵ファイルは空にします",
+    ),
+    (
+        "Read only: enter your public key (npub). Posting needs a key file or a bunker.",
+        "読むだけで使います。公開鍵（npub）を入れてください。投稿するには鍵ファイルか bunker が要ります。",
+    ),
+    (
+        "Enter your account's public key, the npub shown on your profile, not the bunker's key.",
+        "bunker の鍵ではなく、プロフィールに出ているアカウントの公開鍵（npub）を入れてください。",
+    ),
+    (
+        "An account with this name is already saved. Choose another name, such as work.",
+        "この名前のアカウントはもう保存されています。work などの別の名前にしてください。",
     ),
     (
         "Public key (derived from key file)",
@@ -122,8 +138,8 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
         "リレー（1〜16個、カンマ区切り。例 wss://relay.damus.io）",
     ),
     (
-        "tab / shift+tab field · enter next / save on relays\nctrl+o browse · ctrl+s save · ctrl+u clear · esc quit",
-        "tab / shift+tab 項目移動 · enter 次へ / リレー欄で保存\nctrl+o ファイル選択 · ctrl+s 保存 · ctrl+u 消去 · esc 終了",
+        "tab / shift+tab field · enter next field, saves on Relays\nctrl+o browse · ctrl+s save · ctrl+u clear · esc cancel",
+        "tab / shift+tab 項目移動 · enter 次へ / リレー欄で保存\nctrl+o ファイル選択 · ctrl+s 保存 · ctrl+u 消去 · esc 中止",
     ),
     (
         "account names use 1–64 ASCII letters, digits, - or _",

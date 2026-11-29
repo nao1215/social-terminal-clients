@@ -26,9 +26,13 @@ pub(crate) struct Details {
 
 pub(crate) const SAVE_KEY: &str = n!("Save the secret key in a file, then enter its path.");
 pub(crate) const INTRO: &str = n!(
-    "Your account is a key pair. Create it in another Nostr app; save the secret key (nsec) in a file on this computer.\nnstr reads that file only to sign and decrypt. It never sends the secret key.\nOr use a NIP-46 bunker (remote signer) instead.\nRelays are servers that send and receive your notes. Pick one or more, e.g. wss://relay.damus.io."
+    "Your account is a key pair. If you already use Nostr, export its secret key (nsec) from your app; if not, create an account in a Nostr app first. Save the nsec as one line in a file on this computer.\nnstr reads that file only to sign and decrypt. It never sends the secret key.\nOr use a NIP-46 bunker (remote signer), or leave the key file empty and enter your npub to read only.\nRelays are servers that send and receive your notes. Copy them from your Nostr app's relay settings, or start with wss://relay.damus.io."
 );
 
+pub(crate) const READ_ONLY: &str =
+    n!("Read only: enter your public key (npub). Posting needs a key file or a bunker.");
+const BUNKER_PUBLIC: &str =
+    n!("Enter your account's public key, the npub shown on your profile, not the bunker's key.");
 pub(crate) const NEED_SOURCE: &str = n!("Enter a key file path or a NIP-46 bunker URI.");
 
 /// Catch pasted secrets before treating them as paths or including them in errors.
@@ -243,16 +247,14 @@ impl Details {
     ) -> Result<()> {
         if self.name.is_none() {
             loop {
-                let name = ask(
-                    reader,
-                    writer,
-                    self.lang,
-                    n!("Account name [main]: "),
-                    false,
-                )?;
-                let name = if name.is_empty() { "main".into() } else { name };
-                match accounts::name(&name) {
-                    Ok(_) => {
+                let default = accounts::unused_name();
+                let prompt =
+                    crate::i18n::CATALOG.tf(self.lang, n!("Account name [{}]: "), &[&default]);
+                let name = ask(reader, writer, self.lang, &prompt, false)?;
+                let name = if name.is_empty() { default } else { name };
+                match accounts::name(&name).and_then(accounts::exists) {
+                    Ok(true) => message(writer, self.lang, accounts::TAKEN)?,
+                    Ok(false) => {
                         self.name = Some(name);
                         break;
                     }
@@ -269,6 +271,10 @@ impl Details {
                     n!("Key file path or bunker URI (not shown as you type): "),
                     raw,
                 )?;
+                if source.is_empty() {
+                    message(writer, self.lang, READ_ONLY)?;
+                    break;
+                }
                 let supplied = self.public.clone();
                 let result = self.source(&source);
                 if let Some(path) = self.repaired.take() {
@@ -322,6 +328,9 @@ impl Details {
             }
             self.public = Some(derived);
         } else if self.public.is_none() {
+            if self.bunker.is_some() {
+                message(writer, self.lang, BUNKER_PUBLIC)?;
+            }
             loop {
                 let value = ask(
                     reader,
@@ -583,6 +592,21 @@ mod tests {
             std::fs::canonicalize(&path).unwrap().to_str().unwrap()
         );
         assert!(!value.to_string().contains(&secret));
+    }
+
+    #[test]
+    fn empty_source_reads_only_with_the_typed_public_key() {
+        let (_dir, _path, _secret, public) = fixture();
+        let mut details = Details::default();
+        let output = run_prompt(
+            &mut details,
+            &format!("reader\n\n{public}\nws://127.0.0.1:1\n\n"),
+        );
+        assert!(output.contains("Read only"), "{output}");
+        let (name, value) = details.validate().unwrap();
+        assert_eq!(name, "reader");
+        assert_eq!(value["publicKey"], public);
+        assert!(value["keyFile"].is_null() && value["bunker"].is_null());
     }
 
     #[test]

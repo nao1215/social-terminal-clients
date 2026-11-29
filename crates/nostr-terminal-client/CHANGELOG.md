@@ -14,6 +14,8 @@ Login explains keys, remote signers and relays in English and Japanese, makes ow
 
 ### Changed
 
+- An empty key file in `nstr login` or the form logs in to read only with the npub you type. The name prompt and form offer an unused name (`main`, then `main-2`) and refuse a saved one before the other questions. The introduction says how to get the nsec from the Nostr app you use and where to copy relays from, and a bunker asks for your account's npub rather than the bunker's key.
+
 - The first start and `a` in Accounts open a login form with the same fields in place of the JSON editor. A pasted secret key is refused, and the account's npub is shown in the header when the profile has no name.
 
 - Login checks the key file as posting does (a regular file, mode 600 on Unix, one nsec or hex key matching the public key), so a wrong file is reported then rather than at the first post. `nstr login --help` explains each option.

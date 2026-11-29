@@ -87,7 +87,7 @@ Signing requests are sent to the bunker URI's relays concurrently, using the sam
 
 ## Full-screen client
 
-Run `nstr` without a command in an interactive terminal. With no configuration file, a JSON editor opens; Ctrl+S validates and saves it, and Esc exits without saving. Use a public key and a key-file path or bunker URI, not private key material. Home reads the account's kind-1 notes and those of its latest kind-3 contacts; Notifications reads mentions, replies, quotes, reactions, reposts and follows tagging the account; Profile shows the account's kind-0 metadata and notes. Lists load more near the end using inclusive `until` boundaries and deduplicate repeated events. The status row shows how many configured relays completed the latest operation and displays relay warnings.
+Run `nstr` without a command in an interactive terminal. With no account in use, a login form opens; Ctrl+S validates and saves it, and Esc exits without saving. It takes a key-file path or bunker URI, never the secret key itself, or only a public key to read. Home reads the account's kind-1 notes and those of its latest kind-3 contacts; Notifications reads mentions, replies, quotes, reactions, reposts and follows tagging the account; Profile shows the account's kind-0 metadata and notes. Lists load more near the end using inclusive `until` boundaries and deduplicate repeated events. The status row shows how many configured relays completed the latest operation and displays relay warnings.
 
 | Key | Action |
 |---|---|

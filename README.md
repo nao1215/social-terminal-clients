@@ -99,9 +99,9 @@ Run a client without a command to open the full-screen client.
 | bsky | `bsky login`, the first start, or `A` then `a` in the client: your handle and an [app password](https://bsky.app/settings/app-passwords) | Nothing; bsky needs an account |
 | msky | `msky login`, the first start, or `A` then `a` in the client: MiAuth in the browser | `esc` on the login screen reads a server's local and global timelines |
 | mstdn | `mstdn login`, or `A` then `a` in the client: the server name, then OAuth in the browser | `mstdn` reads the local and federated timelines |
-| nstr | `nstr login`, the first start, or `A` then `a` in the client: an account name, your key file (or a NIP-46 bunker URI and its public key) and relays | Nothing; nstr needs a public key and relays |
+| nstr | `nstr login`, the first start, or `A` then `a` in the client: an account name, your key file (or a NIP-46 bunker URI and your public key, or only your npub to read) and relays | Nothing; nstr needs a public key and relays |
 
-nstr has no default relay; you choose one to sixteen, and it checks the ID and signature of every event it reads. Create the key in another Nostr app and save it in a file. Login makes the file private on Unix; ctrl+o in the login form browses for it.
+nstr has no default relay; you choose one to sixteen, and it checks the ID and signature of every event it reads. If you already use Nostr, export the secret key (nsec) from your app; if not, create an account in a Nostr app first. Save the nsec as one line in a file. Login makes the file private on Unix; ctrl+o in the login form browses for it.
 
 All four keep several accounts. `-a` picks one for a run (`-a alice.example` for bsky, `-a @alice@host` for msky and mstdn, `-a NAME` for nstr), and `A` switches in the full-screen client.
 

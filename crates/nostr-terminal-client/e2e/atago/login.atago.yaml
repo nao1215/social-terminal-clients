@@ -79,7 +79,7 @@ scenarios:
           env: *env
           timeout: 30s
           session:
-            - expect_screen: { contains: ["Log in to Nostr", "Account name", "main", "ctrl+s save", "esc quit"] }
+            - expect_screen: { contains: ["Log in to Nostr", "Account name", "main", "ctrl+s save", "esc cancel"] }
             - send: { key: enter }
             - send: { paste: "nsec1do-not-display-this-secret" }
             - expect_screen:
@@ -150,6 +150,39 @@ scenarios:
       - run: { command: 'nstr --account added whoami --json', env: { NSTR_CONFIG_DIR: "${workdir}/cfg" } }
       - assert: { exit_code: 0, stdout: { contains: alice }, file: { path: published.json, exists: false } }
 
+  - name: a taken name is refused at its prompt and an empty key file reads only
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - fixture:
+          file: login/accounts/main.json
+          content: '{"publicKey": "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", "relays": ["ws://127.0.0.1:1/"]}'
+      - pty:
+          command: nstr login --json
+          rows: 30
+          cols: 120
+          env: *env
+          timeout: 20s
+          session:
+            - expect_screen: { contains: "Account name [main-2]:" }
+            - send: main
+            - send: { key: enter }
+            - expect_screen: { contains: "An account with this name is already saved." }
+            - send: { key: enter }
+            - expect_screen: { contains: "Key file path or bunker URI (not shown as you type):" }
+            - send: { key: enter }
+            - expect_screen: { contains: ["Read only: enter your public key (npub).", "Public key (hex, npub or nprofile):"] }
+            - send: 27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589
+            - send: { key: enter }
+            - expect_screen: { contains: "Relay URL:" }
+            - send: "${relay}"
+            - send: { key: enter }
+            - send: { key: enter }
+            - expect: '"name":"main-2"'
+      - assert: { exit_code: 0, file: { path: login/accounts/main-2.json, contains: '"keyFile":null' } }
+
   - name: noninteractive missing values fail and explicit key files derive without prompting
     services:
       - name: relay
@@ -192,7 +225,7 @@ scenarios:
             - send: { key: enter }
             - send: { paste: "bunker://76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742?relay=ws%3A%2F%2F127.0.0.1%3A1" }
             - send: { key: enter }
-            - expect_screen: { contains: "公開鍵（16進数、npub または nprofile）" }
+            - expect_screen: { contains: "アカウントの公開鍵（プロフィールに出ている npub）" }
             - send: { key: enter }
             - expect_screen: { contains: "有効な公開鍵を16進数、npub または nprofile で入力" }
             - send: { paste: "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742" }
@@ -331,19 +364,21 @@ scenarios:
           session:
             - expect_screen:
                 contains:
-                  - "アカウントは鍵のペアです。別の Nostr アプリで作り、秘密鍵（nsec）をこの端末のファイルに保存します。"
+                  - "アカウントは鍵のペアです。"
+                  - "秘密鍵（nsec）を書き出します。"
                   - "nstr は署名と復号のときだけ読みます。秘密鍵は送信しません。"
-                  - "代わりに NIP-46 bunker（遠隔署名）も使えます。"
-                  - "リレーは投稿を送受信するサーバーです。1つ以上選びます。例: wss://relay.damus.io"
+                  - "NIP-46 bunker（遠隔署名）も使えます。"
+                  - "読むだけで使えます。"
+                  - "リレーは投稿を送受信するサーバーです。"
                   - "アカウント名 [main]:"
                 not_contains: &english_cli
                   - "Your account is a key pair."
-                  - "Create it in another Nostr app; save the secret key (nsec) in a file on this computer."
+                  - "If you already use Nostr"
                   - "nstr reads that file only to sign and decrypt."
                   - "It never sends the secret key."
-                  - "Or use a NIP-46 bunker (remote signer) instead."
+                  - "Or use a NIP-46 bunker (remote signer)"
                   - "Relays are servers that send and receive your notes."
-                  - "Pick one or more, e.g. wss://relay.damus.io."
+                  - "Copy them from your Nostr app's relay settings"
                   - "Account name [main]:"
                   - "Key file path or bunker URI (not shown as you type):"
                   - "Save the secret key in a file, then enter its path."
@@ -432,17 +467,16 @@ scenarios:
             - expect_screen: &ja_form
                 contains:
                   - "Nostr にログイン"
-                  - "アカウントは鍵のペアです。別の Nostr アプリで作り、秘密鍵（nsec）"
-                  - "をこの端末のファイルに保存します"
+                  - "アカウントは鍵のペアです。"
                   - "nstr は署名と復号のときだけ読みます。秘密鍵は送信しません。"
-                  - "代わりに NIP-46 bunker（遠隔署名）も使えます。"
-                  - "リレーは投稿を送受信するサーバーです。1つ以上選びます。例: wss://relay.damus.io"
+                  - "NIP-46 bunker（遠隔署名）も使えます。"
+                  - "リレーは投稿を送受信するサーバーです。"
                   - "アカウント名"
                   - "鍵ファイルのパスか bunker URI"
-                  - "公開鍵（鍵ファイルから導出）"
+                  - "読むだけのときの公開鍵（npub）"
                   - "リレー（1〜16個、カンマ区切り。例 wss://relay.damus.io）"
                   - "tab / shift+tab 項目移動 · enter 次へ / リレー欄で保存"
-                  - "ctrl+o ファイル選択 · ctrl+s 保存 · ctrl+u 消去 · esc 終了"
+                  - "ctrl+o ファイル選択 · ctrl+s 保存 · ctrl+u 消去 · esc 中止"
                 # Short fragments also catch English sentences wrapped by the form.
                 not_contains: &english_form
                   - "Log in to Nostr"
@@ -452,7 +486,7 @@ scenarios:
                   - "It never sends"
                   - "Or use a NIP-46"
                   - "Relays are servers"
-                  - "Pick one or more"
+                  - "Copy them from"
                   - "Account name"
                   - "Key file path"
                   - "Public key"
@@ -464,7 +498,7 @@ scenarios:
                   - "ctrl+o browse"
                   - "ctrl+s save"
                   - "ctrl+u clear"
-                  - "esc quit"
+                  - "esc cancel"
                   - "Save the secret key"
                   - "readable by you only"
                   - "each relay must"

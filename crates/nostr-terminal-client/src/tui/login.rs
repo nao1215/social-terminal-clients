@@ -35,7 +35,7 @@ impl Form {
     pub(super) fn new(account: Option<&str>) -> Self {
         Self {
             fields: [
-                TextInput::single(account.unwrap_or("main")),
+                TextInput::single(&account.map_or_else(accounts::unused_name, str::to_owned)),
                 TextInput::single(""),
                 TextInput::single(""),
                 TextInput::single(""),
@@ -49,18 +49,27 @@ impl Form {
     fn bunker(&self) -> bool {
         self.fields[1].text().trim().starts_with("bunker://")
     }
+    /// An empty source reads without signing, so the public key is typed.
+    fn read_only(&self) -> bool {
+        self.fields[1].text().trim().is_empty()
+    }
+    fn needs_public(&self) -> bool {
+        self.bunker() || self.read_only()
+    }
     fn details(&mut self) -> Result<Details> {
         let mut details = Details {
             name: Some(self.fields[0].text().trim().into()),
             relays: crate::login::relays(&self.fields[3].text()),
             ..Details::default()
         };
-        let result = details.source(&self.fields[1].text());
-        if details.repaired.is_some() {
-            self.repaired = details.repaired.take();
+        if !self.read_only() {
+            let result = details.source(&self.fields[1].text());
+            if details.repaired.is_some() {
+                self.repaired = details.repaired.take();
+            }
+            result?;
         }
-        result?;
-        if details.bunker.is_some() || !self.fields[2].is_empty() {
+        if self.needs_public() || !self.fields[2].is_empty() {
             details.public = Some(self.fields[2].text().trim().into());
         }
         Ok(details)
@@ -68,8 +77,11 @@ impl Form {
     fn validate_field(&mut self) -> Result<()> {
         match self.focus {
             0 => {
-                accounts::name(self.fields[0].text().trim())?;
+                if accounts::exists(self.fields[0].text().trim())? {
+                    return Err(crate::error::Error::usage(accounts::TAKEN));
+                }
             }
+            1 if self.read_only() => {}
             1 => {
                 let mut details = Details::default();
                 let result = details.source(&self.fields[1].text());
@@ -181,7 +193,7 @@ impl Form {
             match self.validate_field() {
                 Ok(()) => {
                     self.focus = (self.focus + 1) % 4;
-                    if self.focus == 2 && !self.bunker() {
+                    if self.focus == 2 && !self.needs_public() {
                         self.focus = 3;
                     }
                     self.message.clear();
@@ -190,7 +202,7 @@ impl Form {
             }
         } else if matches!(key.code, KeyCode::BackTab | KeyCode::Up) {
             self.focus = (self.focus + 3) % 4;
-            if self.focus == 2 && !self.bunker() {
+            if self.focus == 2 && !self.needs_public() {
                 self.focus = 1;
             }
             self.message.clear();
@@ -255,7 +267,9 @@ impl Form {
             n!("Account name"),
             n!("Key file path or bunker URI"),
             if self.bunker() {
-                n!("Public key (hex, npub or nprofile)")
+                n!("Your account's public key (the npub on your profile)")
+            } else if self.read_only() {
+                n!("Public key to read only (npub); empty key file above")
             } else {
                 n!("Public key (derived from key file)")
             },
@@ -304,7 +318,7 @@ impl Form {
             ));
         }
         frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), message);
-        frame.render_widget(Paragraph::new(t(n!("tab / shift+tab field · enter next / save on relays\nctrl+o browse · ctrl+s save · ctrl+u clear · esc quit"))).style(theme.dim()).wrap(Wrap { trim: false }), hints);
+        frame.render_widget(Paragraph::new(t(n!("tab / shift+tab field · enter next field, saves on Relays\nctrl+o browse · ctrl+s save · ctrl+u clear · esc cancel"))).style(theme.dim()).wrap(Wrap { trim: false }), hints);
         if let Some(browser) = &self.browser {
             // Keep the form border, without clipped text beside the browser.
             frame.render_widget(Clear, inner);
@@ -476,7 +490,7 @@ mod tests {
             }
             for japanese in [
                 "鍵のペア",
-                "別の Nostr アプリ",
+                "Nostr アプリ",
                 "秘密鍵は送信しません",
                 "遠隔署名",
                 "送受信するサーバー",
@@ -580,7 +594,7 @@ mod tests {
                     "Log in to Nostr",
                     "Account name",
                     "ctrl+s save",
-                    "derived from key file",
+                    "Public key to read only",
                 ],
             ),
             (
@@ -589,7 +603,7 @@ mod tests {
                     "Nostr にログイン",
                     "アカウント名",
                     "ctrl+s 保存",
-                    "鍵ファイルから導出",
+                    "読むだけのときの公開鍵",
                 ],
             ),
         ] {
@@ -602,9 +616,9 @@ mod tests {
         }
         next(&mut form);
         form.key(KeyEvent::from(KeyCode::Tab));
-        assert!(
-            screen(&form, "ja", 100, 26).contains("鍵ファイルのパスか NIP-46 bunker URI を入力")
-        );
+        // An empty source reads only, so the public key is asked for next.
+        assert_eq!(form.focus, 2);
+        assert!(screen(&form, "ja", 100, 26).contains("読むだけのときの公開鍵"));
         for size in [(0, 0), (20, 6), (32, 16)] {
             let _screen = screen(&form, "en", size.0, size.1);
         }

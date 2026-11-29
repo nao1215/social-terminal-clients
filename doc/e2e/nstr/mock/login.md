@@ -1,12 +1,13 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 13 scenarios
+1 suite · 14 scenarios
 ## Contents
-- [nstr guided login](#nstr-guided-login): 13 scenarios
+- [nstr guided login](#nstr-guided-login): 14 scenarios
   - [interactive CLI derives the public key and refuses pasted secrets without echo](#scenario-interactive-cli-derives-the-public-key-and-refuses-pasted-secrets-without-echo)
   - [interactive bunker CLI asks for a public key and saves without contacting the signer](#scenario-interactive-bunker-cli-asks-for-a-public-key-and-saves-without-contacting-the-signer)
   - [first-run form validates fields derives public and saves with enter on relays](#scenario-first-run-form-validates-fields-derives-public-and-saves-with-enter-on-relays)
   - [Accounts a opens the same form and ctrl+s adds a usable account](#scenario-accounts-a-opens-the-same-form-and-ctrls-adds-a-usable-account)
+  - [a taken name is refused at its prompt and an empty key file reads only](#scenario-a-taken-name-is-refused-at-its-prompt-and-an-empty-key-file-reads-only)
   - [noninteractive missing values fail and explicit key files derive without prompting](#scenario-noninteractive-missing-values-fail-and-explicit-key-files-derive-without-prompting)
   - [Japanese bunker form edits the public key and never contacts the signer](#scenario-japanese-bunker-form-edits-the-public-key-and-never-contacts-the-signer)
   - [CLI login makes a 0644 key private and reports the change](#scenario-cli-login-makes-a-0644-key-private-and-reports-the-change)
@@ -100,6 +101,29 @@ nstr --account added whoami --json
 
 #### Generated artifacts
 - `cfg/accounts/added.json`
+
+### Scenario: a taken name is refused at its prompt and an empty key file reads only
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- Fixture file `login/accounts/main.json` is created.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_Fixture `login/accounts/main.json`:_
+
+```text
+{"publicKey": "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", "relays": ["ws://127.0.0.1:1/"]}
+```
+
+#### When
+
+```shell
+# interactive (pty): nstr login --json
+```
+
+#### Then
+- exit code is `0`
+- file `login/accounts/main-2.json` contains `"keyFile":null`
 
 ### Scenario: noninteractive missing values fail and explicit key files derive without prompting
 #### Given
