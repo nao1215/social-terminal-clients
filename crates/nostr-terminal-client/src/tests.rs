@@ -54,7 +54,7 @@ fn common_output_shapes_and_safe_text() {
     assert_shape(&post["user"], json_keys::USER);
     assert_eq!(post["createdAt"], "1970-01-01T00:00:01Z");
     let mut out = Vec::new();
-    assert!(output::emit(&mut out, &post, false).unwrap());
+    assert!(output::emit(&mut out, &post, false, true).unwrap());
     assert!(!out.contains(&0x1b) && !out.contains(&7));
     assert_shape(
         &output::account(&event.pubkey, None).unwrap(),
@@ -109,12 +109,13 @@ fn broken_pipe_is_success_and_other_write_errors_are_local() {
             Ok(())
         }
     }
-    assert!(!output::emit(&mut Fail(io::ErrorKind::BrokenPipe), &json!({}), true).unwrap());
+    assert!(!output::emit(&mut Fail(io::ErrorKind::BrokenPipe), &json!({}), true, true).unwrap());
     assert_eq!(
         output::emit(
             &mut Fail(io::ErrorKind::PermissionDenied),
             &json!({}),
-            false
+            false,
+            true
         )
         .unwrap_err()
         .status,

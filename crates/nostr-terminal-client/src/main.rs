@@ -60,8 +60,8 @@ fn run(cli: Cli) -> Result<()> {
         diagnostics(&format!("warning: {warning}"));
     }
     let mut out = io::stdout().lock();
-    for value in values {
-        if !output::emit(&mut out, &value, cli.json)? {
+    for (i, value) in values.iter().enumerate() {
+        if !output::emit(&mut out, value, cli.json, i == 0)? {
             break;
         }
     }

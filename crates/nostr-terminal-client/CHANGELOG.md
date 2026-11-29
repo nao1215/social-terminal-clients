@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Fixed
 
+- Plain-text posts and notifications now show display names, content warnings, attachment counts and blank separators, with repost attribution and no invented engagement counts.
+- Post dry runs now print the draft, reply, quote, warning and attachment details, plus relay hosts and the public account identifier when local configuration is available, without networking, signing or uploading.
 - Pictures and video previews are drawn under the note's text, as in the other clients, instead of at the left edge of the screen.
 
 ## [0.1.0] - 2026-11-29

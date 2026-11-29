@@ -292,12 +292,14 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
     {
         let text = input(p.text.clone())?;
         validate_post(p, &text)?;
-        return Ok((
-            vec![
-                json!({"action":"post","dryRun":true,"text":text,"replyId":p.reply,"quoteId":p.quote,"cw":p.cw,"files":p.image.iter().chain(p.video.iter()).map(|p|p.display().to_string()).collect::<Vec<_>>()}),
-            ],
-            vec![],
-        ));
+        let mut preview = json!({"action":"post","dryRun":true,"text":text,"replyId":p.reply,"quoteId":p.quote,"cw":p.cw,"files":p.image.iter().chain(p.video.iter()).map(|p|p.display().to_string()).collect::<Vec<_>>(),"alt":p.alt});
+        // Loading config only parses local settings; it never opens the key file
+        // or creates a client. Missing or invalid config must not prevent a preview.
+        if let Ok(config) = Config::load_account(account) {
+            preview["relays"] = json!(config.relays);
+            preview["user"] = output::user(&config.public)?;
+        }
+        return Ok((vec![preview], vec![]));
     }
     if let Command::Post(p) = &command
         && p.text != "-"

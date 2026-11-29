@@ -1,12 +1,14 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 4 scenarios
+1 suite · 6 scenarios
 ## Contents
-- [nstr post](#nstr-post): 4 scenarios
+- [nstr post](#nstr-post): 6 scenarios
   - [post signs the note and the relay accepts it](#scenario-post-signs-the-note-and-the-relay-accepts-it)
   - [a note the relay rejects is exit 4](#scenario-a-note-the-relay-rejects-is-exit-4)
   - [posting without keyFile is exit 1 and sends nothing](#scenario-posting-without-keyfile-is-exit-1-and-sends-nothing)
   - [a key file others can read is exit 3 and sends nothing](#scenario-a-key-file-others-can-read-is-exit-3-and-sends-nothing)
+  - [dry run prints the draft without config or attachments on disk](#scenario-dry-run-prints-the-draft-without-config-or-attachments-on-disk)
+  - [dry run shows local relay hosts and the public key without a signer](#scenario-dry-run-shows-local-relay-hosts-and-the-public-key-without-a-signer)
 
 ## nstr post
 Source: `crates/nostr-terminal-client/e2e/atago/post.atago.yaml`
@@ -119,5 +121,93 @@ _expected stderr:_
 
 ```text
 error: key file must be accessible only to its owner; run chmod 600 on it
+```
+
+### Scenario: dry run prints the draft without config or attachments on disk
+#### Given
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Fixture file `cfg/config.json` is created.
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_Fixture `cfg/config.json`:_
+
+```text
+invalid config
+```
+
+#### When
+
+```shell
+nstr post --dry-run "Hello from the terminal" --reply note1reply --quote note1quote --cw spoilers --image missing.png --alt "a cat" --video missing.mp4
+nstr post --dry-run "Hello from the terminal"
+```
+
+#### Then
+- after `nstr post --dry-run "Hello from the terminal" --reply note1reply --quote note1quote --cw spoilers --image missing.png --alt "a cat" --video missing.mp4`:
+  - exit code is `0`
+  - stdout equals an exact value
+  - stderr is empty
+- after `nstr post --dry-run "Hello from the terminal"`:
+  - exit code is `0`
+  - stdout equals an exact value
+  - stderr is empty
+
+#### Expected output
+_expected stdout:_
+
+```text
+dry run: nothing was sent
+cw: spoilers
+reply to: note1reply
+quote: note1quote
+file: missing.png, alt: a cat
+file: missing.mp4
+text:
+Hello from the terminal
+```
+
+_expected stdout:_
+
+```text
+dry run: nothing was sent
+text:
+Hello from the terminal
+```
+
+### Scenario: dry run shows local relay hosts and the public key without a signer
+#### Given
+- Fixture file `cfg/config.json` is created.
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_Fixture `cfg/config.json`:_
+
+```text
+{"publicKey":"76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742","keyFile":"missing-key","relays":["ws://127.0.0.1:1/","ws://127.0.0.1:2/path"]}
+```
+
+#### When
+
+```shell
+nstr post --dry-run "Hello from the terminal"
+```
+
+#### Then
+- exit code is `0`
+- stdout equals an exact value
+- stderr is empty
+
+#### Expected output
+_expected stdout:_
+
+```text
+dry run: nothing was sent to 127.0.0.1:1, 127.0.0.1:2
+as npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8
+text:
+Hello from the terminal
 ```
 

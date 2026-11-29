@@ -138,3 +138,52 @@ scenarios:
           file:
             path: requests.jsonl
             exists: false
+
+
+  - name: dry run prints the draft without config or attachments on disk
+    steps:
+      - run:
+          command: nstr post --dry-run "Hello from the terminal" --reply note1reply --quote note1quote --cw spoilers --image missing.png --alt "a cat" --video missing.mp4
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            equals: |
+              dry run: nothing was sent
+              cw: spoilers
+              reply to: note1reply
+              quote: note1quote
+              file: missing.png, alt: a cat
+              file: missing.mp4
+              text:
+              Hello from the terminal
+          stderr: { empty: true }
+      - fixture:
+          file: cfg/config.json
+          content: 'invalid config'
+      - run:
+          command: nstr post --dry-run "Hello from the terminal"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            equals: "dry run: nothing was sent\ntext:\nHello from the terminal\n"
+          stderr: { empty: true }
+
+  - name: dry run shows local relay hosts and the public key without a signer
+    steps:
+      - fixture:
+          file: cfg/config.json
+          content: '{"publicKey":"76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742","keyFile":"missing-key","relays":["ws://127.0.0.1:1/","ws://127.0.0.1:2/path"]}'
+      - run:
+          command: nstr post --dry-run "Hello from the terminal"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            equals: |
+              dry run: nothing was sent to 127.0.0.1:1, 127.0.0.1:2
+              as npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8
+              text:
+              Hello from the terminal
+          stderr: { empty: true }

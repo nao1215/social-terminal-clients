@@ -47,31 +47,7 @@ fn who(a: &Account) -> String {
 /// `[2 pictures]`, `[1 video]`... one line per kind of file. A GIF that
 /// Mastodon made a looping video counts as a video.
 fn file_lines(files: &[Media]) -> String {
-    let kinds: [(&[&str], &str, &str); 3] = [
-        (&["image"], "picture", "pictures"),
-        (&["video", "gifv"], "video", "videos"),
-        (&["audio"], "sound", "sounds"),
-    ];
-    let mut out = String::new();
-    let mut counted = 0;
-    for (of, one, many) in kinds {
-        let n = files
-            .iter()
-            .filter(|f| of.contains(&f.kind.as_str()))
-            .count();
-        counted += n;
-        match n {
-            0 => {}
-            1 => out.push_str(&format!("[1 {one}]\n")),
-            n => out.push_str(&format!("[{n} {many}]\n")),
-        }
-    }
-    match files.len() - counted {
-        0 => {}
-        1 => out.push_str("[1 file]\n"),
-        n => out.push_str(&format!("[{n} files]\n")),
-    }
-    out
+    terminal_kit::output::file_lines(files.iter().map(|f| file_type(&f.kind)))
 }
 
 /// The text of a status, its lines as they are to be printed.
