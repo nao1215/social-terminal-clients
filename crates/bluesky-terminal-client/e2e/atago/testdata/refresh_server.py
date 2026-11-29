@@ -2,10 +2,24 @@
 
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import socketserver
 from pathlib import Path
 from threading import Barrier, BrokenBarrierError, Lock
 from urllib.parse import urlsplit
 
+
+
+class LoopbackServer(ThreadingHTTPServer):
+    """Skip HTTPServer's reverse lookup of the bound address.
+
+    HTTPServer.server_bind resolves 127.0.0.1 with socket.getfqdn, which can
+    stall on macOS runners; a loopback mock never needs the name.
+    """
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name, self.server_port = host, port
 
 class Handler(BaseHTTPRequestHandler):
     old_reads = Barrier(2, timeout=10)
@@ -67,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+    with LoopbackServer(("127.0.0.1", 0), Handler) as server:
         url = f"http://127.0.0.1:{server.server_port}"
         # The account names the port the server chose, so the server writes it before it reports ready.
         account = Path("cfg/accounts/did_plc_me.json")

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Disposable account login mock, bound only to IPv4 loopback."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import socketserver
 import json
 from pathlib import Path
 from urllib.parse import parse_qs
@@ -20,6 +21,19 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--arrivals", choices=["bsky", "msky", "mstdn"])
 args = parser.parse_args()
 
+
+
+class LoopbackServer(ThreadingHTTPServer):
+    """Skip HTTPServer's reverse lookup of the bound address.
+
+    HTTPServer.server_bind resolves 127.0.0.1 with socket.getfqdn, which can
+    stall on macOS runners; a loopback mock never needs the name.
+    """
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        host, port = self.server_address[:2]
+        self.server_name, self.server_port = host, port
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_args):
@@ -97,7 +111,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 mark("binding")
-server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+server = LoopbackServer(('127.0.0.1', 0), Handler)
 mark("bound")
 server.reads = 0
 origin = 'http://127.0.0.1:' + str(server.server_port)
