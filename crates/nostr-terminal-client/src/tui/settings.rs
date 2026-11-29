@@ -27,9 +27,7 @@ impl Settings {
     }
     pub(super) fn save(&self, path: &Path) -> Result<()> {
         let bytes = serde_json::to_vec_pretty(self).map_err(Error::file)?;
-        let tmp = path.with_extension("json.tmp");
-        fs::write(&tmp, bytes).map_err(Error::file)?;
-        fs::rename(tmp, path).map_err(Error::file)
+        terminal_kit::paths::write_private(path, &bytes).map_err(Error::file)
     }
     pub(super) fn language(&self) -> &'static str {
         self.language

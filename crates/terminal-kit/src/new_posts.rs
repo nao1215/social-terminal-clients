@@ -376,16 +376,10 @@ pub fn websocket<T>(
             .map_err(|_why| "invalid stream token".to_owned())?;
         request.headers_mut().insert("Authorization", value);
     }
-    let (mut socket, _) = tungstenite::client::connect_with_config(
-        request,
-        Some(
-            tungstenite::protocol::WebSocketConfig::default()
-                .max_message_size(Some(2 * 1024 * 1024))
-                .max_frame_size(Some(2 * 1024 * 1024)),
-        ),
-        0,
-    )
-    .map_err(|_why| "stream connection unavailable".to_owned())?;
+    if !sink.active() {
+        return Ok(());
+    }
+    let mut socket = connect(request, CONNECT, HANDSHAKE)?;
     let tcp = match socket.get_mut() {
         MaybeTlsStream::Plain(tcp) => tcp,
         MaybeTlsStream::Rustls(tls) => &mut tls.sock,
@@ -418,6 +412,53 @@ pub fn websocket<T>(
     Ok(())
 }
 
+/// The longest one address may take to accept the connection.
+const CONNECT: Duration = Duration::from_secs(10);
+/// The longest the TLS and WebSocket handshakes may wait on the server.
+const HANDSHAKE: Duration = Duration::from_secs(10);
+
+type Socket = tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<std::net::TcpStream>>;
+
+/// Open the socket with each wait bounded, so a source closed while its
+/// server does not answer ends within the timeouts rather than never. Name
+/// resolution is left to the system, as the HTTP requests leave it.
+fn connect(
+    request: tungstenite::handshake::client::Request,
+    connect: Duration,
+    handshake: Duration,
+) -> Result<Socket, String> {
+    use std::net::{TcpStream, ToSocketAddrs};
+    let unavailable = |_why| "stream connection unavailable".to_owned();
+    let uri = request.uri();
+    let host = uri
+        .host()
+        .ok_or_else(|| "invalid stream endpoint".to_owned())?
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .to_owned();
+    let port = uri
+        .port_u16()
+        .unwrap_or(if uri.scheme_str() == Some("wss") {
+            443
+        } else {
+            80
+        });
+    let tcp = (host.as_str(), port)
+        .to_socket_addrs()
+        .map_err(unavailable)?
+        .find_map(|addr| TcpStream::connect_timeout(&addr, connect).ok())
+        .ok_or_else(|| "stream connection unavailable".to_owned())?;
+    tcp.set_read_timeout(Some(handshake)).map_err(unavailable)?;
+    tcp.set_write_timeout(Some(handshake))
+        .map_err(unavailable)?;
+    let config = tungstenite::protocol::WebSocketConfig::default()
+        .max_message_size(Some(2 * 1024 * 1024))
+        .max_frame_size(Some(2 * 1024 * 1024));
+    tungstenite::client_tls_with_config(request, tcp, Some(config), None)
+        .map(|(socket, _)| socket)
+        .map_err(|_why| "stream connection unavailable".to_owned())
+}
+
 /// Build a WebSocket URL with encoded subscription parameters.
 pub fn stream_url(origin: &str, path: &str, query: &[(&str, &str)]) -> Result<String, String> {
     let mut url = url::Url::parse(origin).map_err(|_why| "invalid stream endpoint".to_owned())?;
@@ -437,6 +478,29 @@ pub fn stream_url(origin: &str, path: &str, query: &[(&str, &str)]) -> Result<St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // A server that accepts and then says nothing held the stream thread in
+    // the handshake for as long as the socket stayed open.
+    #[test]
+    fn a_server_that_never_answers_the_handshake_ends_within_the_timeout() {
+        use tungstenite::client::IntoClientRequest;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("ws://{}/stream", listener.local_addr().unwrap());
+        let held = std::thread::spawn(move || listener.accept().map(|(conn, _)| conn));
+        let started = std::time::Instant::now();
+        let request = url.as_str().into_client_request().unwrap();
+        let result = connect(request, Duration::from_secs(1), Duration::from_millis(200));
+        assert_eq!(
+            result.err().as_deref(),
+            Some("stream connection unavailable")
+        );
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "{:?}",
+            started.elapsed()
+        );
+        drop(held.join());
+    }
     fn key(n: &usize) -> String {
         n.to_string()
     }

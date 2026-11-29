@@ -9,7 +9,7 @@ pub(crate) mod format;
 mod more;
 pub(crate) mod post;
 
-pub(crate) use post::{PostArgs, Visibility, counted};
+pub(crate) use post::{PostArgs, Visibility, counted, draft_length};
 
 use std::collections::HashSet;
 use std::io::{self, BufRead, IsTerminal, Write};

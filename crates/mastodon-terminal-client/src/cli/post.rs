@@ -95,6 +95,13 @@ fn graphemes(s: &str) -> usize {
     s.graphemes(true).count()
 }
 
+/// How long a post with `text` and the content warning `cw` is as
+/// Mastodon's StatusLengthValidator counts it: the body as `counted` does,
+/// and the warning in graphemes as it is, addresses and mentions included.
+pub(crate) fn draft_length(text: &str, cw: Option<&str>, per_url: usize) -> usize {
+    counted(text, per_url) + cw.map_or(0, graphemes)
+}
+
 /// How long `text` is as Mastodon counts it: in graphemes, an address as
 /// `per_url` characters whatever its length, and a mention of an account of
 /// another server (`@name@host`) as `@name`. As Mastodon does, the text is
@@ -255,7 +262,7 @@ fn draft(a: &PostArgs, stdin: &mut dyn Read) -> Result<Draft> {
 
 /// What the server's limits say against `d`, if anything.
 fn too_much(d: &Draft, l: &Limits, host: &str) -> Result<()> {
-    let n = counted(&d.text, l.characters_reserved_per_url) + d.cw.as_deref().map_or(0, graphemes);
+    let n = draft_length(&d.text, d.cw.as_deref(), l.characters_reserved_per_url);
     if n > l.max_characters {
         let with_cw = if d.cw.is_some() {
             " with its content warning"
@@ -553,8 +560,7 @@ fn dry_run(
     quote: Option<&Status>,
     limits: &Limits,
 ) -> Result<()> {
-    let n =
-        counted(&d.text, limits.characters_reserved_per_url) + d.cw.as_deref().map_or(0, graphemes);
+    let n = draft_length(&d.text, d.cw.as_deref(), limits.characters_reserved_per_url);
     if ctx.json {
         let files: Vec<Value> = d
             .files
