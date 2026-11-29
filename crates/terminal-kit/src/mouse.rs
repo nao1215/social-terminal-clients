@@ -86,7 +86,7 @@ impl HitMap {
     }
 
     /// Topmost target at a terminal cell. Later paint covers earlier paint.
-    pub fn lookup(&self, x: u16, y: u16) -> Option<Target> {
+    pub(crate) fn lookup(&self, x: u16, y: u16) -> Option<Target> {
         self.hit(x, y).map(|hit| hit.target)
     }
 
@@ -169,7 +169,7 @@ pub fn record(area: Rect, target: Target) {
 }
 
 /// Begin a column's drawing; following targets belong to this column.
-pub fn column(area: Rect, index: usize) {
+pub(crate) fn column(area: Rect, index: usize) {
     RECORDING.with(|r| {
         if let Some(map) = r.borrow_mut().as_mut() {
             map.column = Some(index);

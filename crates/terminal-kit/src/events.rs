@@ -54,18 +54,6 @@ impl Input {
         })
     }
 
-    /// Handle at most `limit` events, waiting only for the first (apart from
-    /// Unix's short parser probe below). A false callback result stops immediately;
-    /// the return value is the number handled.
-    pub fn drain(
-        &mut self,
-        limit: usize,
-        wait: Duration,
-        handle: impl FnMut(Event) -> bool,
-    ) -> io::Result<usize> {
-        drain(limit, wait, |wait| self.next(wait), handle)
-    }
-
     /// Keep keyboard bursts together, but draw before and after a mouse event
     /// so its targets come from the current frame. A resize also ends the batch.
     pub fn drain_frame(
@@ -243,26 +231,6 @@ fn frame_batch(
     Ok(count)
 }
 
-fn drain<T>(
-    limit: usize,
-    mut wait: Duration,
-    mut next: impl FnMut(Duration) -> io::Result<Option<T>>,
-    mut handle: impl FnMut(T) -> bool,
-) -> io::Result<usize> {
-    let mut count = 0;
-    for _ in 0..limit {
-        let Some(event) = next(wait)? else {
-            break;
-        };
-        count += 1;
-        if !handle(event) {
-            break;
-        }
-        wait = Duration::ZERO;
-    }
-    Ok(count)
-}
-
 #[cfg(test)]
 mod drain_tests {
     use super::*;
@@ -314,43 +282,10 @@ mod drain_tests {
         assert!(deferred.is_none());
         assert!(queue.is_empty());
     }
-
-    #[test]
-    fn waits_once_limits_work_and_stops_on_quit() {
-        for (limit, stop, expected) in [(0, 99, 0), (3, 99, 3), (20, 2, 2)] {
-            let mut waits = Vec::new();
-            let mut handled = 0;
-            let count = drain(
-                limit,
-                Duration::from_millis(50),
-                |wait| {
-                    waits.push(wait);
-                    Ok(Some(()))
-                },
-                |_| {
-                    handled += 1;
-                    handled < stop
-                },
-            )
-            .unwrap();
-            assert_eq!(count, expected);
-            assert_eq!(handled, expected);
-            if let Some(first) = waits.first() {
-                assert_eq!(*first, Duration::from_millis(50));
-                assert!(waits.iter().skip(1).all(Duration::is_zero));
-            }
-        }
-    }
 }
 
 /// Whether a UTF-16 code unit is half of a surrogate pair.
-#[cfg_attr(
-    not(windows),
-    allow(
-        dead_code,
-        reason = "only the Windows console reader uses it; tests on every system do"
-    )
-)]
+#[cfg(any(windows, test))]
 fn is_surrogate(unit: u16) -> bool {
     (0xD800..=0xDFFF).contains(&unit)
 }
@@ -360,25 +295,13 @@ fn is_surrogate(unit: u16) -> bool {
 /// order high-down, high-up, low-down, low-up that Windows terminals send
 /// and the order high-down, low-down, high-up, low-up both give the
 /// character once.
+#[cfg(any(windows, test))]
 #[derive(Debug, Default)]
-#[cfg_attr(
-    not(windows),
-    allow(
-        dead_code,
-        reason = "only the Windows console reader uses it; tests on every system do"
-    )
-)]
 struct Surrogates {
     high: Option<u16>,
 }
 
-#[cfg_attr(
-    not(windows),
-    allow(
-        dead_code,
-        reason = "only the Windows console reader uses it; tests on every system do"
-    )
-)]
+#[cfg(any(windows, test))]
 impl Surrogates {
     /// The character a record completes, if any. A low surrogate without a
     /// high one before it is dropped, as is a high one another high one

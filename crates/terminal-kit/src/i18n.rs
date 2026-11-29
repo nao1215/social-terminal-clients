@@ -113,7 +113,7 @@ impl Catalog {
     }
 
     /// The client's own table for a language, without fallback entries.
-    pub fn table(&self, lang: Lang) -> Table {
+    pub(crate) fn table(&self, lang: Lang) -> Table {
         self.tables
             .iter()
             .find(|(l, _)| *l == lang)
@@ -121,7 +121,7 @@ impl Catalog {
     }
 
     /// Shared translations used when the client has no entry.
-    pub fn fallback_table(&self, lang: Lang) -> Table {
+    pub(crate) fn fallback_table(&self, lang: Lang) -> Table {
         shared::table(lang)
     }
 
@@ -150,7 +150,7 @@ impl Catalog {
 }
 
 /// Fill `{}` in order or `{0}`, `{1}` by position, retaining unresolved placeholders.
-pub fn fill(template: &str, args: &[&str]) -> String {
+pub(crate) fn fill(template: &str, args: &[&str]) -> String {
     let mut out = String::with_capacity(template.len());
     let mut next = 0;
     let mut rest = template;

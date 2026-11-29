@@ -73,7 +73,7 @@ pub fn to_box(img: &DynamicImage, area: Size, cell: (u16, u16)) -> DynamicImage 
 /// blend. A picture of another pixel format, or one ratatui-image would
 /// scale again first, is returned as it is, for ratatui-image to handle as
 /// before.
-pub fn pad_to_cells(img: DynamicImage, area: Size, cell: (u16, u16)) -> DynamicImage {
+pub(crate) fn pad_to_cells(img: DynamicImage, area: Size, cell: (u16, u16)) -> DynamicImage {
     let (w, h) = (img.width(), img.height());
     if w == 0 || h == 0 || area.width == 0 || area.height == 0 {
         return img;
@@ -167,7 +167,7 @@ fn thumbnail_windows(from: u32, to: u32) -> Option<Vec<(usize, usize)>> {
 /// `img.thumbnail(max_w, max_h)`: `img` made smaller to fit in
 /// `max_w` x `max_h` by averaging blocks of pixels, the same pixels
 /// `image` gives, faster for an RGB or RGBA picture (`thumbnail_exact`).
-pub fn thumbnail(img: &DynamicImage, max_w: u32, max_h: u32) -> DynamicImage {
+pub(crate) fn thumbnail(img: &DynamicImage, max_w: u32, max_h: u32) -> DynamicImage {
     let (w, h) = fit(img.width(), img.height(), max_w, max_h);
     thumbnail_exact(img, w, h).unwrap_or_else(|| img.thumbnail_exact(w, h))
 }

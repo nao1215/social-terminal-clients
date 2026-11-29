@@ -29,7 +29,7 @@ pub struct TerminalBackend<W: Write> {
 
 impl<W: Write> TerminalBackend<W> {
     /// Write terminal updates to `writer`.
-    pub fn new(writer: W) -> Self {
+    pub(crate) fn new(writer: W) -> Self {
         Self {
             inner: CrosstermBackend::new(writer),
         }
@@ -166,7 +166,7 @@ const END_UPDATE: &[u8] = b"\x1b[?2026l";
 
 impl<W: io::Write> FrameWriter<W> {
     /// A writer that sends each frame to `out` in one write.
-    pub fn new(out: W) -> Self {
+    pub(crate) fn new(out: W) -> Self {
         let mut frame = Vec::with_capacity(64 * 1024);
         frame.extend_from_slice(BEGIN_UPDATE);
         Self { out, frame }

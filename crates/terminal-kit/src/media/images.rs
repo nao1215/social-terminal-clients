@@ -459,7 +459,7 @@ impl Images {
     }
 
     /// Whether this URL belongs to the selected post on a supported terminal.
-    pub fn inline_selected(&self, url: &str) -> bool {
+    pub(crate) fn inline_selected(&self, url: &str) -> bool {
         self.inline_url() == Some(url)
     }
 
@@ -499,7 +499,7 @@ impl Images {
     }
 
     /// The protocol images are drawn with.
-    pub fn protocol_type(&self) -> ratatui_image::picker::ProtocolType {
+    pub(crate) fn protocol_type(&self) -> ratatui_image::picker::ProtocolType {
         self.protocol_type
     }
 
