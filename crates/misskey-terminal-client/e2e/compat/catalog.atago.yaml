@@ -428,7 +428,7 @@ scenarios:
       - expect_screen:
           timeout: 10s
           contains:
-          - "Home › Thread"
+          - "1 Home › Search: compat-wide-root › Thread"
           - compat-wide-
           stable_for: 200ms
       - send:
@@ -515,7 +515,7 @@ scenarios:
           timeout: 10s
           stable_for: 200ms
           contains:
-          - '1 Search: compat_admin'
+          - '1 Home › Search: compat_admin'
           - '@compat_admin'
           - enter / v open profile
           - Esc back to timeline
@@ -530,7 +530,7 @@ scenarios:
       - send:
           key: esc
       - expect_screen:
-          contains: ['1 Search: compat_admin', '@compat_admin', enter / v open profile]
+          contains: ['1 Home › Search: compat_admin', '@compat_admin', enter / v open profile]
           timeout: 10s
       - send:
           key: esc
@@ -3892,7 +3892,8 @@ scenarios:
       command: msky
       graphics: kitty
       rows: 40
-      cols: 120
+      # Keep the complete codec warning visible in the viewer title.
+      cols: 160
       sandbox_home: true
       env:
         MSKY_CONFIG_DIR: ${workdir}/cfg
@@ -3972,8 +3973,9 @@ scenarios:
           stable_for: 200ms
       - expect_screen:
           timeout: 10s
-          line: 39
-          contains: help
+          # The shared segmented status bar occupies the terminal's last row.
+          line: 40
+          contains: [Search 1/1, "? help"]
           stable_for: 200ms
       - send: q
   - assert:

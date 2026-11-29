@@ -105,7 +105,13 @@ scenarios:
           session:
             - expect_screen: { contains: "compat reply", timeout: 10s }
             - send: "3"
-            - expect_screen: { contains: ["compat-pictures", "4 pictures", "日本語", "q quit"], images: { min_count: 1 }, timeout: 10s }
+            # With graphics enabled, the shared post draws pictures instead of
+            # a textual count. Check the graphics here and all four URLs below.
+            - expect_screen:
+                contains: ["compat-pictures", "compat reply", "日本語"]
+                images: { min_count: 4 }
+                timeout: 10s
+            - expect_screen: { line: 40, contains: ["Profile 1/20", "? help", "relays 1/1"] }
             - send: { key: down, times: 10 }
             - expect_screen: { contains: "wide reply", images: { min_count: 1 }, timeout: 2s }
             - send: { key: end }
@@ -116,6 +122,15 @@ scenarios:
             - expect_screen: { contains: ["Pictures", "picture-0.png"], images: { min_count: 1 }, timeout: 10s }
             - send: l
             - expect_screen: { contains: "picture-1.png", images: { min_count: 1 }, timeout: 10s }
+            - send: l
+            - expect_screen: { contains: "picture-2.png", images: { min_count: 1 }, timeout: 10s }
+            - send: l
+            - expect_screen: { contains: "picture-3.png", images: { min_count: 1 }, timeout: 10s }
+            # The viewer clamps at the fourth picture, then returns to the first.
+            - send: l
+            - expect_screen: { contains: "picture-3.png", images: { min_count: 1 }, stable_for: 200ms, timeout: 10s }
+            - send: { key: left, times: 3 }
+            - expect_screen: { contains: "picture-0.png", images: { min_count: 1 }, timeout: 10s }
             - send: { key: esc }
             - expect_screen: { not_contains: "Pictures", timeout: 2s }
             - send: q
