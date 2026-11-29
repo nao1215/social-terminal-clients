@@ -1,13 +1,14 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 5 scenarios
+1 suite · 6 scenarios
 ## Contents
-- [msky download](#msky-download): 5 scenarios
+- [msky download](#msky-download): 6 scenarios
   - [download saves each file of a note under the note's name, and prints where](#scenario-download-saves-each-file-of-a-note-under-the-notes-name-and-prints-where)
   - [download writes over nothing, and --json says what each saved file is](#scenario-download-writes-over-nothing-and---json-says-what-each-saved-file-is)
   - [download saves the files of the note a renote or a quote carries](#scenario-download-saves-the-files-of-the-note-a-renote-or-a-quote-carries)
   - [a file not at a web address, too large, or missing is an error and leaves nothing](#scenario-a-file-not-at-a-web-address-too-large-or-missing-is-an-error-and-leaves-nothing)
   - [a note without files, or not written as a note, is a usage error](#scenario-a-note-without-files-or-not-written-as-a-note-is-a-usage-error)
+  - [download into an unwritable directory exits 3 without a partial file](#scenario-download-into-an-unwritable-directory-exits-3-without-a-partial-file)
 
 ## msky download
 Source: `crates/misskey-terminal-client/e2e/atago/download.atago.yaml`
@@ -141,3 +142,29 @@ _expected stderr:_
 error: ${api.url}/notes/plain has no files
 ```
 
+### Scenario: download into an unwritable directory exits 3 without a partial file
+_skipped on Windows_
+#### Given
+- Stub HTTP server `api` serves 4 canned route(s) at `${api.url}` and records every request (#24).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: LANG, LC_ALL, MSKY_CACHE_DIR, MSKY_CONFIG_DIR, MSKY_SERVERS_URL.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; p=Path('locked'); p.mkdir(); p.chmod(0o555)"
+msky download ${api.url}/notes/9abc -o locked
+python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
+```
+
+#### Then
+- after `python3 -c "from pathlib import Path; p=Path('locked'); p.mkdir(); p.chmod(0o555)"`:
+  - exit code is `0`
+- after `msky download ${api.url}/notes/9abc -o locked`:
+  - exit code is `3`
+  - stderr contains `error:`, `Permission denied`
+  - dir `locked` has 0 entries
+- after `python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"`:
+  - exit code is `0`

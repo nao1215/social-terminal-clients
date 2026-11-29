@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 7 scenarios
+1 suite · 9 scenarios
 ## Contents
-- [mstdn read](#mstdn-read): 7 scenarios
+- [mstdn read](#mstdn-read): 9 scenarios
   - [author prints the account's posts as text, the HTML read back, emoji and CJK whole](#scenario-author-prints-the-accounts-posts-as-text-the-html-read-back-emoji-and-cjk-whole)
   - [status, thread and profile read one post, its thread and an account, an address on its own server](#scenario-status-thread-and-profile-read-one-post-its-thread-and-an-account-an-address-on-its-own-server)
   - [the local and public timelines are read as a visitor, home needs a login](#scenario-the-local-and-public-timelines-are-read-as-a-visitor-home-needs-a-login)
@@ -10,6 +10,8 @@
   - [notifications are read as the token's account, newest first, page by page](#scenario-notifications-are-read-as-the-tokens-account-newest-first-page-by-page)
   - [what the server refuses is exit 4 with its words, and a rate limit is waited for](#scenario-what-the-server-refuses-is-exit-4-with-its-words-and-a-rate-limit-is-waited-for)
   - [a pipe closed early ends the output quietly with exit 0](#scenario-a-pipe-closed-early-ends-the-output-quietly-with-exit-0)
+  - [timeline reports a full output device with exit 3](#scenario-timeline-reports-a-full-output-device-with-exit-3)
+  - [503 and an unreachable loopback host exit 4](#scenario-503-and-an-unreachable-loopback-host-exit-4)
 
 ## mstdn read
 Source: `crates/mastodon-terminal-client/e2e/atago/read.atago.yaml`
@@ -241,7 +243,6 @@ hint: check the name or the ID, and that it is on 127.0.0.1:${api.port} (or pass
 ```
 
 ### Scenario: a pipe closed early ends the output quietly with exit 0
-_skipped on Windows_
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
@@ -250,12 +251,54 @@ _skipped on Windows_
 #### When
 
 ```shell
-{ mstdn timeline local -n 100 --json --host ${api.url}; echo "mstdn=$?" >&2; } | head -c 1
-{ mstdn timeline local -n 100 --host ${api.url}; echo "mstdn=$?" >&2; } | head -c 1
+python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" mstdn timeline local -n 100 --json --host ${api.url}
+python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" mstdn timeline local -n 100 --host ${api.url}
 ```
 
 #### Then
-- after `{ mstdn timeline local -n 100 --json --host ${api.url}; echo "mstdn=$?" >&2; } | head -c 1`:
+- after `python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" mstdn timeline local -n 100 --json --host ${api.url}`:
+  - exit code is `0`
   - stderr contains `mstdn=0`, does not contain `panicked`, `Broken pipe`
-- after `{ mstdn timeline local -n 100 --host ${api.url}; echo "mstdn=$?" >&2; } | head -c 1`:
+- after `python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" mstdn timeline local -n 100 --host ${api.url}`:
+  - exit code is `0`
   - stderr contains `mstdn=0`, does not contain `Broken pipe`
+
+### Scenario: timeline reports a full output device with exit 3
+_only on Linux_
+#### Given
+- Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+mstdn timeline local -n 100 --json --host ${api.url} > /dev/full
+```
+
+#### Then
+- exit code is `3`
+- stderr contains `error: cannot write the output`, does not contain `panicked`
+
+### Scenario: 503 and an unreachable loopback host exit 4
+#### Given
+- Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: LANG, LC_ALL, MSKY_SERVERS_URL, MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: LANG, LC_ALL, MSKY_SERVERS_URL, MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+mstdn timeline local --json --host ${api.url}
+mstdn timeline local --json --host 127.0.0.1:9
+```
+
+#### Then
+- after `mstdn timeline local --json --host ${api.url}`:
+  - exit code is `4`
+  - stderr contains `error:`, `fixture unavailable`
+  - mock `api` received `/api/v1/timelines/public` exactly 4 time(s)
+- after `mstdn timeline local --json --host 127.0.0.1:9`:
+  - exit code is `4`
+  - stderr contains `error:`

@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 42 scenarios
+1 suite · 43 scenarios
 ## Contents
-- [bsky commands](#bsky-commands): 42 scenarios
+- [bsky commands](#bsky-commands): 43 scenarios
   - [timeline prints the posts the client shows, as text and as JSON lines](#scenario-timeline-prints-the-posts-the-client-shows-as-text-and-as-json-lines)
   - [timeline leaves out the control characters others wrote, and --json keeps them escaped](#scenario-timeline-leaves-out-the-control-characters-others-wrote-and---json-keeps-them-escaped)
   - [post sends the record the composer would, and prints its URI or the server's answer as JSON](#scenario-post-sends-the-record-the-composer-would-and-prints-its-uri-or-the-servers-answer-as-json)
@@ -45,6 +45,7 @@
   - [author --download saves the pictures and videos of the posts it read](#scenario-author---download-saves-the-pictures-and-videos-of-the-posts-it-read)
   - [post --dry-run shows the post and its card and sends nothing](#scenario-post---dry-run-shows-the-post-and-its-card-and-sends-nothing)
   - [whoami prints the account in use](#scenario-whoami-prints-the-account-in-use)
+  - [download into an unwritable directory exits 3 without a partial file](#scenario-download-into-an-unwritable-directory-exits-3-without-a-partial-file)
 
 ## bsky commands
 Source: `crates/bluesky-terminal-client/e2e/atago/cli.atago.yaml`
@@ -1379,7 +1380,6 @@ phone  2026-09-19 08:30
 ```
 
 ### Scenario: a pipe closed early ends the output quietly with exit 0
-_skipped on Windows_
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/did_plc_me.json` is created.
@@ -1396,14 +1396,16 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 #### When
 
 ```shell
-{ bsky tl -n 300 --json; echo "bsky=$?" >&2; } | head -c 1
-{ bsky tl -n 300; echo "bsky=$?" >&2; } | head -c 1
+python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" bsky tl -n 300 --json
+python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" bsky tl -n 300
 ```
 
 #### Then
-- after `{ bsky tl -n 300 --json; echo "bsky=$?" >&2; } | head -c 1`:
+- after `python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" bsky tl -n 300 --json`:
+  - exit code is `0`
   - stderr contains `bsky=0`, does not contain `panicked`, `Broken pipe`
-- after `{ bsky tl -n 300; echo "bsky=$?" >&2; } | head -c 1`:
+- after `python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" bsky tl -n 300`:
+  - exit code is `0`
   - stderr contains `bsky=0`, does not contain `Broken pipe`
 
 ### Scenario: help and logout that cannot write their output exit 3
@@ -1781,3 +1783,34 @@ did:plc:me
 1 followers  2 following  3 posts
 ```
 
+### Scenario: download into an unwritable directory exits 3 without a partial file
+_skipped on Windows_
+#### Given
+- Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/did_plc_me.json` is created.
+- Environment variables are set: BSKY_CACHE_DIR, BSKY_CONFIG_DIR, LANG, LC_ALL, MSKY_SERVERS_URL.
+
+#### Inputs
+_Fixture `cfg/accounts/did_plc_me.json`:_
+
+```text
+{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
+```
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; p=Path('locked'); p.mkdir(); p.chmod(0o555)"
+bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o locked
+python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
+```
+
+#### Then
+- after `python3 -c "from pathlib import Path; p=Path('locked'); p.mkdir(); p.chmod(0o555)"`:
+  - exit code is `0`
+- after `bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o locked`:
+  - exit code is `3`
+  - stderr contains `error:`, `Permission denied`
+  - dir `locked` has 0 entries
+- after `python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"`:
+  - exit code is `0`

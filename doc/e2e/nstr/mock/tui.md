@@ -1,13 +1,15 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 5 scenarios
+1 suite · 7 scenarios
 ## Contents
-- [nstr full-screen client](#nstr-full-screen-client): 5 scenarios
+- [nstr full-screen client](#nstr-full-screen-client): 7 scenarios
   - [tabs thread help settings and cancellation never publish](#scenario-tabs-thread-help-settings-and-cancellation-never-publish)
   - [ctrl+s sends new note and nested reply and l b send exact signed events](#scenario-ctrls-sends-new-note-and-nested-reply-and-l-b-send-exact-signed-events)
   - [rejected writes roll back their marks and keep the composer text](#scenario-rejected-writes-roll-back-their-marks-and-keep-the-composer-text)
   - [inclusive timestamp boundary paging reaches older notes and thread parents](#scenario-inclusive-timestamp-boundary-paging-reaches-older-notes-and-thread-parents)
   - [content URLs and imeta pictures use terminal graphics](#scenario-content-urls-and-imeta-pictures-use-terminal-graphics)
+  - [NO_COLOR overrides the saved color theme](#scenario-no_color-overrides-the-saved-color-theme)
+  - [x resets every settings override and preserves unknown keys](#scenario-x-resets-every-settings-override-and-preserves-unknown-keys)
 
 ## nstr full-screen client
 Source: `crates/nostr-terminal-client/e2e/atago/tui.atago.yaml`
@@ -117,3 +119,49 @@ python3 "${specdir}/testdata/check_tui.py" none
   - file `images.jsonl` contains `"/imeta"`
 - after `python3 "${specdir}/testdata/check_tui.py" none`:
   - exit code is `0`
+
+### Scenario: NO_COLOR overrides the saved color theme
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --parity`.
+- Fixture file `cfg/settings.json` is created.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_Fixture `cfg/settings.json`:_
+
+```text
+{"theme":"dracula"}
+```
+
+#### When
+
+```shell
+# interactive (pty): nstr
+```
+
+#### Then
+- exit code is `0`
+- file `cfg/settings.json` equals exact bytes
+
+### Scenario: x resets every settings override and preserves unknown keys
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --parity`.
+- Fixture file `cfg/settings.json` is created.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_Fixture `cfg/settings.json`:_
+
+```text
+{"theme": "dracula", "language": "en", "inlineVideo": false, "checkNewPosts": false, "mouse": false, "future": 7}
+```
+
+#### When
+
+```shell
+# interactive (pty): nstr
+```
+
+#### Then
+- exit code is `0`
+- file `cfg/settings.json` at `$` equals `map[future:7 inlineVideo:<nil> language:<nil> theme:<nil>]`

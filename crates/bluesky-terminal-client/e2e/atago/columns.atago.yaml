@@ -157,3 +157,119 @@ scenarios:
             path: cfg/settings.json
             # None kept: the next start shows the timeline alone.
             not_contains: "did:plc:me"
+
+  - name: H L and arrow focus plus both reorder keys persist the column order
+    mock_servers:
+    - name: api
+      routes:
+      - method: GET
+        path: /xrpc/app.bsky.feed.getTimeline
+        json:
+          feed:
+          - post:
+              uri: at://did:plc:alice/app.bsky.feed.post/p1
+              cid: cid-p1
+              author:
+                did: did:plc:alice
+                handle: alice.test
+                displayName: Alice
+                viewer:
+                  following: at://did:plc:me/app.bsky.graph.follow/fa
+              record:
+                text: Alice on the timeline
+                createdAt: '2026-09-20T10:00:00.000Z'
+              likeCount: 2
+      - method: GET
+        path: /xrpc/app.bsky.notification.listNotifications
+        json:
+          notifications:
+          - uri: at://did:plc:bob/app.bsky.graph.follow/f1
+            cid: cid-f1
+            author:
+              did: did:plc:bob
+              handle: bob.test
+              displayName: Bob
+            reason: follow
+            record:
+              $type: app.bsky.graph.follow
+            isRead: true
+            indexedAt: '2026-09-21T08:00:00.000Z'
+      - method: GET
+        path: /xrpc/app.bsky.feed.searchPosts
+        json:
+          posts:
+          - uri: at://did:plc:alice/app.bsky.feed.post/p1
+            cid: cid-p1
+            author:
+              did: did:plc:alice
+              handle: alice.test
+              displayName: Alice
+              viewer:
+                following: at://did:plc:me/app.bsky.graph.follow/fa
+            record:
+              text: Alice on the timeline
+              createdAt: '2026-09-20T10:00:00.000Z'
+            likeCount: 2
+      - method: POST
+        path: /xrpc/com.atproto.repo.createRecord
+        json:
+          uri: at://did:plc:me/app.bsky.feed.like/l1
+          cid: cid-l1
+    steps:
+    - fixture:
+        file: cfg/accounts/did_plc_me.json
+        content: '{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt":
+          "ref"}
+
+          '
+    - fixture:
+        file: cfg/settings.json
+        content: '{"checkNewPosts": false, "columns": {"did:plc:me": [{"kind": "following"}, {"kind": "notifications"},
+          {"kind": "search", "query": "coffee"}]}}'
+    - pty:
+        command: bsky
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          BSKY_CONFIG_DIR: ${workdir}/cfg
+          BSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            stable_for: 300ms
+            contains:
+            - Alice on the timeline
+            - '@bob.test followed you'
+            - 'Search: coffee'
+        - send: L
+        - send: <
+        - send:
+            key: right
+        - send: '>'
+        - send: H
+        - send: <
+        - send: L
+        - send: '>'
+        - send:
+            key: left
+        - send: <
+        - expect_screen:
+            matches: 'Following.*Search: coffee.*Notifications'
+            stable_for: 300ms
+        - send: q
+    - assert:
+        exit_code: 0
+    - assert:
+        file:
+          path: cfg/settings.json
+          json:
+            path: $.columns['did:plc:me']
+            equals:
+            - kind: following
+            - kind: search
+              query: coffee
+            - kind: notifications

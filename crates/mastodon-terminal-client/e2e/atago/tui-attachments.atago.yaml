@@ -362,3 +362,114 @@ scenarios:
       mock: {name: api, path: /api/v2/media, method: POST, count: 0}
   - assert:
       mock: {name: api, path: /api/v1/statuses, method: POST, count: 0}
+
+- name: ctrl+x removes the picked attachment before sending a text post
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /api/v1/timelines/home
+      json:
+      - id: s1
+        account:
+          id: '2'
+          username: bob
+          acct: bob
+        content: <p>Selected post</p>
+        visibility: public
+      header:
+        Link: <${api.url}/api/v1/timelines/home>; rel="prev"
+    - method: GET
+      path: /api/v2/instance
+      json: {}
+    - method: GET
+      path: /api/v1/accounts/relationships
+      json:
+      - id: '2'
+        following: false
+        requested: false
+        muting: false
+        blocking: false
+    - method: POST
+      path: /api/v2/media
+      json:
+        id: m1
+        type: image
+        url: null
+      status: 202
+    - method: GET
+      path: /api/v1/media/m1
+      json:
+        url: ${api.url}/files/gps.jpg
+    - method: POST
+      path: /api/v1/statuses
+      json:
+        id: new
+  steps:
+  - fixture:
+      file: cfg/accounts/127.0.0.1_${api.port}.json
+      content: '{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes":
+        ["read", "write"]}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"127.0.0.1:${api.port}"}'
+  - fixture:
+      file: media/gps.jpg
+      from: testdata/gps.jpg
+  - pty:
+      command: mstdn
+      graphics: kitty
+      rows: 36
+      cols: 140
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+        MSTDN_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        LC_ALL: C.UTF-8
+        LANG: C.UTF-8
+      timeout: 30s
+      session:
+      - expect_screen:
+          contains: Selected post
+      - send: n
+      - expect_screen:
+          contains: New post
+      - send: text without media
+      - send:
+          key: ctrl-o
+      - expect_screen:
+          contains: gps.jpg
+      - send:
+          key: enter
+      - expect_screen:
+          contains: 'Alt:'
+      - send:
+          key: ctrl-x
+      - expect_screen:
+          not_contains: 'Alt:'
+          contains: New post
+      - send:
+          key: ctrl-s
+      - expect_screen:
+          not_contains: New post
+          contains: posted
+      - send: q
+      cwd: ${workdir}/media
+  - assert:
+      exit_code: 0
+  - assert:
+      mock:
+        name: api
+        path: /api/v2/media
+        count: 0
+  - assert:
+      mock:
+        name: api
+        path: /api/v1/statuses
+        count: 1
+        body:
+          json:
+            path: $
+            equals:
+              status: text without media
+              visibility: public

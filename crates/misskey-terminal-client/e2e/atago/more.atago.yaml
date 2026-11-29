@@ -93,6 +93,13 @@ scenarios:
           exit_code: 0
           stdout:
             equals: "{\"action\":\"repost\",\"already\":false,\"id\":\"rn1\",\"target\":\"n\",\"url\":\"${api.url}/notes/rn1\"}\n"
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/create
+            count: 1
+            body:
+              json: { path: "$.renoteId", equals: n }
       - run:
           command: msky delete n --host ${api.url}
           env: *env
@@ -100,6 +107,13 @@ scenarios:
           exit_code: 0
           stdout:
             equals: "deleted ${api.url}/notes/n\n"
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/delete
+            count: 1
+            body:
+              json: { path: "$.noteId", equals: n }
       - run:
           command: msky mute @bob@x.test --host ${api.url}
           env: *env
@@ -107,6 +121,13 @@ scenarios:
           exit_code: 0
           stdout:
             equals: "muted @bob@x.test\n"
+      - assert:
+          mock:
+            name: api
+            path: /api/mute/create
+            count: 1
+            body:
+              json: { path: "$.userId", equals: u-bob }
       - run:
           command: msky block bob@x.test --json --host ${api.url}
           env: *env

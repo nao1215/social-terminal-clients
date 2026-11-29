@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 12 scenarios
+1 suite · 14 scenarios
 ## Contents
-- [mstdn shared unsupported errors](#mstdn-shared-unsupported-errors): 12 scenarios
+- [mstdn shared unsupported errors](#mstdn-shared-unsupported-errors): 14 scenarios
   - [like returns shared unsupported status for HTTP 501 without retry](#scenario-like-returns-shared-unsupported-status-for-http-501-without-retry)
   - [unlike returns shared unsupported status for HTTP 501 without retry](#scenario-unlike-returns-shared-unsupported-status-for-http-501-without-retry)
   - [repost returns shared unsupported status for HTTP 501 without retry](#scenario-repost-returns-shared-unsupported-status-for-http-501-without-retry)
@@ -15,6 +15,8 @@
   - [bookmarks 404 on 3.1.0 distinguishes capability from missing resources](#scenario-bookmarks-404-on-310-distinguishes-capability-from-missing-resources)
   - [bookmarks 404 on unknown distinguishes capability from missing resources](#scenario-bookmarks-404-on-unknown-distinguishes-capability-from-missing-resources)
   - [absent endpoints are exit 5 with server identity but missing resources and forbidden requests remain exit 4](#scenario-absent-endpoints-are-exit-5-with-server-identity-but-missing-resources-and-forbidden-requests-remain-exit-4)
+  - [help documents the CLI without an account](#scenario-help-documents-the-cli-without-an-account)
+  - [version documents the CLI without an account](#scenario-version-documents-the-cli-without-an-account)
 
 ## mstdn shared unsupported errors
 Source: `crates/mastodon-terminal-client/e2e/atago/unsupported.atago.yaml`
@@ -251,3 +253,35 @@ mstdn timeline home --json --host ${api.url}
   - exit code is `4`
   - stdout at `$.status` equals `4`
   - mock `api` received `/nodeinfo/2.0` exactly 1 time(s)
+
+### Scenario: help documents the CLI without an account
+#### Given
+- Environment variables are set: LANG, LC_ALL, MSKY_SERVERS_URL, MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+mstdn --help
+```
+
+#### Then
+- exit code is `0`
+- stdout contains `Usage:`, `--help`, `--version`, `timeline`, `post`
+- stderr is empty
+
+### Scenario: version documents the CLI without an account
+#### Given
+- Environment variables are set: LANG, LC_ALL, MSKY_SERVERS_URL, MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+mstdn --version
+```
+
+#### Then
+- exit code is `0`
+- stdout matches `/^mstdn \d+\.\d+\.\d+\n$/`
+- stderr is empty

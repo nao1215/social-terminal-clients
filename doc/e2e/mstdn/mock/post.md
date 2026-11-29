@@ -1,11 +1,12 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 3 scenarios
+1 suite · 4 scenarios
 ## Contents
-- [mstdn post](#mstdn-post): 3 scenarios
+- [mstdn post](#mstdn-post): 4 scenarios
   - [post uploads the picture, waits for it, and makes the status with it](#scenario-post-uploads-the-picture-waits-for-it-and-makes-the-status-with-it)
   - [what the server does not take is exit 1 before anything is sent](#scenario-what-the-server-does-not-take-is-exit-1-before-anything-is-sent)
   - [a status the server refuses is exit 4 and is not sent again](#scenario-a-status-the-server-refuses-is-exit-4-and-is-not-sent-again)
+  - [post --video waits for the 202 media job before publishing media_ids](#scenario-post---video-waits-for-the-202-media-job-before-publishing-media_ids)
 
 ## mstdn post
 Source: `crates/mastodon-terminal-client/e2e/atago/post.atago.yaml`
@@ -136,3 +137,36 @@ _expected stderr:_
 error: v1/statuses failed: Validation failed: Text character limit of 500 exceeded
 ```
 
+### Scenario: post --video waits for the 202 media job before publishing media_ids
+#### Given
+- Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
+- Fixture file `cfg/accounts.json` is created.
+- Fixture file `media/gps.mp4` is created.
+- Environment variables are set: LANG, LC_ALL, MSKY_SERVERS_URL, MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
+
+```text
+{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes": ["read", "write"]}
+```
+
+_Fixture `cfg/accounts.json`:_
+
+```text
+{"current":"127.0.0.1:${api.port}"}
+```
+
+#### When
+
+```shell
+mstdn post "CLI video" --video media/gps.mp4 --alt "Attachment description"
+```
+
+#### Then
+- exit code is `0`
+- mock `api` received `POST /api/v2/media` exactly 1 time(s)
+- mock `api` received `GET /api/v1/media/m1` exactly 1 time(s)
+- mock `api` received `POST /api/v1/statuses` exactly 1 time(s)

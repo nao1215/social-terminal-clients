@@ -195,3 +195,75 @@ scenarios:
             contains: "is not a note"
       - assert:
           mock: { name: api, path: /api/notes/show, count: 1 }
+
+  # Windows chmod does not remove directory write access; this requires POSIX permission bits.
+  - name: download into an unwritable directory exits 3 without a partial file
+    skip:
+      os: windows
+    mock_servers:
+    - name: api
+      routes:
+      - method: POST
+        path: /api/notes/show
+        json:
+          id: 9abc
+          createdAt: '2026-09-20T10:00:00.000Z'
+          user:
+            username: alice
+          text: 三つのファイル 👨‍👩‍👧
+          files:
+          - id: f1
+            name: 写真.PNG
+            type: image/png
+            size: 242
+            url: ${api.url}/files/f1
+          - id: f2
+            name: clip.exe
+            type: video/mp4
+            size: 1838
+            url: ${api.url}/files/f2
+          - id: f3
+            name: tool.exe
+            type: application/x-msdownload
+            size: 242
+            url: ${api.url}/files/f3
+      - method: GET
+        path: /files/f1
+        body_file: testdata/photo.png
+        header:
+          Content-Type: image/png
+      - method: GET
+        path: /files/f2
+        body_file: testdata/clip.mp4
+        header:
+          Content-Type: video/mp4
+      - method: GET
+        path: /files/f3
+        body_file: testdata/photo.png
+    steps:
+    - run:
+        command: python3 -c "from pathlib import Path; p=Path('locked'); p.mkdir(); p.chmod(0o555)"
+    - assert:
+        exit_code: 0
+    - run:
+        command: msky download ${api.url}/notes/9abc -o locked
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+    - assert:
+        exit_code: 3
+        stderr:
+          contains:
+          - 'error:'
+          - Permission denied
+    - assert:
+        dir:
+          path: locked
+          count: 0
+    - run:
+        command: python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
+    - assert:
+        exit_code: 0

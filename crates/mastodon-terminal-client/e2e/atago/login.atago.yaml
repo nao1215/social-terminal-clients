@@ -162,7 +162,6 @@ scenarios:
   # reads where to come back to and the state from the page's address,
   # and comes back with a code, as the server would send it.
   - name: login takes the code the browser brings back to mstdn
-    skip: { os: windows }
     mock_servers:
       - name: api
         routes:
@@ -176,15 +175,14 @@ scenarios:
             path: /api/v1/accounts/verify_credentials
             json: { id: "7", username: alice, acct: alice }
     steps:
-      - fixture:
-          file: browser.sh
-          from: testdata/browser.sh
-          mode: "0755"
+      - run: { command: 'python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" oauth' }
+      - assert: { exit_code: 0 }
+      - store: { name: browser, from: { file: { path: browser-path.txt, text: true } } }
       - run:
           command: mstdn login --timeout 20 --host ${api.url}
           env:
             MSTDN_CONFIG_DIR: ${workdir}/cfg
-            MSTDN_BROWSER: ${workdir}/browser.sh
+            MSTDN_BROWSER: ${browser}
       - assert:
           exit_code: 0
           stdout:

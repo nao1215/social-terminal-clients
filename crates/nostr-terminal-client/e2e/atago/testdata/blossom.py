@@ -12,6 +12,8 @@ class Blossom(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_PUT(self):
+        with open('uploads.jsonl', 'a', encoding='utf-8') as log:
+            log.write(json.dumps({'method': 'PUT', 'path': self.path}) + '\n')
         assert self.path == '/upload'
         auth = self.headers['Authorization']
         assert auth.startswith('Nostr ')

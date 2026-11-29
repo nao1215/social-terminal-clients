@@ -1,9 +1,12 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 1 scenario
+1 suite · 4 scenarios
 ## Contents
-- [nstr Blossom media](#nstr-blossom-media): 1 scenario
+- [nstr Blossom media](#nstr-blossom-media): 4 scenarios
   - [stripped uploads imeta downloads stdin dry run and declined confirmation](#scenario-stripped-uploads-imeta-downloads-stdin-dry-run-and-declined-confirmation)
+  - [ctrl+x removes an attachment and publishes text without uploading](#scenario-ctrlx-removes-an-attachment-and-publishes-text-without-uploading)
+  - [d saves the selected note pictures without publishing](#scenario-d-saves-the-selected-note-pictures-without-publishing)
+  - [download into an unwritable directory exits 3 without a partial file](#scenario-download-into-an-unwritable-directory-exits-3-without-a-partial-file)
 
 ## nstr Blossom media
 Source: `crates/nostr-terminal-client/e2e/atago/media.atago.yaml`
@@ -62,3 +65,80 @@ python3 "${specdir}/testdata/check_media.py" tui
 - after `python3 "${specdir}/testdata/check_media.py" tui`:
   - exit code is `0`
   - stdout contains `browser post and profile uploads verified`
+
+### Scenario: ctrl+x removes an attachment and publishes text without uploading
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --parity`.
+- Fixture file `media/photo.png` is created.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+# interactive (pty): nstr
+```
+
+#### Then
+- exit code is `0`
+- file `upload-auth.json` does not exist
+- file `upload.bin` does not exist
+- file `published.json` at `$.kind` equals `1`; at `$.content` equals `text without attachment`; at `$.tags` equals `[]`
+- file `uploads.jsonl` is empty
+
+### Scenario: d saves the selected note pictures without publishing
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --pictures --no-key`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_bytes()) if e['content'].startswith('local picture')))"
+# capture ${note} from stdout
+# interactive (pty): nstr
+python3 "${specdir}/testdata/check_tui.py" download
+```
+
+#### Then
+- after `python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_bytes()) if e['content'].startswith('local picture')))"`:
+  - exit code is `0`
+- after `interactive (pty): nstr`:
+  - exit code is `0`
+- after `python3 "${specdir}/testdata/check_tui.py" download`:
+  - exit code is `0`
+  - dir `cfg/downloads` has 2 entries
+  - file `cfg/downloads/${note}-0` is byte-identical to `cfg/downloads/${note}-1`
+  - image `cfg/downloads/${note}-0` width 32, height 32
+
+#### Generated artifacts
+- `cfg/downloads/${note}-0`
+
+### Scenario: download into an unwritable directory exits 3 without a partial file
+_skipped on Windows_
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --pictures --no-key`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: LANG, LC_ALL, MSKY_SERVERS_URL, NSTR_CACHE_DIR, NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "import json; from pathlib import Path; notes=json.loads(Path('seed.json').read_bytes()); print(next(e['id'] for e in notes if e['content'].startswith('local picture'))); p=Path('locked'); p.mkdir(); p.chmod(0o555)"
+# capture ${note} from stdout
+nstr download ${note} --output locked
+python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
+```
+
+#### Then
+- after `python3 -c "import json; from pathlib import Path; notes=json.loads(Path('seed.json').read_bytes()); print(next(e['id'] for e in notes if e['content'].startswith('local picture'))); p=Path('locked'); p.mkdir(); p.chmod(0o555)"`:
+  - exit code is `0`
+- after `nstr download ${note} --output locked`:
+  - exit code is `3`
+  - stderr contains `error:`, `Permission denied`
+  - dir `locked` has 0 entries
+- after `python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"`:
+  - exit code is `0`

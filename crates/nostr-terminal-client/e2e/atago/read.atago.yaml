@@ -160,12 +160,10 @@ scenarios:
           stderr:
             contains: "error: no relay completed the operation: ws://127.0.0.1:1/: "
 
-  # A reader that stops early (head) closes the pipe; nstr stops writing
+  # A Python reader that stops after one line closes the pipe; nstr stops writing
   # and exits 0, rather than 3 or a panic. The relay stores 120 more long
   # notes, more than a pipe holds, so nstr is still writing.
   - name: a pipe closed early ends the output quietly with exit 0
-    skip:
-      os: windows  # the pipeline needs head and a POSIX shell
     services:
       - name: relay
         command: python3 "${specdir}/testdata/relay.py" --many
@@ -175,18 +173,80 @@ scenarios:
           timeout: 30s
     steps:
       - run:
-          command: '{ nstr timeline -n 100 --json; echo "nstr=$?" >&2; } | head -c 1'
-          shell: true
+          command: python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" nstr timeline -n 100 --json
           env: *env
       - assert:
+          exit_code: 0
           stderr:
             contains: "nstr=0"
             not_contains: ["panicked", "Broken pipe"]
       - run:
-          command: '{ nstr timeline -n 100; echo "nstr=$?" >&2; } | head -c 1'
-          shell: true
+          command: python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" nstr timeline -n 100
           env: *env
       - assert:
+          exit_code: 0
           stderr:
             contains: "nstr=0"
             not_contains: ["panicked", "Broken pipe"]
+
+  - name: help documents the CLI without an account
+    steps:
+    - run:
+        command: nstr --help
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+    - assert:
+        exit_code: 0
+        stdout:
+          contains:
+          - 'Usage:'
+          - --help
+          - --version
+          - timeline
+          - post
+        stderr:
+          empty: true
+
+  - name: version documents the CLI without an account
+    steps:
+    - run:
+        command: nstr --version
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: ^nstr \d+\.\d+\.\d+\n$
+        stderr:
+          empty: true
+
+  # /dev/full exists only on Linux; other operating systems cannot reproduce ENOSPC this way.
+  - name: timeline reports a full output device with exit 3
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --many
+      ready:
+        file: ready.txt
+        timeout: 30s
+    steps:
+    - run:
+        command: nstr timeline -n 100 --json > /dev/full
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          TZ: UTC
+        shell: true
+    - assert:
+        exit_code: 3
+        stderr:
+          contains: 'error: cannot write output'
+          not_contains: panicked
+    only:
+      os: linux

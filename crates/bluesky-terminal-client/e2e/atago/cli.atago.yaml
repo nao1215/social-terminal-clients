@@ -1517,7 +1517,7 @@ scenarios:
           exit_code: 0
           stdout:
             line: 1
-            matches: '"username":"bob.test"' 
+            matches: '"username":"bob.test"'
 
   - name: report sends a post or an account to the moderators once, and an unknown reason is a usage error
     mock_servers:
@@ -1636,12 +1636,10 @@ scenarios:
       - assert:
           mock: { name: api, path: /xrpc/com.atproto.server.revokeAppPassword, count: 1 }
 
-  # A reader that stops early (head) closes the pipe; bsky stops writing and
+  # A Python reader that stops after one line closes the pipe; bsky stops writing and
   # exits 0, rather than 3 or a panic, so `set -o pipefail` scripts work.
   # The page is larger than a pipe holds, so bsky is still writing then.
   - name: a pipe closed early ends the output quietly with exit 0
-    skip:
-      os: windows  # the pipeline needs head and a POSIX shell
     mock_servers:
       - name: api
         routes:
@@ -1652,18 +1650,18 @@ scenarios:
     steps:
       - *session
       - run:
-          command: '{ bsky tl -n 300 --json; echo "bsky=$?" >&2; } | head -c 1'
-          shell: true
+          command: python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" bsky tl -n 300 --json
           env: *env
       - assert:
+          exit_code: 0
           stderr:
             contains: "bsky=0"
             not_contains: ["panicked", "Broken pipe"]
       - run:
-          command: '{ bsky tl -n 300; echo "bsky=$?" >&2; } | head -c 1'
-          shell: true
+          command: python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" bsky tl -n 300
           env: *env
       - assert:
+          exit_code: 0
           stderr:
             contains: "bsky=0"
             not_contains: "Broken pipe"
@@ -2161,3 +2159,94 @@ scenarios:
               私 🇯🇵 @me.test
               did:plc:me
               1 followers  2 following  3 posts
+
+  # Windows chmod does not remove directory write access; this requires POSIX permission bits.
+  - name: download into an unwritable directory exits 3 without a partial file
+    skip:
+      os: windows
+    mock_servers:
+    - name: api
+      routes:
+      - method: GET
+        path: /xrpc/com.atproto.identity.resolveHandle
+        json:
+          did: did:plc:alice
+      - method: GET
+        path: /xrpc/app.bsky.feed.getPosts
+        json:
+          posts:
+          - uri: at://did:plc:alice/app.bsky.feed.post/p1
+            cid: cid-p1
+            author:
+              did: did:plc:alice
+              handle: alice.test
+            record:
+              text: 四枚 📷
+            embed:
+              $type: app.bsky.embed.images#view
+              images:
+              - thumb: ${api.url}/t/1
+                fullsize: ${api.url}/img/plain/did:plc:alice/bafy1@jpeg
+                alt: 一
+              - thumb: ${api.url}/t/2
+                fullsize: ${api.url}/img/plain/did:plc:alice/bafy2@jpeg
+                alt: ''
+              - thumb: ${api.url}/t/3
+                fullsize: ${api.url}/img/plain/did:plc:alice/bafy3@jpeg
+                alt: ''
+              - thumb: ${api.url}/t/4
+                fullsize: ${api.url}/img/plain/did:plc:alice/bafy4@jpeg
+                alt: ''
+      - method: GET
+        path: /img/plain/did:plc:alice/bafy1@jpeg
+        body_file: testdata/photo.png
+        header:
+          Content-Type: image/png
+      - method: GET
+        path: /img/plain/did:plc:alice/bafy2@jpeg
+        body_file: testdata/photo.png
+        header:
+          Content-Type: image/png
+      - method: GET
+        path: /img/plain/did:plc:alice/bafy3@jpeg
+        body_file: testdata/photo.png
+        header:
+          Content-Type: image/png
+      - method: GET
+        path: /img/plain/did:plc:alice/bafy4@jpeg
+        body_file: testdata/photo.png
+        header:
+          Content-Type: image/png
+    steps:
+    - fixture:
+        file: cfg/accounts/did_plc_me.json
+        content: '{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt":
+          "ref"}
+
+          '
+    - run:
+        command: python3 -c "from pathlib import Path; p=Path('locked'); p.mkdir(); p.chmod(0o555)"
+    - assert:
+        exit_code: 0
+    - run:
+        command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o locked
+        env:
+          BSKY_CONFIG_DIR: ${workdir}/cfg
+          BSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+    - assert:
+        exit_code: 3
+        stderr:
+          contains:
+          - 'error:'
+          - Permission denied
+    - assert:
+        dir:
+          path: locked
+          count: 0
+    - run:
+        command: python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
+    - assert:
+        exit_code: 0

@@ -8,6 +8,7 @@ from urllib.parse import parse_qs
 import argparse
 import sys
 import time
+import threading
 
 
 def mark(stage):
@@ -57,6 +58,8 @@ class Handler(BaseHTTPRequestHandler):
             posts = []
             for i in ids:
                 text = 'Arrival held until R' if i == 3 else ('Original timeline entry' if i == 2 else 'Older timeline entry')
+                if i == 2 and Path('refresh-now').exists():
+                    text = 'Refetched after R'
                 stamp = f'2026-11-29T10:00:0{i}.000Z'
                 if args.arrivals == 'bsky':
                     posts.append({'post': {'uri': f'at://did:plc:me/app.bsky.feed.post/{i}', 'cid': str(i), 'indexedAt': stamp, 'author': {'did': 'did:plc:me', 'handle': 'me.test'}, 'record': {'text': text, 'createdAt': stamp}}})
@@ -79,6 +82,12 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode()
         body = json.loads(raw) if raw.startswith('{') else parse_qs(raw)
         path = self.path.split('?')[0]
+        if args.arrivals:
+            with open('requests.jsonl', 'a', encoding='utf-8') as log:
+                log.write(json.dumps({'path': self.path, 'body': body, 'refresh': Path('refresh-now').exists()}) + '\n')
+        if Path('fail-refresh').exists() and path == '/api/v1/timelines/home':
+            self.send_error(503, 'fixture unavailable')
+            return
         token = self.headers.get('Authorization', '').removeprefix('Bearer ') or body.get('i', '')
         name = token.removeprefix('fake-')
         account = {'id': name, 'username': name, 'acct': name}
@@ -129,4 +138,16 @@ if args.arrivals:
 Path('ready.tmp').write_text(origin)
 Path('ready.tmp').replace('ready.txt')
 mark("ready")
+def stop_when_requested():
+    while not Path('stop-server').exists():
+        time.sleep(0.05)
+    server.shutdown()
+
+
+if args.arrivals:
+    threading.Thread(target=stop_when_requested, daemon=True).start()
 server.serve_forever()
+server.server_close()
+Path('server-closed').touch()
+# atago owns the lifetime of the service, even when its listener is closed.
+threading.Event().wait()

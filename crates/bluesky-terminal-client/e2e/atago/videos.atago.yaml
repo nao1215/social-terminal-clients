@@ -656,3 +656,162 @@ scenarios:
           mock: { name: api, path: /xrpc/app.bsky.video.uploadVideo, count: 1, query: { name: name, equals: "video.mp4" } }
       - assert:
           mock: { name: api, path: /xrpc/com.atproto.repo.createRecord, count: 1 }
+
+  - name: post --video uploads and polls before creating the video embed
+    mock_servers:
+    - name: api
+      routes:
+      - method: GET
+        path: /xrpc/app.bsky.feed.getTimeline
+        json:
+          feed: []
+      - method: GET
+        path: /xrpc/com.atproto.server.getSession
+        json:
+          did: did:plc:me
+          handle: me.test
+          didDoc:
+            id: did:plc:me
+            service:
+            - id: '#atproto_pds'
+              type: AtprotoPersonalDataServer
+              serviceEndpoint: https://pds.example
+      - method: GET
+        path: /xrpc/com.atproto.server.getServiceAuth
+        json:
+          token: svc-token
+      - method: GET
+        path: /xrpc/app.bsky.video.getUploadLimits
+        json:
+          canUpload: true
+          remainingDailyVideos: 25
+          remainingDailyBytes: 10737418240
+      - method: POST
+        path: /xrpc/app.bsky.video.uploadVideo
+        json:
+          jobId: job-1
+          did: did:plc:me
+          state: JOB_STATE_CREATED
+      - method: GET
+        path: /xrpc/app.bsky.video.getJobStatus
+        json:
+          jobStatus:
+            jobId: job-1
+            did: did:plc:me
+            state: JOB_STATE_COMPLETED
+            blob:
+              $type: blob
+              ref:
+                $link: bafyvideo
+              mimeType: video/mp4
+              size: 1838
+      - method: POST
+        path: /xrpc/com.atproto.repo.createRecord
+        json:
+          uri: at://did:plc:me/app.bsky.feed.post/new
+          cid: cid-new
+    steps:
+    - fixture:
+        file: cfg/accounts/did_plc_me.json
+        content: '{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt":
+          "ref"}
+
+          '
+    - fixture:
+        file: media/clip.mp4
+        from: testdata/clip.mp4
+    - run:
+        command: bsky post "My clip" --video media/clip.mp4 --alt "a blue screen"
+        env:
+          BSKY_CONFIG_DIR: ${workdir}/cfg
+          BSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+          BSKY_VIDEO_SERVICE: ${api.url}
+    - assert:
+        exit_code: 0
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/app.bsky.video.getUploadLimits
+          count: 1
+          header:
+            name: Authorization
+            equals: Bearer svc-token
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/com.atproto.server.getServiceAuth
+          count: 2
+          query:
+            name: aud
+            equals: did:web:pds.example
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/com.atproto.server.getServiceAuth
+          query:
+            name: lxm
+            equals: com.atproto.repo.uploadBlob
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/app.bsky.video.uploadVideo
+          count: 1
+          header:
+            name: Content-Type
+            equals: video/mp4
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/app.bsky.video.uploadVideo
+          header:
+            name: Authorization
+            equals: Bearer svc-token
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/app.bsky.video.uploadVideo
+          query:
+            name: did
+            equals: did:plc:me
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/app.bsky.video.uploadVideo
+          query:
+            name: name
+            equals: video.mp4
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/app.bsky.video.getJobStatus
+          query:
+            name: jobId
+            equals: job-1
+          count: 1
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/com.atproto.repo.uploadBlob
+          count: 0
+    - assert:
+        mock:
+          name: api
+          path: /xrpc/com.atproto.repo.createRecord
+          count: 1
+          body:
+            json:
+            - path: $.record.text
+              equals: My clip
+            - path: $.record.embed['$type']
+              equals: app.bsky.embed.video
+            - path: $.record.embed.video.ref['$link']
+              equals: bafyvideo
+            - path: $.record.embed.alt
+              equals: a blue screen
+            - path: $.record.embed.aspectRatio.width
+              equals: 64
+            - path: $.record.embed.aspectRatio.height
+              equals: 36

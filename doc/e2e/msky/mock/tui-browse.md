@@ -1,12 +1,13 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 4 scenarios
+1 suite · 5 scenarios
 ## Contents
-- [msky client search and profiles](#msky-client-search-and-profiles): 4 scenarios
+- [msky client search and profiles](#msky-client-search-and-profiles): 5 scenarios
   - [search finds notes and accounts, enter opens a profile, f follows it](#scenario-search-finds-notes-and-accounts-enter-opens-a-profile-f-follows-it)
   - [m on someone's profile opens the conversation with them, and the profile says how you are related](#scenario-m-on-someones-profile-opens-the-conversation-with-them-and-the-profile-says-how-you-are-related)
   - [+ on the Home tab adds an antenna as a column beside the home timeline, kept in settings.json; ← → choose the column, > moves it, x then y removes it](#scenario--on-the-home-tab-adds-an-antenna-as-a-column-beside-the-home-timeline-kept-in-settingsjson---choose-the-column--moves-it-x-then-y-removes-it)
   - [the columns settings.json keeps are on the Home tab from the start; a narrow terminal shows fewer and counts the rest; an old tabs setting is ignored](#scenario-the-columns-settingsjson-keeps-are-on-the-home-tab-from-the-start-a-narrow-terminal-shows-fewer-and-counts-the-rest-an-old-tabs-setting-is-ignored)
+  - [o opens the selected address with the configured browser and c copies OSC 52](#scenario-o-opens-the-selected-address-with-the-configured-browser-and-c-copies-osc-52)
 
 ## msky client search and profiles
 Source: `crates/misskey-terminal-client/e2e/atago/tui-browse.atago.yaml`
@@ -150,3 +151,51 @@ _Fixture `cfg/settings.json`:_
 - mock `api` received `/api/notes/user-list-timeline`
 - mock `api` received `/api/notes/search`
 - mock `api` received `/api/notifications/mark-all-as-read` exactly 0 time(s)
+
+### Scenario: o opens the selected address with the configured browser and c copies OSC 52
+#### Given
+- Stub HTTP server `api` serves 9 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/settings.json` is created.
+- Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
+- Fixture file `cfg/accounts.json` is created.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_Fixture `cfg/settings.json`:_
+
+```text
+{"checkNewPosts":false}
+```
+
+_Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
+
+```text
+{"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0301",
+ "permissions": ["read:account", "read:notifications", "read:following", "read:reactions", "write:notes", "write:drive", "write:following", "write:reactions", "write:notifications"]}
+```
+
+_Fixture `cfg/accounts.json`:_
+
+```text
+{"current": "127.0.0.1:${api.port}"}
+```
+
+#### When
+
+```shell
+python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" record
+# capture ${browser} from file browser-path.txt
+python3 -c "import base64; print(base64.b64encode('${api.url}/notes/mine1'.encode()).decode())"
+# capture ${copied} from stdout
+# interactive (pty): msky
+```
+
+#### Then
+- after `python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" record`:
+  - exit code is `0`
+- after `interactive (pty): msky`:
+  - exit code is `0`
+  - stdout contains `]52;c;${copied}`
+  - file `opened.txt` equals exact bytes

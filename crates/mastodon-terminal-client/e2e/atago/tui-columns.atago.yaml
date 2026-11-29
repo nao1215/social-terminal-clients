@@ -146,3 +146,100 @@ scenarios:
         name: api
         method: POST
         count: 0
+
+- name: H L and arrow focus plus both reorder keys persist the column order
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /api/v2/instance
+      json: {}
+    - method: GET
+      path: /api/v1/notifications
+      json: []
+    - method: GET
+      path: /api/v1/timelines/home
+      json:
+      - id: h
+        content: <p>Home column post</p>
+    - method: GET
+      path: /api/v1/lists
+      json:
+      - id: '42'
+        title: Friends
+    - method: GET
+      path: /api/v1/followed_tags
+      json:
+      - name: rust
+    - method: GET
+      path: /api/v1/timelines/list/42
+      json:
+      - id: l
+        content: <p>Friends column post</p>
+    - method: GET
+      path: /api/v1/timelines/tag/rust
+      json:
+      - id: t
+        content: <p>Rust column post</p>
+    - method: GET
+      path: /api/v2/search
+      json:
+        statuses:
+        - id: s
+          content: <p>Search column post</p>
+  steps:
+  - fixture:
+      file: cfg/accounts/127.0.0.1_${api.port}.json
+      content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-columns","scopes":["read"]}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"127.0.0.1:${api.port}"}'
+  - fixture:
+      file: cfg/settings.json
+      content: '{"checkNewPosts": false, "decks": {"me@${api.url}": ["Home", "Notifications", {"Search": "coffee"}]}}'
+  - pty:
+      command: mstdn
+      graphics: kitty
+      rows: 36
+      cols: 140
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+        MSTDN_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        LC_ALL: C.UTF-8
+        LANG: C.UTF-8
+      timeout: 30s
+      session:
+      - expect_screen:
+          stable_for: 300ms
+          contains:
+          - Home column post
+          - Search column post
+          - Notifications
+      - send: L
+      - send: <
+      - send:
+          key: right
+      - send: '>'
+      - send: H
+      - send: <
+      - send: L
+      - send: '>'
+      - send:
+          key: left
+      - send: <
+      - expect_screen:
+          matches: 'Home.*Search: coffee.*Notifications'
+          stable_for: 300ms
+      - send: q
+  - assert:
+      exit_code: 0
+  - assert:
+      file:
+        path: cfg/settings.json
+        json:
+          path: $.decks['me@${api.url}']
+          equals:
+          - Home
+          - Search: coffee
+          - Notifications

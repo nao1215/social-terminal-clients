@@ -88,3 +88,181 @@ scenarios:
       - assert: { exit_code: 0 }
       - run: { command: 'python3 "${specdir}/testdata/check_media.py" tui' }
       - assert: { exit_code: 0, stdout: { contains: "browser post and profile uploads verified" } }
+
+  - name: ctrl+x removes an attachment and publishes text without uploading
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --parity
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - fixture:
+        file: media/photo.png
+        from: ../../../misskey-terminal-client/e2e/atago/testdata/photo.png
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: 返信です
+        - send: n
+        - expect_screen:
+            contains: New note
+        - send: text without attachment
+        - send:
+            key: ctrl-o
+        - expect_screen:
+            contains: photo.png
+        - send:
+            key: enter
+        - expect_screen:
+            not_contains: Attach pictures
+            contains: 1 attachments
+        - send:
+            key: ctrl-x
+        - expect_screen:
+            not_contains: 1 attachments
+            contains: New note
+        - send:
+            key: ctrl-s
+        - expect_screen:
+            not_contains: New note
+            stable_for: 500ms
+            contains: Sent
+        - send: q
+        cwd: ${workdir}/media
+    - assert:
+        exit_code: 0
+    - assert:
+        file:
+          path: upload-auth.json
+          exists: false
+    - assert:
+        file:
+          path: upload.bin
+          exists: false
+    - assert:
+        file:
+          path: published.json
+          json:
+          - path: $.kind
+            equals: 1
+          - path: $.content
+            equals: text without attachment
+          - path: $.tags
+            equals: []
+    - assert:
+        file:
+          path: uploads.jsonl
+          size: 0
+
+  - name: d saves the selected note pictures without publishing
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --pictures --no-key
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - run:
+        command: python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_bytes())
+          if e['content'].startswith('local picture')))"
+    - assert:
+        exit_code: 0
+    - store:
+        name: note
+        from:
+          stdout:
+            trim: true
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: local picture
+        - send: d
+        - expect_screen:
+            stable_for: 500ms
+            contains: Completed
+        - send: q
+    - assert:
+        exit_code: 0
+    - run:
+        command: python3 "${specdir}/testdata/check_tui.py" download
+    - assert:
+        exit_code: 0
+    - assert:
+        dir:
+          path: cfg/downloads
+          count: 2
+    - assert:
+        file:
+          path: cfg/downloads/${note}-0
+          equals_file: cfg/downloads/${note}-1
+    - assert:
+        image:
+          path: cfg/downloads/${note}-0
+          width: 32
+          height: 32
+
+  - name: download into an unwritable directory exits 3 without a partial file
+    skip:
+      os: windows
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --pictures --no-key
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - run:
+        command: python3 -c "import json; from pathlib import Path; notes=json.loads(Path('seed.json').read_bytes());
+          print(next(e['id'] for e in notes if e['content'].startswith('local picture'))); p=Path('locked'); p.mkdir();
+          p.chmod(0o555)"
+    - assert:
+        exit_code: 0
+    - store:
+        name: note
+        from:
+          stdout: {trim: true}
+    - run:
+        command: nstr download ${note} --output locked
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+    - assert:
+        exit_code: 3
+        stderr:
+          contains:
+          - 'error:'
+          - Permission denied
+    - assert:
+        dir:
+          path: locked
+          count: 0
+    - run:
+        command: python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
+    - assert:
+        exit_code: 0

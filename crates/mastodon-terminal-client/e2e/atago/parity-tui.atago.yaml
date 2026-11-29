@@ -3,8 +3,6 @@ suite:
   name: mstdn TUI parity
 scenarios:
 - name: add an account with browser OAuth then decline and confirm logout
-  skip:
-    os: windows
   mock_servers:
   - name: api
     routes:
@@ -64,10 +62,9 @@ scenarios:
         acct: alice
       status: 200
   steps:
-  - fixture:
-      file: browser.sh
-      from: testdata/browser.sh
-      mode: '0755'
+  - run: { command: 'python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" oauth' }
+  - assert: { exit_code: 0 }
+  - store: { name: browser, from: { file: { path: browser-path.txt, text: true } } }
   - pty:
       command: mstdn --host ${api.url}
       rows: 36
@@ -78,7 +75,7 @@ scenarios:
         MSTDN_CACHE_DIR: 'off'
         MSTDN_TOKEN: ''
         LC_ALL: C.UTF-8
-        MSTDN_BROWSER: ${workdir}/browser.sh
+        MSTDN_BROWSER: ${browser}
       session:
       - expect_screen:
           contains: 1 Home

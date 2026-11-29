@@ -15,7 +15,12 @@ Source: `crates/bluesky-terminal-client/e2e/atago/new-posts.atago.yaml`
 
 ```shell
 # interactive (pty): bsky
+python3 "${specdir}/../../../../scripts/e2e/check_refresh.py" bsky after
 ```
 
 #### Then
-- exit code is `0`
+- after `interactive (pty): bsky`:
+  - exit code is `0`
+- after `python3 "${specdir}/../../../../scripts/e2e/check_refresh.py" bsky after`:
+  - exit code is `0`
+  - stdout contains `R refetched the timeline`

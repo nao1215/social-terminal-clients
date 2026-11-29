@@ -382,3 +382,135 @@ scenarios:
       # Shown in a column, the notifications are not marked read.
       - assert:
           mock: { name: api, path: /api/notifications/mark-all-as-read, count: 0 }
+
+  - mock_servers:
+    - name: api
+      routes:
+      - method: POST
+        path: /api/notes/timeline
+        json:
+        - id: mine1
+          createdAt: '2026-11-26T10:00:00.000Z'
+          userId: u-me
+          user:
+            id: u-me
+            username: me
+          text: 消すノート
+        - id: b1
+          createdAt: '2026-11-26T09:00:00.000Z'
+          userId: u-bob
+          user:
+            id: u-bob
+            username: bob
+            name: ボブ
+          text: 質問です 🇯🇵
+          visibility: public
+      - method: POST
+        path: /api/i/notifications
+        json:
+        - id: n1
+          createdAt: '2026-11-26T08:00:00.000Z'
+          type: follow
+          user:
+            username: carol
+      - method: POST
+        path: /api/meta
+        json:
+          maxNoteTextLength: 3000
+      - method: POST
+        path: /api/notes/create
+        json:
+          createdNote:
+            id: new1
+            createdAt: '2026-11-26T11:00:00.000Z'
+            userId: u-me
+            user:
+              id: u-me
+              username: me
+            text: こんにちは 👨‍👩‍👧
+      - method: POST
+        path: /api/notes/reactions/create
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/reactions/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/unrenote
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notifications/mark-all-as-read
+        status: 204
+        body: ''
+    steps:
+    - fixture:
+        file: cfg/settings.json
+        content: '{"checkNewPosts":false}'
+    - fixture:
+        file: cfg/accounts/127.0.0.1_${api.port}.json
+        content: "{\"service\": \"${api.url}\", \"userId\": \"u-me\", \"username\": \"me\", \"token\": \"e2e-fake-token-0301\"\
+          ,\n \"permissions\": [\"read:account\", \"read:notifications\", \"read:following\", \"read:reactions\",\
+          \ \"write:notes\", \"write:drive\", \"write:following\", \"write:reactions\", \"write:notifications\"]}\n"
+    - fixture:
+        file: cfg/accounts.json
+        content: '{"current": "127.0.0.1:${api.port}"}
+
+          '
+    - run:
+        command: python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" record
+    - assert:
+        exit_code: 0
+    - store:
+        name: browser
+        from:
+          file:
+            path: browser-path.txt
+            text: true
+    - run:
+        command: python3 -c "import base64; print(base64.b64encode('${api.url}/notes/mine1'.encode()).decode())"
+    - store:
+        name: copied
+        from:
+          stdout: {trim: true}
+    - pty:
+        command: msky
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+          MSKY_BROWSER: ${browser}
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: 消すノート
+        - send: o
+        - exec:
+            command: 'python3 -c "import time; from pathlib import Path; p=Path(''opened.txt''); deadline=time.monotonic()+10
+
+              while not p.exists() and time.monotonic()<deadline: time.sleep(.05)
+
+              assert p.read_text()==''${api.url}/notes/mine1''"'
+        - send: c
+        - expect_screen:
+            contains: copied
+        - send: q
+    - assert:
+        exit_code: 0
+        stdout:
+          contains: ']52;c;${copied}'
+    - assert:
+        file:
+          path: opened.txt
+          equals: ${api.url}/notes/mine1
+    name: o opens the selected address with the configured browser and c copies OSC 52

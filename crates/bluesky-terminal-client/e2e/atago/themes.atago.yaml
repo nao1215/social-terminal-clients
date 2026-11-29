@@ -258,6 +258,7 @@ scenarios:
             created: []
             modified: []
             deleted: []
+      - assert: { file: { path: "${config}/settings.json", equals: "{broken" } }
 
   - name: an unknown theme name falls back to bluesky and says so
     mock_servers:

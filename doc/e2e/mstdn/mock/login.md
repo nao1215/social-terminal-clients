@@ -115,25 +115,29 @@ hint: run `mstdn login --host 127.0.0.1:${api.port}`
 ```
 
 ### Scenario: login takes the code the browser brings back to mstdn
-_skipped on Windows_
 #### Given
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
-- Fixture file `browser.sh` is created.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 - Environment variables are set: MSTDN_BROWSER, MSTDN_CONFIG_DIR.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### When
 
 ```shell
+python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" oauth
+# capture ${browser} from file browser-path.txt
 mstdn login --timeout 20 --host ${api.url}
 ```
 
 #### Then
-- exit code is `0`
-- stdout equals an exact value
-- stderr contains `redirect_uri=http%3A%2F%2F127.0.0.1%3A`, `"(opened in the web browser)\n"`, `"Waiting for the browser to come back (up to 20 s; Ctrl-C to give up)...\n"`
-- mock `api` received `/oauth/token`
-- mock `api` received `/api/v1/apps`
+- after `python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" oauth`:
+  - exit code is `0`
+- after `mstdn login --timeout 20 --host ${api.url}`:
+  - exit code is `0`
+  - stdout equals an exact value
+  - stderr contains `redirect_uri=http%3A%2F%2F127.0.0.1%3A`, `"(opened in the web browser)\n"`, `"Waiting for the browser to come back (up to 20 s; Ctrl-C to give up)...\n"`
+  - mock `api` received `/oauth/token`
+  - mock `api` received `/api/v1/apps`
 
 #### Expected output
 _expected stdout:_
