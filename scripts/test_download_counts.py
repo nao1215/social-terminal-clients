@@ -76,7 +76,7 @@ class Counting(unittest.TestCase):
             directory = Path(tmp)
             counts.write_badges(directory, {"bsky": 1200, "msky": 99, "mstdn": 0, "nstr": 1})
             self.assertEqual(sorted(p.name for p in directory.iterdir()), ["bsky.json", "msky.json", "mstdn.json", "nstr.json"])
-            self.assertEqual(json.loads((directory / "bsky.json").read_text()), {"schemaVersion": 1, "label": "downloads", "message": "1.2k"})
+            self.assertEqual(json.loads((directory / "bsky.json").read_text(encoding="utf-8")), {"schemaVersion": 1, "label": "downloads", "message": "1.2k"})
 
     def test_rounding_boundaries(self):
         for value, expected in [(0, "0"), (1, "1"), (999, "999"), (1000, "1k"), (1049, "1k"), (1050, "1.1k"),
