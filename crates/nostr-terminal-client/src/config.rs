@@ -140,6 +140,33 @@ impl Config {
         })
     }
 
+    /// Public reads have no identity or signer when no account is saved.
+    pub(crate) fn load_read(account: Option<&str>, relays: &[String]) -> Result<Self> {
+        let mut config = if account.is_none()
+            && crate::accounts::current()?.is_none()
+            && crate::accounts::list()?.is_empty()
+        {
+            let relays = relay_urls(vec!["wss://relay.damus.io".into(), "wss://nos.lol".into()])?;
+            Self {
+                public: String::new(),
+                search_relays: relays.clone(),
+                relays,
+                timeout: Duration::from_secs(default_timeout()),
+                dm_relays: vec![],
+                blossom_servers: vec![],
+                key_file: None,
+                bunker: None,
+            }
+        } else {
+            Self::load_account(account)?
+        };
+        if !relays.is_empty() {
+            config.relays = read_relays(relays.to_vec())?;
+            config.search_relays.clone_from(&config.relays);
+        }
+        Ok(config)
+    }
+
     pub(crate) fn signing_key(&self) -> Result<SigningKey> {
         let path = self
             .key_file
@@ -278,5 +305,64 @@ impl Config {
             key_file: Some(path),
             bunker: None,
         }
+    }
+}
+
+/// Command overrides require TLS except on loopback development relays.
+pub(crate) fn read_relays(values: Vec<String>) -> Result<Vec<String>> {
+    let relays = relay_urls(values)?;
+    for relay in &relays {
+        let url = url::Url::parse(relay).map_err(Error::usage)?;
+        let local = match url.host() {
+            Some(url::Host::Domain(host)) => host.eq_ignore_ascii_case("localhost"),
+            Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+            Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+            None => false,
+        };
+        if url.scheme() == "ws" && !local {
+            return Err(Error::usage(
+                "relay URLs require wss:// except for ws:// on localhost",
+            ));
+        }
+    }
+    Ok(relays)
+}
+
+#[cfg(test)]
+mod anonymous_tests {
+    use super::*;
+
+    #[test]
+    fn read_relay_validation_bounds_and_local_plaintext() {
+        for url in [
+            "wss://relay.example",
+            "ws://localhost:8080",
+            "ws://127.0.0.1:9000",
+            "ws://[::1]:9000",
+        ] {
+            assert!(read_relays(vec![url.into()]).is_ok(), "{url}");
+        }
+        for url in [
+            "ws://relay.example",
+            "https://relay.example",
+            "wss://user:pass@relay.example",
+            "wss://relay.example/#fragment",
+            "wss://",
+        ] {
+            assert!(read_relays(vec![url.into()]).is_err(), "{url}");
+        }
+        assert!(read_relays(vec![]).is_err());
+        assert!(read_relays(vec!["wss://relay.example".into(); 16]).is_ok());
+        assert!(read_relays(vec!["wss://relay.example".into(); 17]).is_err());
+    }
+
+    #[test]
+    fn no_account_uses_default_relays_without_connecting() {
+        let config = Config::load_read(None, &[]).unwrap();
+        assert_eq!(config.relays, ["wss://relay.damus.io/", "wss://nos.lol/"]);
+        assert_eq!(config.search_relays, config.relays);
+        assert!(config.public.is_empty());
+        assert!(config.key_file.is_none());
+        assert!(config.bunker.is_none());
     }
 }

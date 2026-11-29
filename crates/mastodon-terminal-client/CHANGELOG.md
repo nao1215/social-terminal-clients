@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Preserve keys typed during startup graphics detection. Stop the synchronous query at the final status reply or a fixed two-second deadline, leaving no reader thread to consume later input.
+
 Translate the help hint, picture capability description and mouse text-selection guidance in the full-screen client using the selected language. Use the app language for search-edit hints.
 
 Add --cursor and stderr continuation hints to author, timeline, hashtag search, notifications and list reads, retaining --max-id as an alias. Add repeatable --exclude-author to search, timeline and list reads; exclusions count toward neither the printed limit nor skipped continuation results.

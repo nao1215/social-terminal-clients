@@ -292,6 +292,12 @@
 "whoami" = { usecase = "check which account the selected credentials belong to", without = "scripts cannot verify the posting identity before acting" }
 
 [nstr]
+"author --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
+"download --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
+"note --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
+"search --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
+"thread --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
+
 "author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
 "search --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
 "search --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
