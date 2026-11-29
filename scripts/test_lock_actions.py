@@ -63,7 +63,7 @@ class LockActionsTests(unittest.TestCase):
     def test_refresh_adds_workflow_without_changing_dependency_metadata(self):
         text = (lock_actions.ROOT/'.github/workflows/actions.lock').read_text()
         workflows, _ = lock_actions.lock_sections(text)
-        refs = workflows['.github/workflows/release-msky.yml']
+        refs = workflows['.github/workflows/release.yml']
         added = '.github/workflows/added-release.yml'
         workflows[added] = refs
         with self.assertRaisesRegex(ValueError, 'workflow references differ'):

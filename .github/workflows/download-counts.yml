@@ -1,0 +1,67 @@
+name: Download counts
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: download-counts-badges
+  cancel-in-progress: false
+
+jobs:
+  update-badges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Count archive downloads across current and earlier repositories
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/download_counts.py --repository "${REPOSITORY}" --output "${RUNNER_TEMP}/download-badges"
+
+      - name: Append only badge JSON files to the orphan badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          # A separate repository cannot accidentally stage or push main.
+          git init --initial-branch=badges "${RUNNER_TEMP}/badge-branch"
+          cd "${RUNNER_TEMP}/badge-branch"
+          git remote add origin "https://github.com/${REPOSITORY}.git"
+          # Authentication exists only for this step, never in a remote URL.
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)"
+          echo "::add-mask::${auth}"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${auth}"
+          if git ls-remote --exit-code origin refs/heads/badges >/dev/null; then
+            git fetch --depth=1 origin refs/heads/badges
+            git checkout -B badges FETCH_HEAD
+            # Refuse unrelated content if someone created a different branch here.
+            unexpected="$(git ls-tree -r --name-only HEAD | grep -vEx '(bsky|msky|mstdn|nstr)\.json' || true)"
+            test -z "${unexpected}"
+          else
+            status=$?
+            [ "${status}" -eq 2 ] || exit "${status}"
+          fi
+          for client in bsky msky mstdn nstr; do
+            cp "${RUNNER_TEMP}/download-badges/${client}.json" "${client}.json"
+          done
+          git add -- bsky.json msky.json mstdn.json nstr.json
+          if git diff --cached --quiet; then
+            echo "Download badges are unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update download counts"
+          git push origin HEAD:refs/heads/badges

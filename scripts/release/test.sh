@@ -12,12 +12,11 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-# Each client of the repository: its executable, its tag prefix, its package.
-clients=("bsky v bluesky-terminal-client" "msky msky-v misskey-terminal-client"
-	"mstdn mstdn-v mastodon-terminal-client" "nstr nstr-v nostr-terminal-client")
+# Every client uses the same repository tag prefix.
+clients=(bsky msky mstdn nstr)
+prefix=v
 
-for client in "${clients[@]}"; do
-	read -r bin prefix package <<<"$client"
+for bin in "${clients[@]}"; do
 	export BIN="$bin"
 	mkdir -p "$work/$bin"
 	dir="$work/$bin"
@@ -51,37 +50,19 @@ for client in "${clients[@]}"; do
 		fail "$bin: an archive with a directory entry passed"
 	fi
 
-	# The tag must be the client's prefix plus the version in Cargo.toml, and
-	# the toolchain must be explicit and new enough.
-	printf '[package]\nname = "%s"\nversion = "1.2.3"\nrust-version = "1.90"\n\n[dependencies]\nversion = "9.9.9"\n' "$package" >"$dir/Cargo.toml"
-	printf '# Changelog\n\n## [1.2.3] - 2026-09-22\n\n- One thing.\n' >"$dir/CHANGELOG.md"
-	"$here/check-version.sh" "${prefix}1.2.3" 1.98.0 "$dir" >/dev/null || fail "$bin: a matching tag was refused"
-	for other_client in "${clients[@]}"; do
-		read -r other_bin other_prefix _ <<<"$other_client"
-		[ "$other_bin" = "$bin" ] && continue
-		for script in check-version.sh check-archive.sh render-formula.sh; do
+	# Historical client tag prefixes must not be accepted by any archive or formula.
+	for old_prefix in msky-v mstdn-v nstr-v; do
+		for script in check-archive.sh render-formula.sh; do
 			case "$script" in
-			check-version.sh) args=("${other_prefix}1.2.3" 1.98.0 "$dir") ;;
-			check-archive.sh) args=("$a" "${other_prefix}1.2.3") ;;
-			render-formula.sh) args=("${other_prefix}1.2.3" "$dir/checksums.txt" nao1215/social-terminal-clients) ;;
+			check-archive.sh) args=("$a" "${old_prefix}1.2.3") ;;
+			render-formula.sh) args=("${old_prefix}1.2.3" "$dir/checksums.txt" nao1215/social-terminal-clients) ;;
 			esac
 			if "$here/$script" "${args[@]}" >/dev/null 2>"$work/err"; then
-				fail "$bin: $script accepted $other_bin's tag"
+				fail "$bin: $script accepted an old client tag"
 			fi
 			grep -q 'error: tag ' "$work/err" || fail "$bin: $script failed for a reason other than the tag"
 		done
 	done
-	for bad in "${prefix}1.2.4 1.98.0" "${prefix}1.2.3 stable" "${prefix}1.2.3 1.89.0" "1.2.3 1.98.0"; do
-		# shellcheck disable=SC2086
-		if "$here/check-version.sh" $bad "$dir" >/dev/null 2>"$work/err"; then
-			fail "$bin: check-version accepted: $bad"
-		fi
-	done
-
-	printf '# Changelog\n\n## [Unreleased]\n\n- Pending.\n' >"$dir/CHANGELOG.md"
-	if "$here/check-version.sh" "${prefix}1.2.3" 1.98.0 "$dir" >/dev/null 2>"$work/err"; then
-		fail "$bin: an Unreleased-only changelog passed"
-	fi
 
 	# The formula takes each archive's hash from checksums.txt, and refuses a gap.
 	for t in x86_64-apple-darwin aarch64-apple-darwin x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
@@ -126,4 +107,5 @@ if "$here/release-notes.sh" Unreleased "$work/CHANGELOG.md" >/dev/null 2>"$work/
 	fail "an empty section gave notes"
 fi
 
+python3 "$here/test_version.py"
 echo "release scripts: ok"

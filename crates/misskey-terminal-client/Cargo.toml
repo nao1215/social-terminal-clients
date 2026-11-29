@@ -1,6 +1,6 @@
 [package]
 name = "misskey-terminal-client"
-version = "0.1.1"
+version = "0.16.0"
 edition.workspace = true
 # Written out in each package: CI and the release scripts read it from the
 # package's own [package] table.
@@ -21,9 +21,9 @@ exclude = [
 ]
 
 # `cargo binstall misskey-terminal-client` fetches the release archive instead
-# of building it. msky's releases are tagged msky-vX.Y.Z.
+# of building it. All clients share the vX.Y.Z release tag.
 [package.metadata.binstall]
-pkg-url = "{ repo }/releases/download/msky-v{ version }/msky-v{ version }-{ target }{ archive-suffix }"
+pkg-url = "{ repo }/releases/download/v{ version }/msky-v{ version }-{ target }{ archive-suffix }"
 bin-dir = "{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
 
@@ -44,13 +44,13 @@ ratatui.workspace = true
 ratatui-image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-terminal-kit = { path = "../terminal-kit", version = "0.1.0" }
+terminal-kit = { path = "../terminal-kit", version = "0.16.0" }
 unicode-segmentation.workspace = true
 unicode-width.workspace = true
 ureq.workspace = true
 
 [dev-dependencies]
-terminal-kit = { path = "../terminal-kit", version = "0.1.0", features = ["test-support"] }
+terminal-kit = { path = "../terminal-kit", version = "0.16.0", features = ["test-support"] }
 proptest.workspace = true
 rstest.workspace = true
 tempfile.workspace = true

@@ -202,7 +202,7 @@ dependencies = [
 
 [[package]]
 name = "bluesky-terminal-client"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "clap",
  "crossterm",
@@ -1466,7 +1466,7 @@ dependencies = [
 
 [[package]]
 name = "mastodon-terminal-client"
-version = "0.1.0"
+version = "0.16.0"
 dependencies = [
  "base64 0.23.1",
  "clap",
@@ -1548,7 +1548,7 @@ dependencies = [
 
 [[package]]
 name = "misskey-terminal-client"
-version = "0.1.1"
+version = "0.16.0"
 dependencies = [
  "clap",
  "crossterm",
@@ -1624,7 +1624,7 @@ dependencies = [
 
 [[package]]
 name = "nostr-terminal-client"
-version = "0.1.0"
+version = "0.16.0"
 dependencies = [
  "base64 0.22.1",
  "bech32",
@@ -2935,7 +2935,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-kit"
-version = "0.1.0"
+version = "0.16.0"
 dependencies = [
  "crossterm",
  "dirs",

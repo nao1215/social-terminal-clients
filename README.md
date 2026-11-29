@@ -38,10 +38,12 @@ Unofficial [Bluesky](https://bsky.app), [Misskey](https://misskey-hub.net), [Mas
 
 | Client | Crate | Version | Downloads |
 |---|---|---|---|
-| bsky | `bluesky-terminal-client` | [![bsky on crates.io](https://img.shields.io/crates/v/bluesky-terminal-client?label=crates.io)](https://crates.io/crates/bluesky-terminal-client) | ![bsky downloads from crates.io](https://img.shields.io/crates/d/bluesky-terminal-client?label=crates.io) |
-| msky | `misskey-terminal-client` | [![msky on crates.io](https://img.shields.io/crates/v/misskey-terminal-client?label=crates.io)](https://crates.io/crates/misskey-terminal-client) | ![msky downloads from crates.io](https://img.shields.io/crates/d/misskey-terminal-client?label=crates.io) |
-| mstdn | `mastodon-terminal-client` | [![mstdn on crates.io](https://img.shields.io/crates/v/mastodon-terminal-client?label=crates.io)](https://crates.io/crates/mastodon-terminal-client) | ![mstdn downloads from crates.io](https://img.shields.io/crates/d/mastodon-terminal-client?label=crates.io) |
-| nstr | `nostr-terminal-client` | [![nstr on crates.io](https://img.shields.io/crates/v/nostr-terminal-client?label=crates.io)](https://crates.io/crates/nostr-terminal-client) | ![nstr downloads from crates.io](https://img.shields.io/crates/d/nostr-terminal-client?label=crates.io) |
+| bsky | `bluesky-terminal-client` | [![bsky on crates.io](https://img.shields.io/crates/v/bluesky-terminal-client?label=crates.io)](https://crates.io/crates/bluesky-terminal-client) | ![bsky downloads from crates.io](https://img.shields.io/crates/d/bluesky-terminal-client?label=crates.io) ![bsky downloads from GitHub](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnao1215%2Fsocial-terminal-clients%2Fbadges%2Fbsky.json) |
+| msky | `misskey-terminal-client` | [![msky on crates.io](https://img.shields.io/crates/v/misskey-terminal-client?label=crates.io)](https://crates.io/crates/misskey-terminal-client) | ![msky downloads from crates.io](https://img.shields.io/crates/d/misskey-terminal-client?label=crates.io) ![msky downloads from GitHub](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnao1215%2Fsocial-terminal-clients%2Fbadges%2Fmsky.json) |
+| mstdn | `mastodon-terminal-client` | [![mstdn on crates.io](https://img.shields.io/crates/v/mastodon-terminal-client?label=crates.io)](https://crates.io/crates/mastodon-terminal-client) | ![mstdn downloads from crates.io](https://img.shields.io/crates/d/mastodon-terminal-client?label=crates.io) ![mstdn downloads from GitHub](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnao1215%2Fsocial-terminal-clients%2Fbadges%2Fmstdn.json) |
+| nstr | `nostr-terminal-client` | [![nstr on crates.io](https://img.shields.io/crates/v/nostr-terminal-client?label=crates.io)](https://crates.io/crates/nostr-terminal-client) | ![nstr downloads from crates.io](https://img.shields.io/crates/d/nostr-terminal-client?label=crates.io) ![nstr downloads from GitHub](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnao1215%2Fsocial-terminal-clients%2Fbadges%2Fnstr.json) |
+
+GitHub download counts include releases from the earlier Bluesky and Misskey repositories.
 
 ## Install
 
@@ -63,12 +65,12 @@ With cargo-binstall, which fetches a release binary:
 cargo binstall bluesky-terminal-client misskey-terminal-client mastodon-terminal-client nostr-terminal-client
 ```
 
-The binaries of bsky, mstdn and nstr for Linux, macOS and Windows are on the [releases page](https://github.com/nao1215/social-terminal-clients/releases): bsky's are tagged `v<version>`, mstdn's `mstdn-v<version>` and nstr's `nstr-v<version>`. Each release carries the license texts of the crates its binaries contain in `<client>-<version>-THIRD_PARTY_LICENSES.html`. Building needs Rust 1.90 or later.
+The binaries of bsky, msky, mstdn and nstr for Linux, macOS and Windows share one tag, such as `v0.16.0`, on the [releases page](https://github.com/nao1215/social-terminal-clients/releases). Archives are named `<client>-v0.16.0-<target>.tar.gz` or `<client>-v0.16.0-<target>.zip`. Each release carries the license texts of the crates its binaries contain in `<client>-v0.16.0-THIRD_PARTY_LICENSES.html`. Building needs Rust 1.90 or later.
 
 <details>
 <summary>Verifying a release</summary>
 
-A release carries `checksums.txt`, a cosign signature of it and SLSA provenance, and each archive has a GitHub build attestation (bsky from 0.13.0 on). Run each line in the directory with the downloaded files. `<tag>` is the release, for example `v0.15.0` or `mstdn-v0.1.0`, `<archive>` is the file you downloaded, and `<workflow>` is `release.yml` for bsky, `release-mstdn.yml` for mstdn and `release-nstr.yml` for nstr.
+A release carries `checksums.txt`, a cosign signature of it and SLSA provenance, and each archive has a GitHub build attestation (bsky from 0.13.0 on). Run each line in the directory with the downloaded files. `<tag>` is the release, for example `v0.16.0`, `<archive>` is the file you downloaded, and `<workflow>` is `release.yml` for all four clients.
 
 ```sh
 sha256sum --ignore-missing --check checksums.txt
@@ -78,7 +80,7 @@ sha256sum --ignore-missing --check checksums.txt
 cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-identity "https://github.com/nao1215/social-terminal-clients/.github/workflows/<workflow>@refs/tags/<tag>" --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
 ```
 
-`<provenance>` is the release's `.intoto.jsonl` file: `bsky-v0.15.0.intoto.jsonl` for bsky 0.15.0, `mstdn-v0.1.0.intoto.jsonl` for mstdn 0.1.0.
+`<provenance>` is the release's `.intoto.jsonl` file, `v0.16.0.intoto.jsonl` for all four clients in v0.16.0.
 
 ```sh
 slsa-verifier verify-artifact <archive> --provenance-path <provenance> --source-uri github.com/nao1215/social-terminal-clients --source-tag <tag>

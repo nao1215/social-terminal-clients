@@ -1,19 +1,8 @@
 name: Release
 
-# A pushed version tag (vX.Y.Z) publishes bsky, the Bluesky client in
-# crates/bluesky-terminal-client, the way release-msky.yml publishes msky from
-# an msky-vX.Y.Z tag: neither workflow starts on the other's tags. It checks
-# the tag against the crate's Cargo.toml and CHANGELOG.md, builds every
-# target in release-targets.json with a pinned compiler and no build cache,
-# packs reproducible archives, writes the
-# third-party license texts, their checksums and an SBOM, signs checksums.txt
-# with cosign, attests the build provenance, creates the GitHub release with the
-# CHANGELOG section as its text, adds SLSA provenance to it, verifies all of it
-# the way a user would, and only then publishes the crate and updates the
-# Homebrew formula. Every action is pinned to a commit except the SLSA
-# generator, which slsa-verifier requires to be referenced by tag.
-#
-# Cutting a release is described in crates/bluesky-terminal-client/CONTRIBUTING.md.
+# One tag releases every client and terminal-kit. All build and verification
+# steps retain the pinned compiler, actions and supply-chain checks.
+# Cutting a release is described in CONTRIBUTING.md.
 on:
   push:
     tags:
@@ -35,8 +24,6 @@ env:
   # No job restores a build cache: caches are written by other workflows, and
   # a poisoned one would end up in the binaries.
   RUST_TOOLCHAIN: "1.100.0"
-  # The client the release scripts act on (scripts/release/client.sh).
-  BIN: bsky
 
 jobs:
   # The build matrix, read from one file so the targets are listed once.
@@ -53,6 +40,8 @@ jobs:
 
   # The tag, the compiler pin, the release notes, and a dry-run publish.
   verify:
+    outputs:
+      prerelease: ${{ steps.prerelease.outputs.prerelease }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -68,9 +57,16 @@ jobs:
       - name: Check the tag, the toolchain pin, and the CHANGELOG section
         run: ./scripts/release/check-version.sh "${GITHUB_REF_NAME}" "${RUST_TOOLCHAIN}"
 
-      # Both crates, terminal-kit first: bsky depends on it, and cargo builds
-      # bsky against the terminal-kit packaged here even before it is on
-      # crates.io. A version already on crates.io is only a warning here.
+      - name: Tell whether the version is a pre-release
+        id: prerelease
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          case "${version%%+*}" in
+            *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      # Cargo packages terminal-kit before verifying all clients against it.
       - name: Verify the crates package and build
         run: cargo publish --workspace --locked --dry-run
 
@@ -99,7 +95,7 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
-        run: cargo build --release --locked -p bluesky-terminal-client --target "${TARGET}"
+        run: cargo build --release --locked --workspace --bins --target "${TARGET}"
 
       - name: Pack
         shell: bash
@@ -107,11 +103,14 @@ jobs:
           TARGET: ${{ matrix.target }}
           ARCHIVE_EXT: ${{ matrix.archive }}
         run: |
-          bin="target/${TARGET}/release/bsky"
-          [ -f "${bin}.exe" ] && bin="${bin}.exe"
-          archive="bsky-${GITHUB_REF_NAME}-${TARGET}.${ARCHIVE_EXT}"
-          ./scripts/release/pack-archive.sh "${bin}" "${archive}"
-          echo "ARCHIVE=${archive}" >> "$GITHUB_ENV"
+          mkdir -p archives
+          for BIN in bsky msky mstdn nstr; do
+            export BIN
+            bin="target/${TARGET}/release/${BIN}"
+            [ -f "${bin}.exe" ] && bin="${bin}.exe"
+            archive="archives/${BIN}-${GITHUB_REF_NAME}-${TARGET}.${ARCHIVE_EXT}"
+            ./scripts/release/pack-archive.sh "${bin}" "${archive}"
+          done
 
       # A glibc binary runs only where the C library is at least as new as the
       # newest GLIBC_x.y symbol version it links. v0.12.0 was built on Ubuntu
@@ -125,33 +124,40 @@ jobs:
           MAX_GLIBC: "2.35"
         run: |
           set -o pipefail
-          need="$(objdump -T "target/${TARGET}/release/bsky" | grep -oE 'GLIBC_[0-9]+\.[0-9]+(\.[0-9]+)?' | sed 's/^GLIBC_//' | sort -uV | tail -n 1)"
-          test -n "${need}"
-          highest="$(printf '%s\n%s\n' "${need}" "${MAX_GLIBC}" | sort -V | tail -n 1)"
-          if [ "${highest}" != "${MAX_GLIBC}" ]; then
-            echo "::error title=glibc too new::${TARGET} requires GLIBC_${need}, the release allows up to ${MAX_GLIBC}"
-            exit 1
-          fi
-          echo "${TARGET} requires GLIBC_${need} (allowed up to ${MAX_GLIBC})"
+          for BIN in bsky msky mstdn nstr; do
+            need="$(objdump -T "target/${TARGET}/release/${BIN}" | grep -oE 'GLIBC_[0-9]+\.[0-9]+(\.[0-9]+)?' | sed 's/^GLIBC_//' | sort -uV | tail -n 1)"
+            test -n "${need}"
+            highest="$(printf '%s\n%s\n' "${need}" "${MAX_GLIBC}" | sort -V | tail -n 1)"
+            if [ "${highest}" != "${MAX_GLIBC}" ]; then
+              echo "::error title=glibc too new::${TARGET} requires GLIBC_${need}, the release allows up to ${MAX_GLIBC}"
+              exit 1
+            fi
+            echo "${TARGET} requires GLIBC_${need} (allowed up to ${MAX_GLIBC})"
+          done
 
-      # Layout, mode, and owner on every target, and `bsky --version` on the
+      # Layout, mode, and owner on every target, and each --version on the
       # ones this runner can execute.
       - name: Check the archive
         shell: bash
         env:
           EXEC: ${{ matrix.exec }}
         run: |
-          args=("${ARCHIVE}" "${GITHUB_REF_NAME}")
-          [ "${EXEC}" = "true" ] && args+=(--exec)
-          ./scripts/release/check-archive.sh "${args[@]}"
+          for archive in archives/*; do
+            BIN="$(basename "${archive}")"
+            export BIN
+            BIN="${BIN%%-*}"
+            args=("${archive}" "${GITHUB_REF_NAME}")
+            [ "${EXEC}" = "true" ] && args+=(--exec)
+            ./scripts/release/check-archive.sh "${args[@]}"
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: binary-${{ matrix.target }}
-          path: ${{ env.ARCHIVE }}
+          path: archives/*
           if-no-files-found: error
 
-  # The license texts of every crate compiled into bsky. MIT, Apache-2.0 and
+  # The license texts of every crate compiled into each client. MIT, Apache-2.0 and
   # BSD ask a binary distribution to carry them; about.toml accepts exactly
   # what deny.toml allows, and --fail stops the release on anything else.
   licenses:
@@ -175,14 +181,20 @@ jobs:
 
       - name: Write the third-party licenses
         run: |
-          out="bsky-${GITHUB_REF_NAME}-THIRD_PARTY_LICENSES.html"
-          cargo about generate --locked --fail -m crates/bluesky-terminal-client/Cargo.toml -c about.toml crates/bluesky-terminal-client/about.hbs -o "${out}"
-          test -s "${out}"
+          for BIN in bsky msky mstdn nstr; do
+            export BIN
+            . ./scripts/release/client.sh
+            out="${BIN}-${GITHUB_REF_NAME}-THIRD_PARTY_LICENSES.html"
+            template=scripts/release/about.hbs
+            [ "${BIN}" = bsky ] && template=crates/bluesky-terminal-client/about.hbs
+            cargo about generate --locked --fail -m "${package_dir}/Cargo.toml" -c about.toml "${template}" -o "${out}"
+            test -s "${out}"
+          done
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: licenses
-          path: bsky-*-THIRD_PARTY_LICENSES.html
+          path: "*-THIRD_PARTY_LICENSES.html"
           if-no-files-found: error
 
   # Every SHA-256 of the release is computed here, once. Every archive gets a
@@ -223,13 +235,18 @@ jobs:
       - name: Write checksums.txt
         working-directory: release-assets
         run: |
-          count="$(find . -maxdepth 1 -type f -name 'bsky-*' ! -name '*THIRD_PARTY_LICENSES.html' | wc -l)"
           targets="$(jq length "${GITHUB_WORKSPACE}/.github/release-targets.json")"
-          if [ "${count}" -ne "${targets}" ]; then
-            echo "::error title=Missing archives::${count} archives for ${targets} targets"
-            exit 1
-          fi
-          test -s "bsky-${GITHUB_REF_NAME}-THIRD_PARTY_LICENSES.html"
+          for BIN in bsky msky mstdn nstr; do
+            count="$(find . -maxdepth 1 -type f \( -name "${BIN}-*.tar.gz" -o -name "${BIN}-*.zip" \) | wc -l)"
+            if [ "${count}" -ne "${targets}" ]; then
+              echo "::error title=Missing archives::${BIN}: ${count} archives for ${targets} targets"
+              exit 1
+            fi
+            while read -r target ext; do
+              test -s "${BIN}-${GITHUB_REF_NAME}-${target}.${ext}"
+            done < <(jq -r '.[] | [.target, .archive] | @tsv' "${GITHUB_WORKSPACE}/.github/release-targets.json")
+            test -s "${BIN}-${GITHUB_REF_NAME}-THIRD_PARTY_LICENSES.html"
+          done
           sha256sum -- * > checksums.txt
           cat checksums.txt
 
@@ -283,26 +300,32 @@ jobs:
           tool: cargo-cyclonedx@0.5.9
 
       # cargo-cyclonedx writes an SBOM beside every manifest of the workspace;
-      # bsky's is the one in its crate directory.
+      # collect one from each client directory.
       - name: Generate the CycloneDX SBOM
         run: |
-          cargo cyclonedx --format json --override-filename "bsky-${GITHUB_REF_NAME}.cdx"
-          mv "crates/bluesky-terminal-client/bsky-${GITHUB_REF_NAME}.cdx.json" .
-          test -s "bsky-${GITHUB_REF_NAME}.cdx.json"
-          jq -e '.metadata.component.name == "bluesky-terminal-client"' "bsky-${GITHUB_REF_NAME}.cdx.json"
+          cargo cyclonedx --format json --override-filename "${GITHUB_REF_NAME}.cdx"
+          mkdir -p sboms
+          for BIN in bsky msky mstdn nstr; do
+            export BIN
+            . ./scripts/release/client.sh
+            out="sboms/${BIN}-${GITHUB_REF_NAME}.cdx.json"
+            mv "${package_dir}/${GITHUB_REF_NAME}.cdx.json" "${out}"
+            test -s "${out}"
+            jq -e --arg crate "${package_dir#crates/}" '.metadata.component.name == $crate' "${out}"
+          done
 
       - name: Attest the SBOM
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: bsky-${{ github.ref_name }}.cdx.json
+          subject-path: sboms/*.cdx.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom
-          path: bsky-*.cdx.json
+          path: sboms/*.cdx.json
 
   create-release:
-    needs: [checksums, sbom]
+    needs: [verify, checksums, sbom]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -317,19 +340,24 @@ jobs:
           merge-multiple: true
 
       - name: Write the release notes from CHANGELOG.md
-        run: ./scripts/release/release-notes.sh "${GITHUB_REF_NAME#v}" crates/bluesky-terminal-client/CHANGELOG.md > release-notes.md
+        run: ./scripts/release/release-notes.sh "${GITHUB_REF_NAME#v}" CHANGELOG.md > release-notes.md
 
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-          PRERELEASE: ${{ contains(github.ref_name, '-') }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
           args=(--repo "${GITHUB_REPOSITORY}" --title "${GITHUB_REF_NAME}" --notes-file release-notes.md)
           [ "${PRERELEASE}" = "true" ] && args+=(--prerelease)
-          gh release create "${GITHUB_REF_NAME}" release-assets/* "${args[@]}"
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${GITHUB_REF_NAME}" "${args[@]}"
+            gh release upload "${GITHUB_REF_NAME}" release-assets/* --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" release-assets/* "${args[@]}"
+          fi
 
   # SLSA build provenance for everything checksums.txt lists, attached to the
-  # release as bsky-<tag>.intoto.jsonl. The reusable workflow must be referenced
+  # release as <tag>.intoto.jsonl. The reusable workflow must be referenced
   # by tag: slsa-verifier checks the tag the provenance names.
   provenance:
     needs: [checksums, create-release]
@@ -340,7 +368,7 @@ jobs:
     uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
     with:
       base64-subjects: ${{ needs.checksums.outputs.hashes }}
-      provenance-name: bsky-${{ github.ref_name }}.intoto.jsonl
+      provenance-name: ${{ github.ref_name }}.intoto.jsonl
       upload-assets: true
       upload-tag-name: ${{ github.ref_name }}
 
@@ -378,24 +406,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for f in bsky-*.tar.gz bsky-*.zip; do
+          for f in *.tar.gz *.zip; do
             slsa-verifier verify-artifact "${f}" \
-              --provenance-path "bsky-${GITHUB_REF_NAME}.intoto.jsonl" \
+              --provenance-path "${GITHUB_REF_NAME}.intoto.jsonl" \
               --source-uri "github.com/${GITHUB_REPOSITORY}" \
               --source-tag "${GITHUB_REF_NAME}"
             gh attestation verify "${f}" --repo "${GITHUB_REPOSITORY}"
           done
+          for f in *.cdx.json; do
+            gh attestation verify "${f}" --repo "${GITHUB_REPOSITORY}"
+          done
 
-  # crates.io with CARGO_REGISTRY_TOKEN when it is set, else trusted publishing
-  # (which needs the crate to exist on crates.io first). The crate is published
-  # after the release so a failed build never leaves a version on crates.io
-  # without binaries. terminal-kit goes first, since bsky depends on it, and
-  # only when its version is not on crates.io yet: most releases of bsky leave
-  # it as it was. A version new to crates.io needs CARGO_REGISTRY_TOKEN, as
-  # trusted publishing cannot create a crate.
+  # Publish in dependency order, skipping every version already on crates.io.
+  # A first publication needs the token; subsequent ones can use trusted publishing.
   publish-crate:
-    needs: [create-release, verify-release]
-    if: ${{ !contains(github.ref_name, '-') }}
+    needs: [verify, create-release, verify-release]
+    if: needs.verify.outputs.prerelease != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -417,26 +443,23 @@ jobs:
         id: crates-auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
 
-      - name: Publish terminal-kit unless its version is out already
+      - name: Publish terminal-kit then all four clients unless already published
         run: |
-          version="$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "terminal-kit") | .version')"
-          status="$(curl -s -o /dev/null -w '%{http_code}' -A "${GITHUB_REPOSITORY} release" "https://crates.io/api/v1/crates/terminal-kit/${version}")"
-          case "${status}" in
-            200) echo "terminal-kit ${version} is on crates.io already" ;;
-            404) cargo publish --locked -p terminal-kit ;;
-            *) echo "::error::crates.io answered ${status} for terminal-kit ${version}"; exit 1 ;;
-          esac
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ env.HAS_CARGO_REGISTRY_TOKEN == 'true' && secrets.CARGO_REGISTRY_TOKEN || steps.crates-auth.outputs.token }}
-
-      - name: Publish the crate
-        run: cargo publish --locked -p bluesky-terminal-client
+          version="${GITHUB_REF_NAME#v}"
+          for crate in terminal-kit bluesky-terminal-client misskey-terminal-client mastodon-terminal-client nostr-terminal-client; do
+            status="$(curl --silent --show-error --retry 3 -o /dev/null -w '%{http_code}' -A "${GITHUB_REPOSITORY} release" "https://crates.io/api/v1/crates/${crate}/${version}")"
+            case "${status}" in
+              200) echo "${crate} ${version} is on crates.io already" ;;
+              404) cargo publish --locked -p "${crate}" ;;
+              *) echo "::error::crates.io answered ${status} for ${crate} ${version}"; exit 1 ;;
+            esac
+          done
         env:
           CARGO_REGISTRY_TOKEN: ${{ env.HAS_CARGO_REGISTRY_TOKEN == 'true' && secrets.CARGO_REGISTRY_TOKEN || steps.crates-auth.outputs.token }}
 
   publish-homebrew-formula:
-    needs: [create-release, verify-release]
-    if: ${{ !contains(github.ref_name, '-') }}
+    needs: [verify, create-release, verify-release]
+    if: needs.verify.outputs.prerelease != 'true'
     runs-on: ubuntu-latest
     env:
       HOMEBREW_TAP_TOKEN_CONFIGURED: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN != '' }}
@@ -460,8 +483,11 @@ jobs:
       - name: Render the formula
         if: env.HOMEBREW_TAP_TOKEN_CONFIGURED == 'true'
         run: |
-          ./scripts/release/render-formula.sh "${GITHUB_REF_NAME}" homebrew-assets/checksums.txt "${GITHUB_REPOSITORY}" > bsky.rb
-          ruby -c bsky.rb
+          for BIN in bsky msky mstdn nstr; do
+            export BIN
+            ./scripts/release/render-formula.sh "${GITHUB_REF_NAME}" homebrew-assets/checksums.txt "${GITHUB_REPOSITORY}" > "${BIN}.rb"
+            ruby -c "${BIN}.rb"
+          done
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HOMEBREW_TAP_TOKEN_CONFIGURED == 'true'
@@ -473,28 +499,30 @@ jobs:
       - name: Commit and push the formula
         if: env.HOMEBREW_TAP_TOKEN_CONFIGURED == 'true'
         run: |
-          mv bsky.rb homebrew-tap/bsky.rb
+          mv bsky.rb msky.rb mstdn.rb nstr.rb homebrew-tap/
           cd homebrew-tap
-          if [ -z "$(git status --short -- bsky.rb)" ]; then
+          if [ -z "$(git status --short -- bsky.rb msky.rb mstdn.rb nstr.rb)" ]; then
             echo "The formula is already current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bsky.rb
-          git commit -m "Update bsky formula for ${GITHUB_REF_NAME}"
+          git add bsky.rb msky.rb mstdn.rb nstr.rb
+          git commit -m "Update client formulas for ${GITHUB_REF_NAME}"
           git push
 
   verify-homebrew-install:
-    needs: publish-homebrew-formula
-    if: ${{ !contains(github.ref_name, '-') }}
+    needs: [verify, publish-homebrew-formula]
+    if: needs.verify.outputs.prerelease != 'true'
     runs-on: macos-latest
     env:
       HOMEBREW_TAP_TOKEN_CONFIGURED: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN != '' }}
     steps:
-      - name: Install bsky from the tap and check its version
+      - name: Install each client from the tap and check its version
         if: env.HOMEBREW_TAP_TOKEN_CONFIGURED == 'true'
         run: |
-          brew install nao1215/tap/bsky
-          bsky --version
-          brew test nao1215/tap/bsky
+          for bin in bsky msky mstdn nstr; do
+            brew install "nao1215/tap/${bin}"
+            "${bin}" --version
+            brew test "nao1215/tap/${bin}"
+          done

@@ -10,7 +10,7 @@
 #   formula_class the Homebrew formula's class name
 #   formula_desc  the Homebrew formula's description
 #
-# bsky is tagged vX.Y.Z; another clients use <bin>-vX.Y.Z.
+# All clients share the repository tag vX.Y.Z.
 bin="${BIN:-bsky}"
 case "$bin" in
 bsky)
@@ -20,19 +20,19 @@ bsky)
 	formula_desc="Bluesky client for the terminal that shows pictures and videos inline"
 	;;
 msky)
-	tag_prefix="msky-v"
+	tag_prefix="v"
 	package_dir="crates/misskey-terminal-client"
 	formula_class="Msky"
 	formula_desc="Misskey client for the terminal that draws pictures and videos inline"
 	;;
 mstdn)
-	tag_prefix="mstdn-v"
+	tag_prefix="v"
 	package_dir="crates/mastodon-terminal-client"
 	formula_class="Mstdn"
 	formula_desc="Mastodon client for the terminal with timelines, notifications and posts"
 	;;
 nstr)
-	tag_prefix="nstr-v"
+	tag_prefix="v"
 	package_dir="crates/nostr-terminal-client"
 	formula_class="Nstr"
 	formula_desc="Nostr client for the terminal with timelines, notifications and signed notes"
@@ -45,8 +45,7 @@ esac
 # Used by the scripts that source this file.
 export bin tag_prefix package_dir formula_class formula_desc
 
-# tag_version <tag> prints the version a tag of this client names, and fails
-# for a tag of another client or one without the prefix.
+# tag_version <tag> prints the repository version and rejects old client tags.
 tag_version() {
 	case "$1" in
 	"$tag_prefix"[0-9]*) printf '%s\n' "${1#"$tag_prefix"}" ;;

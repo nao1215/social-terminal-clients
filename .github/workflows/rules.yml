@@ -48,6 +48,16 @@ jobs:
       - name: Tests of the rule scripts
         run: python3 scripts/rules/test_rules.py
 
+      - name: Download badge counting and formatting
+        run: python3 scripts/test_download_counts.py
+
+      - name: Unified release versions
+        run: |
+          python3 scripts/release/test_version.py
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("crates/terminal-kit/Cargo.toml", "rb"))["package"]["version"])')"
+          pin="$(sed -n 's/^  RUST_TOOLCHAIN: "\([^"]*\)"/\1/p' .github/workflows/release.yml)"
+          ./scripts/release/check-version.sh "v${version}" "${pin}"
+
       - name: READMEs, CHANGELOGs and doc/
         run: python3 scripts/rules/docs.py
 
