@@ -30,7 +30,7 @@ More keys:
 - bsky: `cid`, `quoteCount`, `langs`.
 - msky: `reactions` (each reaction with how many gave it), `visibility`.
 - nstr: `kind`, `tags`, `sig`, `note`, `nevent`; `id` is the hex event ID, `uri` is `nostr:note...`, `url` and unqueried counts are `null`, and `files` contains recognized media (see the Nostr shapes below). Embedded users have the hex public key as `id`, npub as `username`, `null` for `host` and a fetched display name when available.
-- mstdn: `content` (the HTML), `sensitive`, `visibility`, `language`, `mentions`, `tags`, `poll`.
+- mstdn: `content` (the HTML), `sensitive`, `visibility`, `language`, `mentions`, `tags`, `poll`, `filtered` (the titles of matching Mastodon filters, an empty array when none match). Hidden posts are omitted unless `--show-filtered` is given. Warned posts keep their text in JSON.
 
 ## User
 

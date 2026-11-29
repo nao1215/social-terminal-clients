@@ -16,6 +16,8 @@ categories = ["command-line-interface"]
 test-support = []
 
 [dependencies]
+serde.workspace = true
+serde_json.workspace = true
 dirs.workspace = true
 # Use level-triggered polling: crossterm 0.29's mio reader discards the
 # remaining readiness notifications when it returns the first event.

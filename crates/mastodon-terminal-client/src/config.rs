@@ -5,18 +5,19 @@
 //! `~/.config/mstdn` on Linux, `~/Library/Application Support/mstdn` on
 //! macOS, `%APPDATA%\mstdn` on Windows).
 //!
-//! - `accounts/<host>.json` holds the access token of the account logged in
+//! - `accounts/<escaped-host>_<escaped-user-id>.json` holds the access token of the account logged in
 //!   on that server, so it is written with owner-only permissions on Unix.
-//!   One server has one account; logging in there again replaces it.
-//! - `accounts.json` names the server of the account in use. No secrets.
+//!   Several accounts on one server have separate files.
+//! - `accounts.json` names the storage key of the account in use. No secrets.
 //! - `apps/<host>.json` holds the client ID and secret the server gave mstdn
 //!   when it registered (`POST /api/v1/apps`), owner-only too: the next
 //!   login on that server uses them again rather than registering anew.
 //! - `settings.json` holds what the full-screen client keeps between runs:
 //!   the theme. No secrets.
 //!
-//! `mstdn logout` removes a server's account file; its app stays.
+//! `mstdn logout` removes the selected account's file; its app stays.
 
+use terminal_kit::accounts::Identity;
 use terminal_kit::paths::write_private;
 
 use std::fs;
@@ -42,7 +43,7 @@ pub(crate) fn env_token() -> Option<String> {
         .filter(|t| !t.is_empty())
 }
 
-const ACCOUNTS_DIR: &str = "accounts";
+#[cfg(test)]
 const ACCOUNTS_FILE: &str = "accounts.json";
 const APPS_DIR: &str = "apps";
 const SETTINGS_FILE: &str = "settings.json";
@@ -101,6 +102,9 @@ impl std::fmt::Debug for Session {
 }
 
 impl Session {
+    pub(crate) fn key(&self) -> String {
+        Identity::key(self)
+    }
     /// The server's host (and port), as an account's `@name@host` is written.
     pub(crate) fn host(&self) -> &str {
         crate::api::authority(&self.service)
@@ -154,17 +158,7 @@ pub(crate) fn config_dir() -> Result<PathBuf> {
     })
 }
 
-/// Which server's account is in use, kept in `accounts.json`.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-struct Current {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    current: Option<String>,
-    /// Keys a newer version wrote, kept on saving.
-    #[serde(flatten)]
-    other: serde_json::Map<String, serde_json::Value>,
-}
-
-/// The accounts logged in from one config directory: a file per server
+/// The accounts logged in from one config directory: a file per identity
 /// under `accounts/`, `accounts.json` naming the one in use, and the apps
 /// registered under `apps/`.
 #[derive(Debug, Clone)]
@@ -173,20 +167,24 @@ pub(crate) struct AccountStore {
 }
 
 impl AccountStore {
+    fn logins(&self) -> terminal_kit::accounts::Store<'_, Session> {
+        terminal_kit::accounts::Store::new(&self.dir)
+    }
+    fn storage_error(e: std::io::Error) -> Error {
+        Error::io(e.to_string())
+            .with_hint("run `mstdn logout --all` to discard it and log in again")
+    }
+
     /// The accounts of the config directory `dir`; nothing is touched
     /// until a read or write.
     pub(crate) fn open(dir: impl Into<PathBuf>) -> Self {
         Self { dir: dir.into() }
     }
 
-    fn accounts_dir(&self) -> PathBuf {
-        self.dir.join(ACCOUNTS_DIR)
-    }
-
-    /// The file of the account on `host`.
-    pub(crate) fn path_for(&self, host: &str) -> PathBuf {
-        self.accounts_dir()
-            .join(format!("{}.json", file_stem(&host.to_ascii_lowercase())))
+    /// The file of an account storage key.
+    #[cfg(test)]
+    fn path_for(&self, key: &str) -> PathBuf {
+        self.logins().path(key)
     }
 
     /// The file of the app registered on `host`.
@@ -196,37 +194,24 @@ impl AccountStore {
             .join(format!("{}.json", file_stem(&host.to_ascii_lowercase())))
     }
 
-    /// The account logged in on `host`, or `None`.
-    pub(crate) fn find(&self, host: &str) -> Result<Option<Session>> {
-        load(&self.path_for(host), "login")
+    /// Resolve a storage key, @user@host, or a legacy host selector.
+    pub(crate) fn find(&self, selector: &str) -> Result<Option<Session>> {
+        self.logins().find(selector).map_err(Self::storage_error)
     }
 
     /// Every account, by host.
     pub(crate) fn list(&self) -> Result<Vec<Session>> {
-        let mut all = Vec::new();
-        for path in self.account_files()? {
-            if let Some(s) = load::<Session>(&path, "login")? {
-                all.push(s);
-            }
-        }
-        all.sort_by(|a, b| a.host().cmp(b.host()));
-        Ok(all)
+        self.logins().list().map_err(Self::storage_error)
     }
 
     /// The account in use: the one `accounts.json` names, else the first.
     pub(crate) fn current(&self) -> Result<Option<Session>> {
-        if let Some(host) = self.read_current().current
-            && let Some(s) = self.find(&host)?
-        {
-            return Ok(Some(s));
-        }
-        Ok(self.list()?.into_iter().next())
+        self.logins().current().map_err(Self::storage_error)
     }
 
     /// Save an account, making it the one in use.
     pub(crate) fn save(&self, session: &Session) -> Result<()> {
-        save_json(&self.path_for(session.host()), session)?;
-        self.write_current(Some(session.host()))
+        self.logins().save(session).map_err(Self::storage_error)
     }
 
     /// The app registered on `host`, if one is saved and can be read. One
@@ -245,73 +230,29 @@ impl AccountStore {
         remove_file(&self.app_path(host)).map(drop)
     }
 
-    /// Make the account on `host` the one in use, as `mstdn accounts --use`
+    /// Make the selected account the one in use, as `mstdn accounts --use`
     /// does.
-    pub(crate) fn set_current(&self, host: &str) -> Result<()> {
-        self.write_current(Some(&host.to_ascii_lowercase()))
+    pub(crate) fn set_current(&self, selector: &str) -> Result<()> {
+        self.logins().select(selector).map_err(Self::storage_error)
     }
 
-    /// The host `accounts.json` names as the one in use, without reading
+    /// The storage key `accounts.json` names as current, without reading
     /// its account's file.
     pub(crate) fn current_host(&self) -> Option<String> {
-        self.read_current().current
+        self.logins().current_key().ok().flatten()
     }
 
-    /// Log the account on `host` out: its file goes, one that cannot be
-    /// read too. When it was the one in use, the next one by host is.
+    /// Remove the selected account. If current, select a remaining account.
     /// Returns whether there was a file.
-    pub(crate) fn remove(&self, host: &str) -> Result<bool> {
-        let existed = remove_file(&self.path_for(host))?;
-        let current = self.read_current().current;
-        if current
-            .as_deref()
-            .is_some_and(|c| c.eq_ignore_ascii_case(host))
-        {
-            let next = self.list()?.into_iter().next();
-            self.write_current(next.as_ref().map(Session::host))?;
-        }
-        Ok(existed)
+    pub(crate) fn remove(&self, selector: &str) -> Result<bool> {
+        self.logins().remove(selector).map_err(Self::storage_error)
     }
 
     /// Log every account out, one whose file cannot be read too (that is
     /// the way out of it). Each is returned with its host, by host; one that
     /// could not be read is named by its file.
     pub(crate) fn remove_all(&self) -> Result<Vec<(Option<Session>, String)>> {
-        let mut gone = Vec::new();
-        for path in self.account_files()? {
-            let was = load::<Session>(&path, "login").ok().flatten();
-            let host = match &was {
-                Some(s) => s.host().to_string(),
-                None => path
-                    .file_stem()
-                    .map(|s| s.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-            };
-            remove_file(&path)?;
-            gone.push((was, host));
-        }
-        if self.dir.join(ACCOUNTS_FILE).exists() {
-            self.write_current(None)?;
-        }
-        gone.sort_by(|a, b| a.1.cmp(&b.1));
-        Ok(gone)
-    }
-
-    /// The file of every account; none when there is no accounts folder yet.
-    fn account_files(&self) -> Result<Vec<PathBuf>> {
-        let dir = self.accounts_dir();
-        let entries = match fs::read_dir(&dir) {
-            Ok(e) => e,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(e) => return Err(Error::io(format!("cannot read {}: {e}", dir.display()))),
-        };
-        let mut files: Vec<PathBuf> = entries
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|x| x == "json"))
-            .collect();
-        files.sort();
-        Ok(files)
+        self.logins().remove_all().map_err(Self::storage_error)
     }
 
     /// The settings kept, the defaults when there are none.
@@ -322,19 +263,6 @@ impl AccountStore {
     /// Keep `settings` for the next run.
     pub(crate) fn save_settings(&self, settings: &Settings) -> Result<()> {
         save_json(&self.dir.join(SETTINGS_FILE), settings)
-    }
-
-    fn read_current(&self) -> Current {
-        fs::read(self.dir.join(ACCOUNTS_FILE))
-            .ok()
-            .and_then(|d| serde_json::from_slice(without_bom(&d)).ok())
-            .unwrap_or_default()
-    }
-
-    fn write_current(&self, host: Option<&str>) -> Result<()> {
-        let mut c = self.read_current();
-        c.current = host.map(str::to_string);
-        save_json(&self.dir.join(ACCOUNTS_FILE), &c)
     }
 }
 
@@ -401,6 +329,18 @@ fn file_stem(host: &str) -> String {
         .collect()
 }
 
+impl terminal_kit::accounts::Identity for Session {
+    fn host(&self) -> &str {
+        self.host()
+    }
+    fn id(&self) -> &str {
+        &self.user_id
+    }
+    fn username(&self) -> &str {
+        &self.username
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -457,8 +397,7 @@ mod tests {
         assert!(!dir.path().join("none").exists(), "reading writes nothing");
     }
 
-    // One file per server, named after its host and port; the last saved
-    // is the one in use, and saving on a server again replaces its account.
+    // Each account has its own file; the last saved account is in use.
     #[test]
     fn each_server_has_a_file_and_the_last_saved_is_in_use() {
         let dir = tempfile::tempdir().unwrap();
@@ -467,8 +406,16 @@ mod tests {
             .save(&kept("https://mastodon.social", "alice"))
             .unwrap();
         store.save(&kept("http://127.0.0.1:8080", "bob")).unwrap();
-        assert!(dir.path().join("accounts/mastodon.social.json").exists());
-        assert!(dir.path().join("accounts/127.0.0.1_8080.json").exists());
+        assert!(
+            dir.path()
+                .join("accounts/mastodon.social_id-alice.json")
+                .exists()
+        );
+        assert!(
+            dir.path()
+                .join("accounts/127.0.0.1%3A8080_id-bob.json")
+                .exists()
+        );
         assert_eq!(store.current().unwrap().unwrap().username, "bob");
         assert_eq!(
             store.find("MASTODON.SOCIAL").unwrap().unwrap().username,
@@ -484,7 +431,10 @@ mod tests {
             .iter()
             .map(|s| s.host().to_string())
             .collect();
-        assert_eq!(hosts, ["127.0.0.1:8080", "mastodon.social"]);
+        assert_eq!(
+            hosts,
+            ["127.0.0.1:8080", "mastodon.social", "mastodon.social"]
+        );
     }
 
     // Logging the account in use out moves on to the next; logging out an
@@ -495,11 +445,11 @@ mod tests {
         let store = AccountStore::open(dir.path());
         store.save(&kept("https://a.test", "alice")).unwrap();
         store.save(&kept("https://b.test", "bob")).unwrap();
-        assert_eq!(store.current_host().as_deref(), Some("b.test"));
+        assert_eq!(store.current_host().as_deref(), Some("b.test_id-bob"));
         assert!(store.remove("b.test").unwrap());
         assert!(!dir.path().join("accounts/b.test.json").exists());
         assert_eq!(store.current().unwrap().unwrap().username, "alice");
-        assert_eq!(store.current_host().as_deref(), Some("a.test"));
+        assert_eq!(store.current_host().as_deref(), Some("a.test_id-alice"));
         assert!(!store.remove("b.test").unwrap());
         fs::write(dir.path().join("accounts/c.test.json"), "{broken").unwrap();
         let all = store.remove_all().unwrap();
@@ -533,7 +483,7 @@ mod tests {
         let store = AccountStore::open(dir.path());
         let a = kept("https://mastodon.social", "alice");
         store.save(&a).unwrap();
-        let path = store.path_for("mastodon.social");
+        let path = store.path_for(&kept("https://mastodon.social", "alice").key());
         let mut data = b"\xef\xbb\xbf".to_vec();
         data.extend(fs::read(&path).unwrap());
         fs::write(&path, data).unwrap();
@@ -551,7 +501,7 @@ mod tests {
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
-        assert_eq!(names, ["mastodon.social.json"]);
+        assert_eq!(names, ["mastodon.social_id-alice.json"]);
     }
 
     // An app is kept per server and read back; one that cannot be read is
@@ -582,10 +532,14 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let store = AccountStore::open(dir.path());
-        let path = store.path_for("mastodon.social");
+        let path = store.path_for(&kept("https://mastodon.social", "alice").key());
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         // A file left with a loose mode is tightened when it is written.
-        fs::write(&path, "{}").unwrap();
+        fs::write(
+            &path,
+            serde_json::to_vec(&kept("https://mastodon.social", "alice")).unwrap(),
+        )
+        .unwrap();
         fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
         store
             .save(&kept("https://mastodon.social", "alice"))
@@ -625,7 +579,7 @@ mod tests {
             serde_json::from_slice(&fs::read(dir.path().join(ACCOUNTS_FILE)).unwrap()).unwrap();
         assert_eq!(
             v,
-            serde_json::json!({"current": "mastodon.social", "later": [1]})
+            serde_json::json!({"current": "mastodon.social_id-alice", "later": [1]})
         );
     }
 

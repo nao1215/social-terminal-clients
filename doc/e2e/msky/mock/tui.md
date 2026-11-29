@@ -89,8 +89,8 @@ _Fixture `cfg/accounts.json`:_
 
 #### Then
 - exit code is `0`
-- file `cfg/accounts/127.0.0.1_${api.port}.json` contains `"username": "newbie"`, `"userId": "u-new"`
-- file `cfg/accounts.json` contains `127.0.0.1:${api.port}`
+- file `cfg/accounts/127.0.0.1%3A${api.port}_u-new.json` contains `"username": "newbie"`, `"userId": "u-new"`
+- file `cfg/accounts.json` contains `127.0.0.1%3A${api.port}_u-new`
 - mock `api` received `/api/notes/timeline`
 
 ### Scenario: the account list switches to another server's account and keeps it in use
@@ -129,7 +129,7 @@ _Fixture `cfg/accounts.json`:_
 
 #### Then
 - exit code is `0`
-- file `cfg/accounts.json` contains `127.0.0.1:${other.port}`
+- file `cfg/accounts.json` contains `127.0.0.1%3A${other.port}_u-b`
 - mock `other` received `/api/notes/timeline` exactly 1 time(s)
 
 ### Scenario: the viewer plays a note's MP4 video

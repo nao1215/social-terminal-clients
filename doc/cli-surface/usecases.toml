@@ -85,6 +85,7 @@
 "whoami" = { usecase = "debimate's scripts/bsky_announce.py can read its own account and then its own posts with bsky author --json to skip an article already announced, as msky_announce.py does", without = "the script keeps calling the public AppView directly to learn whose posts to check" }
 
 [msky]
+"--account (-a)" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
 "search --until-id" = { usecase = "resume a bounded JSON Lines export from the last result and verify page boundaries in the live compatibility catalog", without = "separate runs repeat the newest page, so consumers cannot continue the export or check overlap and omissions across runs" }
 "post --to" = { usecase = "send a specified-visibility note, reply or quote to named Misskey accounts", without = "the client cannot populate visibleUserIds, so a specified note cannot reach its intended recipients" }
 "--host" = { usecase = "", without = "" }
@@ -166,6 +167,8 @@
 "whoami" = { usecase = "debimate's scripts/msky_announce.py reads its own account to look for notes it already posted", without = "the script could not tell whose notes to check, and would post an article twice" }
 
 [mstdn]
+"--show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
+"--account (-a)" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
 "search --max-id" = { usecase = "resume a bounded JSON Lines export from the last result and verify page boundaries in the live compatibility catalog", without = "separate runs repeat the newest page, so consumers cannot continue the export or check overlap and omissions across runs" }
 "--host" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
 "--json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }

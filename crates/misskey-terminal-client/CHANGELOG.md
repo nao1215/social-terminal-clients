@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Keep several accounts on the same server in separate `accounts/<escaped-host>_<escaped-user-id>.json` files. Migrate older host files on first read without changing their token bytes, refuse symlinks and conflicting migrations, and keep private file and directory permissions. Select an account for one run with `--account` (`-a`), save the selection with `accounts --use`, or switch in the accounts screen (`A`). Logging out removes only the selected account.
+
 Use shared footer hints and media viewer chrome from terminal-kit. Search results show the back key and the actions for posts or accounts. Record README demos with the tokyo-night theme.
 
 ### Added

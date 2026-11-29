@@ -100,7 +100,7 @@ scenarios:
             - send: q
       - assert: { exit_code: 0 }
       - assert:
-          file: { path: cfg/accounts.json, json: { path: "$.current", equals: "localhost:${second.port}" } }
+          file: { path: cfg/accounts.json, json: { path: "$.current", equals: "localhost%3A${second.port}_2" } }
       - assert:
           mock: { name: second, path: /api/v1/timelines/home, header: { name: Authorization, equals: "Bearer e2e-fake-stage2-second" } }
       - assert:

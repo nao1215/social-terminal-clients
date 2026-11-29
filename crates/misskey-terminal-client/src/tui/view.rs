@@ -144,7 +144,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
             draw_choices(frame, area, i18n::t("Actions"), &rows, *selected, None, &t);
         }
         Some(Overlay::Accounts { selected }) => {
-            let me = app.session.as_ref().map(|s| s.host().to_string());
+            let me = app.session.as_ref().map(|s| s.key());
             draw_account_list(frame, area, &app.accounts, *selected, me.as_deref(), &t);
         }
         Some(Overlay::Login(f)) => draw_login(frame, area, f, &t),
@@ -1256,7 +1256,7 @@ fn draw_account_list(
         .take(usize::from(rows.max(1)))
         .map(|(i, a)| {
             let marker = if i == selected { "▶ " } else { "  " };
-            let used = if me == Some(a.host.as_str()) {
+            let used = if me == Some(a.key.as_str()) {
                 format!("  {}", i18n::t("in use"))
             } else {
                 String::new()

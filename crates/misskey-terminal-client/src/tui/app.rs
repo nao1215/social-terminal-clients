@@ -307,8 +307,9 @@ impl ThreadView {
 /// in its file, which is read again when it is switched to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Account {
-    /// The server's host, as the account's file is named.
+    /// The server authority displayed beside the username.
     pub host: String,
+    pub key: String,
     pub username: String,
 }
 
@@ -316,6 +317,7 @@ impl From<&Session> for Account {
     fn from(s: &Session) -> Self {
         Self {
             host: s.host().to_string(),
+            key: s.key(),
             username: s.username.clone(),
         }
     }
@@ -767,9 +769,13 @@ impl App {
     /// The account on `host` was logged out; `next` is the one in use now,
     /// if any.
     pub(crate) fn logged_out(&mut self, host: &str, next: Option<Session>) -> Jobs {
-        self.accounts.retain(|a| a.host != host);
-        let was_current = self.session.as_ref().is_some_and(|s| s.host() == host);
-        self.info(format!("logged out of {host}"));
+        let label = self.accounts.iter().find(|a| a.key == host).map_or_else(
+            || host.to_string(),
+            |a| format!("@{}@{}", a.username, a.host),
+        );
+        self.accounts.retain(|a| a.key != host);
+        let was_current = self.session.as_ref().is_some_and(|s| s.key() == host);
+        self.info(format!("logged out of {label}"));
         if !was_current {
             return Vec::new();
         }
@@ -778,7 +784,7 @@ impl App {
             .map_or_else(|| self.origin.clone(), |s| s.service.clone());
         let jobs = self.switched_to(next, &origin);
         if self.session.is_none() {
-            self.info(format!("logged out of {host}; reading it as a visitor"));
+            self.info(format!("logged out of {label}; reading it as a visitor"));
         }
         jobs
     }
@@ -1168,10 +1174,10 @@ impl App {
             }
             KeyCode::Enter => {
                 if let Some(a) = self.accounts.get(selected) {
-                    let host = a.host.clone();
+                    let host = a.key.clone();
                     self.overlay = None;
-                    if self.session.as_ref().is_some_and(|s| s.host() == host) {
-                        self.info(format!("already using @{}@{host}", a.username));
+                    if self.session.as_ref().is_some_and(|s| s.key() == host) {
+                        self.info(format!("already using @{}@{}", a.username, a.host));
                     } else {
                         self.account_switch = Some(host);
                     }
@@ -1179,10 +1185,10 @@ impl App {
             }
             KeyCode::Char('x') => {
                 if let Some(a) = self.accounts.get(selected) {
-                    let host = a.host.clone();
+                    let host = a.key.clone();
                     self.info(format!(
-                        "press y to log @{}@{host} out, any other key to keep it",
-                        a.username
+                        "press y to log @{}@{} out, any other key to keep it",
+                        a.username, a.host
                     ));
                     self.confirm_logout = Some(host);
                 }
@@ -1344,7 +1350,7 @@ impl App {
                 let at = self
                     .session
                     .as_ref()
-                    .and_then(|s| self.accounts.iter().position(|a| a.host == s.host()))
+                    .and_then(|s| self.accounts.iter().position(|a| a.key == s.key()))
                     .unwrap_or(0);
                 self.overlay = Some(Overlay::Accounts { selected: at });
             }

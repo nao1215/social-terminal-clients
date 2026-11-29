@@ -724,6 +724,7 @@ mod tests {
             host_given: true,
             accounts: Ok(AccountStore::open(dir)),
             env_token: None,
+            selected: None,
         }
     }
 
@@ -1211,6 +1212,7 @@ mod tests {
         login(dir.path(), &url, &[]);
         let c = Ctx {
             env_token: Some("env-fake-token".into()),
+            selected: None,
             ..ctx(&url, dir.path(), false)
         };
         let e = run(&c, &args("hello")).0.unwrap_err();

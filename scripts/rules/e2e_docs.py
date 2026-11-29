@@ -41,7 +41,7 @@ def generate(destination):
                         previous = paragraph
                     formatted.append(line)
                 page.write_text("\n".join(formatted) + "\n")
-        live = "Not present" if client == "bsky" else f"[Scenarios]({client}/compat/index.md)"
+        live = f"[Scenarios]({client}/compat/index.md)"
         index.append(f"| {client} | [Scenarios]({client}/mock/index.md) | {live} |")
     (destination / "README.md").write_text("\n".join(index) + "\n")
 

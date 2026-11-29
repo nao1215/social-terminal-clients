@@ -551,10 +551,12 @@ fn the_account_list_marks_the_one_in_use() {
     app.accounts = vec![
         crate::tui::app::Account {
             host: "a.test".into(),
+            key: "a.test".into(),
             username: "ann".into(),
         },
         crate::tui::app::Account {
             host: "misskey.test".into(),
+            key: session().key(),
             username: "me".into(),
         },
     ];

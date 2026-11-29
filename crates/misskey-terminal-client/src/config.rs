@@ -5,13 +5,14 @@
 //! `~/.config/msky` on Linux, `~/Library/Application Support/msky` on macOS,
 //! `%APPDATA%\msky` on Windows).
 //!
-//! - `accounts/<host>.json` holds the access token of the account logged in
+//! - `accounts/<escaped-host>_<escaped-user-id>.json` holds the access token of the account logged in
 //!   on that server, so it is written with owner-only permissions on Unix.
-//!   One server has one account; logging in there again replaces it.
-//! - `accounts.json` names the server of the account in use. No secrets.
+//!   Several accounts on one server have separate files.
+//! - `accounts.json` names the storage key of the account in use. No secrets.
 //!
-//! `msky logout` removes a server's file.
+//! `msky logout` removes the selected account's file.
 
+use terminal_kit::accounts::Identity;
 use terminal_kit::paths::write_private;
 
 use std::collections::BTreeMap;
@@ -38,7 +39,7 @@ pub(crate) fn env_token() -> Option<String> {
         .filter(|t| !t.is_empty())
 }
 
-const ACCOUNTS_DIR: &str = "accounts";
+#[cfg(test)]
 const ACCOUNTS_FILE: &str = "accounts.json";
 
 /// An account logged in on one server. Its `Debug` leaves the token out.
@@ -71,6 +72,9 @@ impl std::fmt::Debug for Session {
 }
 
 impl Session {
+    pub(crate) fn key(&self) -> String {
+        Identity::key(self)
+    }
     /// The server's host (and port), as an account's `@name@host` is written.
     pub(crate) fn host(&self) -> &str {
         crate::api::authority(&self.service)
@@ -287,17 +291,7 @@ pub(crate) fn save_settings(dir: &Path, settings: &Settings) -> Result<()> {
     write_private(&path, &json).map_err(|e| cannot_write(&e))
 }
 
-/// Which server's account is in use, kept in `accounts.json`.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-struct Current {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    current: Option<String>,
-    /// Keys a newer version wrote, kept on saving.
-    #[serde(flatten)]
-    other: serde_json::Map<String, serde_json::Value>,
-}
-
-/// The accounts logged in from one config directory: a file per server
+/// The accounts logged in from one config directory: a file per identity
 /// under `accounts/`, and `accounts.json` naming the one in use.
 #[derive(Debug, Clone)]
 pub(crate) struct AccountStore {
@@ -305,14 +299,17 @@ pub(crate) struct AccountStore {
 }
 
 impl AccountStore {
+    fn logins(&self) -> terminal_kit::accounts::Store<'_, Session> {
+        terminal_kit::accounts::Store::new(&self.dir)
+    }
+    fn storage_error(e: std::io::Error) -> Error {
+        Error::io(e.to_string()).with_hint("run `msky logout --all` to discard it and log in again")
+    }
+
     /// The accounts of the config directory `dir`; nothing is touched
     /// until a read or write.
     pub(crate) fn open(dir: impl Into<PathBuf>) -> Self {
         Self { dir: dir.into() }
-    }
-
-    fn accounts_dir(&self) -> PathBuf {
-        self.dir.join(ACCOUNTS_DIR)
     }
 
     /// The config directory the accounts are kept in.
@@ -320,171 +317,55 @@ impl AccountStore {
         &self.dir
     }
 
-    /// The file of the account on `host`.
-    fn path_for(&self, host: &str) -> PathBuf {
-        self.accounts_dir()
-            .join(format!("{}.json", file_stem(&host.to_ascii_lowercase())))
+    /// The file of an account storage key.
+    #[cfg(test)]
+    fn path_for(&self, key: &str) -> PathBuf {
+        self.logins().path(key)
     }
 
-    /// The account logged in on `host`, or `None`.
-    pub(crate) fn find(&self, host: &str) -> Result<Option<Session>> {
-        load(&self.path_for(host))
+    /// Resolve a storage key, @user@host, or a legacy host selector.
+    pub(crate) fn find(&self, selector: &str) -> Result<Option<Session>> {
+        self.logins().find(selector).map_err(Self::storage_error)
     }
 
     /// Every account, by host.
     pub(crate) fn list(&self) -> Result<Vec<Session>> {
-        let mut all = Vec::new();
-        for path in self.account_files()? {
-            if let Some(s) = load(&path)? {
-                all.push(s);
-            }
-        }
-        all.sort_by(|a, b| a.host().cmp(b.host()));
-        Ok(all)
+        self.logins().list().map_err(Self::storage_error)
     }
 
     /// The account in use: the one `accounts.json` names, else the first.
     pub(crate) fn current(&self) -> Result<Option<Session>> {
-        if let Some(host) = self.read_current().current
-            && let Some(s) = self.find(&host)?
-        {
-            return Ok(Some(s));
-        }
-        Ok(self.list()?.into_iter().next())
+        self.logins().current().map_err(Self::storage_error)
     }
 
     /// Save an account, making it the one in use.
     pub(crate) fn save(&self, session: &Session) -> Result<()> {
-        let dir = self.accounts_dir();
-        fs::create_dir_all(&dir)
-            .map_err(|e| Error::io(format!("cannot create {}: {e}", dir.display())))?;
-        let path = self.path_for(session.host());
-        let mut json = serde_json::to_vec_pretty(session)
-            .map_err(|e| Error::io(format!("cannot write {}: {e}", path.display())))?;
-        json.push(b'\n');
-        write_private(&path, &json)
-            .map_err(|e| Error::io(format!("cannot write {}: {e}", path.display())))?;
-        self.write_current(Some(session.host()))
+        self.logins().save(session).map_err(Self::storage_error)
     }
 
-    /// Make the account on `host` the one in use, as `msky accounts --use`
+    /// Make the selected account the one in use, as `msky accounts --use`
     /// and the client's account list do.
-    pub(crate) fn set_current(&self, host: &str) -> Result<()> {
-        self.write_current(Some(&host.to_ascii_lowercase()))
+    pub(crate) fn set_current(&self, selector: &str) -> Result<()> {
+        self.logins().select(selector).map_err(Self::storage_error)
     }
 
-    /// The host `accounts.json` names as the one in use, without reading
+    /// The storage key `accounts.json` names as current, without reading
     /// its account's file.
     pub(crate) fn current_host(&self) -> Option<String> {
-        self.read_current().current
+        self.logins().current_key().ok().flatten()
     }
 
-    /// Log the account on `host` out: its file goes, one that cannot be
-    /// read too. When it was the one in use, the next one by host is.
+    /// Remove the selected account. If current, select a remaining account.
     /// Returns whether there was a file.
-    pub(crate) fn remove(&self, host: &str) -> Result<bool> {
-        let existed = remove_file(&self.path_for(host))?;
-        let current = self.read_current().current;
-        if current
-            .as_deref()
-            .is_some_and(|c| c.eq_ignore_ascii_case(host))
-        {
-            let next = self.list()?.into_iter().next();
-            self.write_current(next.as_ref().map(Session::host))?;
-        }
-        Ok(existed)
+    pub(crate) fn remove(&self, selector: &str) -> Result<bool> {
+        self.logins().remove(selector).map_err(Self::storage_error)
     }
 
     /// Log every account out, one whose file cannot be read too (that is
     /// the way out of it). Each is returned with its host, by host; one that
     /// could not be read is named by its file.
     pub(crate) fn remove_all(&self) -> Result<Vec<(Option<Session>, String)>> {
-        let mut gone = Vec::new();
-        for path in self.account_files()? {
-            let was = load(&path).ok().flatten();
-            let host = match &was {
-                Some(s) => s.host().to_string(),
-                None => path
-                    .file_stem()
-                    .map(|s| s.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
-            };
-            remove_file(&path)?;
-            gone.push((was, host));
-        }
-        if self.dir.join(ACCOUNTS_FILE).exists() {
-            self.write_current(None)?;
-        }
-        gone.sort_by(|a, b| a.1.cmp(&b.1));
-        Ok(gone)
-    }
-
-    /// The file of every account; none when there is no accounts folder yet.
-    fn account_files(&self) -> Result<Vec<PathBuf>> {
-        let dir = self.accounts_dir();
-        let entries = match fs::read_dir(&dir) {
-            Ok(e) => e,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-            Err(e) => return Err(Error::io(format!("cannot read {}: {e}", dir.display()))),
-        };
-        let mut files: Vec<PathBuf> = entries
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|x| x == "json"))
-            .collect();
-        files.sort();
-        Ok(files)
-    }
-
-    fn read_current(&self) -> Current {
-        fs::read(self.dir.join(ACCOUNTS_FILE))
-            .ok()
-            .and_then(|d| serde_json::from_slice(without_bom(&d)).ok())
-            .unwrap_or_default()
-    }
-
-    fn write_current(&self, host: Option<&str>) -> Result<()> {
-        let mut c = self.read_current();
-        c.current = host.map(str::to_string);
-        fs::create_dir_all(&self.dir)
-            .map_err(|e| Error::io(format!("cannot create {}: {e}", self.dir.display())))?;
-        let path = self.dir.join(ACCOUNTS_FILE);
-        let mut json = serde_json::to_vec_pretty(&c)
-            .map_err(|e| Error::io(format!("cannot write {}: {e}", path.display())))?;
-        json.push(b'\n');
-        write_private(&path, &json)
-            .map_err(|e| Error::io(format!("cannot write {}: {e}", path.display())))
-    }
-}
-
-/// The account saved in `path`; `Ok(None)` when there is none.
-fn load(path: &Path) -> Result<Option<Session>> {
-    let data = match fs::read(path) {
-        Ok(data) => data,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(Error::io(format!("cannot read {}: {e}", path.display()))),
-    };
-    // The parser's message can quote the file, token and all: only where it
-    // went wrong is said.
-    serde_json::from_slice(without_bom(&data))
-        .map(Some)
-        .map_err(|e| {
-            Error::io(format!(
-                "{} is not a valid login file (line {}, column {})",
-                path.display(),
-                e.line(),
-                e.column()
-            ))
-            .with_hint("run `msky logout --all` to discard it and log in again")
-        })
-}
-
-/// Remove `path`; whether it was there.
-fn remove_file(path: &Path) -> Result<bool> {
-    match fs::remove_file(path) {
-        Ok(()) => Ok(true),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(e) => Err(Error::io(format!("cannot remove {}: {e}", path.display()))),
+        self.logins().remove_all().map_err(Self::storage_error)
     }
 }
 
@@ -492,18 +373,16 @@ fn without_bom(data: &[u8]) -> &[u8] {
     data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(data)
 }
 
-/// A host as a file name on every system: `127.0.0.1:8080` has a colon,
-/// which Windows does not allow.
-fn file_stem(host: &str) -> String {
-    host.chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || matches!(c, '-' | '.') {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect()
+impl terminal_kit::accounts::Identity for Session {
+    fn host(&self) -> &str {
+        self.host()
+    }
+    fn id(&self) -> &str {
+        &self.user_id
+    }
+    fn username(&self) -> &str {
+        &self.username
+    }
 }
 
 #[cfg(test)]
@@ -541,8 +420,7 @@ mod tests {
         assert!(!dir.path().join("none").exists(), "reading writes nothing");
     }
 
-    // One file per server, named after its host and port; the last saved
-    // is the one in use, and saving on a server again replaces its account.
+    // Each account has its own file; the last saved account is in use.
     #[test]
     fn each_server_has_a_file_and_the_last_saved_is_in_use() {
         let dir = tempfile::tempdir().unwrap();
@@ -551,8 +429,16 @@ mod tests {
         store
             .save(&account("http://127.0.0.1:8080", "bob"))
             .unwrap();
-        assert!(dir.path().join("accounts/misskey.io.json").exists());
-        assert!(dir.path().join("accounts/127.0.0.1_8080.json").exists());
+        assert!(
+            dir.path()
+                .join("accounts/misskey.io_id-alice.json")
+                .exists()
+        );
+        assert!(
+            dir.path()
+                .join("accounts/127.0.0.1%3A8080_id-bob.json")
+                .exists()
+        );
         assert_eq!(store.current().unwrap().unwrap().username, "bob");
         assert_eq!(store.find("MISSKEY.IO").unwrap().unwrap().username, "alice");
         store.save(&account("https://misskey.io", "carol")).unwrap();
@@ -563,7 +449,7 @@ mod tests {
             .iter()
             .map(|s| s.host().to_string())
             .collect();
-        assert_eq!(hosts, ["127.0.0.1:8080", "misskey.io"]);
+        assert_eq!(hosts, ["127.0.0.1:8080", "misskey.io", "misskey.io"]);
     }
 
     // Logging the account in use out moves on to the next; logging out an
@@ -574,11 +460,11 @@ mod tests {
         let store = AccountStore::open(dir.path());
         store.save(&account("https://a.test", "alice")).unwrap();
         store.save(&account("https://b.test", "bob")).unwrap();
-        assert_eq!(store.current_host().as_deref(), Some("b.test"));
+        assert_eq!(store.current_host().as_deref(), Some("b.test_id-bob"));
         assert!(store.remove("b.test").unwrap());
         assert!(!dir.path().join("accounts/b.test.json").exists());
         assert_eq!(store.current().unwrap().unwrap().username, "alice");
-        assert_eq!(store.current_host().as_deref(), Some("a.test"));
+        assert_eq!(store.current_host().as_deref(), Some("a.test_id-alice"));
         assert!(!store.remove("b.test").unwrap());
         fs::write(dir.path().join("accounts/c.test.json"), "{broken").unwrap();
         let all = store.remove_all().unwrap();
@@ -612,7 +498,7 @@ mod tests {
         let store = AccountStore::open(dir.path());
         let a = account("https://misskey.io", "alice");
         store.save(&a).unwrap();
-        let path = store.path_for("misskey.io");
+        let path = store.path_for(&account("https://misskey.io", "alice").key());
         let mut data = b"\xef\xbb\xbf".to_vec();
         data.extend(fs::read(&path).unwrap());
         fs::write(&path, data).unwrap();
@@ -628,7 +514,7 @@ mod tests {
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
-        assert_eq!(names, ["misskey.io.json"]);
+        assert_eq!(names, ["misskey.io_id-alice.json"]);
     }
 
     #[cfg(unix)]
@@ -637,10 +523,14 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().unwrap();
         let store = AccountStore::open(dir.path());
-        let path = store.path_for("misskey.io");
+        let path = store.path_for(&account("https://misskey.io", "alice").key());
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         // A file left with a loose mode is tightened when it is written.
-        fs::write(&path, "{}").unwrap();
+        fs::write(
+            &path,
+            serde_json::to_vec(&account("https://misskey.io", "alice")).unwrap(),
+        )
+        .unwrap();
         fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
         store.save(&account("https://misskey.io", "alice")).unwrap();
         for p in [path, dir.path().join(ACCOUNTS_FILE)] {
@@ -682,7 +572,7 @@ mod tests {
     // shows; the rest of the file is still read, and saving puts the column
     // back after the ones this version keeps.
     #[test]
-    fn a_column_of_an_unknown_kind_is_left_out_and_kept() {
+    fn a_column_of_an_unknown_kind_is_left_out_and_account() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(
             dir.path().join(SETTINGS_FILE),
@@ -728,7 +618,7 @@ mod tests {
     }
 
     #[test]
-    fn keys_a_newer_version_wrote_in_accounts_json_are_kept() {
+    fn keys_a_newer_version_wrote_in_accounts_json_are_account() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(
             dir.path().join(ACCOUNTS_FILE),
@@ -741,7 +631,7 @@ mod tests {
             serde_json::from_slice(&fs::read(dir.path().join(ACCOUNTS_FILE)).unwrap()).unwrap();
         assert_eq!(
             v,
-            serde_json::json!({"current": "misskey.io", "later": [1]})
+            serde_json::json!({"current": "misskey.io_id-alice", "later": [1]})
         );
     }
 }

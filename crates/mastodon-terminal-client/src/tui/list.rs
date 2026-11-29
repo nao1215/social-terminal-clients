@@ -17,6 +17,10 @@ pub(crate) const MAX_DEPTH: usize = 4;
 /// Something that has an ID a list can tell it apart by.
 pub(crate) trait Keyed {
     fn key(&self) -> &str;
+    fn visible(&self) -> bool {
+        true
+    }
+    fn prepare(&mut self) {}
 }
 
 impl Keyed for crate::api::types::Account {
@@ -26,12 +30,26 @@ impl Keyed for crate::api::types::Account {
 }
 
 impl Keyed for Status {
+    fn prepare(&mut self) {
+        self.prepare_filters();
+    }
+    fn visible(&self) -> bool {
+        !self.hidden()
+    }
     fn key(&self) -> &str {
         &self.id
     }
 }
 
 impl Keyed for Notification {
+    fn prepare(&mut self) {
+        if let Some(s) = &mut self.status {
+            s.prepare_filters();
+        }
+    }
+    fn visible(&self) -> bool {
+        !self.status.as_ref().is_some_and(Status::hidden)
+    }
     fn key(&self) -> &str {
         &self.id
     }
@@ -112,7 +130,10 @@ impl<T: Keyed> List<T> {
         self.waiting = None;
         let pending_selection = self.pending_selection.take();
         match page {
-            Ok((items, next)) => {
+            Ok((mut items, next)) => {
+                items.iter_mut().for_each(Keyed::prepare);
+                let filtered = items.iter().any(|i| !i.visible());
+                let items: Vec<T> = items.into_iter().filter(Keyed::visible).collect();
                 self.error = None;
                 if first {
                     let kept = self.current().map(|c| c.key().to_string());
@@ -128,7 +149,7 @@ impl<T: Keyed> List<T> {
                     let before = self.items.len();
                     self.items
                         .extend(items.into_iter().filter(|i| !seen.contains(i.key())));
-                    self.next = if self.items.len() == before {
+                    self.next = if self.items.len() == before && (!filtered || next == self.next) {
                         None
                     } else {
                         next
@@ -163,6 +184,12 @@ pub(crate) struct Row {
 }
 
 impl Keyed for Row {
+    fn prepare(&mut self) {
+        self.status.prepare_filters();
+    }
+    fn visible(&self) -> bool {
+        !self.status.hidden()
+    }
     fn key(&self) -> &str {
         &self.status.id
     }
@@ -371,4 +398,58 @@ mod tests {
         assert!(list.error.is_none());
         assert_eq!(ids(&list), ["2"]);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn hidden_pages_preserve_progress_and_hidden_notifications_and_thread_rows_are_omitted() {
+    let hidden: Status = serde_json::from_value(
+        serde_json::json!({"id":"2", "filtered":[{"filter":{"filter_action":"hide"}}]}),
+    )
+    .unwrap();
+    let mut list = List::<Status> {
+        waiting: Some(1),
+        ..List::default()
+    };
+    list.take(1, true, Ok((vec![hidden.clone()], Some("2".into()))));
+    assert!(list.items.is_empty() && list.wants_more());
+    list.waiting = Some(2);
+    list.take(2, false, Ok((vec![hidden.clone()], Some("1".into()))));
+    assert!(list.wants_more());
+    list.waiting = Some(3);
+    list.take(3, false, Ok((vec![hidden.clone()], Some("1".into()))));
+    assert!(!list.wants_more());
+    let mut notices = List::<Notification> {
+        waiting: Some(1),
+        ..List::default()
+    };
+    notices.take(
+        1,
+        true,
+        Ok((
+            vec![Notification {
+                status: Some(hidden.clone()),
+                ..Notification::default()
+            }],
+            None,
+        )),
+    );
+    assert!(notices.items.is_empty());
+    let mut rows = List::<Row> {
+        waiting: Some(1),
+        ..List::default()
+    };
+    rows.take(
+        1,
+        true,
+        Ok((
+            vec![Row {
+                status: hidden,
+                depth: 0,
+                focus: true,
+            }],
+            None,
+        )),
+    );
+    assert!(rows.items.is_empty());
 }

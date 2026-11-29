@@ -339,12 +339,12 @@ scenarios:
           exit_code: 0
       - assert:
           file:
-            path: cfg/accounts/127.0.0.1_${api.port}.json
+            path: cfg/accounts/127.0.0.1%3A${api.port}_u-new.json
             contains: ["\"username\": \"newbie\"", "\"userId\": \"u-new\""]
       - assert:
           file:
             path: cfg/accounts.json
-            contains: "127.0.0.1:${api.port}"
+            contains: "127.0.0.1%3A${api.port}_u-new"
       - assert:
           mock:
             name: api
@@ -405,7 +405,7 @@ scenarios:
       - assert:
           exit_code: 0
       - assert:
-          file: { path: cfg/accounts.json, contains: "127.0.0.1:${other.port}" }
+          file: { path: cfg/accounts.json, contains: "127.0.0.1%3A${other.port}_u-b" }
       - assert:
           mock:
             name: other

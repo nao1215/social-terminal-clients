@@ -47,8 +47,8 @@ msky logout --json
   - stdout equals an exact value
   - stderr contains `To log in on 127.0.0.1:${api.port}, open this address`, `"${api.url}/miauth/e2e-session-0001?name=msky&permission=read:account,read:notifications,read:following,read:reactions,write:notes,write:drive,write:following,write:reactions,write:notifications,read:mutes,write:mutes,read:blocks,write:blocks,read:chat,write:chat,write:account,write:report-abuse\n"`, `up to 300 s`, does not contain `e2e-fake-token-0001`
   - mock `api` received `/api/miauth/e2e-session-0001/check` exactly 1 time(s)
-  - file `cfg/accounts/127.0.0.1_${api.port}.json` at `$.service` equals `${api.url}`; at `$.userId` equals `u-alice`; at `$.username` equals `alice`; at `$.token` equals `e2e-fake-token-0001`
-  - file `cfg/accounts.json` at `$.current` equals `127.0.0.1:${api.port}`
+  - file `cfg/accounts/127.0.0.1%3A${api.port}_u-alice.json` at `$.service` equals `${api.url}`; at `$.userId` equals `u-alice`; at `$.username` equals `alice`; at `$.token` equals `e2e-fake-token-0001`
+  - file `cfg/accounts.json` at `$.current` equals `127.0.0.1%3A${api.port}_u-alice`
 - after `msky whoami`:
   - exit code is `0`
   - stdout equals an exact value
@@ -60,7 +60,7 @@ msky logout --json
 - after `msky logout`:
   - exit code is `0`
   - stdout equals an exact value
-  - file `cfg/accounts/127.0.0.1_${api.port}.json` does not exist
+  - file `cfg/accounts/127.0.0.1%3A${api.port}_u-alice.json` does not exist
 - after `msky whoami --host ${api.url}`:
   - exit code is `1`
   - stderr equals an exact value

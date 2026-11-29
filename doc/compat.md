@@ -1,6 +1,6 @@
 # Compatibility results
 
-The binaries remain `bsky`, `msky`, `mstdn` and `nstr`. These results concern mstdn, msky and nstr with disposable servers published only on `127.0.0.1`; no public social server or saved user configuration is used. The shared acceptance catalog is [compat-tests.md](compat-tests.md), and the generated [scenario index](e2e/) separates mock E2E from live compatibility tests.
+The binaries remain `bsky`, `msky`, `mstdn` and `nstr`. These results concern bsky, mstdn, msky and nstr with disposable servers published only on `127.0.0.1`; no public social server or saved user configuration is used. The shared acceptance catalog is [compat-tests.md](compat-tests.md), and the generated [scenario index](e2e/) separates mock E2E from live compatibility tests.
 
 ## mstdn results
 
@@ -347,11 +347,29 @@ Atago can count JSON-line output and compare repeated output, but has no JSON-li
 
 With prebuilt local images, set `NSTR_COMPAT_OFFLINE=1`, `NSTR_COMPAT_STRFRY_IMAGE`, `NSTR_COMPAT_NOSTR_RS_IMAGE` and `NSTR_COMPAT_STRFRY_CONFIG` to run the compatibility script without source or image downloads. The images must contain strfry 1.0.1 and nostr-rs-relay 0.10.0 with the entrypoints defined in the script; the configuration must be the upstream strfry configuration. Containers use a dedicated Docker bridge network and expose ports only on 127.0.0.1; no external relay peers are configured. Supplied images are retained after the run.
 
+## bsky PDS results
+
+The suite runs the [official PDS 0.4.55 image](https://github.com/bluesky-social/pds/pkgs/container/pds/264520652?tag=0.4.55), pinned by release tag and digest, with the official PLC image pinned to commit `f2ab7516bac5bc0f3f86842fa94e996bd1b3815b` and digest in `scripts/compat/pds.sh`. The PLC uses its upstream development entrypoint and an in-memory database. PDS and PLC run on an internal Docker network with external DNS disabled. A fixed nginx upstream exposes only `127.0.0.1:13001`. No public PLC, relay or AppView is configured. The PDS advertises the reserved hostname `pds.test` to satisfy its OAuth issuer validation; tests connect over loopback HTTP and use password sessions, not OAuth. The script removes containers, volumes, networks and temporary credentials after each run.
+
+The script creates Alice and Bob, an app password, a profile record and a root post. The client checks cover account-password and app-password login, text posting, deletion, image blob upload with alt text, blob download, rejected credentials without losing the saved session, and the 300-grapheme posting boundary. Native atago HTTP checks cover repository replies, likes and reposts referencing Alice's own root post, removal of those records, the profile record and own post reads. These HTTP checks establish PDS repository behavior; they do not establish that the corresponding hydrated bsky commands work without AppView. Heavy seeds 105 additional posts and checks both pages of the 106-record repository.
+
+### Known limits
+
+Timeline, notifications, thread hydration, feed generators, post search, author feeds and hydrated profiles need AppView and are explicitly skipped. The bsky reply, like and repost commands first fetch a hydrated post through AppView, so those client scenarios are also skipped even though their underlying repository records are tested directly. Account search is probed locally and skipped only when the pinned PDS reports that no service is configured. Unexpected authentication, transport or server errors fail provisioning. This deployment does not test federation, OAuth login, video processing or AppView behavior, and does not certify the shared catalog in full.
+
+```sh
+python3 scripts/compat/ci.py bsky pds usable
+python3 scripts/compat/ci.py bsky pds core
+python3 scripts/compat/ci.py bsky pds heavy
+```
+
+PDS runs report version `0.4.55`. Core and heavy run nightly. The usable selection also runs on affected pull requests because the cached local deployment finishes in seconds; it creates only two accounts and two seed records. Image downloads and the first Rust build add time. Core and usable omit the heavy pagination seed.
+
 ## CI selection and report generation
 
-The [Live compatibility workflow](../.github/workflows/compat.yml) runs six client/server combinations on the nightly schedule and through `workflow_dispatch`: mstdn with GoToSocial or Mastodon, msky with Misskey or Sharkey, and nstr with strfry or nostr-rs-relay. Each combination has a core job selecting `usable:`, `behavior:` and `speed:`, and a separate job selecting `heavy:`. Each of the twelve jobs provisions and seeds its own disposable deployment; matrix fail-fast is disabled. Akkoma, Pleroma and the combined-relay mode remain available through the local scripts.
+The [Live compatibility workflow](../.github/workflows/compat.yml) runs nine client/server combinations on the nightly schedule and through `workflow_dispatch`: bsky with the official PDS, mstdn with GoToSocial, Mastodon, Akkoma or Pleroma, msky with Misskey or Sharkey, and nstr with strfry or nostr-rs-relay. Each combination has a core job selecting `usable:`, `behavior:` and `speed:`, and a separate job selecting `heavy:`. Each of the eighteen jobs provisions and seeds its own disposable deployment; matrix fail-fast is disabled. The combined relay mode remains available through the local script.
 
-Pull requests select only `usable:` on GoToSocial, strfry and nostr-rs-relay, filtered by the affected client paths. Changes to terminal-kit, Cargo inputs, shared compatibility scripts or the workflow select all three fast-server jobs. Misskey-only changes do not select a PR deployment because neither Misskey nor Sharkey is in the fast-server set. Speed checks run only in nightly or manual core jobs, with the existing generous bounds above. Compatibility jobs are optional and do not replace required checks.
+Pull requests select only `usable:` on PDS, GoToSocial, strfry and nostr-rs-relay, filtered by the affected client paths. Changes to terminal-kit, Cargo inputs, shared compatibility scripts or the workflow select all four fast server jobs. Misskey changes alone do not select a PR deployment because neither Misskey nor Sharkey is in the fast server set. Akkoma and Pleroma remain outside the PR set. Speed checks run only in nightly or manual core jobs, with the existing generous bounds above. Compatibility jobs are optional and do not replace required checks.
 
 `python3 scripts/compat/ci.py CLIENT SERVER GROUP` runs one matrix entry, where `GROUP` is `usable`, `core` or `heavy`. It retains public version metadata, revision, UTC timestamps, runner exit status and the atago JSON report under `target/compat/CLIENT-SERVER-GROUP/`. The mstdn and msky core seeds omit media volumes or deep threads used only by Heavy; the pagination data needed by Usable remains. nstr retains its full seed because Usable checks the complete catalog count. `NSTR_COMPAT_MODE=strfry` or `NSTR_COMPAT_MODE=nostr-rs-relay` builds and starts only that implementation; an unset value runs both implementations separately and together.
 
@@ -363,6 +381,41 @@ python3 scripts/compat/results.py target/compat
 
 <!-- compat-reports:start -->
 
-No CI reports have been imported into this checkout. The dated local results above are the recorded evidence.
+## Reported runs
+
+These rows summarize the supplied atago JSON reports. Counts describe selected scenarios, not certification of the complete shared catalog. Missing or unreadable reports are recorded as unverified; historical observations elsewhere on this page are retained.
+
+| Client | Server | Reported version | UTC date | Selection | Runner exit | Tier outcomes |
+| --- | --- | --- | --- | --- | --- | --- |
+| bsky | pds | 0.4.55 | 2026-11-29 | core | 0 | usable: 8 passed, 11 skipped; heavy: not selected; speed: not selected; behavior: 2 passed |
+| bsky | pds | 0.4.55 | 2026-11-29 | heavy | 0 | usable: not selected; heavy: 2 passed; speed: not selected; behavior: not selected |
+| bsky | pds | 0.4.55 | 2026-11-29 | usable | 0 | usable: 8 passed, 11 skipped; heavy: not selected; speed: not selected; behavior: not selected |
+| mstdn | akkoma | 2.7.2 (compatible; Akkoma 3.20.0-v3-20-0) | 2026-11-29 | core | 0 | usable: 21 passed, 1 skipped; heavy: not selected; speed: 4 passed; behavior: 4 passed, 1 skipped |
+| mstdn | akkoma | 2.7.2 (compatible; Akkoma 3.20.0-v3-20-0) | 2026-11-29 | heavy | 0 | usable: not selected; heavy: 14 passed; speed: not selected; behavior: not selected |
+| mstdn | pleroma | 2.7.2 (compatible; Pleroma 2.11.0-develop) | 2026-11-29 | core | 0 | usable: 21 passed, 1 skipped; heavy: not selected; speed: 4 passed; behavior: 4 passed, 1 skipped |
+| mstdn | pleroma | 2.7.2 (compatible; Pleroma 2.11.0-develop) | 2026-11-29 | heavy | 0 | usable: not selected; heavy: 14 passed; speed: not selected; behavior: not selected |
+
+Scenario durations include runner and assertion overhead; they do not isolate screen paint or HTTP latency.
+
+| Client | Server | Reported version | UTC date | Speed scenario | Duration (ms) | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| mstdn | akkoma | 2.7.2 (compatible; Akkoma 3.20.0-v3-20-0) | 2026-11-29 | speed: timeline under 10s | 973 | passed |
+| mstdn | akkoma | 2.7.2 (compatible; Akkoma 3.20.0-v3-20-0) | 2026-11-29 | speed: notifications under 10s | 1148 | passed |
+| mstdn | akkoma | 2.7.2 (compatible; Akkoma 3.20.0-v3-20-0) | 2026-11-29 | speed: search under 10s | 593 | passed |
+| mstdn | akkoma | 2.7.2 (compatible; Akkoma 3.20.0-v3-20-0) | 2026-11-29 | speed: picture post under 30s | 1085 | passed |
+| mstdn | pleroma | 2.7.2 (compatible; Pleroma 2.11.0-develop) | 2026-11-29 | speed: timeline under 10s | 606 | passed |
+| mstdn | pleroma | 2.7.2 (compatible; Pleroma 2.11.0-develop) | 2026-11-29 | speed: notifications under 10s | 343 | passed |
+| mstdn | pleroma | 2.7.2 (compatible; Pleroma 2.11.0-develop) | 2026-11-29 | speed: search under 10s | 576 | passed |
+| mstdn | pleroma | 2.7.2 (compatible; Pleroma 2.11.0-develop) | 2026-11-29 | speed: picture post under 30s | 109 | passed |
+
+| Client | Server | Selection | Revision | atago |
+| --- | --- | --- | --- | --- |
+| bsky | pds | core | dd0083e5baaf354b4fb8d957efa1667bf4888f59 | atago v0.29.1 |
+| bsky | pds | heavy | dd0083e5baaf354b4fb8d957efa1667bf4888f59 | atago v0.29.1 |
+| bsky | pds | usable | dd0083e5baaf354b4fb8d957efa1667bf4888f59 | atago v0.29.1 |
+| mstdn | akkoma | core | dd0083e5baaf354b4fb8d957efa1667bf4888f59 | atago v0.29.1 |
+| mstdn | akkoma | heavy | dd0083e5baaf354b4fb8d957efa1667bf4888f59 | atago v0.29.1 |
+| mstdn | pleroma | core | dd0083e5baaf354b4fb8d957efa1667bf4888f59 | atago v0.29.1 |
+| mstdn | pleroma | heavy | dd0083e5baaf354b4fb8d957efa1667bf4888f59 | atago v0.29.1 |
 
 <!-- compat-reports:end -->

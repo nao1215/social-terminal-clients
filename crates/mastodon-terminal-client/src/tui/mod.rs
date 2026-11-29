@@ -287,7 +287,7 @@ fn event_loop(
             dirty = true;
             let result = accounts
                 .ok_or_else(|| Error::io("no config directory to keep the account in"))
-                .and_then(|store| store.set_current(session.host()));
+                .and_then(|store| store.set_current(&session.key()));
             match result {
                 Ok(()) => {
                     worker.set_client(

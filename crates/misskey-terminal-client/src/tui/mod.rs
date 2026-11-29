@@ -360,7 +360,7 @@ fn account_changes(app: &mut App, worker: &Worker, accounts: &AccountStore) -> a
     if let Some(host) = app.take_account_logout() {
         match accounts.remove(&host).and_then(|_| accounts.current()) {
             Ok(next) => {
-                let was_current = app.session.as_ref().is_some_and(|s| s.host() == host);
+                let was_current = app.session.as_ref().is_some_and(|s| s.key() == host);
                 if was_current {
                     let origin = next
                         .as_ref()
@@ -441,7 +441,10 @@ mod tests {
         let jobs = account_changes(&mut app, &worker, &store);
         assert_eq!(app.session.as_ref().unwrap().username, "bob");
         assert_eq!(app.origin, "http://127.0.0.1:8");
-        assert_eq!(store.current_host().as_deref(), Some("127.0.0.1:8"));
+        assert_eq!(
+            store.current_host().as_deref(),
+            Some("127.0.0.1%3A8_id-bob")
+        );
         assert!(matches!(
             jobs[0].1,
             worker::Job::Timeline {

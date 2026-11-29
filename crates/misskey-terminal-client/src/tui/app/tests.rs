@@ -633,6 +633,7 @@ fn logging_out_from_the_account_list_takes_a_y() {
     let mut app = logged_in(&["a"]);
     app.accounts = vec![Account {
         host: "misskey.test".into(),
+        key: session().key(),
         username: "me".into(),
     }];
     app.handle_key(key('A'));
@@ -648,9 +649,9 @@ fn logging_out_from_the_account_list_takes_a_y() {
     assert_eq!(app.take_account_logout(), None);
     app.handle_key(key('x'));
     app.handle_key(key('y'));
-    assert_eq!(app.take_account_logout().as_deref(), Some("misskey.test"));
+    assert_eq!(app.take_account_logout(), Some(session().key()));
     // Logging out the one in use reads the server as a visitor.
-    app.logged_out("misskey.test", None);
+    app.logged_out(&session().key(), None);
     assert!(app.session.is_none());
     assert!(app.accounts.is_empty());
     assert!(timeline(&app).error.is_some());
@@ -780,6 +781,7 @@ fn random_keys_and_answers_leave_the_state_consistent() {
         };
         app.accounts = vec![Account {
             host: "misskey.test".into(),
+            key: session().key(),
             username: "me".into(),
         }];
         let mut out: Vec<(u64, Job)> = jobs;

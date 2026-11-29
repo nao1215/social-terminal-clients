@@ -103,7 +103,7 @@ Run the client without a command to open the full-screen client. Each one logs i
 
 nstr has no default relay: you choose one to sixteen. It checks the ID and signature of every event it reads. The key file is yours to create (`chmod 600` on Unix); nstr opens it to sign and to read encrypted direct messages, and with a NIP-46 bunker it asks the bunker for both and does not need the key file.
 
-bsky and nstr keep several accounts. msky and mstdn keep one account per server: logging in again on the same server replaces the saved login.
+bsky and nstr keep several accounts. msky and mstdn keep several accounts per server, selected with `-a @user@host`, `accounts --use @user@host` or the accounts screen (`A`).
 
 `?` lists every key and `.` lists what the keys do to the selected post.
 
@@ -319,16 +319,17 @@ Each test starts a server or relay in Docker on 127.0.0.1, from the project's ow
 
 | Client | Server | Image or source | Where it runs |
 |---|---|---|---|
+| bsky | Bluesky PDS 0.4.55 | `ghcr.io/bluesky-social/pds:0.4.55` | Nightly CI and affected pull requests |
 | mstdn | Mastodon 4.5.0 | `ghcr.io/mastodon/mastodon:v4.5.0` | Nightly CI |
 | mstdn | GoToSocial 0.19.0 | `superseriousbusiness/gotosocial:0.19.0` | Nightly CI and every pull request |
+| mstdn | Pleroma 2.11.0 | `git.pleroma.social/pleroma/pleroma:v2.11.0` | Nightly CI |
+| mstdn | Akkoma 3.20.0 | Built from Akkoma's CI image | Nightly CI |
 | msky | Misskey 2025.12.0 | `misskey/misskey:2025.12.0` | Nightly CI |
 | msky | Sharkey 2025.4.3 | `registry.activitypub.software/transfem-org/sharkey:2025.4.3` | Nightly CI |
 | nstr | strfry 1.0.1 | Built from the `1.0.1` tag | Nightly CI and every pull request |
 | nstr | nostr-rs-relay 0.10.0 | Built from the `0.10.0` tag | Nightly CI and every pull request |
-| mstdn | Pleroma 2.11.0 | `git.pleroma.social/pleroma/pleroma:v2.11.0` | Local runs only |
-| mstdn | Akkoma 3.20.0 | Built from Akkoma's CI image | Local runs only |
 
-bsky has no server test. All four clients are also tested against mock servers that atago starts for each scenario; these check screens, requests and files, but not how a real server answers. The [compatibility record](doc/compat.md) lists what passed on each server and the known limits, and the [E2E scenario index](doc/e2e/) separates the mock suites from the server suites.
+bsky tests login, posting, deletion and image uploads against the official PDS, with repository API checks for replies, likes, reposts, profiles and own records; AppView features are not tested. All four clients are also tested against mock servers that atago starts for each scenario; these check screens, requests and files, but not how a real server answers. The [compatibility record](doc/compat.md) lists what passed on each server and the known limits, and the [E2E scenario index](doc/e2e/) separates the mock suites from the server suites.
 
 ## Other terminal clients
 
@@ -354,7 +355,7 @@ From their READMEs and source, November 2026. "Not stated" means their documents
 | Timeline refreshes by itself | No | Yes, by streaming | Not stated |
 | Notifications | Yes | No | No |
 | Direct messages | On servers with the chat API | No | No |
-| Several accounts | One per server | Yes | No |
+| Several accounts | Yes | Yes | No |
 | Key bindings | Fixed | Not applicable | Not stated |
 | JSON output | Every command | No | Not applicable |
 
@@ -366,7 +367,7 @@ From their READMEs and source, November 2026. "Not stated" means their documents
 | Timeline refreshes by itself | No | Not stated | Yes |
 | Notifications | Yes | Yes | Mentions |
 | Direct messages | Yes | Yes | Yes |
-| Several accounts | One per server | Yes | Yes |
+| Several accounts | Yes | Yes | Yes |
 | Key bindings | Fixed | Not stated | Set in a keymap editor |
 | JSON output | Every command | Yes | Not stated |
 

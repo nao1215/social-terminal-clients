@@ -58,6 +58,14 @@ struct Cli {
     #[arg(long, global = true)]
     json: bool,
 
+    /// Saved account for this run: @user@host.
+    #[arg(short = 'a', long, global = true, value_name = "ACCOUNT")]
+    account: Option<String>,
+
+    /// Include posts hidden by Mastodon filters in command output.
+    #[arg(long, global = true)]
+    show_filtered: bool,
+
     #[command(subcommand)]
     command: Option<cli::Command>,
 }
@@ -81,13 +89,24 @@ fn run(cli: Cli) -> Result<()> {
     // A broken login file is what logout takes away, so it does not stop it.
     let logout = matches!(cli.command, Some(cli::Command::Logout { .. }));
     let env_token = config::env_token();
-    let origin = match cli.host.as_deref() {
-        Some(h) => api::normalize_host(h)?,
+    let selected = match cli.account.as_deref() {
+        Some(selector) => Some(
+            accounts
+                .as_ref()
+                .map_err(Clone::clone)?
+                .find(selector)?
+                .ok_or_else(|| Error::usage(format!("no saved account matches {selector}")))?,
+        ),
+        None => None,
+    };
+    let origin = match (cli.host.as_deref(), selected.as_ref()) {
+        (Some(h), _) => api::normalize_host(h)?,
         // A token from the environment is not of the account in use: it
         // is of the server --host names, else of mastodon.social.
-        None if env_token.is_some() => api::normalize_host(api::DEFAULT_HOST)?,
+        (None, _) if env_token.is_some() => api::normalize_host(api::DEFAULT_HOST)?,
+        (None, Some(session)) => session.service.clone(),
         // The account in use names the server when nothing else does.
-        None => match &accounts {
+        (None, None) => match &accounts {
             Ok(a) => match a.current() {
                 Ok(s) => s.map(|s| s.service),
                 Err(_) if logout => None,
@@ -100,9 +119,11 @@ fn run(cli: Cli) -> Result<()> {
     let ctx = cli::Ctx {
         origin,
         json: cli.json,
+        show_filtered: cli.show_filtered,
         host_given: cli.host.is_some(),
         accounts,
         env_token,
+        selected,
     };
     let Some(cmd) = cli.command else {
         // Without a command, the full-screen client.

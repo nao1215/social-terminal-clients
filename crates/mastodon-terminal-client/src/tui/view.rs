@@ -49,7 +49,7 @@ pub(crate) fn draw_with_images(frame: &mut Frame, app: &mut App, images: &mut Im
     app.kitty_graphics = images.supports_inline_video();
     let url = if app.inline_video() && app.overlay.is_none() {
         app.selected()
-            .filter(|n| n.spoiler_text.is_empty() || app.opened.contains(&n.id))
+            .filter(|n| n.warning().is_none() || app.opened.contains(&n.id))
             .and_then(status_video)
             .map(str::to_string)
     } else {
@@ -143,10 +143,15 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
             waiting,
         }) => accounts::login(frame, body, input, url.as_deref(), *waiting, &th),
         Some(Overlay::Logout { host }) => {
+            let host = app
+                .accounts
+                .iter()
+                .find(|s| s.key() == *host)
+                .map_or_else(|| host.clone(), |s| format!("@{}@{}", s.username, s.host()));
             let inner = popup(frame, body, 64, 6, t("Log out"), &th);
             frame.render_widget(
                 wrapped(
-                    &tf("Remove the saved login for {}? y confirms", &[host]),
+                    &tf("Remove the saved login for {}? y confirms", &[&host]),
                     inner.width,
                 ),
                 inner,
@@ -237,7 +242,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
                 .map(|a| {
                     format!(
                         "{} @{}@{}",
-                        if app.session.as_ref().is_some_and(|s| s.service == a.service) {
+                        if app.session.as_ref().is_some_and(|s| s.key() == a.key()) {
                             "*"
                         } else {
                             " "
@@ -476,9 +481,17 @@ fn text_of(s: &Status) -> String {
 
 /// The first line of what `s` says, for a line that sums it up: its warning
 /// in place of a text it hides.
+fn warning_label(s: &Status) -> String {
+    if s.filter_warning().is_some() {
+        crate::text::drawable(&s.warning().unwrap_or_default()).into_owned()
+    } else {
+        tf("⚠ CW: {}", &[&s.shown().spoiler_text])
+    }
+}
+
 fn first_line(s: &Status, opened: bool) -> String {
-    if !s.spoiler_text.is_empty() && !opened {
-        return tf("⚠ CW: {}", &[&s.spoiler_text]);
+    if s.warning().is_some() && !opened {
+        return warning_label(s);
     }
     let text = text_of(s);
     let line = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
@@ -545,6 +558,9 @@ fn status_lines_nested(
     urls: &mut Vec<String>,
 ) -> Vec<Line<'static>> {
     let th = &ctx.t;
+    if item.hidden() {
+        return vec![Line::styled("[hidden by a filter]", th.dim())];
+    }
     let width = usize::from(width.max(1));
     let s = item.shown();
     let mut lines = Vec::new();
@@ -588,10 +604,10 @@ fn status_lines_nested(
         header.push(Span::styled(format!(" · {}", t(v)), th.dim()));
     }
     lines.push(truncate_line(Line::from(header), width));
-    let shown = s.spoiler_text.is_empty() || ctx.opened.contains(&s.id);
-    if !s.spoiler_text.is_empty() {
+    let shown = s.warning().is_none() || ctx.opened.contains(&s.id);
+    if s.warning().is_some() {
         lines.extend(
-            wrap(&tf("⚠ CW: {}", &[&s.spoiler_text]), width)
+            wrap(&warning_label(s), width)
                 .into_iter()
                 .map(|l| Line::styled(l, theme::warn(th))),
         );
@@ -770,11 +786,14 @@ fn post_model(
     let shown = item.shown();
     let files = browse::files(shown);
     terminal_kit::post::Post {
-        warning: (!shown.spoiler_text.is_empty()).then(|| terminal_kit::post::Warning {
-            label: tf("⚠ CW: {}", &[&shown.spoiler_text]),
-            revealed: ctx.opened.contains(&shown.id),
-            hidden: lines.last().map(ToString::to_string).unwrap_or_default(),
-        }),
+        warning: shown
+            .warning()
+            .is_some()
+            .then(|| terminal_kit::post::Warning {
+                label: warning_label(shown),
+                revealed: ctx.opened.contains(&shown.id),
+                hidden: lines.last().map(ToString::to_string).unwrap_or_default(),
+            }),
         author: Some(terminal_kit::post::Author {
             name: header
                 .spans

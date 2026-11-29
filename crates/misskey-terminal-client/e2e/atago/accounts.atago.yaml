@@ -52,7 +52,7 @@ scenarios:
               {"current":false,"host":"a.test","id":"u-a","service":"https://a.test","username":"ann"}
               {"current":true,"host":"b.test","id":"u-b","service":"https://b.test","username":"ben"}
       - assert:
-          file: { path: cfg/accounts.json, contains: '"current": "b.test"' }
+          file: { path: cfg/accounts.json, contains: '"current": "b.test_u-b"' }
       - run:
           command: msky accounts --use c.test
           env: *env

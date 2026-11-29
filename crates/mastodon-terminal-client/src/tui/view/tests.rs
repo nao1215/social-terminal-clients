@@ -691,3 +691,68 @@ fn post_model_retains_nonvisual_files_and_shared_renderer_limits_previews() {
     let placed = terminal_kit::post::placement(&model, Rect::new(0, 0, 80, 40), Some((8, 16)));
     assert_eq!(placed.pictures.len(), 4);
 }
+
+#[test]
+fn filters_hide_rows_and_fold_warn_blur_and_quoted_text_until_w() {
+    fn filtered(id: &str, action: &str) -> Status {
+        serde_json::from_value(serde_json::json!({"id":id,"content":"<p>FILTER BODY</p>",
+            "filtered":[{"filter":{"filter_action":action,"title":"Topic"}}]}))
+        .unwrap()
+    }
+    for action in ["warn", "blur"] {
+        for nested in [false, true] {
+            let s = filtered("1", action);
+            let s = if nested {
+                Status {
+                    reblog: Some(Box::new(s)),
+                    ..status("boost", "")
+                }
+            } else {
+                s
+            };
+            let mut app = app_with(vec![s, filtered("2", "hide")]);
+            assert_eq!(app.timelines[0].items.len(), 1);
+            let drawn = screen(&mut app, 100, 25);
+            assert!(drawn.contains("Filtered: Topic") && !drawn.contains("FILTER BODY"));
+            press(&mut app, 'w');
+            assert!(screen(&mut app, 100, 25).contains("FILTER BODY"));
+            press(&mut app, 'w');
+            assert!(!screen(&mut app, 100, 25).contains("FILTER BODY"));
+        }
+    }
+    for action in ["hide", "warn"] {
+        let mut outer = status("outer", "OUTER BODY");
+        outer.quote = Some(crate::api::types::Quote {
+            state: "accepted".into(),
+            quoted_status: Some(Box::new(filtered("inner", action))),
+        });
+        let mut app = app_with(vec![outer]);
+        let drawn = screen(&mut app, 100, 30);
+        assert!(drawn.contains("OUTER BODY") && !drawn.contains("FILTER BODY"));
+        assert!(drawn.contains(if action == "hide" {
+            "[hidden by a filter]"
+        } else {
+            "Filtered: Topic"
+        }));
+        press(&mut app, 'w');
+        assert_eq!(
+            screen(&mut app, 100, 30).contains("FILTER BODY"),
+            action == "warn"
+        );
+    }
+}
+
+#[test]
+fn a_boost_keeps_the_original_content_warning_label() {
+    let mut original = status("original", "CW BODY");
+    original.spoiler_text = "Original warning".into();
+    let boost = Status {
+        reblog: Some(Box::new(original)),
+        ..status("boost", "")
+    };
+    let mut app = app_with(vec![boost]);
+    let drawn = screen(&mut app, 100, 25);
+    assert!(drawn.contains("CW: Original warning") && !drawn.contains("CW BODY"));
+    press(&mut app, 'w');
+    assert!(screen(&mut app, 100, 25).contains("CW BODY"));
+}

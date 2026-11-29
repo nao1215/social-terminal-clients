@@ -10,6 +10,8 @@ fn ctx(origin: &str) -> (tempfile::TempDir, Ctx) {
         host_given: true,
         accounts: Ok(AccountStore::open(dir.path())),
         env_token: Some("test-only".into()),
+        selected: None,
+        show_filtered: false,
     };
     (dir, ctx)
 }

@@ -349,6 +349,8 @@ fn ctx_of(origin: &str, dir: &std::path::Path, json: bool) -> Ctx {
         host_given: true,
         accounts: Ok(AccountStore::open(dir)),
         env_token: None,
+        selected: None,
+        show_filtered: false,
     }
 }
 
@@ -1040,4 +1042,49 @@ fn search_cursor_starts_older_and_advances_on_later_requests() {
     let err = search(&ctx, &mut Vec::new(), "words", 2, Some("s3")).unwrap_err();
     assert_eq!(err.kind(), Kind::Usage);
     assert_eq!(log.lock().unwrap().len(), 2);
+}
+
+#[test]
+fn filter_actions_parse_recursively_and_control_cli_output() {
+    let dir = tempfile::tempdir().unwrap();
+    for action in ["hide", "warn", "blur"] {
+        let value = json!({"id":"1", "content":"<p>FILTERED BODY</p>",
+            "filtered":[{"filter":{"filter_action":action,"title":"Topic"},"keyword_matches":["match"]}]});
+        let s: Status = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(s.filtered[0].keyword_matches.as_ref().unwrap(), &["match"]);
+        assert_eq!(s.hidden(), action == "hide");
+        assert_eq!(s.filter_warning().is_some(), action != "hide");
+        let boost: Status = serde_json::from_value(json!({"id":"2", "reblog":value})).unwrap();
+        assert_eq!(boost.hidden(), action == "hide");
+        let quote: Status = serde_json::from_value(json!({"id":"3", "content":"<p>OUTER</p>", "quote":{"state":"accepted","quoted_status":value}})).unwrap();
+        assert!(!quote.hidden());
+        for json in [false, true] {
+            let mut ctx = ctx_of("http://127.0.0.1:8", dir.path(), json);
+            let mut out = Vec::new();
+            print_statuses(&ctx, &mut out, &ctx.origin, &[s.clone(), boost.clone()]).unwrap();
+            let text = String::from_utf8(out).unwrap();
+            if action == "hide" {
+                assert!(text.is_empty());
+            } else if json {
+                assert!(
+                    text.contains("FILTERED BODY") && text.contains("\"filtered\":[\"Topic\"]")
+                );
+            } else {
+                assert!(text.contains("Filtered: Topic") && !text.contains("FILTERED BODY"));
+            }
+            ctx.show_filtered = true;
+            let mut out = Vec::new();
+            print_statuses(&ctx, &mut out, &ctx.origin, std::slice::from_ref(&s)).unwrap();
+            assert!(!out.is_empty());
+        }
+        let text = format::status(&quote, "http://127.0.0.1:8");
+        assert!(text.contains("OUTER") && !text.contains("FILTERED BODY"));
+        assert!(text.contains(if action == "hide" {
+            "[hidden by a filter]"
+        } else {
+            "Filtered: Topic"
+        }));
+    }
+    let missing: Status = serde_json::from_value(json!({"id":"1"})).unwrap();
+    assert!(missing.filtered.is_empty() && !missing.hidden());
 }

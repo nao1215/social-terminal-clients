@@ -6,7 +6,7 @@ impl App {
         self.login_open.take()
     }
     pub(crate) fn logged_in(&mut self, session: Session) {
-        self.accounts.retain(|s| s.host() != session.host());
+        self.accounts.retain(|s| s.key() != session.key());
         self.accounts.push(session.clone());
         self.switch_to = Some(session);
     }
@@ -77,8 +77,8 @@ impl App {
 
     /// Forget all state belonging to a logged-out account, including late replies.
     pub(crate) fn logged_out(&mut self, host: &str) -> Jobs {
-        self.accounts.retain(|s| s.host() != host);
-        if !self.session.as_ref().is_some_and(|s| s.host() == host) {
+        self.accounts.retain(|s| s.key() != host);
+        if !self.session.as_ref().is_some_and(|s| s.key() == host) {
             self.overlay = Some(Overlay::Accounts { selected: 0 });
             return Vec::new();
         }
