@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Preserve keys typed during startup graphics detection on Unix, and stop waiting after the terminal status reply or a fixed two-second deadline.
+
 
 Allow search, author, note, thread and download without an account. Use wss://relay.damus.io and wss://nos.lol by default, or repeat --relay to override saved or default relays for that command. Require secure WebSocket URLs except on localhost.
 

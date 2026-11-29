@@ -1,0 +1,40 @@
+# The first key is sent before graphics detection or the first frame finishes.
+version: "1"
+suite:
+  name: mstdn startup keys
+scenarios:
+  - name: help typed immediately at startup opens the help screen
+    skip:
+      os: windows
+    mock_servers:
+      - name: api
+        routes:
+          - { method: GET, path: /api/v1/timelines/home, json: [] }
+    steps:
+      - fixture:
+          file: cfg/accounts/127.0.0.1_${api.port}.json
+          content: |
+            {"service": "${api.url}", "userId": "7", "username": "me", "token": "fake-startup-token", "scopes": ["read"]}
+      - fixture:
+          file: cfg/accounts.json
+          content: |
+            {"current": "127.0.0.1:${api.port}"}
+      - pty:
+          command: mstdn
+          graphics: kitty
+          rows: 40
+          cols: 120
+          env:
+            MSTDN_CONFIG_DIR: ${workdir}/cfg
+            MSTDN_CACHE_DIR: "off"
+          timeout: 20s
+          session:
+            - send: "?"
+            - expect_screen:
+                contains: ["╭ Keys", "esc/q/? close"]
+            - send: { key: esc }
+            - expect_screen:
+                not_contains: "esc/q/? close"
+            - send: q
+      - assert:
+          exit_code: 0

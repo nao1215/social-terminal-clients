@@ -5,6 +5,11 @@
 //! iTerm2 inline images); when the answer is none of them, the client runs
 //! as text rather than drawing pictures the terminal cannot show.
 
+#[cfg(unix)]
+mod query;
+#[cfg(unix)]
+pub(crate) mod replay;
+
 use std::io::IsTerminal;
 
 use ratatui_image::picker::{Picker, ProtocolType};
@@ -50,6 +55,18 @@ pub fn detect_graphics(forced: Option<ProtocolType>) -> Option<Picker> {
         picker.set_protocol_type(p);
     }
     (picker.protocol_type() != ProtocolType::Halfblocks).then_some(picker)
+}
+
+/// Detect graphics while preserving ordinary keys typed during startup on Unix.
+/// Call after enabling raw mode and entering the alternate screen, before any
+/// event reader, on the same thread that will use [`crate::events::Input`].
+/// Unix stops at the status reply or one two-second deadline; Windows uses
+/// [`detect_graphics`] unchanged.
+pub fn detect_graphics_keeping_input(forced: Option<ProtocolType>) -> Option<Picker> {
+    #[cfg(unix)]
+    return query::detect(forced);
+    #[cfg(windows)]
+    return detect_graphics(forced);
 }
 
 #[cfg(test)]

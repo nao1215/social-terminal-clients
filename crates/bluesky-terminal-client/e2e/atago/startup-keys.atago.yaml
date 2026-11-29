@@ -1,0 +1,27 @@
+# Type before waiting for the first frame, while graphics detection owns stdin.
+version: "1"
+suite:
+  name: bsky startup keys
+scenarios:
+  - name: text typed immediately at startup reaches the login form
+    skip:
+      os: windows
+    steps:
+      - pty:
+          command: bsky --service http://127.0.0.1:1
+          graphics: kitty
+          env:
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_CACHE_DIR: ${workdir}/cache
+          timeout: 15s
+          session:
+            - send: "startup.test"
+            - expect_screen:
+                contains: ["Log in to Bluesky", "startup.test"]
+            - send: { key: esc }
+      - assert:
+          exit_code: 0
+          changes:
+            created: []
+            modified: []
+            deleted: []

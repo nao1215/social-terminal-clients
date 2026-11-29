@@ -51,7 +51,9 @@ pub(crate) fn detect_graphics() -> Result<Option<Picker>> {
         Ok(v) if !v.trim().is_empty() => Some(parse_protocol(&v)?),
         _ => None,
     };
-    Ok(terminal_kit::terminal::detect_graphics(forced))
+    Ok(terminal_kit::terminal::detect_graphics_keeping_input(
+        forced,
+    ))
 }
 
 #[cfg(test)]

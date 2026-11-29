@@ -1,5 +1,5 @@
 # atago Behavior Specs: Index
-18 suites · 67 scenarios
+19 suites · 68 scenarios
 ## Documents
 - [nstr saved accounts](accounts.md): 1 scenario
 - [nstr anonymous reads](anonymous.md): 1 scenario
@@ -17,5 +17,6 @@
 - [nstr read](read.md): 8 scenarios
 - [nstr search box](search-box.md): 3 scenarios
 - [nstr search capability](search.md): 1 scenario
+- [nstr startup keys](startup-keys.md): 1 scenario
 - [nstr full-screen client](tui.md): 7 scenarios
 - [nstr whoami](whoami.md): 2 scenarios
