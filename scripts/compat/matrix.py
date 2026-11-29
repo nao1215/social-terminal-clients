@@ -4,8 +4,8 @@ import json
 import os
 import subprocess
 
-SERVERS = {"mstdn": ("gotosocial", "mastodon"), "msky": ("misskey", "sharkey"), "nstr": ("strfry", "nostr-rs-relay")}
-CRATES = {"mstdn": "mastodon", "msky": "misskey", "nstr": "nostr"}
+SERVERS = {"bsky": ("pds",), "mstdn": ("gotosocial", "mastodon", "akkoma", "pleroma"), "msky": ("misskey", "sharkey"), "nstr": ("strfry", "nostr-rs-relay")}
+CRATES = {"bsky": "bluesky", "mstdn": "mastodon", "msky": "misskey", "nstr": "nostr"}
 
 
 def select(event, paths=()):
@@ -15,7 +15,7 @@ def select(event, paths=()):
             shared = ("crates/terminal-kit/", "scripts/compat/", ".github/workflows/compat.yml", ".cargo/")
             if not any(p in {"Cargo.toml", "Cargo.lock"} or p.startswith(shared + (f"crates/{CRATES[client]}-terminal-client/",)) for p in paths):
                 continue
-            servers = tuple(s for s in servers if s in {"gotosocial", "strfry", "nostr-rs-relay"})
+            servers = tuple(s for s in servers if s in {"pds", "gotosocial", "strfry", "nostr-rs-relay"})
         for server in servers:
             for group in (("usable",) if event == "pull_request" else ("core", "heavy")):
                 jobs.append({"client": client, "server": server, "group": group})

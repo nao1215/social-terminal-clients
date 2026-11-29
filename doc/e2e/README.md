@@ -6,7 +6,7 @@ Run `just e2e-docs` to regenerate every page. Fixture strings in the generated p
 
 | Client | Mock suite | Live compatibility suite |
 | --- | --- | --- |
-| bsky | [Scenarios](bsky/mock/index.md) | Not present |
+| bsky | [Scenarios](bsky/mock/index.md) | [Scenarios](bsky/compat/index.md) |
 | msky | [Scenarios](msky/mock/index.md) | [Scenarios](msky/compat/index.md) |
 | mstdn | [Scenarios](mstdn/mock/index.md) | [Scenarios](mstdn/compat/index.md) |
 | nstr | [Scenarios](nstr/mock/index.md) | [Scenarios](nstr/compat/index.md) |

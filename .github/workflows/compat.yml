@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'crates/bluesky-terminal-client/**'
       - 'crates/mastodon-terminal-client/**'
       - 'crates/misskey-terminal-client/**'
       - 'crates/nostr-terminal-client/**'
@@ -40,7 +41,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/compat/matrix.py
 
-  # Optional checks only. PRs select usable on the three fast servers.
+  # Optional checks only. PRs select usable on the four fast servers.
   compatibility:
     needs: select
     if: needs.select.outputs.has_jobs == 'true'

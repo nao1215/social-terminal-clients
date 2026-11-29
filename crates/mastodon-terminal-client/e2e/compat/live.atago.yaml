@@ -1141,7 +1141,7 @@ scenarios:
       - {send: j}
       - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures000 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: ' '}
-      - {expect_screen: {contains: [Picture 000/0, '1/4 · image'], timeout: 10s, images: {min_count: 1}}}
+      - {expect_screen: {contains: [Picture 000/0, 'Pictures 1/4'], timeout: 10s, images: {min_count: 1}}}
       - {send: q}
       - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures000 ', timeout: 10s, images: *selected_four_pictures}}
       - {send: k}

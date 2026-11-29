@@ -35,6 +35,9 @@ def main():
     if client == "mstdn":
         env.update(MSTDN_COMPAT_FILTER=FILTERS[group], MSTDN_COMPAT_REPORT_DIR=str(directory))
         command = [str(ROOT / f"scripts/compat/{server}.sh")]
+    elif client == "bsky":
+        env["BSKY_COMPAT_REPORT_DIR"] = str(directory)
+        command = [str(ROOT / "scripts/compat/pds.sh"), "--filter", FILTERS[group]]
     elif client == "msky":
         env["MSKY_REPORT_DIR"] = str(directory)
         command = [str(ROOT / f"scripts/compat/{server}.sh"), "--filter", FILTERS[group]]

@@ -319,16 +319,17 @@ Each test starts a server or relay in Docker on 127.0.0.1, from the project's ow
 
 | Client | Server | Image or source | Where it runs |
 |---|---|---|---|
+| bsky | Bluesky PDS 0.4.55 | `ghcr.io/bluesky-social/pds:0.4.55` | Nightly CI and affected pull requests |
 | mstdn | Mastodon 4.5.0 | `ghcr.io/mastodon/mastodon:v4.5.0` | Nightly CI |
 | mstdn | GoToSocial 0.19.0 | `superseriousbusiness/gotosocial:0.19.0` | Nightly CI and every pull request |
+| mstdn | Pleroma 2.11.0 | `git.pleroma.social/pleroma/pleroma:v2.11.0` | Nightly CI |
+| mstdn | Akkoma 3.20.0 | Built from Akkoma's CI image | Nightly CI |
 | msky | Misskey 2025.12.0 | `misskey/misskey:2025.12.0` | Nightly CI |
 | msky | Sharkey 2025.4.3 | `registry.activitypub.software/transfem-org/sharkey:2025.4.3` | Nightly CI |
 | nstr | strfry 1.0.1 | Built from the `1.0.1` tag | Nightly CI and every pull request |
 | nstr | nostr-rs-relay 0.10.0 | Built from the `0.10.0` tag | Nightly CI and every pull request |
-| mstdn | Pleroma 2.11.0 | `git.pleroma.social/pleroma/pleroma:v2.11.0` | Local runs only |
-| mstdn | Akkoma 3.20.0 | Built from Akkoma's CI image | Local runs only |
 
-bsky has no server test. All four clients are also tested against mock servers that atago starts for each scenario; these check screens, requests and files, but not how a real server answers. The [compatibility record](doc/compat.md) lists what passed on each server and the known limits, and the [E2E scenario index](doc/e2e/) separates the mock suites from the server suites.
+bsky tests login, posting, deletion and image uploads against the official PDS, with repository API checks for replies, likes, reposts, profiles and own records; AppView features are not tested. All four clients are also tested against mock servers that atago starts for each scenario; these check screens, requests and files, but not how a real server answers. The [compatibility record](doc/compat.md) lists what passed on each server and the known limits, and the [E2E scenario index](doc/e2e/) separates the mock suites from the server suites.
 
 ## Other terminal clients
 

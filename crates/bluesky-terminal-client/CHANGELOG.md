@@ -17,6 +17,8 @@ Use shared footer hints and media viewer chrome from terminal-kit. Search result
 
 ### Added
 
+- Live compatibility tests run against the official Bluesky PDS and a local PLC in Docker. They check login, posting, deletion, image uploads and repository operations. AppView features are skipped. Nightly CI runs core and heavy tiers, and affected pull requests run the usable tier.
+
 - The selected post's video plays without sound in the timeline by default on terminals using kitty graphics, when pictures are on. The neighbouring videos' playlists and first segments are read ahead in a bounded cache, and leaving a video restores its thumbnail. Settings has Play videos in the timeline; changes apply immediately and are saved in `settings.json`. `BSKY_INLINE_VIDEO=0/1` overrides the setting.
 - `bsky whoami` prints the account in use, as msky's and mstdn's do, so a job can tell which account it posts as (`bsky whoami --json | jq -r .username`).
 - `bsky post --dry-run` shows what would be posted, as the account in use, with the card its first link would get, and sends nothing: no picture, video or card picture is uploaded. With `--json` it prints `{"dryRun", "host", "username", "post", "characters", "maxCharacters", "card"}`, as msky's and mstdn's do.

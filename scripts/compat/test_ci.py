@@ -16,18 +16,21 @@ class Selection(unittest.TestCase):
     def test_nightly_and_manual_have_independent_heavy_jobs(self):
         for event in ("schedule", "workflow_dispatch"):
             jobs = matrix.select(event)
-            self.assertEqual(len(jobs), 12)
-            self.assertEqual(len({(j["client"], j["server"], j["group"]) for j in jobs}), 12)
+            self.assertEqual(len(jobs), 18)
+            self.assertEqual(len({(j["client"], j["server"], j["group"]) for j in jobs}), 18)
             self.assertEqual({j["group"] for j in jobs}, {"core", "heavy"})
+            for client, server in (("mstdn", "akkoma"), ("mstdn", "pleroma"), ("bsky", "pds")):
+                self.assertEqual({j["group"] for j in jobs if (j["client"], j["server"]) == (client, server)}, {"core", "heavy"})
 
     def test_pr_paths_select_only_affected_fast_servers(self):
         cases = [(["crates/mastodon-terminal-client/src/main.rs"], {"gotosocial"}),
                  (["crates/nostr-terminal-client/e2e/compat/relays.atago.yaml"], {"strfry", "nostr-rs-relay"}),
                  (["crates/misskey-terminal-client/src/main.rs"], set()),
                  (["README.md"], set()),
-                 (["Cargo.lock"], {"gotosocial", "strfry", "nostr-rs-relay"}),
-                 (["crates/terminal-kit/src/lib.rs"], {"gotosocial", "strfry", "nostr-rs-relay"}),
-                 (["scripts/compat/ci.py"], {"gotosocial", "strfry", "nostr-rs-relay"})]
+                 (["crates/bluesky-terminal-client/src/main.rs"], {"pds"}),
+                 (["Cargo.lock"], {"pds", "gotosocial", "strfry", "nostr-rs-relay"}),
+                 (["crates/terminal-kit/src/lib.rs"], {"pds", "gotosocial", "strfry", "nostr-rs-relay"}),
+                 (["scripts/compat/ci.py"], {"pds", "gotosocial", "strfry", "nostr-rs-relay"})]
         for paths, expected in cases:
             with self.subTest(paths=paths):
                 jobs = matrix.select("pull_request", paths)
@@ -36,6 +39,30 @@ class Selection(unittest.TestCase):
 
 
 class Retry(unittest.TestCase):
+    def test_pds_dispatch_retains_version_and_clears_stale_reports(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            output = root / "target/compat/bsky-pds-heavy"
+            output.mkdir(parents=True)
+            (output / "pds.json").write_text('{"suites": []}')
+            (output / "pds-server.json").write_text('{"version": "stale"}')
+
+            def run(command, cwd, env):
+                self.assertEqual(command, [str(root / "scripts/compat/pds.sh"), "--filter", "heavy:"])
+                self.assertEqual(cwd, root)
+                self.assertEqual(env["BSKY_COMPAT_REPORT_DIR"], str(output))
+                self.assertEqual(env["COMPAT_GROUP"], "heavy")
+                self.assertFalse((output / "pds.json").exists())
+                self.assertFalse((output / "pds-server.json").exists())
+                (output / "pds-server.json").write_text('{"version": "0.4.55"}')
+                return ci.subprocess.CompletedProcess(command, 0)
+
+            with patch.object(ci, "ROOT", root), patch.object(ci.sys, "argv", ["ci.py", "bsky", "pds", "heavy"]), patch.object(ci.subprocess, "check_output", return_value="test\n"), patch.object(ci.subprocess, "run", side_effect=run):
+                self.assertEqual(ci.main(), 0)
+            record = json.loads((output / "run.json").read_text())
+            self.assertEqual(record["report"], "pds.json")
+            self.assertEqual(record["version"], "0.4.55")
+
     def test_failed_retry_does_not_reuse_a_successful_report(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -52,6 +79,22 @@ class Retry(unittest.TestCase):
 
 
 class Reports(unittest.TestCase):
+    def test_pds_report_includes_version_and_appview_skips(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "run.json").write_text(json.dumps({
+                "client": "bsky", "server": "pds", "version": "0.4.55", "group": "core",
+                "started_at": "2026-11-29T00:00:00Z", "exit_code": 0,
+                "revision": "test", "atago": "atago v0.29.1", "report": "pds.json",
+            }))
+            (root / "pds.json").write_text(json.dumps({"suites": [{"scenarios": [
+                {"name": "usable: login", "status": "passed"},
+                {"name": "usable: timeline requires AppView", "status": "skipped"},
+            ]}]}))
+            text = results.render(root)
+            self.assertIn("bsky | pds | 0.4.55", text)
+            self.assertIn("usable: 1 passed, 1 skipped", text)
+
     def render(self, report=None, code=0):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -83,7 +126,7 @@ class Reports(unittest.TestCase):
     def test_absent_job_artifacts_cannot_disappear_from_the_record(self):
         with tempfile.TemporaryDirectory() as temporary:
             text = results.render(Path(temporary), matrix.select("schedule"))
-        self.assertEqual(text.count("unverified: no job artifact"), 12)
+        self.assertEqual(text.count("unverified: no job artifact"), 18)
 
     def test_regeneration_preserves_history_and_is_idempotent(self):
         document = "Historical results\n" + results.START + "\nold\n" + results.END + "\nLimits\n"

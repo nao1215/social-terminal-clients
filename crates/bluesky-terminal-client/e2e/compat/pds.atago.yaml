@@ -1,0 +1,627 @@
+version: '1'
+suite:
+  name: bsky official PDS catalog
+runners:
+  pds:
+    type: http
+    base_url: ${env:BSKY_SERVICE}
+scenarios:
+- name: 'usable: login with account password'
+  steps:
+  - run:
+      command: bsky --json login alice.test --password-stdin
+      timeout: 30s
+      stdin: '${env:BSKY_COMPAT_PASSWORD}
+
+        '
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.id
+          equals: ${env:BSKY_COMPAT_DID}
+  tags:
+  - usable
+- name: 'usable: login with app password'
+  steps:
+  - run:
+      command: bsky --json login alice.test --password-stdin
+      timeout: 30s
+      stdin: '${env:BSKY_COMPAT_APP_PASSWORD}
+
+        '
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.id
+          equals: ${env:BSKY_COMPAT_DID}
+  tags:
+  - usable
+- name: 'usable: client post and delete persist in the own repository'
+  steps:
+  - run:
+      command: bsky --json post "compat client post" --no-card
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  - store:
+      name: uri
+      from:
+        stdout:
+          json:
+            path: $.id
+  - store:
+      name: cid
+      from:
+        stdout:
+          json:
+            path: $.cid
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.listRecords?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.post&limit=1
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+        - path: $.records[0].uri
+          equals: ${uri}
+        - path: $.records[0].cid
+          equals: ${cid}
+        - path: $.records[0].value.text
+          equals: compat client post
+  - run:
+      command: bsky --json delete ${uri}
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.listRecords?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.post&limit=100
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        not_contains: ${uri}
+  tags:
+  - usable
+- name: 'usable: client uploads an image blob and posts its alt text'
+  steps:
+  - run:
+      command: bsky --json post "compat image" --no-card --image ${env:BSKY_COMPAT_ROOT}/crates/bluesky-terminal-client/e2e/atago/testdata/photo.png
+        --alt "local picture"
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  - store:
+      name: uri
+      from:
+        stdout:
+          json:
+            path: $.id
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.listRecords?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.post&limit=1
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+        - path: $.records[0].uri
+          equals: ${uri}
+        - path: $.records[0].value.embed.images[0].alt
+          equals: local picture
+        - path: $.records[0].value.embed.images[0].image.mimeType
+          equals: image/png
+  - store:
+      name: blob
+      from:
+        body:
+          json:
+            path: $.records[0].value.embed.images[0].image.ref['$link']
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.sync.getBlob?did=${env:BSKY_COMPAT_DID}&cid=${blob}
+      body_to: download.png
+      follow_redirects: false
+  - assert:
+      status: 200
+  - assert:
+      file:
+        path: download.png
+        exists: true
+  - run:
+      command: bsky --json delete ${uri}
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: repository reply on own post without AppView'
+  steps:
+  - http:
+      runner: pds
+      method: POST
+      path: /xrpc/com.atproto.repo.putRecord
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+      json:
+        repo: ${env:BSKY_COMPAT_DID}
+        collection: app.bsky.feed.post
+        rkey: compat-action
+        record:
+          text: repo reply
+          reply:
+            root: &id001
+              uri: ${env:BSKY_COMPAT_ROOT_URI}
+              cid: ${env:BSKY_COMPAT_ROOT_CID}
+            parent: *id001
+          $type: app.bsky.feed.post
+          createdAt: '2026-01-02T00:00:00Z'
+  - assert:
+      status: 200
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.getRecord?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.post&rkey=compat-action
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+          path: $.value.reply.parent.uri
+          equals: ${env:BSKY_COMPAT_ROOT_URI}
+  - http:
+      runner: pds
+      method: POST
+      path: /xrpc/com.atproto.repo.deleteRecord
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+      json:
+        repo: ${env:BSKY_COMPAT_DID}
+        collection: app.bsky.feed.post
+        rkey: compat-action
+  - assert:
+      status: 200
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.getRecord?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.post&rkey=compat-action
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 400
+      body:
+        json:
+        - path: $.error
+          equals: InvalidRequest
+        - path: $.message
+          matches: "^Could not locate record:"
+  tags:
+  - usable
+- name: 'usable: repository like on own post without AppView'
+  steps:
+  - http:
+      runner: pds
+      method: POST
+      path: /xrpc/com.atproto.repo.putRecord
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+      json:
+        repo: ${env:BSKY_COMPAT_DID}
+        collection: app.bsky.feed.like
+        rkey: compat-action
+        record:
+          subject: *id001
+          $type: app.bsky.feed.like
+          createdAt: '2026-01-02T00:00:00Z'
+  - assert:
+      status: 200
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.getRecord?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.like&rkey=compat-action
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+          path: $.value.subject.uri
+          equals: ${env:BSKY_COMPAT_ROOT_URI}
+  - http:
+      runner: pds
+      method: POST
+      path: /xrpc/com.atproto.repo.deleteRecord
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+      json:
+        repo: ${env:BSKY_COMPAT_DID}
+        collection: app.bsky.feed.like
+        rkey: compat-action
+  - assert:
+      status: 200
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.getRecord?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.like&rkey=compat-action
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 400
+      body:
+        json:
+        - path: $.error
+          equals: InvalidRequest
+        - path: $.message
+          matches: "^Could not locate record:"
+  tags:
+  - usable
+- name: 'usable: repository repost on own post without AppView'
+  steps:
+  - http:
+      runner: pds
+      method: POST
+      path: /xrpc/com.atproto.repo.putRecord
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+      json:
+        repo: ${env:BSKY_COMPAT_DID}
+        collection: app.bsky.feed.repost
+        rkey: compat-action
+        record:
+          subject: *id001
+          $type: app.bsky.feed.repost
+          createdAt: '2026-01-02T00:00:00Z'
+  - assert:
+      status: 200
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.getRecord?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.repost&rkey=compat-action
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+          path: $.value.subject.uri
+          equals: ${env:BSKY_COMPAT_ROOT_URI}
+  - http:
+      runner: pds
+      method: POST
+      path: /xrpc/com.atproto.repo.deleteRecord
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+      json:
+        repo: ${env:BSKY_COMPAT_DID}
+        collection: app.bsky.feed.repost
+        rkey: compat-action
+  - assert:
+      status: 200
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.getRecord?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.repost&rkey=compat-action
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 400
+      body:
+        json:
+        - path: $.error
+          equals: InvalidRequest
+        - path: $.message
+          matches: "^Could not locate record:"
+  tags:
+  - usable
+- name: 'usable: profile record and own post record are readable'
+  steps:
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.getRecord?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.actor.profile&rkey=self
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+          path: $.value.displayName
+          equals: Compat Alice
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.getRecord?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.post&rkey=000-root
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+          path: $.value.text
+          equals: compat root
+  tags:
+  - usable
+- name: 'usable: account search requires AppView unless the local PDS serves it'
+  only:
+    env: BSKY_HAS_ACCOUNT_SEARCH
+  steps:
+  - run:
+      command: bsky --json search alice --accounts
+      timeout: 30s
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: alice.test
+  tags:
+  - usable
+- name: 'behavior: wrong password is refused without replacing the saved account'
+  steps:
+  - run:
+      command: bsky --json login alice.test --password-stdin
+      timeout: 30s
+      stdin: 'incorrect-password
+
+        '
+  - assert:
+      exit_code: 4
+  - run:
+      command: bsky --json post "still authenticated" --no-card
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  - store:
+      name: uri
+      from:
+        stdout:
+          json:
+            path: $.id
+  - run:
+      command: bsky --json delete ${uri}
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - behavior
+- name: 'behavior: PDS explicitly reports that AppView is absent'
+  steps:
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/app.bsky.feed.getTimeline
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 400
+      body:
+        json:
+          path: $.message
+          equals: No service configured for /
+  tags:
+  - behavior
+- name: 'heavy: own repository pagination reads 106 records across two pages'
+  steps:
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.listRecords?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.post&limit=100
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+        - path: $.records
+          length: 100
+        - path: $.records[0].uri
+          equals: at://${env:BSKY_COMPAT_DID}/app.bsky.feed.post/000-root
+        - path: $.records[99].uri
+          equals: at://${env:BSKY_COMPAT_DID}/app.bsky.feed.post/000-page006
+  - store:
+      name: cursor
+      from:
+        body:
+          json:
+            path: $.cursor
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.listRecords?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.post&limit=100&cursor=${cursor}
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+        - path: $.records
+          length: 6
+        - path: $.records[0].uri
+          equals: at://${env:BSKY_COMPAT_DID}/app.bsky.feed.post/000-page005
+        - path: $.records[5].uri
+          equals: at://${env:BSKY_COMPAT_DID}/app.bsky.feed.post/000-page000
+  tags:
+  - heavy
+- name: 'heavy: client accepts 300 graphemes and rejects 301'
+  steps:
+  - run:
+      command: bsky --json post "漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢"
+        --no-card
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  - store:
+      name: uri
+      from:
+        stdout:
+          json:
+            path: $.id
+  - http:
+      runner: pds
+      method: GET
+      path: /xrpc/com.atproto.repo.listRecords?repo=${env:BSKY_COMPAT_DID}&collection=app.bsky.feed.post&limit=1
+      header:
+        Authorization: Bearer ${env:BSKY_COMPAT_TOKEN}
+      follow_redirects: false
+  - assert:
+      status: 200
+      body:
+        json:
+          path: $.records[0].value.text
+          equals: 漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢
+  - run:
+      command: bsky --json delete ${uri}
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  - run:
+      command: bsky --json post "漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢漢"
+        --no-card
+      timeout: 30s
+  - assert:
+      exit_code: 1
+  tags:
+  - heavy
+- name: 'usable: timeline requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json timeline
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: notifications requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json notifications
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: thread hydration requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json thread ${env:BSKY_COMPAT_ROOT_URI}
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: feed generators requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json feeds
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: post search requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json search compat
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: author feed requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json author alice.test
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: hydrated profile requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json profile alice.test
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: client reply hydration requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json post reply --reply ${env:BSKY_COMPAT_ROOT_URI} --no-card
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: client like hydration requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json like ${env:BSKY_COMPAT_ROOT_URI}
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+- name: 'usable: client repost hydration requires AppView and is not tested by PDS'
+  skip:
+    env: BSKY_NO_APPVIEW
+  steps:
+  - run:
+      command: bsky --json repost ${env:BSKY_COMPAT_ROOT_URI}
+      timeout: 30s
+  - assert:
+      exit_code: 0
+  tags:
+  - usable
+secrets:
+- ${env:BSKY_COMPAT_TOKEN}
+- ${env:BSKY_COMPAT_PASSWORD}
+- ${env:BSKY_COMPAT_APP_PASSWORD}
