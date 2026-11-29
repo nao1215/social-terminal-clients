@@ -135,7 +135,8 @@ fn the_settings_screen_names_every_setting() {
             "Language",
             "Account",
             "Play videos in the timeline",
-            "Check for new posts"
+            "Check for new posts",
+            "Mouse"
         ]
     );
     app.handle_key(key('4'));
@@ -144,7 +145,7 @@ fn the_settings_screen_names_every_setting() {
     app.handle_key(key('k'));
     assert!(matches!(
         app.overlay,
-        Some(Overlay::Settings { selected: 10, .. })
+        Some(Overlay::Settings { selected: 11, .. })
     ));
     app.handle_key(key('j'));
     assert!(matches!(

@@ -670,6 +670,8 @@ pub(crate) const ERROR_TTL: Duration = Duration::from_secs(10);
 /// All UI state.
 #[derive(Debug, Clone)]
 pub(crate) struct App {
+    pub mouse_hits: std::cell::RefCell<terminal_kit::mouse::HitMap>,
+
     pub new_posts: terminal_kit::new_posts::Updates<Post>,
 
     pub session: Option<Session>,
@@ -906,11 +908,31 @@ impl Written {
 }
 
 impl App {
+    pub(crate) fn mouse_enabled(&self) -> bool {
+        self.settings.mouse != Some(false)
+    }
+
+    pub(crate) fn handle_mouse(&mut self, event: crossterm::event::MouseEvent) -> Vec<Job> {
+        if !self.mouse_enabled() {
+            return Vec::new();
+        }
+        let action = self.mouse_hits.borrow().action(event);
+        if let Some(index) = action.column {
+            self.columns.focus = index;
+        }
+        action
+            .keys
+            .into_iter()
+            .flat_map(|key| self.handle_key(key))
+            .collect()
+    }
+
     /// A new UI. Without a session it opens on the login screen; with one it
     /// asks for the timeline right away (the returned jobs).
     pub(crate) fn new(session: Option<Session>, service: &str) -> (Self, Vec<Job>) {
         let login = session.is_none().then(|| LoginForm::new(service));
         let mut app = Self {
+            mouse_hits: Default::default(),
             new_posts: Default::default(),
             session,
             login,

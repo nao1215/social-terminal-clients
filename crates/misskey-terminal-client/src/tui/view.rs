@@ -66,7 +66,9 @@ pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
         None
     };
     images.select_inline_video(url.as_deref());
-    draw_screen(frame, app, images);
+    let hits =
+        terminal_kit::mouse::HitMap::capture(frame.area(), || draw_screen(frame, app, images));
+    *app.mouse_hits.borrow_mut() = hits;
     images.end_frame();
 }
 
@@ -130,6 +132,10 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
         height: area.height.saturating_sub(1),
         ..area
     };
+    terminal_kit::mouse::end_columns();
+    if app.overlay.is_some() {
+        terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
+    }
     if app.search.editing {
         draw_search_box(frame, body, &app.search, &t);
     }
@@ -196,6 +202,29 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     if let Some(s) = app.status.as_ref().filter(|s| s.error) {
         draw_error(frame, area, &s.text, &t);
     }
+    if app.search.editing
+        || matches!(
+            app.overlay,
+            Some(
+                Overlay::Compose(_)
+                    | Overlay::EditProfile(_)
+                    | Overlay::Settings { edit: Some(_), .. }
+                    | Overlay::Login(_)
+                    | Overlay::Reactions { .. }
+                    | Overlay::Report(_)
+                    | Overlay::AddColumn { query: Some(_), .. }
+            )
+        )
+    {
+        terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
+    }
+    if app.confirm_delete.is_some()
+        || app.confirm_block.is_some()
+        || app.confirm_logout.is_some()
+        || app.confirm_remove_column.is_some()
+    {
+        terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
+    }
 }
 
 /// What every note is drawn with.
@@ -249,6 +278,7 @@ fn draw_too_small(frame: &mut Frame, area: Rect, t: &Theme) {
 /// An error in a box in the middle of the screen, over everything. It goes
 /// with the next key, or by itself after a while.
 fn draw_error(frame: &mut Frame, area: Rect, text: &str, t: &Theme) {
+    terminal_kit::mouse::record(area, terminal_kit::mouse::Target::Block);
     let w = ERROR_W.min(area.width.saturating_sub(4)).max(10);
     let inner_w = usize::from(w.saturating_sub(4)).max(1);
     let mut lines: Vec<Line> = wrap(text, inner_w)
@@ -1216,6 +1246,12 @@ fn draw_choices(
 ) {
     let inner = popup(frame, area, LIST_W, rows.len().max(1) as u16 + 2, title, t);
     let width = usize::from(inner.width);
+    terminal_kit::mouse::rows(
+        inner,
+        first_shown(selected, inner.height),
+        rows.len(),
+        selected,
+    );
     let lines: Vec<Line> = rows
         .iter()
         .enumerate()
@@ -1260,6 +1296,15 @@ fn draw_account_list(
     );
     let width = usize::from(inner.width);
     let rows = inner.height.saturating_sub(2);
+    terminal_kit::mouse::rows(
+        Rect {
+            height: rows,
+            ..inner
+        },
+        first_shown(selected, rows),
+        accounts.len(),
+        selected,
+    );
     let mut lines: Vec<Line> = accounts
         .iter()
         .enumerate()

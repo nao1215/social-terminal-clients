@@ -9,6 +9,7 @@ const JA: Table = &[
         "新着を読み込む・現在の画面を更新",
     ),
     ("Check for new posts", "新着を確認"),
+    ("Mouse", "マウス"),
     ("new posts paused: {}", "新着の確認を一時停止: {}"),
     ("Accounts", "アカウント"),
     ("Posts", "投稿"),
@@ -75,6 +76,7 @@ const ZH: Table = &[
         "加载新帖子或刷新当前视图",
     ),
     ("Check for new posts", "检查新帖子"),
+    ("Mouse", "鼠标"),
     ("new posts paused: {}", "新帖子检查已暂停：{}"),
     ("Accounts", "账户"),
     ("Posts", "帖子"),
@@ -138,6 +140,7 @@ const KO: Table = &[
         "새 게시물을 불러오거나 현재 화면 새로고침",
     ),
     ("Check for new posts", "새 게시물 확인"),
+    ("Mouse", "마우스"),
     ("new posts paused: {}", "새 게시물 확인 일시 중지: {}"),
     ("Accounts", "계정"),
     ("Posts", "게시물"),
@@ -204,6 +207,7 @@ const RU: Table = &[
         "новые записи / обновить",
     ),
     ("Check for new posts", "Проверять новые записи"),
+    ("Mouse", "Мышь"),
     (
         "new posts paused: {}",
         "проверка новых записей приостановлена: {}",
@@ -273,6 +277,7 @@ const ES: Table = &[
         "nuevas publicaciones / actualizar",
     ),
     ("Check for new posts", "Buscar publicaciones nuevas"),
+    ("Mouse", "Ratón"),
     (
         "new posts paused: {}",
         "búsqueda de publicaciones en pausa: {}",
@@ -345,6 +350,7 @@ const FR: Table = &[
         "nouvelles publications / actualiser",
     ),
     ("Check for new posts", "Vérifier les nouvelles publications"),
+    ("Mouse", "Souris"),
     (
         "new posts paused: {}",
         "vérification des publications en pause : {}",
@@ -417,6 +423,7 @@ const DE: Table = &[
         "neue Beiträge / aktualisieren",
     ),
     ("Check for new posts", "Nach neuen Beiträgen suchen"),
+    ("Mouse", "Maus"),
     (
         "new posts paused: {}",
         "Prüfung neuer Beiträge pausiert: {}",
@@ -486,6 +493,7 @@ const PT: Table = &[
         "novas publicações / atualizar",
     ),
     ("Check for new posts", "Verificar novas publicações"),
+    ("Mouse", "Mouse"),
     (
         "new posts paused: {}",
         "verificação de publicações pausada: {}",

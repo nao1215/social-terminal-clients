@@ -99,11 +99,19 @@ pub fn init_terminal() -> io::Result<Term> {
     ratatui::Terminal::new(TerminalBackend::new(FrameWriter::new(io::stdout())))
 }
 
-/// Put the terminal back as the client found it: bracketed paste off, raw
-/// mode off, the main screen back. Every step is taken even after one
+/// Put the terminal back as the client found it: mouse capture and bracketed
+/// paste off, raw mode off, the main screen back. Every step is taken even after one
 /// fails, and the error names each step that failed.
 pub fn restore_terminal() -> Result<(), String> {
     restore_steps(&mut [
+        ("turning mouse capture off", &mut || {
+            if !crate::mouse::captured() {
+                return Ok(());
+            }
+            execute!(io::stdout(), crossterm::event::DisableMouseCapture)?;
+            crate::mouse::released();
+            Ok(())
+        }),
         ("turning bracketed paste off", &mut || {
             execute!(io::stdout(), DisableBracketedPaste)
         }),

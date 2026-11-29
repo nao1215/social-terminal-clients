@@ -433,6 +433,8 @@ pub(crate) type Jobs = Vec<(u64, Job)>;
 /// All UI state.
 #[derive(Debug, Clone)]
 pub(crate) struct App {
+    pub mouse_hits: std::cell::RefCell<terminal_kit::mouse::HitMap>,
+
     pub new_posts: terminal_kit::new_posts::Updates<Note>,
 
     /// The account in use; `None` reads the server as a visitor.
@@ -548,12 +550,32 @@ fn needs_login(host: &str, kind: TimelineKind) -> String {
 }
 
 impl App {
+    pub(crate) fn mouse_enabled(&self) -> bool {
+        self.settings.mouse != Some(false)
+    }
+
+    pub(crate) fn handle_mouse(&mut self, event: crossterm::event::MouseEvent) -> Jobs {
+        if !self.mouse_enabled() {
+            return Vec::new();
+        }
+        let action = self.mouse_hits.borrow().action(event);
+        if let Some(index) = action.column {
+            self.columns.focus = index;
+        }
+        action
+            .keys
+            .into_iter()
+            .flat_map(|key| self.handle_key(key))
+            .collect()
+    }
+
     /// A new UI on the server at `origin`, as `session` when there is one,
     /// else as a visitor. It opens on the home timeline, as Misskey's own
     /// client does; without an account home says how to log in, and the
     /// local and global timelines are a key away.
     pub(crate) fn new(session: Option<Session>, origin: &str) -> (Self, Jobs) {
         let mut app = Self {
+            mouse_hits: Default::default(),
             new_posts: Default::default(),
             session,
             origin: origin.to_string(),

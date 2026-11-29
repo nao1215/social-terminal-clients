@@ -747,3 +747,58 @@ fn viewer_uses_metadata_captions_and_only_video_has_a_replay_hint() {
         assert!(!footer.contains("o open"));
     }
 }
+
+#[test]
+fn mouse_matches_keys_on_drawn_frames() {
+    let client = terminal_kit::test_support::mouse::Client {
+        new: || {
+            let (mut app, note) = fixture();
+            for i in 1..3 {
+                let mut next = note.clone();
+                next.id = format!("{i:064x}");
+                app.lists[0].notes.push(next);
+            }
+            app
+        },
+        draw: |app| {
+            let mut term =
+                ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
+            term.draw(|f| {
+                crate::tui::view::draw(f, app, &mut terminal_kit::media::images::Images::none())
+            })
+            .unwrap();
+            term.backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect()
+        },
+        hits: |app| app.mouse_hits.borrow().clone(),
+        key: |app, code| mouse_jobs(app.key(crossterm::event::KeyEvent::from(code))),
+        mouse: |app, event| mouse_jobs(app.handle_mouse(event)),
+        settings: |app| app.overlay = Some(Overlay::Settings(0)),
+        mouse_row: 4,
+        enabled: App::mouse_enabled,
+    };
+    client.check();
+    client.check_columns(|app| {
+        app.extra.columns = vec!["Home".into(), "Home".into()];
+        app.extra.column_lists = vec![app.lists[0].clone(), app.lists[0].clone()];
+        app.extra.column = Some(0);
+    });
+}
+
+fn mouse_jobs(jobs: Vec<Job>) -> String {
+    jobs.into_iter()
+        .map(|job| match job {
+            Job::Load {
+                target,
+                count,
+                until,
+                ..
+            } => format!("{target:?}:{count}:{until:?}"),
+            other => format!("{:?}", std::mem::discriminant(&other)),
+        })
+        .collect()
+}

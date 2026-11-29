@@ -526,8 +526,7 @@ pub(super) fn draw_profile(frame: &mut Frame, area: Rect, app: &mut App, images:
         ));
         lines.push(Line::from(rel));
     } else {
-        // Buttons that say the keys exist: bsky does not read the mouse, so
-        // they are pressed with the key they name.
+        // These labels advertise keyboard shortcuts; they are not mouse targets.
         let button = |key: &'static str, what: &'static str| {
             [
                 Span::styled("[ ", t.accent()),

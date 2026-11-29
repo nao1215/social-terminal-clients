@@ -79,6 +79,12 @@ pub(super) fn draw_actions(
         n!("Actions"),
         t,
     );
+    terminal_kit::mouse::rows(
+        inner,
+        first_shown(selected, inner.height),
+        entries.len(),
+        selected,
+    );
     let lines: Vec<Line> = entries
         .iter()
         .enumerate()
@@ -128,6 +134,17 @@ pub(super) fn draw_settings(
     };
     let list_h = usize::from(inner.height.saturating_sub(note_h + u16::from(note_h > 0)));
     let top = (selected + 1).saturating_sub(list_h);
+    if typing.is_none() {
+        terminal_kit::mouse::rows(
+            Rect {
+                height: list_h as u16,
+                ..inner
+            },
+            top,
+            rows.len(),
+            selected,
+        );
+    }
     let mut lines: Vec<Line> = rows
         .iter()
         .enumerate()
@@ -274,6 +291,15 @@ pub(super) fn draw_account_list(
     let width = usize::from(inner.width);
     // The last two rows are a gap and the keys.
     let rows = inner.height.saturating_sub(2);
+    terminal_kit::mouse::rows(
+        Rect {
+            height: rows,
+            ..inner
+        },
+        first_shown(selected, rows),
+        accounts.len(),
+        selected,
+    );
     let mut lines: Vec<Line> = accounts
         .iter()
         .enumerate()
@@ -486,6 +512,15 @@ pub(super) fn draw_themes(frame: &mut Frame, area: Rect, selected: usize, t: &Th
     let w = (width + 2 + 10 + 4).max(foot_w) as u16;
     let inner = popup(frame, area, w.max(34), rows as u16 + 4, n!("Theme"), t);
     let [body, foot] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(inner);
+    terminal_kit::mouse::rows(
+        Rect {
+            height: body.height.min(rows as u16),
+            ..body
+        },
+        selected.saturating_sub(rows / 2).min(n - rows),
+        n,
+        selected,
+    );
     frame.render_widget(Paragraph::new(lines), body);
     // Arrows on the frame say there is more above or below.
     let more = |show: bool, y: u16, mark: &'static str| {

@@ -22,6 +22,7 @@ pub fn panel(
     title: &str,
     theme: &Theme,
 ) -> [Rect; 2] {
+    crate::mouse::record(area, crate::mouse::Target::Pictures);
     let inner = crate::view::draw_panel(
         frame,
         area,

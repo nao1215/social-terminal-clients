@@ -56,7 +56,9 @@ pub(crate) fn draw_with_images(frame: &mut Frame, app: &mut App, images: &mut Im
         None
     };
     images.select_inline_video(url.as_deref());
-    draw_screen(frame, app, images);
+    let hits =
+        terminal_kit::mouse::HitMap::capture(frame.area(), || draw_screen(frame, app, images));
+    *app.mouse_hits.borrow_mut() = hits;
     images.end_frame();
 }
 
@@ -117,6 +119,9 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
             None => draw_notifications(frame, body, &mut app.notifications, &ctx, images),
         }
     }
+    if app.tab == Tab::Chat && app.threads.is_empty() {
+        terminal_kit::mouse::record(body, terminal_kit::mouse::Target::Block);
+    }
     draw_status(frame, status_row, app, images);
     // Tall overlays must not hide part of a complete key hint in the footer.
     let area = Rect {
@@ -136,6 +141,10 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     };
     let column_choices = app.column_choices();
     let settings_rows = app.settings_rows();
+    terminal_kit::mouse::end_columns();
+    if app.overlay.is_some() {
+        terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
+    }
     match &mut app.overlay {
         Some(Overlay::Login {
             input,
@@ -267,6 +276,19 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     if let Some(m) = app.message.as_ref().filter(|m| m.error) {
         draw_error(frame, area, &m.text, &th);
     }
+    if app.search.editing
+        || matches!(
+            app.overlay,
+            Some(
+                Overlay::Compose(_)
+                    | Overlay::EditProfile(_)
+                    | Overlay::SettingText { .. }
+                    | Overlay::Report(_)
+            )
+        )
+    {
+        terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
+    }
 }
 
 /// What every status is drawn with.
@@ -305,6 +327,7 @@ fn draw_too_small(frame: &mut Frame, area: Rect, th: &Theme) {
 /// An error in a box in the middle of the screen, over everything. It goes
 /// with the next key, or by itself after a while.
 fn draw_error(frame: &mut Frame, area: Rect, text: &str, th: &Theme) {
+    terminal_kit::mouse::record(area, terminal_kit::mouse::Target::Block);
     let w = ERROR_W.min(area.width.saturating_sub(4)).max(10);
     let inner_w = usize::from(w.saturating_sub(4)).max(1);
     let mut lines: Vec<Line> = wrap(text, inner_w)
@@ -1069,6 +1092,7 @@ fn draw_choices(
     let inner = popup(frame, area, LIST_W, h, title, th);
     let shown = usize::from(inner.height.max(1));
     let first = terminal_kit::view::first_visible(selected, inner.height);
+    terminal_kit::mouse::rows(inner, first, rows.len(), selected);
     let lines: Vec<Line> = rows
         .iter()
         .enumerate()

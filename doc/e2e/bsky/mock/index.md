@@ -1,11 +1,12 @@
 # atago Behavior Specs: Index
-16 suites · 208 scenarios
+17 suites · 209 scenarios
 ## Documents
 - [bsky chat](chat.md): 7 scenarios
 - [bsky narrow screen chrome](chrome.md): 1 scenario
 - [bsky commands](cli.md): 42 scenarios
 - [bsky columns](columns.md): 1 scenario
 - [bsky login](login.md): 9 scenarios
+- [bsky mouse](mouse.md): 1 scenario
 - [bsky background arrivals](new-posts.md): 1 scenario
 - [bsky notifications](notifications.md): 5 scenarios
 - [bsky pictures](pictures.md): 5 scenarios

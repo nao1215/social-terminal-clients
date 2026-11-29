@@ -35,6 +35,7 @@ pub fn heading(
     title: &str,
     theme: &crate::theme::Theme,
 ) -> Rect {
+    crate::mouse::column(area, index);
     use ratatui::widgets::Paragraph;
     let [head, mut body] =
         Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);

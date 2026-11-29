@@ -188,3 +188,41 @@ fn heavy_posts(n: usize) -> Vec<Post> {
         })
         .collect()
 }
+
+#[test]
+fn mouse_matches_keys_on_drawn_frames() {
+    let client = terminal_kit::test_support::mouse::Client {
+        new: || {
+            let (mut app, _) = App::new(Some(session()), "http://127.0.0.1:9");
+            app.handle_event(Event::Timeline(Ok(posts(3).into())));
+            app.status = None;
+            app
+        },
+        draw: |app| render_text_only(app, 120, 40),
+        hits: |app| app.mouse_hits.borrow().clone(),
+        key: |app, code| {
+            format!(
+                "{:?}",
+                app.handle_key(crossterm::event::KeyEvent::from(code))
+            )
+        },
+        mouse: |app, event| format!("{:?}", app.handle_mouse(event)),
+        settings: |app| {
+            app.overlay = Some(Overlay::Settings {
+                selected: 0,
+                edit: None,
+            })
+        },
+        mouse_row: 11,
+        enabled: App::mouse_enabled,
+    };
+    client.check();
+    client.check_columns(|app| {
+        use crate::tui::columns::{Columns, Rows, Source};
+        app.columns = Columns::from_sources(&[Source::Following, Source::Following]);
+        for column in &mut app.columns.items {
+            column.rows = Rows::Posts(app.timeline.clone());
+        }
+        app.tab = Tab::Columns;
+    });
+}

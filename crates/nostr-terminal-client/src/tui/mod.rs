@@ -80,7 +80,11 @@ pub(crate) fn run(account: Option<&str>) -> Result<()> {
         };
         let mut input = Input::new().map_err(terminal_error)?;
         let mut dirty = true;
+        let mut mouse_capture = terminal_kit::mouse::Capture::default();
         while !app.quit {
+            mouse_capture
+                .update(app.mouse_enabled())
+                .map_err(terminal_error)?;
             dirty |= app.check_new_posts(&worker);
             while let Ok(answer) = worker.rx.try_recv() {
                 app.answer(answer);
@@ -134,6 +138,11 @@ pub(crate) fn run(account: Option<&str>) -> Result<()> {
             {
                 let jobs = match event {
                     Event::Key(key) if key.kind != KeyEventKind::Release => app.key(key),
+                    Event::Mouse(mouse) => app.handle_mouse(mouse),
+                    Event::Resize(_, _) => {
+                        app.mouse_hits.borrow_mut().clear();
+                        vec![]
+                    }
                     Event::Paste(text) => {
                         app.paste(&text);
                         vec![]

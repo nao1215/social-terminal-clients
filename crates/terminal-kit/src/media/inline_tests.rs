@@ -125,19 +125,41 @@ fn stopping_inline_video_restores_thumbnails_in_the_next_frame(
 
     let mut draw = |selected: Option<usize>| {
         term.draw(|f| {
-            images.begin_frame(f.area().as_size(), Style::new());
-            for (i, (url, area)) in urls.iter().zip(boxes).enumerate() {
-                draw_post_media(
-                    f,
-                    area,
-                    std::slice::from_ref(url),
-                    (selected == Some(i)).then_some(url.as_str()),
-                    &mut images,
-                );
-            }
-            // view::draw_screen stops after drawing the unselected posts.
-            if selected.is_none() {
-                images.stop_video();
+            let hits = crate::mouse::HitMap::capture(f.area(), || {
+                images.begin_frame(f.area().as_size(), Style::new());
+                for (i, (url, area)) in urls.iter().zip(boxes).enumerate() {
+                    crate::mouse::record(
+                        area,
+                        crate::mouse::Target::Item {
+                            index: i,
+                            selected: selected.unwrap_or(0),
+                        },
+                    );
+                    draw_post_media(
+                        f,
+                        area,
+                        std::slice::from_ref(url),
+                        (selected == Some(i)).then_some(url.as_str()),
+                        &mut images,
+                    );
+                }
+                // view::draw_screen stops after drawing the unselected posts.
+                if selected.is_none() {
+                    images.stop_video();
+                }
+            });
+            for (index, area) in boxes.iter().enumerate() {
+                for y in area.y..area.bottom() {
+                    for x in area.x..area.right() {
+                        assert_eq!(
+                            hits.lookup(x, y),
+                            Some(crate::mouse::Target::Item {
+                                index,
+                                selected: selected.unwrap_or(0)
+                            })
+                        );
+                    }
+                }
             }
         })
         .unwrap()

@@ -85,6 +85,7 @@ fn draw_accounts(
         area.height,
         |_| ACCOUNT_H,
     );
+    terminal_kit::mouse::record(area, terminal_kit::mouse::Target::List);
     let content = content_rect(area, images.shows());
     let mut y = area.y;
     for (i, u) in list.items.iter().enumerate().skip(list.offset) {
@@ -96,6 +97,13 @@ fn draw_accounts(
             height: ACCOUNT_H,
             ..area
         };
+        terminal_kit::mouse::record(
+            row,
+            terminal_kit::mouse::Target::Item {
+                index: i,
+                selected: list.selected,
+            },
+        );
         draw_marker(frame, row, ACCOUNT_H, i == list.selected, t);
         if let Some(url) = u.avatar_url.as_deref() {
             let r = Rect {
@@ -203,7 +211,7 @@ fn header_lines(
     counts.extend(count(u.notes_count, n!("notes"), true));
     lines.push(truncate_line(Line::from(counts), width_us));
     if me {
-        // Buttons that say the keys exist: msky does not read the mouse, so
+        // Buttons that say the keys exist: only tabs, columns and list items are mouse targets, so
         // they are pressed with the key they name, as bsky's.
         let button = |key: &'static str, what: &'static str| {
             [

@@ -289,6 +289,7 @@ scenarios:
             - send: s
             - send: k
             - send: k
+            - send: k
             - expect_screen:
                 contains: "▶ Play videos in the timeline on"
             - send: { key: enter }
@@ -353,6 +354,7 @@ scenarios:
             - send: s
             - send: k
             - send: k
+            - send: k
             - expect_screen:
                 contains: "タイムラインで動画を再生"
             - send: q
@@ -389,6 +391,7 @@ scenarios:
             - expect_screen:
                 contains: "[ s Settings ]"
             - send: s
+            - send: k
             - send: k
             - send: k
             - expect_screen:
@@ -432,6 +435,7 @@ scenarios:
             - expect_screen:
                 contains: "[ s Settings ]"
             - send: s
+            - send: k
             - send: k
             - send: k
             - expect_screen:
@@ -1050,6 +1054,7 @@ scenarios:
             - expect_screen:
                 contains: "[ s Settings ]"
             - send: s
+            - send: k
             - send: k
             - send: k
             - send: k

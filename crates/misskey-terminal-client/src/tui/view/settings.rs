@@ -29,10 +29,25 @@ pub(super) fn draw_settings(
         i18n::t("Settings"),
         t,
     );
+    let list_height = inner.height.saturating_sub(4).max(1).min(inner.height);
+    let first = first_shown(selected, list_height);
+    if typing.is_none() {
+        terminal_kit::mouse::rows(
+            Rect {
+                height: list_height,
+                ..inner
+            },
+            first,
+            rows.len(),
+            selected,
+        );
+    }
     let width = usize::from(inner.width);
     let mut lines: Vec<Line> = rows
         .iter()
         .enumerate()
+        .skip(first)
+        .take(usize::from(list_height))
         .map(|(i, r)| {
             let marker = if i == selected { "▶ " } else { "  " };
             // Padded by the cells it takes: a name in Japanese is twice as
@@ -126,6 +141,15 @@ pub(super) fn draw_themes(frame: &mut Frame, area: Rect, selected: usize, t: &Th
     let w = (width + 2 + 10 + 4).max(cells(&format!("{count}{keys}")) + 2) as u16;
     let inner = popup(frame, area, w.max(34), rows as u16 + 4, i18n::t("Theme"), t);
     let [body, foot] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(inner);
+    terminal_kit::mouse::rows(
+        Rect {
+            height: body.height.min(rows as u16),
+            ..body
+        },
+        selected.saturating_sub(rows / 2).min(n - rows),
+        n,
+        selected,
+    );
     frame.render_widget(Paragraph::new(lines), body);
     frame.render_widget(
         Paragraph::new(format!("{count}{keys}")).style(t.dim()),

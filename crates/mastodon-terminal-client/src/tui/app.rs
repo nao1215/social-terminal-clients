@@ -277,6 +277,8 @@ enum Act {
 
 /// The client's state.
 pub(crate) struct App {
+    pub mouse_hits: std::cell::RefCell<terminal_kit::mouse::HitMap>,
+
     pub new_posts: terminal_kit::new_posts::Updates<Status>,
 
     pub chat: chat::Chat,
@@ -333,6 +335,25 @@ pub(crate) struct App {
 }
 
 impl App {
+    pub(crate) fn mouse_enabled(&self) -> bool {
+        self.settings.as_ref().and_then(|s| s.mouse) != Some(false)
+    }
+
+    pub(crate) fn handle_mouse(&mut self, event: crossterm::event::MouseEvent) -> Jobs {
+        if !self.mouse_enabled() {
+            return Vec::new();
+        }
+        let action = self.mouse_hits.borrow().action(event);
+        if let Some(index) = action.column {
+            self.deck.focus = index;
+        }
+        action
+            .keys
+            .into_iter()
+            .flat_map(|key| self.handle_key(key))
+            .collect()
+    }
+
     /// The client for `session` (a visitor without one) on `origin`, and
     /// the first pages to ask for.
     pub(crate) fn new(session: Option<Session>, origin: &str) -> (Self, Jobs) {
@@ -343,6 +364,7 @@ impl App {
             Tab::Local
         };
         let mut app = Self {
+            mouse_hits: Default::default(),
             new_posts: Default::default(),
             chat: Default::default(),
             deck: Default::default(),
