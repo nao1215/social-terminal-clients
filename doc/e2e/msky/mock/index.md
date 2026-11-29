@@ -1,15 +1,18 @@
 # atago Behavior Specs: Index
-14 suites · 79 scenarios
+17 suites · 82 scenarios
 ## Documents
 - [msky accounts and follows](accounts.md): 4 scenarios
 - [msky author](author.md): 8 scenarios
+- [msky narrow screen chrome](chrome.md): 1 scenario
 - [msky download](download.md): 5 scenarios
 - [msky follow](follow.md): 4 scenarios
+- [msky inline video](inline-video.md): 1 scenario
 - [msky login](login.md): 6 scenarios
 - [msky more commands](more.md): 5 scenarios
 - [msky note and the server](note.md): 4 scenarios
 - [msky notifications](notifications.md): 2 scenarios
 - [msky post](post.md): 9 scenarios
+- [msky specified recipients](recipients.md): 1 scenario
 - [msky search](search.md): 4 scenarios
 - [msky timeline](timeline.md): 6 scenarios
 - [msky client search and profiles](tui-browse.md): 4 scenarios

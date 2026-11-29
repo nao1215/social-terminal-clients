@@ -7,7 +7,7 @@ use ratatui::{
     Frame,
     layout::{Constraint, Layout, Rect},
     text::{Line, Span},
-    widgets::{Block, Borders, Clear, Paragraph},
+    widgets::{Block, Clear, Paragraph},
 };
 use terminal_kit::{
     media::images::Images,
@@ -18,6 +18,23 @@ use terminal_kit::{
 pub(super) use super::keys::HELP;
 
 pub(super) fn draw(frame: &mut Frame, app: &App, images: &mut Images) {
+    let url = if app.inline_video()
+        && app.overlay.is_none()
+        && app.extra.dialog.is_none()
+        && app.extra.browser.is_none()
+    {
+        app.selected()
+            .filter(|n| !app.hidden(n))
+            .and_then(note::video_url)
+    } else {
+        None
+    };
+    images.select_inline_video(url.as_deref());
+    draw_screen(frame, app, images);
+    images.end_frame();
+}
+
+fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
     let area = frame.area();
     images.begin_frame(area.as_size(), app.theme.dim());
     frame.render_widget(Block::new().style(app.theme.base()), area);
@@ -25,81 +42,109 @@ pub(super) fn draw(frame: &mut Frame, app: &App, images: &mut Images) {
         frame.render_widget(Paragraph::new(app.t("Terminal too small")), area);
         return;
     }
-    let message_lines = wrap(&app.message, usize::from(area.width));
-    let status_height = (message_lines.len() as u16 + 1).clamp(2, (area.height / 3).max(2));
-    let search_hints = super::keys::search_hints(app)
-        .map(|hints| terminal_kit::view::hint_lines(&hints, area.width, &app.theme));
-    let hint_height = search_hints
-        .as_ref()
-        .map_or(1, |lines| lines.len() as u16)
-        .clamp(1, 3);
-    let [tabs, body, hints, status] = Layout::vertical([
+    let [tabs, rule, body, status] = Layout::vertical([
+        Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Min(1),
-        Constraint::Length(hint_height),
-        Constraint::Length(status_height),
+        Constraint::Length(1),
     ])
     .areas(area);
     let home = if app.searching() {
         format!(
-            "1 {}",
+            "{} › {}",
+            app.t("1 Home"),
             app.tf("Search: {}", &[&drawable(&app.search.query)])
         )
     } else {
         app.t("1 Home").into()
     };
+    let unread = app.lists[1]
+        .notes
+        .iter()
+        .filter(|n| !app.extra.seen.contains(&n.id))
+        .count();
+    let notifications = if unread > 0 {
+        format!("{} ({unread})", app.t("2 Notifications"))
+    } else {
+        app.t("2 Notifications").to_owned()
+    };
     let labels = [
         (Tab::Home, home.as_str()),
-        (Tab::Notifications, app.t("2 Notifications")),
+        (Tab::Notifications, notifications.as_str()),
         (Tab::Profile, app.t("3 Profile")),
         (Tab::Chat, app.t("4 Chat")),
     ];
-    let spans = labels
+    let labels = labels
         .into_iter()
-        .flat_map(|(tab, label)| {
-            [
-                Span::styled(
-                    label,
-                    if tab == app.tab {
-                        app.theme.selected()
-                    } else {
-                        app.theme.dim()
-                    },
-                ),
-                Span::raw("   "),
-            ]
-        })
-        .collect::<Vec<_>>();
-    frame.render_widget(Paragraph::new(Line::from(spans)), tabs);
-    if let Some(lines) = search_hints {
-        frame.render_widget(Paragraph::new(lines), hints);
-    } else {
-        frame.render_widget(
-            Paragraph::new(super::keys::hint(app)).style(app.theme.dim()),
-            hints,
-        );
-    }
-    frame.render_widget(
-        Paragraph::new(format!(
-            "nstr · {} {}/{} · {}{}\n{}",
-            app.t("relays"),
-            app.answered,
-            app.relays,
-            app.public,
-            if app.list().loading.is_some() {
-                app.t(" · Loading…")
+        .map(|(tab, label)| {
+            let active = tab == app.tab;
+            let label = if active && !app.threads.is_empty() {
+                format!(" {label} › {} ", app.t("Thread"))
+            } else if active && tab == Tab::Profile && app.extra.author.is_some() {
+                format!(" {} › {} ", app.t("Home"), app.t("Profile"))
             } else {
-                ""
-            },
-            message_lines.join("\n")
-        ))
-        .style(app.theme.dim()),
-        status,
+                format!(" {label} ")
+            };
+            (label, active)
+        })
+        .collect();
+    let metadata: serde_json::Value = app
+        .extra
+        .metadata
+        .get(&app.public)
+        .and_then(|s| serde_json::from_str(s).ok())
+        .unwrap_or_default();
+    let account = metadata["nip05"]
+        .as_str()
+        .or_else(|| metadata["name"].as_str())
+        .map(|s| format!("@{s}"))
+        .unwrap_or_else(|| app.public.clone());
+    terminal_kit::chrome::header(frame, tabs, "nstr", labels, &account, &app.theme);
+    terminal_kit::chrome::rule(frame, rule, &app.theme);
+    let list = app.list();
+    let view = if !app.threads.is_empty() {
+        app.t("Thread")
+    } else if app.searching() {
+        app.t("Search")
+    } else {
+        match app.tab {
+            Tab::Home => app.t("Home"),
+            Tab::Notifications => app.t("Notifications"),
+            Tab::Profile => app.t("Profile"),
+            Tab::Chat => app.t("Chat"),
+        }
+    };
+    let position = terminal_kit::chrome::position(view, list.selected, list.notes.len());
+    let hints = super::keys::hints(app);
+    let right = format!(
+        "{} {}/{}{}",
+        app.t("relays"),
+        app.answered,
+        app.relays,
+        if list.loading.is_some() {
+            app.t(" · Loading…")
+        } else {
+            ""
+        }
     );
+    terminal_kit::chrome::status(
+        frame,
+        status,
+        &position,
+        &hints,
+        (!app.message.is_empty()).then(|| Span::styled(app.message.as_str(), app.theme.ok())),
+        &right,
+        &app.theme,
+    );
+    let overlay_area = Rect {
+        height: area.height.saturating_sub(1),
+        ..area
+    };
     if let Some(browser) = &app.extra.browser {
+        draw_lists(frame, body, app, images);
         browser.clone().draw(
             frame,
-            body,
+            overlay_area,
             images,
             &app.theme,
             if app.language == "ja" {
@@ -154,7 +199,16 @@ pub(super) fn draw(frame: &mut Frame, app: &App, images: &mut Images) {
             body,
         );
     } else if let Some(overlay) = &app.overlay {
-        draw_overlay(frame, body, app, overlay, images);
+        if matches!(overlay, Overlay::Compose { .. }) {
+            draw_lists(frame, body, app, images);
+        }
+        let overlay_area = if matches!(overlay, Overlay::Compose { .. } | Overlay::Pictures { .. })
+        {
+            overlay_area
+        } else {
+            body
+        };
+        draw_overlay(frame, overlay_area, app, overlay, images);
     } else {
         draw_lists(frame, body, app, images);
     }
@@ -165,30 +219,24 @@ fn draw_lists(frame: &mut Frame, body: Rect, app: &App, images: &mut Images) {
         && app.threads.is_empty()
         && let Some(focus) = app.extra.column
     {
-        for (i, area) in terminal_kit::columns::visible(body, app.extra.columns.len(), focus, 40) {
-            frame.render_widget(
-                Paragraph::new(drawable(&app.extra.columns[i])).style(if i == focus {
-                    app.theme.selected()
-                } else {
-                    app.theme.dim()
-                }),
-                Rect {
-                    height: 1.min(area.height),
-                    ..area
-                },
-            );
-            draw_notes(
+        let areas = terminal_kit::columns::visible(body, app.extra.columns.len(), focus, 40);
+        let first = areas.first().map_or(0, |(i, _)| *i);
+        let end = first + areas.len();
+        for (i, area) in areas {
+            images.set_inline_focus(i == focus);
+            let list_area = terminal_kit::columns::heading(
                 frame,
-                Rect {
-                    y: area.y + 1,
-                    height: area.height.saturating_sub(1),
-                    ..area
-                },
-                app,
-                images,
-                app.extra.column_lists.get(i),
+                area,
+                i,
+                first..end,
+                app.extra.columns.len(),
+                focus,
+                &app.extra.columns[i],
+                &app.theme,
             );
+            draw_notes(frame, list_area, app, images, app.extra.column_lists.get(i));
         }
+        images.set_inline_focus(true);
     } else {
         draw_notes(frame, body, app, images, None);
     }
@@ -201,27 +249,6 @@ fn draw_notes(
     images: &mut Images,
     list: Option<&super::app::List>,
 ) {
-    let unread = app.lists[1]
-        .notes
-        .iter()
-        .filter(|n| !app.extra.seen.contains(&n.id))
-        .count();
-    let summary = format!(
-        "{}: {unread} · {}",
-        app.t("Unread"),
-        app.extra.columns.join(" | ")
-    );
-    let title = if app.searching() && app.threads.is_empty() {
-        ""
-    } else if app.threads.is_empty() {
-        summary.as_str()
-    } else {
-        app.t("Thread")
-    };
-    let block = Block::default().borders(Borders::TOP).title(title);
-    let inner = block.inner(area);
-    frame.render_widget(block, area);
-    area = inner;
     if app.tab == Tab::Profile && app.threads.is_empty() {
         let value: serde_json::Value = serde_json::from_str(&app.profile).unwrap_or_default();
         if images.shows() && area.height >= 10 {
@@ -239,7 +266,13 @@ fn draw_notes(
                         .as_str()
                         .filter(|u| crate::api::media::valid_url(u))
                 {
-                    images.draw(frame, Rect::new(x, area.y, width, height), url);
+                    if field == "picture" {
+                        if let Some(url) = note::avatar(&value) {
+                            images.draw_https(frame, Rect::new(x, area.y, width, height), url);
+                        }
+                    } else {
+                        images.draw(frame, Rect::new(x, area.y, width, height), url);
+                    }
                 }
             }
             area.y += height;
@@ -281,139 +314,265 @@ fn draw_notes(
             area,
         );
     }
-    // Keep the selection visible even when the preceding note fills the screen.
-    let first = list.selected;
-    for (index, note) in list.notes.iter().enumerate().skip(first) {
-        if area.height < 3 {
-            break;
-        }
-        let selected = index == list.selected;
-        let style = if selected {
-            app.theme.selected()
-        } else {
-            app.theme.base()
-        };
-        let timestamp = i64::try_from(note.created_at)
-            .ok()
-            .and_then(|s| jiff::Timestamp::from_second(s).ok())
-            .map(|t| terminal_kit::text::format_time(&t.to_string()))
-            .unwrap_or_default();
-        let metadata: serde_json::Value = app
-            .extra
-            .metadata
-            .get(&note.pubkey)
-            .and_then(|s| serde_json::from_str(s).ok())
-            .unwrap_or_default();
-        let author = metadata["display_name"]
-            .as_str()
-            .or_else(|| metadata["name"].as_str())
-            .unwrap_or(&note.pubkey[..note.pubkey.len().min(12)]);
-        let hidden = app.hidden(note);
-        let embedded = crate::api::actions::reposted(note);
-        let shown = embedded.as_ref().unwrap_or(note);
-        let mut lines = vec![format!(
-            "{} {} · {}",
-            if selected { "›" } else { " " },
-            author,
-            timestamp
-        )];
-        if embedded.is_some() {
-            lines.push(format!("⟳ {}", &shown.pubkey[..12]));
-        }
-        let mut emoji_urls = Vec::new();
-        let content = if hidden {
-            format!(
-                "{}: {} · w {}",
-                app.t("Content warning"),
-                shown.tag_values("content-warning").next().unwrap_or(""),
-                app.t("open")
-            )
-        } else if matches!(note.kind, 6 | 16) && embedded.is_none() {
-            app.t("Repost (original unavailable)").into()
-        } else if images.shows() {
-            terminal_kit::emoji::with_emoji_cells(
-                &shown.content,
-                &mut |name| {
-                    shown
-                        .tags
-                        .iter()
-                        .find(|t| {
-                            t.first().is_some_and(|s| s == "emoji")
-                                && t.get(1).is_some_and(|s| s == name)
-                        })
-                        .and_then(|t| t.get(2))
-                        .filter(|u| crate::api::media::valid_url(u))
-                        .cloned()
-                },
-                &mut emoji_urls,
-            )
-        } else {
-            shown.content.clone()
-        };
-        lines.extend(wrap(&content, usize::from(area.width.saturating_sub(2))));
-        if !hidden && let Some(id) = shown.tag_values("q").next() {
-            lines.push(format!(
-                "↪ {} · V {}",
-                &id[..id.len().min(12)],
-                app.t("open quote")
-            ));
-            if let Some(quote) = app.extra.references.get(id) {
-                let body = if app.hidden(quote) {
-                    app.t("Content warning · V to open quote")
-                } else {
-                    &quote.content
-                };
-                lines.extend(
-                    wrap(body, usize::from(area.width.saturating_sub(4)))
-                        .into_iter()
-                        .take(4)
-                        .map(|s| format!("│ {s}")),
-                );
-            }
-        }
-        let liked = app.marks.contains(&(note.id.clone(), 7));
-        let reposted = app.marks.contains(&(note.id.clone(), 6));
+    let mut state = terminal_kit::post::ListState {
+        selected: list.selected,
+        offset: list.selected,
+    };
+    terminal_kit::post::draw_list(
+        frame,
+        area,
+        list.notes.len(),
+        &mut state,
+        images,
+        &app.theme,
+        |_| 0,
+        |i, width, cell| post_model(&list.notes[i], width, cell, app),
+    );
+}
+
+fn post_model(
+    note: &crate::api::event::Event,
+    width: u16,
+    cell: Option<(u16, u16)>,
+    app: &App,
+) -> terminal_kit::post::Post {
+    let timestamp = i64::try_from(note.created_at)
+        .ok()
+        .and_then(|s| jiff::Timestamp::from_second(s).ok())
+        .map(|t| terminal_kit::text::format_time(&t.to_string()))
+        .unwrap_or_default();
+    let metadata: serde_json::Value = app
+        .extra
+        .metadata
+        .get(&note.pubkey)
+        .and_then(|s| serde_json::from_str(s).ok())
+        .unwrap_or_default();
+    let author = metadata["display_name"]
+        .as_str()
+        .or_else(|| metadata["name"].as_str())
+        .unwrap_or(&note.pubkey[..note.pubkey.len().min(12)]);
+    let hidden = app.hidden(note);
+    let embedded = crate::api::actions::reposted(note);
+    let shown = embedded.as_ref().unwrap_or(note);
+    let mut lines = Vec::new();
+    if embedded.is_some() {
+        lines.push(format!("⟳ {}", &shown.pubkey[..12]));
+    }
+    let mut emoji_urls = Vec::new();
+    let content = if hidden {
+        format!(
+            "{}: {} · w {}",
+            app.t("Content warning"),
+            shown.tag_values("content-warning").next().unwrap_or(""),
+            app.t("open")
+        )
+    } else if matches!(note.kind, 6 | 16) && embedded.is_none() {
+        app.t("Repost (original unavailable)").into()
+    } else if cell.is_some() {
+        terminal_kit::emoji::with_emoji_cells(
+            &shown.content,
+            &mut |name| {
+                shown
+                    .tags
+                    .iter()
+                    .find(|t| {
+                        t.first().is_some_and(|s| s == "emoji")
+                            && t.get(1).is_some_and(|s| s == name)
+                    })
+                    .and_then(|t| t.get(2))
+                    .filter(|u| crate::api::media::valid_url(u))
+                    .cloned()
+            },
+            &mut emoji_urls,
+        )
+    } else {
+        shown.content.clone()
+    };
+    lines.extend(wrap(&content, usize::from(width)));
+    if !hidden && let Some(id) = shown.tag_values("q").next() {
         lines.push(format!(
-            "{}   {}",
-            if liked { "♥ +" } else { "♡" },
-            if reposted { "⟳ +" } else { "⟳" }
+            "↪ {} · V {}",
+            &id[..id.len().min(12)],
+            app.t("open quote")
         ));
-        let urls = if hidden { vec![] } else { note::pictures(note) };
-        if !urls.is_empty() {
-            lines.push(format!("▣ {} {}", urls.len(), app.t("pictures")));
+        if let Some(quote) = app.extra.references.get(id) {
+            let body = if app.hidden(quote) {
+                app.t("Content warning · V to open quote")
+            } else {
+                &quote.content
+            };
+            lines.extend(
+                wrap(body, usize::from(width.saturating_sub(2)))
+                    .into_iter()
+                    .take(4)
+                    .map(|s| format!("│ {s}")),
+            );
         }
-        if !hidden && note::has_video(note) {
-            lines.push(app.t("▶ video · space to play").into());
-        }
-        let height = (lines.len() as u16).min(area.height);
-        frame.render_widget(
-            Paragraph::new(lines.join("\n")).style(style),
-            Rect { height, ..area },
-        );
-        terminal_kit::emoji::draw_emoji_cells(frame, Rect { height, ..area }, &emoji_urls, images);
-        area.y += height;
-        area.height -= height;
-        if images.shows() && !urls.is_empty() && area.height >= 4 {
-            let height = area.height.min(6);
-            let width = (area.width / urls.len().min(4) as u16).max(1);
-            for (i, url) in urls.iter().filter(|u| !note::video(u)).take(4).enumerate() {
-                images.draw(
-                    frame,
-                    Rect::new(area.x + i as u16 * width, area.y, width, height),
-                    url,
-                );
+    }
+    let liked = app.marks.contains(&(note.id.clone(), 7));
+    let reposted = app.marks.contains(&(note.id.clone(), 6));
+    let urls = if hidden { vec![] } else { note::pictures(note) };
+    if !urls.is_empty() && cell.is_none() {
+        lines.push(format!("▣ {} {}", urls.len(), app.t("pictures")));
+    }
+    if !hidden && note::has_video(note) {
+        lines.push(app.t("▶ video · space to play").into());
+    }
+    let files = if hidden {
+        vec![]
+    } else {
+        note::post_files(note)
+    };
+    terminal_kit::post::Post {
+        warning: shown.tag_values("content-warning").next().map(|reason| {
+            terminal_kit::post::Warning {
+                label: format!(
+                    "{}: {} · w {}",
+                    app.t("Content warning"),
+                    reason,
+                    app.t("open")
+                ),
+                revealed: !hidden,
+                hidden: String::new(),
             }
-            area.y += height;
-            area.height -= height;
-        }
-        if area.height > 0 {
-            area.y += 1;
-            area.height -= 1;
-        }
+        }),
+        author: Some(terminal_kit::post::Author {
+            name: author.to_owned(),
+            handle: metadata["name"]
+                .as_str()
+                .map(|s| format!("@{s}"))
+                .unwrap_or_default(),
+            timestamp,
+            badges: vec![],
+        }),
+        counts: vec![
+            terminal_kit::post::Count {
+                symbol: if liked { "♥ +" } else { "♡" }.into(),
+                value: None,
+                style: app.theme.dim(),
+            },
+            terminal_kit::post::Count {
+                symbol: if reposted { "⟳ +" } else { "⟳" }.into(),
+                value: None,
+                style: app.theme.dim(),
+            },
+        ],
+        body: lines.into_iter().map(Line::from).collect(),
+        emoji: emoji_urls,
+        avatar: note::avatar(&metadata).map(|url| terminal_kit::post::Avatar {
+            url: url.into(),
+            https_only: true,
+        }),
+        files,
+        video: (!hidden).then(|| note::video_url(note)).flatten(),
+        ..Default::default()
     }
 }
 
 fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, images: &mut Images) {
+    if let Overlay::Compose {
+        text,
+        target,
+        sending,
+    } = overlay
+    {
+        let regions = terminal_kit::composer::draw(
+            frame,
+            area,
+            terminal_kit::composer::Composer {
+                title: app.t(if target.is_some() {
+                    "Reply"
+                } else {
+                    "New note"
+                }),
+                context: app
+                    .extra
+                    .cw
+                    .as_ref()
+                    .map(|cw| Line::raw(format!("CW: {cw}")))
+                    .into_iter()
+                    .collect(),
+                warning: None,
+                input: text,
+                text_focus: sending.is_none(),
+                warning_focus: false,
+                attachment_rows: 0,
+            },
+            &app.theme,
+        );
+        frame.render_widget(
+            Line::raw(format!(
+                "{} · {} {} · tab alt",
+                super::keys::hint(app),
+                app.extra.attachments.len(),
+                app.t("attachments")
+            )),
+            regions.footer,
+        );
+        return;
+    }
+    if let Overlay::Help(scroll) = overlay {
+        let mut offset = scroll.get();
+        terminal_kit::help::draw(
+            frame,
+            area,
+            &mut offset,
+            vec![(
+                app.t("Help"),
+                HELP.iter().map(|(k, v)| (*k, app.t(v))).collect(),
+            )],
+            &images.description(),
+            terminal_kit::help::Labels {
+                title: app.t("Help"),
+                close: "esc/q/?",
+                more: "j/pgdn",
+            },
+            &app.theme,
+        );
+        scroll.set(offset);
+        return;
+    }
+    if let Overlay::Pictures { urls, selected } = overlay {
+        let url = &urls[*selected];
+        let video = super::keys::viewer_video(app, url);
+        let [picture, caption] = terminal_kit::viewer::panel(
+            frame,
+            area,
+            *selected,
+            urls.len(),
+            video,
+            app.t("Pictures"),
+            &app.theme,
+        );
+        let state = if video {
+            Some(images.draw_video(frame, picture, url, app.extra.replay))
+        } else {
+            images.draw(frame, picture, url);
+            None
+        };
+        let files = app
+            .selected()
+            .map(crate::api::media::files)
+            .unwrap_or_default();
+        let alt = files
+            .iter()
+            .find(|f| f["url"] == *url)
+            .and_then(|f| f["description"].as_str())
+            .unwrap_or("");
+        terminal_kit::viewer::caption(
+            frame,
+            caption,
+            alt,
+            state,
+            &app.theme,
+            if app.language == "ja" {
+                super::keys::browser_ja
+            } else {
+                |s| s
+            },
+        );
+        return;
+    }
     let title = match overlay {
         Overlay::Help(_) => app.t("Help"),
         Overlay::Compose {
@@ -425,65 +584,33 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
         Overlay::Languages(_) => app.t("Language"),
         Overlay::Pictures { .. } => app.t("Pictures"),
     };
-    let block = Block::bordered().title(title).style(app.theme.base());
+    let block = Block::bordered()
+        .border_type(ratatui::widgets::BorderType::Rounded)
+        .border_style(app.theme.accent())
+        .title(title)
+        .style(app.theme.base());
     let inner = terminal_kit::view::draw_panel(frame, area, block, None);
     match overlay {
-        Overlay::Compose { text, .. } => {
-            frame.render_widget(
-                Paragraph::new(format!(
-                    "{} {} · CW: {} · ctrl+o {} · tab alt",
-                    app.extra.attachments.len(),
-                    app.t("attachments"),
-                    app.extra.cw.as_deref().unwrap_or(""),
-                    app.t("attach")
-                )),
-                Rect {
-                    height: 1.min(inner.height),
-                    ..inner
-                },
-            );
-            let inner = Rect {
-                y: inner.y.saturating_add(1),
-                height: inner.height.saturating_sub(1),
-                ..inner
-            };
-            let layout = text.layout(usize::from(inner.width));
-            let offset = layout
-                .cursor
-                .0
-                .saturating_sub(usize::from(inner.height.saturating_sub(1)));
-            frame.render_widget(
-                Paragraph::new(
-                    layout
-                        .lines
-                        .into_iter()
-                        .skip(offset)
-                        .collect::<Vec<_>>()
-                        .join("\n"),
-                ),
-                inner,
-            );
-            if inner.width > 0 && inner.height > 0 {
-                frame.set_cursor_position((
-                    inner.x + (layout.cursor.1 as u16).min(inner.width - 1),
-                    inner.y + (layout.cursor.0 - offset) as u16,
-                ));
-            }
-        }
-        Overlay::Help(scroll) => {
-            let text = HELP
-                .iter()
-                .skip(*scroll)
-                .map(|(key, en)| format!("{key:<18} {}", app.t(en)))
-                .collect::<Vec<_>>()
-                .join("\n");
-            frame.render_widget(Paragraph::new(text), inner);
-        }
+        Overlay::Compose { .. } => {}
+        Overlay::Help(_) => {}
         Overlay::Settings(selected) => menu(
             frame,
             inner,
             app,
-            &[app.t("Theme"), app.t("Language")],
+            &[
+                app.t("Theme"),
+                app.t("Language"),
+                &format!(
+                    "{}: {}{}",
+                    app.t("Inline video"),
+                    app.t(if app.inline_video() { "on" } else { "off" }),
+                    if app.inline_fixed() {
+                        " (NSTR_INLINE_VIDEO)"
+                    } else {
+                        ""
+                    }
+                ),
+            ],
             *selected,
         ),
         Overlay::Themes { selected, .. } => menu(
@@ -494,33 +621,7 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
             *selected,
         ),
         Overlay::Languages(selected) => menu(frame, inner, app, &["English", "日本語"], *selected),
-        Overlay::Pictures { urls, selected } => {
-            let url = &urls[*selected];
-            frame.render_widget(
-                Paragraph::new(drawable(url)),
-                Rect {
-                    height: 1.min(inner.height),
-                    ..inner
-                },
-            );
-            if inner.height > 1 {
-                let area = Rect::new(inner.x, inner.y + 1, inner.width, inner.height - 1);
-                if super::note::video(url)
-                    || app.selected().is_some_and(|e| {
-                        crate::api::media::files(e)
-                            .iter()
-                            .any(|f| f["url"] == *url && f["type"] == "video")
-                    })
-                {
-                    let state = images.draw_video(frame, area, url, app.extra.replay);
-                    if let terminal_kit::media::player::State::Warning(w) = state {
-                        frame.render_widget(Paragraph::new(drawable(&w)), area);
-                    }
-                } else {
-                    images.draw(frame, area, url);
-                }
-            }
-        }
+        Overlay::Pictures { .. } => {}
     }
 }
 
@@ -643,7 +744,81 @@ fn draw_dialog(frame: &mut Frame, area: Rect, app: &App, dialog: &super::extras:
     };
     frame.render_widget(Clear, area);
     frame.render_widget(
-        Paragraph::new(drawable(&text)).block(Block::bordered().title(title)),
+        Paragraph::new(drawable(&text)).block(
+            Block::bordered()
+                .border_type(ratatui::widgets::BorderType::Rounded)
+                .border_style(app.theme.accent())
+                .title(title),
+        ),
         area,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn cross_client_post_alignment() {
+        use terminal_kit::test_support::post as sample;
+        let note = crate::api::event::Event {
+            id: "ab".repeat(32),
+            pubkey: "cd".repeat(32),
+            created_at: 1795910400,
+            kind: 1,
+            tags: sample::PICTURES
+                .iter()
+                .map(|url| {
+                    vec![
+                        "imeta".into(),
+                        format!("url {url}"),
+                        "m image/png".into(),
+                        "alt picture".into(),
+                    ]
+                })
+                .collect(),
+            content: sample::BODY.into(),
+            sig: String::new(),
+        };
+        let mut app = App::new(
+            note.pubkey.clone(),
+            1,
+            crate::tui::settings::Settings::default(),
+            terminal_kit::theme::ColorDepth::TrueColor,
+        );
+        app.extra.metadata.insert(note.pubkey.clone(),serde_json::json!({"name":"alice","display_name":sample::NAME,"picture":sample::AVATAR}).to_string());
+        sample::alignment(|width, cell| post_model(&note, width, cell, &app)).unwrap();
+    }
+    #[test]
+    fn composer_send_and_cancel_remain_visible_with_a_long_relay_notice() {
+        use ratatui::{Terminal, backend::TestBackend};
+        let mut app = App::new(
+            "cd".repeat(32),
+            1,
+            crate::tui::settings::Settings::default(),
+            terminal_kit::theme::ColorDepth::TrueColor,
+        );
+        // The hints are checked in English whatever the host's locale is.
+        app.language = "en";
+        app.message = "fixture relay warning; ".repeat(20);
+        app.overlay = Some(Overlay::Compose {
+            text: Default::default(),
+            target: None,
+            sending: None,
+        });
+        for width in [80, 120] {
+            let mut terminal = Terminal::new(TestBackend::new(width, 30)).unwrap();
+            terminal
+                .draw(|frame| draw(frame, &app, &mut Images::none()))
+                .unwrap();
+            let text = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            assert!(text.contains("ctrl+s send"));
+            assert!(text.contains("esc cancel"));
+        }
+    }
 }

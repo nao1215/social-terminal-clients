@@ -1,0 +1,39 @@
+version: "1"
+suite:
+  name: mstdn narrow screen chrome
+scenarios:
+  - name: complete composer hints and picture capability in help at 80 columns
+    mock_servers:
+      - name: api
+        routes:
+          - { method: GET, path: /api/v1/timelines/home, json: [] }
+    steps:
+      - fixture:
+          file: cfg/accounts/127.0.0.1_${api.port}.json
+          content: '{"service":"${api.url}","userId":"me","username":"me","token":"test","scopes":["read","write"]}'
+      - fixture:
+          file: cfg/accounts.json
+          content: '{"current":"127.0.0.1:${api.port}"}'
+      - pty:
+          command: mstdn
+          graphics: kitty
+          rows: 30
+          cols: 80
+          env:
+            MSTDN_CONFIG_DIR: ${workdir}/cfg
+            MSTDN_CACHE_DIR: off
+            MSKY_SERVERS_URL: off
+            LC_ALL: en_US.UTF-8
+          timeout: 20s
+          session:
+            - expect_screen: { contains: "? help", not_contains: ["kitty", "sixel", "iterm2"], stable_for: 300ms }
+            - send: "?"
+            - expect_screen: { contains: "Pictures: kitty graphics" }
+            - send: { key: esc }
+            - expect_screen: { not_contains: "Pictures: kitty graphics" }
+            - send: n
+            - expect_screen: { contains: ["╭ New post", "ctrl+s send", "esc cancel", "ctrl+o attach", "? help"], not_contains: ["ctrl…", "v thr…"] }
+            - send: { key: esc }
+            - expect_screen: { not_contains: "ctrl+s send" }
+            - send: q
+      - assert: { exit_code: 0 }

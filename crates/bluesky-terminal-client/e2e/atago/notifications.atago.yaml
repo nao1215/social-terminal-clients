@@ -212,7 +212,7 @@ scenarios:
             - send: j
             - send: { key: enter }
             - expect_screen:
-                contains: ["follows you", "esc back to notifications"]
+                contains: ["follows you", "j k move  . actions"]
             - send: { key: esc }
             - expect_screen:
                 contains: "Cat @cat.test followed you"

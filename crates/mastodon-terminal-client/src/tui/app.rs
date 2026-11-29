@@ -311,6 +311,7 @@ pub(crate) struct App {
     pub message: Option<Message>,
     pub theme: Theme,
     pub theme_index: usize,
+    pub kitty_graphics: bool,
     depth: ColorDepth,
     /// The settings kept for the next run, when they can be.
     settings: Option<Settings>,
@@ -369,6 +370,7 @@ impl App {
             message: None,
             theme,
             theme_index,
+            kitty_graphics: false,
             depth: ColorDepth::TrueColor,
             settings: None,
             settings_save: false,
@@ -1265,7 +1267,6 @@ impl App {
     }
 
     fn compose_key(&mut self, mut c: Box<Compose>, key: KeyEvent) -> Jobs {
-        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         if c.sending.is_some() {
             // Waiting for the server: esc closes the box, and the answer
             // still says how it went.
@@ -1278,10 +1279,10 @@ impl App {
             self.overlay = Some(Overlay::Compose(c));
             return Vec::new();
         }
-        match key.code {
-            KeyCode::Esc => return Vec::new(),
-            KeyCode::Char('s') if ctrl => return self.send(c),
-            KeyCode::Char('w') if ctrl => {
+        match terminal_kit::composer::action(key) {
+            terminal_kit::composer::Action::Cancel => return Vec::new(),
+            terminal_kit::composer::Action::Send => return self.send(c),
+            terminal_kit::composer::Action::Warning => {
                 if c.warning.take().is_none() {
                     c.warning = Some(TextInput::single(""));
                     c.focus = Field::Warning;
@@ -1289,8 +1290,10 @@ impl App {
                     c.focus = Field::Text;
                 }
             }
-            KeyCode::Char('p') if ctrl => c.visibility = next_visibility(c.visibility),
-            KeyCode::Char('q') if ctrl => {
+            terminal_kit::composer::Action::Visibility => {
+                c.visibility = next_visibility(c.visibility)
+            }
+            terminal_kit::composer::Action::QuotePolicy => {
                 c.quote_policy = match c.quote_policy.as_deref() {
                     None => Some("public".into()),
                     Some("public") => Some("followers".into()),
@@ -1298,7 +1301,7 @@ impl App {
                     _ => None,
                 };
             }
-            KeyCode::Tab | KeyCode::BackTab => {
+            terminal_kit::composer::Action::Next | terminal_kit::composer::Action::Previous => {
                 let mut fields = vec![Field::Text];
                 if c.warning.is_some() {
                     fields.push(Field::Warning);

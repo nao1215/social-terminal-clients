@@ -47,6 +47,7 @@ post --image
 post --no-card
 post --quote
 post --reply
+post --to
 post --video
 post --visibility
 profile
@@ -64,6 +65,7 @@ repost
 repost [hidden alias renote]
 search
 search --limit (-n)
+search --until-id
 servers
 servers --limit (-n)
 thread

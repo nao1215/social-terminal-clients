@@ -19,6 +19,50 @@ pub fn visible(area: Rect, count: usize, focus: usize, minimum: u16) -> Vec<(usi
         .map(|(slot, area)| (first + slot, *area))
         .collect()
 }
+/// Draw a column heading and return its list viewport, leaving a one-cell gutter.
+/// `range` is the visible half-open index range; the outer headings show hidden counts.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "column identity and viewport range are distinct"
+)]
+pub fn heading(
+    frame: &mut ratatui::Frame,
+    area: Rect,
+    index: usize,
+    range: std::ops::Range<usize>,
+    count: usize,
+    focus: usize,
+    title: &str,
+    theme: &crate::theme::Theme,
+) -> Rect {
+    use ratatui::widgets::Paragraph;
+    let [head, mut body] =
+        Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
+    let before = if index == range.start && range.start > 0 {
+        format!("‹{} ", range.start)
+    } else {
+        String::new()
+    };
+    let after = if index + 1 == range.end && range.end < count {
+        format!(" {}›", count - range.end)
+    } else {
+        String::new()
+    };
+    let width =
+        usize::from(head.width.saturating_sub(1)).saturating_sub(crate::text::cells(&after));
+    let title = crate::text::truncate(&format!("{before}{title}"), width);
+    frame.render_widget(
+        Paragraph::new(format!(" {title}{after}")).style(if index == focus {
+            theme.selected()
+        } else {
+            theme.dim()
+        }),
+        head,
+    );
+    body.width = body.width.saturating_sub(u16::from(index + 1 < range.end));
+    body
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

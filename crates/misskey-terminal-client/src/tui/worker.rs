@@ -72,6 +72,7 @@ pub(crate) enum Job {
         text: String,
         cw: Option<String>,
         visibility: Visibility,
+        to: Vec<String>,
         reply: Option<String>,
         renote: Option<String>,
         files: Vec<(PathBuf, String)>,
@@ -444,6 +445,7 @@ pub(crate) fn run(job: Job, client: &Client) -> Event {
             text,
             cw,
             visibility,
+            to,
             reply,
             renote,
             files,
@@ -454,6 +456,7 @@ pub(crate) fn run(job: Job, client: &Client) -> Event {
                     text,
                     cw,
                     visibility,
+                    to,
                     reply,
                     renote,
                     files,
@@ -814,6 +817,7 @@ struct Draft {
     text: String,
     cw: Option<String>,
     visibility: Visibility,
+    to: Vec<String>,
     reply: Option<String>,
     renote: Option<String>,
     files: Vec<(PathBuf, String)>,
@@ -825,6 +829,8 @@ const MAX_UPLOAD_BYTES: u64 = crate::download::MAX_DOWNLOAD_BYTES;
 /// Post `d`: the text checked against the server's own limit (its
 /// `meta`), the files uploaded, then the note made. A write is sent once.
 fn post(client: &Client, d: &Draft) -> Result<Note> {
+    crate::cli::post::validate_recipients(d.visibility, &d.to)?;
+    let recipients = crate::cli::post::resolve_recipients(client, &d.to)?;
     let max = client.max_note_chars();
     let n = d.text.chars().count();
     if n > max {
@@ -839,6 +845,9 @@ fn post(client: &Client, d: &Draft) -> Result<Note> {
         ids.push(upload(client, path, alt)?);
     }
     let mut body = json!({"visibility": d.visibility.name()});
+    if !recipients.is_empty() {
+        body["visibleUserIds"] = json!(recipients.iter().map(|u| &u.id).collect::<Vec<_>>());
+    }
     if !d.text.is_empty() {
         body["text"] = json!(d.text);
     }
@@ -1034,6 +1043,7 @@ mod tests {
             text: "写真 📷".into(),
             cw: None,
             visibility: Visibility::Public,
+            to: Vec::new(),
             reply: None,
             renote: None,
             files: vec![(photo, String::new())],
@@ -1189,6 +1199,7 @@ mod tests {
             text: "こんにちは".into(),
             cw: Some("注意".into()),
             visibility: Visibility::Home,
+            to: Vec::new(),
             reply: Some("r1".into()),
             renote: None,
             files: vec![(pic, "黒猫".into())],

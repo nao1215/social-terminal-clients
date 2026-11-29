@@ -73,6 +73,7 @@ reposts --limit (-n)
 search
 search --accounts
 search --limit (-n)
+search --max-id
 status
 status [hidden alias note]
 thread

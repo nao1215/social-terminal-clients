@@ -85,7 +85,7 @@ scenarios:
             - send: "猫🐈‍⬛"
             - send: { key: enter }
             - expect_screen:
-                contains: [" Search: 猫🐈‍⬛", "← → column"]
+                contains: [" Search: 猫🐈‍⬛", "j k move  . actions"]
             # Its results are in, beside the timeline column's.
             - expect_screen:
                 matches: "Alice on the timeline"

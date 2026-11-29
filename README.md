@@ -15,7 +15,7 @@
 
 # social-terminal-clients
 
-Unofficial [Bluesky](https://bsky.app), [Misskey](https://misskey-hub.net), [Mastodon](https://joinmastodon.org) and [Nostr](https://nostr.com) clients for the terminal: `bsky`, `msky`, `mstdn` and `nstr`. All four open a full-screen client and also have commands. bsky, msky and mstdn draw pictures and videos in place; nstr draws pictures.
+Unofficial [Bluesky](https://bsky.app), [Misskey](https://misskey-hub.net), [Mastodon](https://joinmastodon.org) and [Nostr](https://nostr.com) clients for the terminal: `bsky`, `msky`, `mstdn` and `nstr`. Each opens a full-screen client that draws pictures and videos in the terminal, and has commands for scripts.
 
 <table>
   <tr>
@@ -23,16 +23,16 @@ Unofficial [Bluesky](https://bsky.app), [Misskey](https://misskey-hub.net), [Mas
     <th width="50%">msky (Misskey)</th>
   </tr>
   <tr>
-    <td><img src="crates/bluesky-terminal-client/doc/img/demo.gif" width="100%" alt="bsky: the timeline scrolled, then a search"></td>
-    <td><img src="crates/misskey-terminal-client/doc/img/demo.gif" width="100%" alt="msky: the timeline, a note's pictures and video, a thread, a profile and the notifications"></td>
+    <td><img src="crates/bluesky-terminal-client/doc/img/demo.gif" width="100%" alt="bsky: the timeline scrolled, a picture full screen, then a thread"></td>
+    <td><img src="crates/misskey-terminal-client/doc/img/demo.gif" width="100%" alt="msky: the timeline scrolled, a picture full screen, then a thread"></td>
   </tr>
   <tr>
     <th width="50%">mstdn (Mastodon)</th>
     <th width="50%">nstr (Nostr)</th>
   </tr>
   <tr>
-    <td><img src="crates/mastodon-terminal-client/doc/demo/demo.gif" width="100%" alt="mstdn: posts from other servers with a content warning and a poll, then a video in the viewer"></td>
-    <td><img src="crates/nostr-terminal-client/doc/demo/demo.gif" width="100%" alt="nstr: a relay timeline with NIP-05 names and a long note, then a picture and a video in the viewer"></td>
+    <td><img src="crates/mastodon-terminal-client/doc/demo/demo.gif" width="100%" alt="mstdn: the timeline scrolled, a picture full screen, then a thread"></td>
+    <td><img src="crates/nostr-terminal-client/doc/demo/demo.gif" width="100%" alt="nstr: the timeline scrolled, a picture full screen, then a thread"></td>
   </tr>
 </table>
 
@@ -92,9 +92,20 @@ gh attestation verify <archive> --repo nao1215/social-terminal-clients
 
 ## Use
 
-Run `bsky` or `msky` and log in: bsky with your handle and an [app password](https://bsky.app/settings/app-passwords), msky in the browser with MiAuth, so it never sees your password (`esc` reads a server as a visitor). mstdn logs in with `mstdn login`, by OAuth in the browser, and never sees the password either; `mstdn` without a login reads the local and federated timelines as a visitor. `?` lists every key, `.` what they do to the selected post.
+Run the client without a command to open the full-screen client. Each one logs in its own way, and none of them sees your password:
 
-nstr reads `config.json` in its config folder: your public key, one to sixteen relays you choose, and, for posting, a key file you place yourself (`chmod 600` on Unix). It has no default relay, checks the ID and signature of every event it reads, and opens the key file only for writes.
+| Client | Logs in with | Without a login |
+|---|---|---|
+| bsky | `bsky login`, or the first start: your handle and an [app password](https://bsky.app/settings/app-passwords) | Nothing; bsky needs an account |
+| msky | `msky login`, or the first start: MiAuth in the browser | `esc` on the login screen reads a server's local and global timelines |
+| mstdn | `mstdn login`: OAuth in the browser | `mstdn` reads the local and federated timelines |
+| nstr | `nstr login NAME --public-key KEY --relay URL --key-file PATH` (or `--bunker URI`), or a `config.json` you write | Nothing; nstr needs a public key and relays |
+
+nstr has no default relay: you choose one to sixteen. It checks the ID and signature of every event it reads. The key file is yours to create (`chmod 600` on Unix); nstr opens it to sign and to read encrypted direct messages, and with a NIP-46 bunker it asks the bunker for both and does not need the key file.
+
+bsky and nstr keep several accounts. msky and mstdn keep one account per server: logging in again on the same server replaces the saved login.
+
+`?` lists every key and `.` lists what the keys do to the selected post.
 
 | Pictures with | Terminals |
 |---|---|
@@ -102,173 +113,274 @@ nstr reads `config.json` in its config folder: your public key, one to sixteen r
 | sixel | foot, mlterm, Windows Terminal 1.22+ |
 | iTerm2 images | iTerm2, WezTerm |
 
-Other terminals get text. bsky, msky and mstdn have 42 themes, several accounts and notifications, and post photos and videos without their location data; all three also have columns and direct messages. All four clients print JSON in one shape from every command with `--json`.
+Other terminals get text. On kitty, all four play the selected post's video in the timeline without sound; each client's settings turn it off, and so does `BSKY_INLINE_VIDEO=0`, `MSKY_INLINE_VIDEO=0`, `MSTDN_INLINE_VIDEO=0` or `NSTR_INLINE_VIDEO=0`.
 
-On kitty, bsky plays the selected post's video in the timeline without sound; Play videos in the timeline in the settings or `BSKY_INLINE_VIDEO=0` turns it off.
-
-Only bsky makes link cards and speaks nine languages (msky and mstdn speak English and 日本語). msky and mstdn draw custom emoji on terminals with graphics and keep their shortcodes on other terminals; msky also keeps MFM's bold. msky and mstdn fold content warnings until `w`. msky has local compatibility results for Misskey and Sharkey.
+All four have the same 42 themes, columns, notifications and direct messages, and remove location data from the photos and videos they post. msky's chat needs a server that offers Misskey's chat API (misskey.io does not). msky, mstdn and nstr fold content warnings until `w`; msky and mstdn draw custom emoji on terminals with graphics and keep their shortcodes elsewhere. bsky speaks nine languages, and msky, mstdn and nstr speak English and 日本語.
 
 ## Screens
 
-| bsky `space`: pictures and videos | msky `n` `ctrl+o`: attach pictures or a video |
-|:--:|:--:|
-| ![bsky: a picture and a video, full screen](crates/bluesky-terminal-client/doc/img/viewer.gif) | ![msky: the picture browser of the composer](crates/misskey-terminal-client/doc/img/compose.png) |
-| msky `v`: thread | bsky `/`: search box |
-| ![msky: a thread](crates/misskey-terminal-client/doc/img/thread.png) | ![bsky: posts found from the search box](crates/bluesky-terminal-client/doc/img/search.png) |
-| bsky `.`: actions | msky `e`: edit your profile |
-| ![bsky: the list of what the keys do to a post](crates/bluesky-terminal-client/doc/img/actions.png) | ![msky: the profile editor](crates/misskey-terminal-client/doc/img/editor.png) |
-| msky `6`: chat | bsky `A`: accounts |
-| ![msky: a conversation](crates/misskey-terminal-client/doc/img/chat.png) | ![bsky: the account list](crates/bluesky-terminal-client/doc/img/accounts.png) |
-| bsky `s`: settings | bsky without pictures |
-| ![bsky: the settings screen](crates/bluesky-terminal-client/doc/img/settings.png) | ![bsky: the timeline as text](crates/bluesky-terminal-client/doc/img/text.png) |
+The same keys open the same screens on every client: `space` shows a post's pictures and video, `v` its thread, and `n` the composer, where `ctrl+o` browses pictures to attach. Every screen shows made-up posts from each client's `doc/demo-server.py`.
 
-bsky: only the selected post's video plays in the timeline, and its thumbnail comes back when the selection moves on
+| | bsky | msky |
+|---|:--:|:--:|
+| `space` | ![bsky: two pictures, then a video, full screen](crates/bluesky-terminal-client/doc/img/viewer.gif) | ![msky: four pictures, then a video, full screen](crates/misskey-terminal-client/doc/img/viewer.gif) |
+| `v` | ![bsky: a post and its replies](crates/bluesky-terminal-client/doc/img/thread.png) | ![msky: a note and its reply](crates/misskey-terminal-client/doc/img/thread.png) |
+| `n` `ctrl+o` | ![bsky: the picture browser of the composer](crates/bluesky-terminal-client/doc/img/compose.png) | ![msky: the picture browser of the composer](crates/misskey-terminal-client/doc/img/compose.png) |
 
-![bsky: two video posts in the timeline, each playing while selected](crates/bluesky-terminal-client/doc/img/timeline-video.gif)
-
-msky `+`: an antenna, then the notifications, beside the home timeline
-
-![msky: an antenna and the notifications added beside the home timeline, then scrolled](crates/misskey-terminal-client/doc/img/columns.gif)
-
-`T`: 42 themes
-
-| | | |
-|:--:|:--:|:--:|
-| ![bluesky-light](crates/bluesky-terminal-client/doc/img/theme-bluesky-light.png) | ![nord](crates/bluesky-terminal-client/doc/img/theme-nord.png) | ![catppuccin-latte](crates/bluesky-terminal-client/doc/img/theme-catppuccin-latte.png) |
-| ![gruvbox](crates/misskey-terminal-client/doc/img/theme-gruvbox.png) | ![tokyo-night](crates/misskey-terminal-client/doc/img/theme-tokyo-night.png) | ![solarized-light](crates/misskey-terminal-client/doc/img/theme-solarized-light.png) |
-
-msky's screens and bsky's chat and accounts show made-up data served by each client's `doc/demo-server.py`; the composers browse the author's photos in `doc/demo`.
+| | mstdn | nstr |
+|---|:--:|:--:|
+| `space` | ![mstdn: two pictures, then a video, full screen](crates/mastodon-terminal-client/doc/demo/viewer.gif) | ![nstr: two pictures, then a video, full screen](crates/nostr-terminal-client/doc/demo/viewer.gif) |
+| `v` | ![mstdn: a post and its reply](crates/mastodon-terminal-client/doc/demo/thread.png) | ![nstr: a note and its reply](crates/nostr-terminal-client/doc/demo/thread.png) |
+| `n` `ctrl+o` | ![mstdn: the picture browser of the composer](crates/mastodon-terminal-client/doc/demo/compose.png) | ![nstr: the picture browser of the composer](crates/nostr-terminal-client/doc/demo/compose.png) |
 
 ## Keys
 
-| Key | bsky | msky | mstdn |
-|---|---|---|---|
-| `1` … | `1`–`4`: Timeline, Chat, Notifications, Profile | `1`–`6`: Home, Local, Global, Notifications, Profile, Chat | `1`–`6`: Home, Local, Federated, Notifications, Profile, Chat |
-| `+` `x` | Add a column, remove one | Add a column, remove one | Add a column, remove one |
-| `j` `k` | Move | Move | Move |
-| `n` `r` `Q` | Post, reply, quote | Note, reply, quote | Post, reply, quote (Mastodon 4.5+) |
-| `l` | Like | React ❤ | Favourite |
-| `e` | Edit your profile (on it) | Choose a reaction; edit your profile (on it) | Edit your profile (on it) |
-| `b` `f` | Repost, follow | Renote, follow | Boost, follow |
-| `M` `B` `D` | Mute, block, delete your post | Mute, block, delete your note | Mute, block, delete your post |
-| `!` | | Report | Report |
-| `v` `space` | Thread, pictures or video | Thread, pictures or video | Thread, pictures or video |
-| `w` | | Content warning | Content warning |
-| `d` `o` `c` | `d` in the viewer: save; `o`: link | Save files, open in the browser, copy the address | Save files, open in the browser, copy the address |
-| `/` `m` | Open the search box, message the profile shown | Open the search box, message the profile shown | Open the search box, message the profile shown |
-| `A` `T` `s` | Accounts, themes, settings | Accounts, themes, settings | Accounts, themes, settings |
-| `?` `q` | Help, quit | Help, quit | Help, quit |
-
-nstr opens Home, Notifications and Profile with `1`, `2` and `3`. `j` and `k` move through notes, with more loading near the end; `v` opens the thread, `n` composes a new note and `r` replies, with Ctrl+S to send. `l` sends a `+` reaction, `b` reposts, `c` copies a `nostr:nevent1...` identifier, and Space opens pictures. `s` opens theme and language settings, `T` previews themes, `?` shows help and `q` quits. Theme and language are kept in `settings.json` beside `config.json`; the status row shows relay response counts and warnings. Writes use the configured key file or NIP-46 bunker.
+| Key | bsky | msky | mstdn | nstr |
+|---|---|---|---|---|
+| `1` … | `1` to `4`: Timeline, Chat, Notifications, Profile | `1` to `6`: Home, Local, Global, Notifications, Profile, Chat | `1` to `6`: Home, Local, Federated, Notifications, Profile, Chat | `1` to `4`: Home, Notifications, Profile, Chat |
+| `+` `x` | Add a column, remove one | Add a column, remove one | Add a column, remove one | Add a column, remove one |
+| `j` `k` | Move | Move | Move | Move |
+| `n` `r` `Q` | Post, reply, quote | Note, reply, quote | Post, reply, quote (Mastodon 4.5+) | Note, reply, quote |
+| `l` | Like | React ❤ | Favourite | React `+` |
+| `e` | Edit your profile (on it) | Choose a reaction; edit your profile (on it) | Edit your profile (on it) | Choose a reaction; edit your profile (on it) |
+| `b` `f` | Repost, follow | Renote, follow | Boost, follow | Repost, follow |
+| `M` `B` `D` | Mute, block, delete your post | Mute, block, delete your note | Mute, block, delete your post | Mute, block, delete your note |
+| `!` | | Report | Report | Report |
+| `v` `space` | Thread, pictures or video | Thread, pictures or video | Thread, pictures or video | Thread, pictures or video |
+| `w` | | Content warning | Content warning | Content warning |
+| `d` `o` `c` | `d` in the viewer: save; `o`: link | Save files, open in the browser, copy the address | Save files, open in the browser, copy the address | `d` save files, `c` copy the `nostr:nevent1...` identifier |
+| `/` `m` | Search box, message the profile shown | Search box, message the profile shown | Search box, message the profile shown | Search box, choose whom to message |
+| `A` `T` `s` | Accounts, themes, settings | Accounts, themes, settings | Accounts, themes, settings | Accounts, themes, settings |
+| `?` `q` | Help, quit | Help, quit | Help, quit | Help, quit |
 
 ## Commands
 
-The four clients share command names and options. `-n` sets how many to print (20 by default), `--json` prints one JSON object per line with the same keys on every client, and `--help` lists the rest. msky and mstdn take `--host` for the server. Below, msky reads made-up notes from its `doc/demo-server.py`.
+The four clients share command names and options. `-n` sets how many to print (20 by default), `--json` prints one JSON object per line, and `--help` lists the rest. msky and mstdn take `--host` for the server; bsky and nstr take `-a` for a saved account. The output below comes from each client's `doc/demo-server.py`, which serves made-up posts on 127.0.0.1.
+
+```console
+$ bsky timeline -n 2
+Alice Chen @alice.example · 2026-09-23 09:40
+Finished the trail before the rain, and earned this. The new burger place by the station is worth the walk.
+[1 picture]
+♡ 12  ⟳ 3  ↩ 2
+at://did:plc:alice/app.bsky.feed.post/t1
+
+Bob Tanaka @bob.example · 2026-09-23 08:15
+Rust 1.98 is out. The new lint caught two bugs in my parser before lunch.
+♡ 30  ⟳ 8  ↩ 5
+at://did:plc:bob/app.bsky.feed.post/t2
+```
 
 ```console
 $ msky timeline -n 2
-Alice Chen @alice · 2026-11-27 18:20
+Alice Chen @alice · 2026-11-27 09:20
 Aquarium day 🐟 The tarpon are huge up close.
 And a sea lion pup was born this summer!
 [4 pictures]
 🐟 14  :todo: 9  ✨ 5
 ♡ 28  ⟳ 4  ↩ 1
-http://127.0.0.1:40929/notes/n2
+http://127.0.0.1:35011/notes/n2
 
-Ken @ken · 2026-11-27 18:12
+Ken @ken · 2026-11-27 09:12
 My dungeon crawler is playable 🎮 The Brass Warden goes down in four turns
 Shield Rush! 🛡️
 [1 video]
 🔥 31  ❤️ 18  👏🏽 6
 ♡ 55  ⟳ 9  ↩ 2
-http://127.0.0.1:40929/notes/n1
+http://127.0.0.1:35011/notes/n1
 ```
-
-`--json` with the keys every client prints, so the same `jq` works with `bsky`, `mstdn` and `nstr`:
 
 ```console
-$ msky timeline -n 2 --json | jq -r '[.user.username, .likeCount, .url] | @tsv'
-alice	28	http://127.0.0.1:40929/notes/n2
-ken	55	http://127.0.0.1:40929/notes/n1
+$ mstdn timeline -n 2
+Inez @inez@protocols.example · 2026-11-28 09:46
+Inspecting an ISO 8583 message in the terminal. Bitmap fields are easier to review side by side. #CLI #Protocols
+[1 picture]
+♡ 17  ⟳ 4  ↩ 0
+http://127.0.0.1:40777/@inez@protocols.example/106
+
+Inez @inez@protocols.example · 2026-11-28 09:45
+A short iso8583tool walkthrough: decode the message before debugging the transport. #ISO8583
+[1 video]
+♡ 17  ⟳ 4  ↩ 0
+http://127.0.0.1:40777/@inez@protocols.example/105
 ```
 
-`--dry-run` checks a post and the login and sends nothing:
+```console
+$ nstr timeline -n 2
+Yuna npub13vg35wzt3jcj3syrczz5yydycvhx8jhcqgnq0ydm43xc30f72m7s2a2gvq · 2026-11-28 10:00
+An animated scene for the people who collect small animations.
+NIP-05: yuna@atelier.example
+Thanks for the 21 and 100 sat zaps on the previous sketch.
+[1 picture]
+nostr:note1s85m8dvpgkuy0ep8l66ylz2r3pew90rllugralg0dp5a8mh8fnrs8h4vrm
+
+Yuna npub13vg35wzt3jcj3syrczz5yydycvhx8jhcqgnq0ydm43xc30f72m7s2a2gvq · 2026-11-28 09:59
+The animation loop, shared under the same public key on every relay.
+An independent artist can keep an audience when a relay closes.
+[1 video]
+nostr:note1xzqx5sy3yekwr3zkda87jssncw7crgmymmt9thd9pujhjj7c39zsnc4z86
+```
+
+`--json` prints the same keys on every client, so one `jq` line works with all four:
+
+```console
+$ bsky timeline -n 2 --json | jq -r '[.user.name, .files[0].type] | @tsv'
+Alice Chen	image
+Bob Tanaka	
+```
+
+```console
+$ msky timeline -n 2 --json | jq -r '[.user.name, .files[0].type] | @tsv'
+Alice Chen	image
+Ken	video
+```
+
+```console
+$ mstdn timeline -n 2 --json | jq -r '[.user.name, .files[0].type] | @tsv'
+Inez	image
+Inez	video
+```
+
+```console
+$ nstr timeline -n 2 --json | jq -r '[.user.name, .files[0].type] | @tsv'
+Yuna	image
+Yuna	video
+```
+
+`--dry-run` shows what would be posted and sends nothing:
+
+```console
+$ bsky post --dry-run 'Hello from the terminal'
+dry run: nothing was sent to 127.0.0.1:33639
+as @river.example
+text (23 of 300 characters):
+Hello from the terminal
+```
 
 ```console
 $ msky post --dry-run 'Hello from the terminal'
-dry run: nothing was sent to 127.0.0.1:40929
-as @river@127.0.0.1:40929, public
+dry run: nothing was sent to 127.0.0.1:35011
+as @river@127.0.0.1:35011, public
 text:
 Hello from the terminal
 no preview: the text has no link Misskey previews
 ```
 
+```console
+$ mstdn post --dry-run 'Hello from the terminal'
+dry run: nothing was sent to 127.0.0.1:40777
+as @sora@127.0.0.1:40777, public
+text (23 of 500 characters):
+Hello from the terminal
+```
+
+```console
+$ nstr post --dry-run 'Hello from the terminal'
+dry run: nothing was sent to 127.0.0.1:36219
+as npub1hc7u3lm3saust5xunndzrtd20u9h5xxhqh6fstsjh4ne7grxwp9qh6zf7d
+text:
+Hello from the terminal
+```
+
+Every post has `id`, `url`, `uri`, `createdAt`, `user` (`id`, `username`, `host`, `name`), `text`, `cw`, `likeCount`, `repostCount`, `repliesCount`, `files`, `replyId`, `quoteId` and `repostOf`; a client adds keys of its own after them, and a count Nostr does not keep is `null`. This shape is what this repository's main branch prints. Of the released versions, mstdn 0.1.0 and nstr 0.1.0 print it, bsky 0.15.0 prints the server's own objects (`--raw` on main), and msky 0.1.1 prints its older shape.
+
 | Command | bsky | msky | mstdn | nstr |
 |---|---|---|---|---|
-| `timeline`, `notifications`, `search`, `post`, `whoami` | Yes | Yes | Yes | Yes |
-| `author`, `thread`, `profile`, `download` | Yes | Yes | Yes | |
-| `like`, `repost`, `follow`, `mute`, `block`, `delete`, `report`, `chat` and their undo | Yes | Yes | | |
-| `login`, `logout`, `accounts` | Yes | Yes | Yes | |
+| `timeline`, `notifications`, `search`, `author`, `thread`, `profile`, `whoami`, `post`, `download` | Yes | Yes | Yes | Yes |
+| `like`, `repost`, `follow`, `mute`, `delete`, `report`, `chat`, and `unlike`, `unrepost`, `unfollow`, `unmute` | Yes | Yes | Yes | Yes |
+| `likes`, `reposts`, `followers`, `follows`, `mutes` (msky: `reactions` and `renotes` for the first two) | Yes | Yes | Yes | Yes |
+| `block`, `unblock`, `blocks` | Yes | Yes | Yes | Names for `mute`, `unmute`, `mutes`: Nostr has one list |
+| `login`, `logout`, `accounts` | Yes | Yes | Yes | Yes |
+| Only in this client | `feed`, `lists`, `list`, `app-passwords` | `note`, `servers` | `status`, `bookmark`, `bookmarks`, `favourites`, `lists`, `list` | `note`, `upload`, `profile-update`, `dm-relays` |
 
-`bsky author` reads an account's own feed page by page, so it leaves out nothing a search for `from:` can miss. `download` saves a post's pictures and video where `d` in the viewer does, and `author ... --download` saves those of every post it read. msky and mstdn take an access token in `MSKY_TOKEN` and `MSTDN_TOKEN` for posting from CI. Without a login, `mstdn search` reads only a hashtag's posts, since Mastodon's full-text search finds nothing for a visitor. `nstr post` signs a public text note and sends it once to each configured relay, and succeeds when one of them accepts it.
+`download` saves a post's pictures and video where `d` does in the full-screen client. msky and mstdn take an access token in `MSKY_TOKEN` and `MSTDN_TOKEN` for posting from CI. Without a login, `mstdn search` reads only a hashtag's posts, since Mastodon's full-text search finds nothing for a visitor. `nstr search` finds hashtags on any relay and text only on relays that offer NIP-50. `nstr post` sends a note once to each configured relay and succeeds when one of them accepts it.
 
 ## Environment
 
 | Meaning | bsky | msky | mstdn | nstr |
 |---|---|---|---|---|
-| Account or server for this run | `BSKY_ACCOUNT` (also `-a`) | `MSKY_HOST` (also `--host`) | `MSTDN_HOST` (also `--host`) | |
+| Account or server for this run | `BSKY_ACCOUNT` (also `-a`) | `MSKY_HOST` (also `--host`) | `MSTDN_HOST` (also `--host`) | `-a` |
 | Access token in place of the saved login | | `MSKY_TOKEN`, on `MSKY_HOST` only | `MSTDN_TOKEN`, on `MSTDN_HOST` only | |
 | Config folder | `BSKY_CONFIG_DIR` | `MSKY_CONFIG_DIR` | `MSTDN_CONFIG_DIR` | `NSTR_CONFIG_DIR` |
 | Picture cache; `off` for none | `BSKY_CACHE_DIR` | `MSKY_CACHE_DIR` | `MSTDN_CACHE_DIR` | |
-| Where files are saved | `BSKY_DOWNLOAD_DIR` | `MSKY_DOWNLOAD_DIR` | `MSTDN_DOWNLOAD_DIR` | |
-| `kitty`, `sixel` or `iterm2` | `BSKY_GRAPHICS` | `MSKY_GRAPHICS` | `MSTDN_GRAPHICS` | |
+| Where files are saved | `BSKY_DOWNLOAD_DIR` | `MSKY_DOWNLOAD_DIR` | `MSTDN_DOWNLOAD_DIR` | `downloads/` in the config folder |
+| `kitty`, `sixel` or `iterm2` | `BSKY_GRAPHICS` | `MSKY_GRAPHICS` | `MSTDN_GRAPHICS` | `NSTR_GRAPHICS` |
+| Timeline video; `0` off, `1` on | `BSKY_INLINE_VIDEO` | `MSKY_INLINE_VIDEO` | `MSTDN_INLINE_VIDEO` | `NSTR_INLINE_VIDEO` |
 | Program that opens links | `BSKY_BROWSER` | `MSKY_BROWSER` | `MSTDN_BROWSER` | |
 | PDS to log in to (also `--service`) | `BSKY_SERVICE` | | | |
 | Video upload service | `BSKY_VIDEO_SERVICE` | | | |
-| Timeline video playback; `0` off, `1` on | `BSKY_INLINE_VIDEO` | | | |
 | `off` for posts without a link card | `BSKY_LINK_CARDS` | | | |
 
 `LANG` picks the language unless one is chosen in the settings (mstdn and nstr read `LC_ALL` and `LC_MESSAGES` before it), and `NO_COLOR` turns color off.
 
+## Compatible servers
+
+Each test starts a server or relay in Docker on 127.0.0.1, from the project's own release image or release tag, and runs the client against it with [atago](https://github.com/nao1215/atago). No test touches a public server.
+
+| Client | Server | Image or source | Where it runs |
+|---|---|---|---|
+| mstdn | Mastodon 4.5.0 | `ghcr.io/mastodon/mastodon:v4.5.0` | Nightly CI |
+| mstdn | GoToSocial 0.19.0 | `superseriousbusiness/gotosocial:0.19.0` | Nightly CI and every pull request |
+| msky | Misskey 2025.12.0 | `misskey/misskey:2025.12.0` | Nightly CI |
+| msky | Sharkey 2025.4.3 | `registry.activitypub.software/transfem-org/sharkey:2025.4.3` | Nightly CI |
+| nstr | strfry 1.0.1 | Built from the `1.0.1` tag | Nightly CI and every pull request |
+| nstr | nostr-rs-relay 0.10.0 | Built from the `0.10.0` tag | Nightly CI and every pull request |
+| mstdn | Pleroma 2.11.0 | `git.pleroma.social/pleroma/pleroma:v2.11.0` | Local runs only |
+| mstdn | Akkoma 3.20.0 | Built from Akkoma's CI image | Local runs only |
+
+bsky has no server test. All four clients are also tested against mock servers that atago starts for each scenario; these check screens, requests and files, but not how a real server answers. The [compatibility record](doc/compat.md) lists what passed on each server and the known limits, and the [E2E scenario index](doc/e2e/) separates the mock suites from the server suites.
+
 ## Other terminal clients
 
-From their READMEs and source, September 2026.
+From their READMEs and source, November 2026. "Not stated" means their documents do not say. mattn/bsky installs a command also named `bsky`.
 
 | | bsky | [tuisky](https://github.com/sugyan/tuisky) | [mattn/bsky](https://github.com/mattn/bsky) |
 |---|---|---|---|
 | Written in | Rust | Rust | Go |
 | Interface | Full screen, and commands | Full screen | Commands |
 | Pictures and videos | Drawn in the terminal | Links to the browser | Not shown |
-| Several columns | Yes | Yes | Not applicable |
-| Several accounts | Yes | Yes | Yes |
-| Refreshes by itself | Chat only | Yes | `stream` |
+| Timeline refreshes by itself | No | Yes | `stream` command |
 | Notifications | Yes | No | Yes |
 | Direct messages | Yes | No | Yes |
-| Posting | Text, pictures, video, reply, quote | Text, pictures, quote | Text, pictures, video, reply, quote |
-| Mute and block | Yes | No | Yes |
-| Lists, report, app passwords | Yes | No | Yes |
-| Invite codes | No | No | Yes |
+| Several accounts | Yes | Yes | Yes |
+| Key bindings | Fixed | Set in a TOML file | Not applicable |
 | JSON output | Every command | No | Most commands |
-| Key bindings | Fixed | Set in TOML | Not applicable |
-| MCP server | No | No | Yes |
-
-From their READMEs, November 2026.
 
 | | msky | [misskey-cli](https://github.com/mikuta0407/misskey-cli) | [Misskey-TUI](https://github.com/yulog/misskey-tui) |
 |---|---|---|---|
 | Written in | Rust | Go | Go |
 | Interface | Full screen, and commands | Commands | Full screen |
 | Pictures and videos | Drawn in the terminal | Marked as attached | Not shown |
-| Timelines | Home, local, global, social (commands) | Home, local, global, streaming | Home, local, social, global |
-| Several columns | Yes | Not applicable | No |
-| Several servers | Yes | Yes | No |
+| Timeline refreshes by itself | No | Yes, by streaming | Not stated |
 | Notifications | Yes | No | No |
-| Chat | Yes | No | No |
-| Posting | Text, pictures, video, reply, quote, content warning | Text, reply, renote, delete | Text, reply, renote |
-| Follow, mute and block | Yes | No | No |
-| Search | Notes and accounts | No | No |
+| Direct messages | On servers with the chat API | No | No |
+| Several accounts | One per server | Yes | No |
+| Key bindings | Fixed | Not applicable | Not stated |
 | JSON output | Every command | No | Not applicable |
-| Login | MiAuth in the browser | Access token in a TOML file | Access token in a JSON file |
+
+| | mstdn | [toot](https://github.com/ihabunek/toot) | [mastui](https://github.com/kimusan/mastui) |
+|---|---|---|---|
+| Written in | Rust | Python | Python |
+| Interface | Full screen, and commands | Commands | Full screen |
+| Pictures and videos | Drawn in the terminal | In an external viewer | Pictures drawn in the terminal |
+| Timeline refreshes by itself | No | Not stated | Yes |
+| Notifications | Yes | Yes | Mentions |
+| Direct messages | Yes | Yes | Yes |
+| Several accounts | One per server | Yes | Yes |
+| Key bindings | Fixed | Not stated | Set in a keymap editor |
+| JSON output | Every command | Yes | Not stated |
+
+| | nstr | [algia](https://github.com/mattn/algia) | [nostui](https://github.com/akiomik/nostui) |
+|---|---|---|---|
+| Written in | Rust | Go | Rust |
+| Interface | Full screen, and commands | Commands | Full screen |
+| Pictures and videos | Drawn in the terminal | Not stated | Not stated |
+| Timeline refreshes by itself | No | `stream` command | Yes |
+| Notifications | Yes | Not stated | Mentions |
+| Direct messages | Yes (NIP-17) | Yes (NIP-17 and NIP-04) | Not stated |
+| Several accounts | Yes | Yes | Not stated |
+| Key bindings | Fixed | Not applicable | Set in a config file |
+| JSON output | Every command | Yes | No |
 
 ## Testing
 
@@ -280,8 +392,6 @@ From their READMEs, November 2026.
 | Fuzzing | Panics and wrong answers on malformed videos, posts, web pages and protocol messages | All four |
 | Mutation tests | Lines the tests run but whose answer no test checks | All four |
 | Benchmarks ([himorime](https://github.com/nao1215/himorime)) | Slower start-up and commands slipping in unnoticed | All four |
-
-The [E2E scenario index](doc/e2e/) separates mock suites from disposable-server suites; the [compatibility record](doc/compat.md) lists tested versions, dates and timings from local runs, and the [nightly compatibility workflow](.github/workflows/compat.yml) uploads its reports.
 
 ## Contributing
 

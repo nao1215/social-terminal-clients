@@ -1,0 +1,174 @@
+version: '1'
+suite:
+  name: msky specified recipients
+secrets:
+- recipient-fixture
+scenarios:
+- name: specified post reply and quote validate locally and resolve recipients before
+    writes
+  mock_servers:
+  - name: api
+    routes:
+    - method: POST
+      path: /api/i
+      json:
+        id: me
+        username: me
+    - method: POST
+      path: /api/users/show
+      json:
+        id: recipient
+        username: bob
+    - method: POST
+      path: /api/notes/show
+      json:
+        id: original
+    - method: POST
+      path: /api/notes/create
+      json:
+        createdNote:
+          id: private
+    - method: POST
+      path: /api/drive/files/create
+      json:
+        id: file
+  steps:
+  - run:
+      command: msky post private --visibility specified --json
+      env: &id001
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_HOST: ${api.url}
+        MSKY_TOKEN: recipient-fixture
+  - assert:
+      exit_code: 1
+  - run:
+      command: msky post private --to @bob --json
+      env: *id001
+  - assert:
+      exit_code: 1
+  - run:
+      command: msky post private --visibility home --to @bob --json
+      env: *id001
+  - assert:
+      exit_code: 1
+  - run:
+      command: msky post private --visibility followers --to @bob --json
+      env: *id001
+  - assert:
+      exit_code: 1
+  - run:
+      command: msky post private --visibility specified --to "bad name" --json
+      env: *id001
+  - assert:
+      exit_code: 1
+  - assert:
+      mock:
+        name: api
+        path: /api/i
+        count: 0
+  - assert:
+      mock:
+        name: api
+        path: /api/meta
+        count: 0
+  - assert:
+      mock:
+        name: api
+        path: /api/users/show
+        count: 0
+  - assert:
+      mock:
+        name: api
+        path: /api/drive/files/create
+        count: 0
+  - assert:
+      mock:
+        name: api
+        path: /api/notes/create
+        count: 0
+  - run:
+      command: msky post private --visibility specified --to @bob --to @bob@remote.test
+        --dry-run --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.post.visibleUserIds
+          equals:
+          - recipient
+  - assert:
+      mock:
+        name: api
+        path: /api/notes/create
+        count: 0
+  - run:
+      command: msky post private --visibility specified --to @bob  --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.visibleUserIds
+          equals:
+          - recipient
+  - assert:
+      mock:
+        name: api
+        path: /api/notes/create
+        body:
+          json:
+          - path: $.visibleUserIds
+            equals:
+            - recipient
+          - path: $.visibility
+            equals: specified
+  - run:
+      command: msky post private --visibility specified --to @bob --reply original
+        --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.visibleUserIds
+          equals:
+          - recipient
+  - assert:
+      mock:
+        name: api
+        path: /api/notes/create
+        body:
+          json:
+          - path: $.visibleUserIds
+            equals:
+            - recipient
+          - path: $.visibility
+            equals: specified
+  - run:
+      command: msky post private --visibility specified --to @bob --quote original
+        --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.visibleUserIds
+          equals:
+          - recipient
+  - assert:
+      mock:
+        name: api
+        path: /api/notes/create
+        body:
+          json:
+          - path: $.visibleUserIds
+            equals:
+            - recipient
+          - path: $.visibility
+            equals: specified
+  - assert:
+      mock:
+        name: api
+        path: /api/notes/create
+        count: 3

@@ -54,6 +54,7 @@ pub(crate) struct Compose {
     /// The content warning, when ctrl+w turned it on.
     pub cw: Option<TextInput>,
     pub visibility: Visibility,
+    pub recipients: TextInput,
     pub media: Vec<Attached>,
     /// What typing goes to: 0 the text, then the warning when it is on,
     /// then the alt text of each attachment.
@@ -71,6 +72,7 @@ impl Compose {
             input: TextInput::multi(""),
             cw: None,
             visibility: Visibility::Public,
+            recipients: TextInput::single(""),
             media: Vec::new(),
             focus: 0,
             reply,
@@ -80,9 +82,23 @@ impl Compose {
         }
     }
 
+    pub(crate) fn to(&self) -> Vec<String> {
+        if self.visibility == Visibility::Specified {
+            self.recipients
+                .text()
+                .split_whitespace()
+                .map(str::to_string)
+                .collect()
+        } else {
+            Vec::new()
+        }
+    }
+
     /// How many fields take typing.
     fn fields(&self) -> usize {
-        1 + usize::from(self.cw.is_some()) + self.media.len()
+        1 + usize::from(self.cw.is_some())
+            + usize::from(self.visibility == Visibility::Specified)
+            + self.media.len()
     }
 
     /// The field typing goes to.
@@ -91,13 +107,21 @@ impl Compose {
         match (self.focus, &mut self.cw) {
             (0, _) => &mut self.input,
             (1, Some(cw)) => cw,
-            (i, _) => &mut self.media[i - 1 - cw].alt,
+            (i, _) if self.visibility == Visibility::Specified && i == 1 + cw => {
+                &mut self.recipients
+            }
+            (i, _) => {
+                &mut self.media[i - 1 - cw - usize::from(self.visibility == Visibility::Specified)]
+                    .alt
+            }
         }
     }
 
     /// The index of the attachment whose alt text has focus, if one has.
     pub(crate) fn focused_media(&self) -> Option<usize> {
-        let first = 1 + usize::from(self.cw.is_some());
+        let first = 1
+            + usize::from(self.cw.is_some())
+            + usize::from(self.visibility == Visibility::Specified);
         self.focus.checked_sub(first)
     }
 
@@ -112,13 +136,20 @@ fn next_visibility(v: Visibility) -> Visibility {
     match v {
         Visibility::Public => Visibility::Home,
         Visibility::Home => Visibility::Followers,
-        Visibility::Followers => Visibility::Public,
+        Visibility::Followers => Visibility::Specified,
+        Visibility::Specified => Visibility::Public,
     }
 }
 
 /// Why `c` cannot be sent, if it cannot. The length of the text is the
 /// server's to say, from its `meta`, when the note is sent.
 fn problem(c: &Compose) -> Option<String> {
+    if c.visibility == Visibility::Specified && c.to().is_empty() {
+        return Some("enter at least one recipient in To".into());
+    }
+    if let Err(e) = crate::cli::post::validate_recipients(c.visibility, &c.to()) {
+        return Some(e.message().to_string());
+    }
     let text = c.input.text();
     if text.trim().is_empty() && c.media.is_empty() && c.quote.is_none() {
         return Some("the note is empty".into());
@@ -242,7 +273,11 @@ impl App {
         {
             c.visibility = match n.visibility.as_deref() {
                 Some("home") => Visibility::Home,
-                Some("followers" | "specified") => Visibility::Followers,
+                Some("followers") => Visibility::Followers,
+                Some("specified") => {
+                    c.recipients = TextInput::single(&r.who);
+                    Visibility::Specified
+                }
                 _ => Visibility::Public,
             };
         }
@@ -251,7 +286,6 @@ impl App {
 
     /// A key in the composer.
     pub(super) fn compose_key(&mut self, key: KeyEvent) -> Jobs {
-        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         let start = browse_start(&self.browse_from);
         let Some(Overlay::Compose(c)) = &mut self.overlay else {
             return Vec::new();
@@ -283,11 +317,15 @@ impl App {
             return Vec::new();
         }
         let fields = c.fields();
-        match key.code {
-            KeyCode::Esc => self.overlay = None,
-            KeyCode::Tab => c.focus = (c.focus + 1) % fields,
-            KeyCode::BackTab => c.focus = (c.focus + fields - 1) % fields,
-            KeyCode::Char('w') if ctrl => {
+        match terminal_kit::composer::action(key) {
+            terminal_kit::composer::Action::Cancel => self.overlay = None,
+            terminal_kit::composer::Action::Next => {
+                c.focus = terminal_kit::composer::next_field(c.focus, fields, false)
+            }
+            terminal_kit::composer::Action::Previous => {
+                c.focus = terminal_kit::composer::next_field(c.focus, fields, true)
+            }
+            terminal_kit::composer::Action::Warning => {
                 if c.cw.take().is_none() {
                     c.cw = Some(TextInput::single(""));
                     c.focus = 1;
@@ -295,8 +333,15 @@ impl App {
                     c.focus = 0;
                 }
             }
-            KeyCode::Char('p') if ctrl => c.visibility = next_visibility(c.visibility),
-            KeyCode::Char('o') if ctrl => {
+            terminal_kit::composer::Action::Visibility => {
+                c.visibility = next_visibility(c.visibility);
+                c.focus = if c.visibility == Visibility::Specified {
+                    1 + usize::from(c.cw.is_some())
+                } else {
+                    0
+                };
+            }
+            terminal_kit::composer::Action::Attach => {
                 let room = MAX_PICTURES.saturating_sub(c.media.len());
                 if c.media.iter().any(Attached::is_video) {
                     self.error("a note with a video can have nothing else attached");
@@ -307,12 +352,12 @@ impl App {
                 }
             }
             // The file whose alt text is being typed, or the last.
-            KeyCode::Char('x') if ctrl && !c.media.is_empty() => {
+            terminal_kit::composer::Action::Remove if !c.media.is_empty() => {
                 let i = c.focused_media().unwrap_or(c.media.len() - 1);
                 c.media.remove(i);
                 c.focus = c.focus.min(c.fields() - 1);
             }
-            KeyCode::Char('s') if ctrl => {
+            terminal_kit::composer::Action::Send => {
                 if let Some(why) = problem(c) {
                     self.error(why);
                     return Vec::new();
@@ -322,6 +367,7 @@ impl App {
                     text: c.input.text().trim().to_string(),
                     cw: c.cw.as_ref().map(TextInput::text),
                     visibility: c.visibility,
+                    to: c.to(),
                     reply: c.reply.as_ref().map(|t| t.id.clone()),
                     renote: c.quote.as_ref().map(|t| t.id.clone()),
                     files: c

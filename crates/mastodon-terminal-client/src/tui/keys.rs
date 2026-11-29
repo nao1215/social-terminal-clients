@@ -214,214 +214,133 @@ pub(crate) fn help() -> Vec<(&'static str, Vec<Hint>)> {
 }
 
 /// The bindings worth showing under the current view, most useful first.
+/// Hints are ordered by importance within each screen; help is reserved by chrome.
 pub(crate) fn hints(app: &App) -> Vec<Hint> {
-    if app.overlay.is_none() && app.search.editing {
-        return terminal_kit::view::search_edit_hints(true, crate::i18n::current());
-    }
-    if app.overlay.is_none() && app.threads.is_empty() && app.search_results() {
-        return terminal_kit::view::search_result_hints(
-            app.search.result_accounts,
-            crate::i18n::current(),
-        );
-    }
+    let hints = || {
+        if app.overlay.is_none() && app.search.editing {
+            return terminal_kit::view::search_edit_hints(true, terminal_kit::i18n::Lang::En);
+        }
 
-    translated(view_hints(app))
-}
-
-/// The hints with what each does in the language in use.
-fn translated(mut v: Vec<Hint>) -> Vec<Hint> {
-    for h in &mut v {
-        h.1 = t(h.1);
-    }
-    v
-}
-
-fn view_hints(app: &App) -> Vec<Hint> {
-    match &app.overlay {
-        Some(Overlay::Login { waiting: true, .. }) => {
-            return vec![("o", n!("open browser")), ("esc", n!("cancel"))];
-        }
-        Some(Overlay::Login { waiting: false, .. }) => {
-            return vec![("enter", n!("log in")), ("esc", n!("cancel"))];
-        }
-        Some(Overlay::Logout { .. }) => return vec![("y", n!("log out")), ("esc", n!("cancel"))],
-        Some(Overlay::SettingText { .. }) => {
-            return vec![("enter", n!("save")), ("esc", n!("cancel"))];
-        }
-        Some(Overlay::Accounts { .. }) => {
-            return vec![
-                ("j k", n!("move")),
-                ("enter", n!("choose")),
-                ("a", n!("add account")),
-                ("x", n!("log out")),
-                ("esc", n!("close")),
-            ];
-        }
-        Some(Overlay::CloseColumn(_)) => {
-            return vec![("y", n!("confirm")), (t("any other key"), n!("cancel"))];
-        }
-        Some(Overlay::AddColumn { .. }) => {
-            return vec![
-                ("j k", n!("move")),
-                ("enter", n!("choose")),
-                ("esc", n!("cancel")),
-            ];
-        }
-        Some(Overlay::EditProfile(_)) => {
-            return vec![
-                ("ctrl+s", n!("save changed fields")),
-                ("tab", n!("next field")),
-                ("ctrl+o", n!("choose avatar or header")),
-                ("space", n!("toggle the focused flag")),
-                ("esc", n!("cancel")),
-            ];
-        }
-        Some(Overlay::Confirm(_)) => {
-            return vec![("y", n!("confirm")), (t("any other key"), n!("cancel"))];
-        }
-        Some(Overlay::Report(r)) => {
-            return if r.confirming {
-                vec![("y", n!("confirm")), (t("any other key"), n!("cancel"))]
-            } else {
-                vec![
-                    ("tab", n!("optional comment")),
-                    (
-                        if r.writing { "ctrl+enter" } else { "enter" },
-                        n!("confirm"),
-                    ),
-                    ("esc", n!("close")),
-                ]
-            };
-        }
-        Some(Overlay::Help { .. }) => return vec![("j k", n!("scroll")), ("esc", n!("close"))],
-        Some(Overlay::Themes { .. }) => {
-            return vec![
-                ("j k", n!("preview")),
-                ("enter", n!("apply")),
-                ("esc", n!("cancel")),
-            ];
-        }
-        Some(Overlay::Actions { .. }) => {
-            return vec![
-                ("j k", n!("move")),
-                ("enter", n!("do it")),
-                ("esc", n!("close")),
-            ];
-        }
-        Some(Overlay::Compose(c)) => {
-            if c.browser.is_some() {
+        match &app.overlay {
+            Some(Overlay::Login { waiting: true, .. }) => {
+                return vec![("o", n!("open browser")), ("esc", n!("cancel"))];
+            }
+            Some(Overlay::Login { waiting: false, .. }) => {
+                return vec![("enter", n!("log in")), ("esc", n!("cancel"))];
+            }
+            Some(Overlay::Logout { .. }) => {
+                return vec![("y", n!("log out")), ("esc", n!("cancel"))];
+            }
+            Some(Overlay::SettingText { .. }) => {
+                return vec![("enter", n!("save")), ("esc", n!("cancel"))];
+            }
+            Some(Overlay::Accounts { .. }) => {
                 return vec![
+                    ("j k", n!("move")),
                     ("enter", n!("choose")),
-                    ("space", n!("mark")),
-                    ("h", n!("parent folder")),
-                    (".", n!("hidden files")),
+                    ("a", n!("add account")),
+                    ("x", n!("log out")),
+                    ("esc", n!("close")),
+                ];
+            }
+            Some(Overlay::CloseColumn(_)) => {
+                return vec![("y", n!("confirm")), (t("any other key"), n!("cancel"))];
+            }
+            Some(Overlay::AddColumn { .. }) => {
+                return terminal_kit::hints::menu(n!("choose"), n!("cancel"));
+            }
+            Some(Overlay::EditProfile(_)) => {
+                return vec![
+                    ("ctrl+s", n!("save changed fields")),
+                    ("tab", n!("next field")),
+                    ("ctrl+o", n!("choose avatar or header")),
+                    ("space", n!("toggle the focused flag")),
                     ("esc", n!("cancel")),
                 ];
             }
-            let mut v = vec![
-                ("ctrl+s", n!("send")),
-                ("ctrl+o", n!("attach")),
-                ("ctrl+x", n!("remove attachment")),
-                ("ctrl+w", n!("warning")),
-                ("ctrl+p", n!("visibility")),
-            ];
-            v.push(("ctrl+q", n!("quote approval")));
-            if c.warning.is_some() || !c.media.is_empty() {
-                v.push(("tab", n!("next field")));
+            Some(Overlay::Confirm(_)) => {
+                return vec![("y", n!("confirm")), (t("any other key"), n!("cancel"))];
             }
-            v.push(("esc", n!("cancel")));
-            return v;
+            Some(Overlay::Report(r)) => {
+                return if r.confirming {
+                    vec![("y", n!("confirm")), (t("any other key"), n!("cancel"))]
+                } else {
+                    vec![
+                        ("tab", n!("optional comment")),
+                        (
+                            if r.writing { "ctrl+enter" } else { "enter" },
+                            n!("confirm"),
+                        ),
+                        ("esc", n!("close")),
+                    ]
+                };
+            }
+            Some(Overlay::Help { .. }) => return vec![("j k", n!("scroll")), ("esc", n!("close"))],
+            Some(Overlay::Themes { .. }) => {
+                return vec![
+                    ("j k", n!("preview")),
+                    ("enter", n!("apply")),
+                    ("esc", n!("cancel")),
+                ];
+            }
+            Some(Overlay::Actions { .. }) => {
+                return terminal_kit::hints::menu(n!("do it"), n!("close"));
+            }
+            Some(Overlay::Compose(c)) => {
+                if c.browser.is_some() {
+                    return terminal_kit::hints::attachments();
+                }
+                let mut v = vec![
+                    ("ctrl+s", n!("send")),
+                    ("esc", n!("cancel")),
+                    ("ctrl+o", n!("attach")),
+                    ("ctrl+x", n!("remove attachment")),
+                    ("ctrl+w", n!("warning")),
+                    ("ctrl+p", n!("visibility")),
+                ];
+                v.push(("ctrl+q", n!("quote approval")));
+                if c.warning.is_some() || !c.media.is_empty() {
+                    v.push(("tab", n!("next field")));
+                }
+                return v;
+            }
+            Some(Overlay::Settings { .. }) => {
+                return vec![
+                    ("j k", n!("move")),
+                    ("enter", n!("choose")),
+                    ("x", n!("reset to default")),
+                    ("esc", n!("close")),
+                ];
+            }
+            Some(Overlay::Languages { .. }) => {
+                return terminal_kit::hints::menu(n!("choose"), n!("close"));
+            }
+            Some(Overlay::Viewer { files, index, .. }) => {
+                return terminal_kit::hints::viewer(
+                    files.get(*index).is_some_and(|f| f.kind != "image"),
+                    true,
+                );
+            }
+            None => {}
         }
-        Some(Overlay::Settings { .. }) => {
+        if app.threads.is_empty() && app.search_results() {
+            return terminal_kit::hints::search_results(app.search.result_accounts);
+        }
+        if app.tab == Tab::Chat && app.threads.is_empty() {
             return vec![
-                ("j k", n!("move")),
-                ("enter", n!("choose")),
-                ("x", n!("reset to default")),
-                ("esc", n!("close")),
+                ("enter", n!("open and mark read / send message")),
+                ("i", n!("write a message")),
+                ("esc", n!("stop writing / close conversation")),
+                ("?", n!("help")),
             ];
         }
-        Some(Overlay::Languages { .. }) => {
-            return vec![
-                ("j k", n!("move")),
-                ("enter", n!("choose")),
-                ("esc", n!("close")),
-            ];
-        }
-        Some(Overlay::Viewer { .. }) => {
-            return vec![
-                ("h l", n!("previous / next file")),
-                ("r", n!("replay video")),
-                ("d", n!("save")),
-                ("o", n!("open")),
-                ("esc", n!("close")),
-            ];
-        }
-        None => {}
-    }
-    if app.tab == Tab::Chat && app.threads.is_empty() {
-        return vec![
-            ("enter", n!("open and mark read / send message")),
-            ("i", n!("write a message")),
-            ("esc", n!("stop writing / close conversation")),
-            ("?", n!("help")),
-        ];
-    }
 
-    if !app.threads.is_empty() {
-        return vec![
-            ("?", n!("help")),
-            ("j k", n!("move")),
-            (".", n!("actions")),
-            ("esc", n!("back")),
-        ];
-    }
-    let mut v: Vec<Hint> = match app.tab {
-        Tab::Notifications => vec![
-            ("j k", n!("move")),
-            ("tab", n!("next tab")),
-            (".", n!("actions")),
-            ("R", n!("refresh")),
-        ],
-        _ => vec![
-            ("j k", n!("move")),
-            ("tab", n!("next tab")),
-            (".", n!("actions")),
-            ("n", n!("post")),
-            ("R", n!("refresh")),
-        ],
+        if !app.threads.is_empty() {
+            return terminal_kit::hints::thread();
+        }
+        terminal_kit::hints::list(false)
     };
-    // Help comes first: a narrow terminal cuts the row from the right, and
-    // `?` is the key that leads to every other one.
-    v.insert(0, ("?", n!("help")));
-    v.insert(1, ("/", n!("search")));
-    if app
-        .selected()
-        .is_some_and(|s| s.card.is_some() && app.text_shown(s))
-    {
-        v.insert(1, ("O", n!("open link card")));
-    }
-    if app.tab == Tab::Profile && app.profile.account.as_ref().is_some_and(|a| app.own(a)) {
-        v.push(("e", n!("edit your own profile")));
-    }
-    if app.tab == Tab::Profile {
-        v.push(("m", n!("message the profile account")));
-    }
-    v.push(("enter", n!("open profile")));
-    v.push(("space", n!("open pictures and videos")));
-    v.push(("f", n!("follow")));
-    v.push(("M B", n!("mute / block")));
-    v.push(("!", n!("report")));
-    v.push(("D", n!("delete")));
-    if app.tab == Tab::Home {
-        v.push(("+", n!("add column")));
-    }
-    if app.in_deck() {
-        v.push(("H L", n!("previous / next column")));
-        v.push(("x", n!("close column")));
-    }
-    v.push(("Q", n!("quote")));
-    v.push(("q", n!("quit")));
-    v
+    terminal_kit::hints::translated(hints(), t)
 }
 
 /// What `.` offers on the selected status: the keys that act on it, each
@@ -459,7 +378,7 @@ pub(crate) fn actions(app: &App) -> Vec<Hint> {
     }
     v.push(("!", n!("report")));
     let Some(s) = app.selected() else {
-        return translated(v);
+        return terminal_kit::hints::translated(v, t);
     };
     // Keep the established status action order for the actions menu.
     let mut status = status_actions(app, s);
@@ -484,7 +403,7 @@ pub(crate) fn actions(app: &App) -> Vec<Hint> {
     }
     v.push(("o", n!("open it in the web browser")));
     v.push(("c", n!("copy its address")));
-    translated(v)
+    terminal_kit::hints::translated(v, t)
 }
 
 fn status_actions(app: &App, s: &Status) -> Vec<Hint> {

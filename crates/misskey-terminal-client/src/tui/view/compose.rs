@@ -6,7 +6,6 @@ pub(super) use terminal_kit::view::draw_single_input;
 
 use super::*;
 use crate::tui::app::Compose;
-use crate::tui::theme::MisskeyStyles;
 
 /// Size of a picture's thumbnail in the composer, in cells, as bsky's.
 const THUMB: (u16, u16) = (14, 5);
@@ -24,47 +23,50 @@ pub(super) fn draw_compose(
         (None, None) => (i18n::t("New note").to_string(), None),
     };
     let n = c.media.len() as u16;
-    let pics_h = if n > 0 { THUMB.1 + n } else { 0 };
-    let cw_h = u16::from(c.cw.is_some());
-    let inner = popup(frame, area, 72, 14 + pics_h + cw_h, &title, t);
-    let quote_h = if target.is_some() { 2 } else { 0 };
-    let pics_h = pics_h.min(inner.height.saturating_sub(quote_h + cw_h + 2));
-    let [quote, cw_row, text, pics, foot] = Layout::vertical([
-        Constraint::Length(quote_h),
-        Constraint::Length(cw_h),
-        Constraint::Min(1),
-        Constraint::Length(pics_h),
-        Constraint::Length(1),
-    ])
-    .areas(inner);
-    if let Some(tg) = target {
-        let mark = if c.reply.is_some() { "↩" } else { "❝" };
-        frame.render_widget(
-            Paragraph::new(truncate(
-                &format!("{mark} {}: {}", tg.who, tg.excerpt),
-                usize::from(quote.width),
-            ))
-            .style(t.dim()),
-            quote,
-        );
-    }
+    let recipients = u16::from(c.visibility == crate::cli::Visibility::Specified);
     let typing = !c.sending && c.browser.is_none();
-    if let Some(cw) = &c.cw {
-        let label = " CW: ";
-        frame.render_widget(Paragraph::new(label).style(t.warn()), cw_row);
-        let field = Rect {
-            x: cw_row.x + 5,
-            width: cw_row.width.saturating_sub(6),
-            ..cw_row
-        };
-        draw_single_input(frame, field, cw, typing && c.cw_focused());
+    let regions = terminal_kit::composer::draw(
+        frame,
+        area,
+        terminal_kit::composer::Composer {
+            title: &title,
+            context: target
+                .map(|tg| {
+                    Line::raw(format!(
+                        "{} {}: {}",
+                        if c.reply.is_some() { "↩" } else { "❝" },
+                        tg.who,
+                        tg.excerpt
+                    ))
+                })
+                .into_iter()
+                .collect(),
+            warning: c.cw.as_ref(),
+            input: &c.input,
+            text_focus: typing && c.focus == 0,
+            warning_focus: typing && c.cw_focused(),
+            attachment_rows: (if n > 0 { THUMB.1 + n } else { 0 }) + recipients,
+        },
+        t,
+    );
+    let mut pics = regions.attachments;
+    if recipients > 0 && pics.height > 0 {
+        let row = Rect { height: 1, ..pics };
+        frame.render_widget(Paragraph::new(" To: ").style(t.dim()), row);
+        draw_single_input(
+            frame,
+            Rect {
+                x: row.x + 5.min(row.width),
+                width: row.width.saturating_sub(5),
+                ..row
+            },
+            &c.recipients,
+            typing && c.focus == 1 + usize::from(c.cw.is_some()),
+        );
+        pics.y += 1;
+        pics.height -= 1;
     }
-    let text_area = Rect {
-        x: text.x + 1,
-        width: text.width.saturating_sub(2),
-        ..text
-    };
-    draw_multi_input(frame, text_area, &c.input, typing && c.focus == 0);
+    let foot = regions.footer;
     if n > 0 {
         draw_attachments(frame, pics, c, images, typing, t);
     }
@@ -76,6 +78,7 @@ pub(super) fn draw_compose(
             crate::cli::Visibility::Public => i18n::t("public"),
             crate::cli::Visibility::Home => i18n::t("home"),
             crate::cli::Visibility::Followers => i18n::t("followers"),
+            crate::cli::Visibility::Specified => i18n::t("specified"),
         };
         format!(
             "{}  ·  {who}",
@@ -101,79 +104,42 @@ fn draw_attachments(
     typing: bool,
     t: &Theme,
 ) {
-    let n = c.media.len() as u16;
-    let room = area.height >= THUMB.1 + n;
-    let thumbs = c.browser.is_none() && room;
-    let top = if room { THUMB.1 } else { 0 };
-    let rows = area.height.saturating_sub(top);
-    let shown = if n > rows { rows.saturating_sub(1) } else { n };
-    for (i, a) in c.media.iter().enumerate().take(usize::from(shown)) {
-        let i16 = i as u16;
-        let x = area.x + 1 + i16 * (THUMB.0 + 1);
-        if thumbs && x + THUMB.0 <= area.right() {
-            let r = Rect {
-                x,
-                y: area.y,
-                width: THUMB.0,
-                height: THUMB.1,
-            };
-            if a.is_video() {
-                frame.render_widget(
-                    Paragraph::new("▶ video")
-                        .alignment(ratatui::layout::Alignment::Center)
-                        .block(Block::bordered().border_style(t.dim())),
-                    r,
-                );
+    use terminal_kit::composer::{Attachment, Preview};
+    let items: Vec<_> = c
+        .media
+        .iter()
+        .enumerate()
+        .map(|(i, a)| {
+            let detail = String::new();
+            let preview = if a.is_video() {
+                Preview::Video(vec![Line::raw("▶ video")])
             } else {
-                images.draw_file(frame, r, &a.path);
+                Preview::Image(&a.path)
+            };
+            Attachment {
+                name: a
+                    .path
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned(),
+                detail,
+                alt: &a.alt,
+                focused: typing && c.focused_media() == Some(i),
+                preview,
             }
-        }
-        let row = Rect {
-            y: area.y + top + i16,
-            height: 1,
-            ..area
-        };
-        if row.y >= area.bottom() {
-            break;
-        }
-        let focused = typing && c.focused_media() == Some(i);
-        let name = a
-            .path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let label = format!(" {} {}  {} ", i + 1, truncate(&name, 20), i18n::t("alt:"));
-        let label_w = cells(&label) as u16;
-        let style = if focused { t.accent().bold() } else { t.dim() };
-        frame.render_widget(Paragraph::new(label).style(style), row);
-        let field = Rect {
-            x: row.x + label_w.min(row.width),
-            width: row.width.saturating_sub(label_w + 1),
-            ..row
-        };
-        if a.alt.is_empty() && !focused {
-            frame.render_widget(
-                Paragraph::new(i18n::t("(none; tab to describe it)")).style(t.dim()),
-                field,
-            );
-        } else {
-            draw_single_input(frame, field, &a.alt, focused);
-        }
-    }
-    if n > shown {
-        frame.render_widget(
-            Paragraph::new(format!(
-                " {}",
-                i18n::tf("and {} more", &[&(n - shown).to_string()])
-            ))
-            .style(t.dim()),
-            Rect {
-                y: area.y + top + shown,
-                height: 1,
-                ..area
-            },
-        );
-    }
+        })
+        .collect();
+    terminal_kit::composer::attachments(
+        frame,
+        area,
+        &items,
+        c.browser.is_none(),
+        (i18n::t("alt:"), i18n::t("(none; tab to describe it)")),
+        |n| i18n::tf("and {} more", &[&n.to_string()]),
+        images,
+        t,
+    );
 }
 
 /// The reactions `e` offers: what is typed, then the choices, each with

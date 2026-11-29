@@ -39,6 +39,12 @@
 # kitty runs as an X11 window so ffmpeg can capture it, and the keys are sent
 # with kitty's remote control.
 set -eu
+# DISPLAY=:99 doc/record-demo.sh readme records demo.gif, viewer.gif,
+# thread.png and compose.png from the local fixture with disposable config.
+# Dispatch before any legacy mode can inspect the user's settings.
+if [ "${1:-}" = readme ]; then
+  exec sh "$(dirname "$0")/../../../scripts/record-readme.sh" msky
+fi
 # Your own account is recorded on your own PC only.
 if [ "${1:-demo}" = demo ] && { [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; }; then
   echo "demo records your own account and runs on your own PC only; on CI use demo-fake" >&2
@@ -432,5 +438,5 @@ case "${1:-demo}" in
   demo-fake) demo_fake ;;
   columns) demo_columns ;;
   screens) screens ;;
-  *) echo "usage: $0 [demo|demo-fake]" >&2; exit 2 ;;
+  *) echo "usage: $0 [readme|demo|demo-fake|columns|screens]" >&2; exit 2 ;;
 esac

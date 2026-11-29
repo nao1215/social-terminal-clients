@@ -1,12 +1,13 @@
 //! Drawing helpers for terminal clients built on ratatui and crossterm.
 //!
-//! None of it knows what the client shows: it lays text out in terminal
-//! cells, edits a line or a box of text, scales pictures to the cells they
-//! are drawn in, reads key events (emoji included on Windows), puts text in
-//! the terminal's clipboard, names the colors a screen is drawn in, checks
-//! the terminal before the UI starts, takes the screen over and gives it
-//! back, and waits for the writes still on their way when the user quits.
+//! Clients adapt service data into shared post and composer models. This
+//! crate owns list geometry, media placement, selection, help and screen
+//! chrome, alongside text editing, graphics, terminal setup and cleanup.
 //!
+//! - [`post`]: posts, notifications and threads with shared media columns.
+//! - [`composer`]: draft frames, attachment editors and shortcut decoding.
+//! - [`help`]: translated key tables and graphics capabilities.
+//! - [`chrome`] and [`columns`]: headers, breadcrumbs, status and column frames.
 //! - [`text`]: display width, wrapping and truncation by grapheme cluster.
 //! - [`input`]: a text field whose cursor steps over whole graphemes.
 //! - [`scale`]: fast scaling of a picture to the box it is drawn in.
@@ -26,19 +27,25 @@
 // package that takes the workspace's lints cannot add its own there.
 #![deny(missing_docs)]
 
+pub mod chrome;
 pub mod clipboard;
 pub mod clock;
 pub mod columns;
+pub mod composer;
 pub mod dwell;
 pub mod emoji;
 pub mod events;
+pub mod help;
+pub mod hints;
 pub mod inflight;
 pub mod input;
+pub mod post;
 pub mod scale;
 pub mod screen;
 pub mod terminal;
 pub mod text;
 pub mod theme;
+pub mod viewer;
 
 pub mod media;
 

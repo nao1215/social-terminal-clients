@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Use shared footer hints and media viewer chrome from terminal-kit. Search results show the back key and the actions for posts or accounts.
+
+### Changed
+
+- Secondary text (authors' handles, times, hints) is drawn at least 4.5:1 against the background in every theme. Palettes whose own dim color is fainter, such as Dracula and Catppuccin Latte, have it moved toward the text color until it reaches that contrast.
+- Posts cut off at the bottom of the timeline keep their avatar visible when it fits and fit pictures into the remaining space when at least two rows are available. Authors without an avatar show their initial in a block colored by their handle, or in reverse video with a monochrome theme.
+
+- Inline video lifetime and bounded, cancellable startup scheduling are shared through terminal-kit; HLS playlist and segment handling remain in bsky.
+
 ### Added
 
 - The selected post's video plays without sound in the timeline by default on terminals using kitty graphics, when pictures are on. The neighbouring videos' playlists and first segments are read ahead in a bounded cache, and leaving a video restores its thumbnail. Settings has Play videos in the timeline; changes apply immediately and are saved in `settings.json`. `BSKY_INLINE_VIDEO=0/1` overrides the setting.
@@ -15,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Changed
 
+- The full-screen client has a new look shared by bsky, msky, mstdn and nstr: a header bar with the client name, the tabs, a breadcrumb for an open thread or search, and the account; a rule between posts; the selected post marked by the accent bar alone; and a status bar with the view, the position and the key hints. On a narrow terminal whole hints are left out from the end, and `? help` always stays.
+- The `?` help shows the picture protocol in use, which was at the right end of the status bar.
 - `/` opens a search box over the current list, and results replace the timeline. Esc cancels the box or returns to the timeline with its selection, scroll position and inline video playback restored. The Search tab is gone; the remaining tabs use `1` to `4`. Ctrl+T in the box switches between posts and accounts.
 
 - `--json` prints the shape msky and mstdn print (`doc/json.md` in the repository lists every key) in place of the server's own objects. Scripts that read those move to `--raw`, or to these keys:

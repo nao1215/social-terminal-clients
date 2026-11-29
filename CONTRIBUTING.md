@@ -11,7 +11,7 @@ This repository is a Cargo workspace. Each client is a crate in `crates/` with i
 
 - Rust stable (`rustup default stable`); the minimum supported version is the `rust-version` in each crate's `Cargo.toml`
 - [just](https://github.com/casey/just) (`cargo install just`)
-- [atago](https://github.com/nao1215/atago) for the end-to-end suites (`go install github.com/nao1215/atago@v0.28.0`)
+- [atago](https://github.com/nao1215/atago) for the end-to-end suites (`go install github.com/nao1215/atago@v0.29.1`)
 - [himorime](https://github.com/nao1215/himorime) and python3 for the benchmarks (`go install github.com/nao1215/himorime@latest`)
 
 ## Checks
@@ -47,7 +47,7 @@ just release-test  # the release scripts, without a tag
 | terminal-kit's API changes only on purpose | `public_api.sh` | what terminal-kit lets other crates reach is not `crates/terminal-kit/public-api.txt` | `scripts/rules/public_api.sh --update`, with the reason a client needs it in the PR |
 | Every command and flag is listed | `cli.py` | `doc/cli-surface/<client>.txt` is not what `--help` says, or the source hides a command or flag from `--help` | `python3 scripts/rules/cli.py --update surface` |
 | A command or flag is added for a use | `cli.py` | an entry added to `doc/cli-surface/<client>.txt` without its `usecase` and `without` in `doc/cli-surface/usecases.toml` | none: say who uses it and what happens without it, or leave it out |
-| Generated E2E pages match their specs | `e2e_docs.py` | atago v0.28.0 produces different pages or the tree contains missing or obsolete files | `just e2e-docs` |
+| Generated E2E pages match their specs | `e2e_docs.py` | atago v0.29.1 produces different pages or the tree contains missing or obsolete files | `just e2e-docs` |
 | Every command has an E2E spec | `cli.py` | no atago spec in the crate's `e2e/atago/` runs a command, or a client with a full-screen client has no pty spec for it | an entry in `scripts/rules/e2e-allow.toml` with the reason |
 
 `terminal-kit` also denies `missing_docs`, so clippy fails on an undocumented public item. `just rules-update` writes the three lists again, and the pull request explains each line it changes. `scripts/rules/fast.sh [COMMIT_MESSAGE_FILE]` runs the rules that need no build, for a hook before a commit.
@@ -61,3 +61,5 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 Each client has a release workflow: bsky uses `vX.Y.Z` (`release.yml`), msky uses `msky-vX.Y.Z` (`release-msky.yml`), mstdn uses `mstdn-vX.Y.Z` (`release-mstdn.yml`), and nstr uses `nstr-vX.Y.Z` (`release-nstr.yml`), all under `.github/workflows/`. Each workflow accepts only its client's tags. terminal-kit is published to crates.io by whichever release first needs a version of it that is not there yet.
 
 mstdn and nstr remain at 0.1.0 with Unreleased changelogs while their release machinery is prepared. Before either first release, add a non-empty `## [0.1.0] - YYYY-MM-DD` section for the release notes; the tag check rejects an Unreleased-only changelog. Their workflows use msky's compiler pin, target matrix, signing and verification steps, crates.io authentication, and Homebrew tap token. The first publication uses `CARGO_REGISTRY_TOKEN`; later publications can use trusted publishing when configured.
+
+To check a local atago fix before its release, set `STC_E2E_DOCS_ATAGO_VERSION` to its exact `atago version` output when running `just e2e-docs` or `just rules`. Without this explicit override, documentation generation requires atago v0.29.1.

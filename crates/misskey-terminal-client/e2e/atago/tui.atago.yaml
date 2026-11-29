@@ -114,7 +114,8 @@ scenarios:
                   - "⚠ CW: ネタバレ"
                   - "w shows it (5 characters)"
                   - "❝ @erin@x.test: 引用元のノート"
-                  - "? help  j k move  tab next tab"
+                  - "j k move  . actions"
+                  - "? help"
                 not_contains: "犯人は執事"
             # The avatar and the picture, the sensitive one drawn as any
             # other, the picture at its own 4:3 shape.
@@ -137,7 +138,7 @@ scenarios:
             - send: k
             - send: " "
             - expect_screen:
-                contains: ["1/1  photo.png  image/png · 242 B  ⚠ sensitive", "山の写真", "d download"]
+                contains: ["╭ Pictures 1/1 ", "山の写真", "d save"]
             - send: d
             - expect_screen:
                 contains: "saved"
@@ -456,7 +457,7 @@ scenarios:
                 contains: ["動画です 🎬", "▶ 1 video"]
             - send: " "
             - expect_screen:
-                contains: "■ ended  r plays it again"
+                contains: "ended  r plays it again"
             # Pictures go under two kitty image ids in turn, as bsky's do.
             - expect_screen:
                 images: { count: 2 }
@@ -505,6 +506,7 @@ scenarios:
           cols: 100
           env:
             MSKY_CONFIG_DIR: ${workdir}/cfg
+            MSKY_INLINE_VIDEO: "0"
             MSKY_CACHE_DIR: "off"
             MSKY_SERVERS_URL: "off"
             TZ: UTC
@@ -759,7 +761,7 @@ scenarios:
                 contains: ["1 ホーム", "4 通知", "esc 戻る"]
             - send: { key: esc }
             - expect_screen:
-                contains: "q 終了"
+                contains: "? ヘルプ"
             - send: q
       - assert:
           exit_code: 0

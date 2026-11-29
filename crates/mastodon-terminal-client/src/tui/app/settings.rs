@@ -2,7 +2,20 @@
 use super::*;
 
 impl App {
+    pub(crate) fn inline_video(&self) -> bool {
+        terminal_kit::media::inline::preference(
+            std::env::var("MSTDN_INLINE_VIDEO").ok().as_deref(),
+            self.settings.as_ref().and_then(|s| s.inline_video),
+            self.kitty_graphics,
+        )
+    }
+
     fn fixed_setting(row: usize) -> Option<String> {
+        if row == 4 {
+            return std::env::var("MSTDN_INLINE_VIDEO")
+                .ok()
+                .filter(|s| terminal_kit::media::inline::override_value(Some(s)).is_some());
+        }
         let key = match row {
             2 => crate::download::DOWNLOAD_DIR_ENV,
             3 => crate::browser::BROWSER_ENV,
@@ -42,17 +55,35 @@ impl App {
                 }
             ));
         }
+        rows.push(format!(
+            "{}: {}{}",
+            t("Inline video"),
+            t(if self.inline_video() { "on" } else { "off" }),
+            if Self::fixed_setting(4).is_some() {
+                " (MSTDN_INLINE_VIDEO)"
+            } else {
+                ""
+            }
+        ));
         rows
     }
 
     pub(super) fn settings_key(&mut self, key: KeyEvent, mut selected: usize) {
         match key.code {
             KeyCode::Esc | KeyCode::Char('q' | 's') => return,
-            KeyCode::Char('j') | KeyCode::Down => selected = (selected + 1) % 4,
-            KeyCode::Char('k') | KeyCode::Up => selected = (selected + 3) % 4,
+            KeyCode::Char('j') | KeyCode::Down => selected = (selected + 1) % 5,
+            KeyCode::Char('k') | KeyCode::Up => selected = (selected + 4) % 5,
             KeyCode::Enter | KeyCode::Char(' ') => {
                 if Self::fixed_setting(selected).is_some() {
                     self.say(t("set by the environment for this run"));
+                } else if selected == 4 {
+                    let on = !self.inline_video();
+                    if let Some(s) = &mut self.settings {
+                        s.inline_video = Some(on);
+                        self.settings_save = true;
+                    } else {
+                        self.say(t("settings cannot be saved this run"));
+                    }
                 } else if selected < 2 {
                     self.settings_return = true;
                     self.overlay = Some(if selected == 0 {
@@ -91,7 +122,8 @@ impl App {
                         0 => s.theme = None,
                         1 => s.language = None,
                         2 => s.download_dir = None,
-                        _ => s.browser = None,
+                        3 => s.browser = None,
+                        _ => s.inline_video = None,
                     }
                     self.apply_settings(self.settings.clone(), self.depth);
                     self.settings_save = true;

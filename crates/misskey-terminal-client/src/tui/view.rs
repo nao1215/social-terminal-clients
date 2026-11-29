@@ -4,22 +4,18 @@
 //! offset.
 
 use terminal_kit::view::first_visible as first_shown;
-use terminal_kit::view::hint_lines;
 use terminal_kit::view::scroll_offset;
 use terminal_kit::view::truncate_line;
-
-use std::collections::HashMap;
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect, Size};
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, BorderType, Clear, Paragraph};
+use ratatui::widgets::{Block, BorderType, Paragraph};
 
 use crate::api::types::{DriveFile, Note, Notification, User};
 use crate::cli::TimelineKind;
 use crate::i18n::{self, n};
-use crate::terminal::protocol_name;
 use crate::tui::app::{Account, App, List, LoginForm, Overlay, Tab, ThreadRow, ThreadView};
 use crate::tui::images::Images;
 use crate::tui::keys;
@@ -44,21 +40,9 @@ const MARK_W: u16 = 2;
 const AVATAR: (u16, u16) = (4, 2);
 /// Avatar size at the head of a profile, in cells, as bsky's.
 const BIG_AVATAR: (u16, u16) = (12, 6);
-/// Rows for a note's pictures when the server did not measure them.
-const IMAGE_ROWS: u16 = 8;
-/// Bounds on the rows a note's pictures take.
-const IMAGE_ROWS_MIN: u16 = 3;
-const IMAGE_ROWS_MAX: u16 = 12;
-/// Widest a single picture may be, in cells.
-const IMAGE_MAX_W: u16 = 36;
 /// Pictures of a note shown in the list; the viewer shows them all.
 const IMAGES_SHOWN: usize = 4;
-/// Notes below the screen whose pictures are fetched and encoded ahead.
-const PREFETCH: usize = 4;
-/// Notes further on whose pictures are only downloaded ahead.
-const WARM: usize = 20;
 /// The key hints take a second row rather than lose a key off their end.
-const MAX_HINT_ROWS: u16 = 2;
 /// Widest the error box, the lists over the screen, and the help get.
 const ERROR_W: u16 = 76;
 const LIST_W: u16 = 52;
@@ -72,6 +56,21 @@ const REACTIONS_SHOWN: usize = 3;
 
 /// Draw the whole UI.
 pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
+    app.kitty_graphics = images.supports_inline_video();
+    let url = if app.inline_video() && app.overlay.is_none() && !app.search.editing {
+        app.shown_note()
+            .filter(|n| n.cw.is_none() || app.opened.contains(&n.id))
+            .and_then(note_video)
+            .map(str::to_string)
+    } else {
+        None
+    };
+    images.select_inline_video(url.as_deref());
+    draw_screen(frame, app, images);
+    images.end_frame();
+}
+
+fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     let area = frame.area();
     let t = app.theme;
     images.begin_frame(Size::new(area.width, area.height), t.dim());
@@ -80,17 +79,16 @@ pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
         draw_too_small(frame, area, &t);
         return;
     }
-    let hint_lines = hint_lines(&keys::hints(app), area.width, &t);
     let actions = keys::actions(app);
-    let hint_h = (hint_lines.len() as u16).clamp(1, MAX_HINT_ROWS);
-    let [top, body, hint_row, status_row] = Layout::vertical([
+    let [top, rule, body, status_row] = Layout::vertical([
+        Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Min(1),
-        Constraint::Length(hint_h),
         Constraint::Length(1),
     ])
     .areas(area);
     draw_tabs(frame, top, app);
+    terminal_kit::chrome::rule(frame, rule, &t);
     let ctx = Ctx {
         opened: &app.opened,
         emojis: &app.emojis,
@@ -126,15 +124,19 @@ pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
             }
         }
     }
-    frame.render_widget(Paragraph::new(hint_lines), hint_row);
     draw_status(frame, status_row, app, images);
+    // Tall overlays must not hide part of a complete key hint in the footer.
+    let area = Rect {
+        height: area.height.saturating_sub(1),
+        ..area
+    };
     if app.search.editing {
         draw_search_box(frame, body, &app.search, &t);
     }
     match &app.overlay {
         Some(Overlay::Help { scroll }) => {
             let mut scroll = *scroll;
-            draw_help(frame, area, &mut scroll, app.pictures, &t);
+            draw_help(frame, area, &mut scroll, images, &t);
             app.overlay = Some(Overlay::Help { scroll });
         }
         Some(Overlay::Actions { selected }) => {
@@ -178,22 +180,9 @@ pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
             index,
             replay,
         }) => {
-            let body = Rect {
-                height: area.height.saturating_sub(hint_h + 1),
-                ..area
-            };
-            draw_viewer(frame, body, files, *index, *replay, images, &t);
+            draw_viewer(frame, area, files, *index, *replay, images, &t);
         }
         None => {}
-    }
-    // A video plays only while the viewer shows it.
-    let video_shown = matches!(
-        &app.overlay,
-        Some(Overlay::Viewer { files, index, .. })
-            if files.get(*index).is_some_and(|f| f.2.mime.starts_with("video/"))
-    );
-    if !video_shown {
-        images.stop_video();
     }
     if let Some(Overlay::EditProfile(e)) = &mut app.overlay {
         edit_profile::draw_edit_profile(frame, area, e, images, &t);
@@ -290,13 +279,22 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
     let t = app.theme;
     let mut spans = Vec::new();
     let shown = app.shown_tab();
+    let route = (app.tab == Tab::Profile)
+        .then_some(app.profile.came_from)
+        .flatten()
+        .map(|from| (i18n::t(from.title()), i18n::t("Profile")));
+    let child = (!app.threads.is_empty()).then(|| i18n::t("Thread"));
     for (i, &tab) in app.tabs().iter().enumerate() {
         let title = if app.search.tab == Some(tab) {
             let query = match app.search.result_mode {
                 crate::tui::app::SearchMode::Notes => &app.search.notes_query,
                 crate::tui::app::SearchMode::Accounts => &app.search.users_query,
             };
-            i18n::tf("Search: {}", &[query])
+            format!(
+                "{} › {}",
+                i18n::t(tab.title()),
+                i18n::tf("Search: {}", &[query])
+            )
         } else {
             i18n::t(tab.title()).to_string()
         };
@@ -309,39 +307,39 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
             ),
             _ => format!(" {} {title} ", i + 1),
         };
-        let style = if tab == shown { t.selected() } else { t.dim() };
-        spans.push(Span::styled(label, style));
-        // A space between the tabs, as bsky's, so the ones not shown do not
-        // run together.
+        let active = tab == shown;
+        spans.push(terminal_kit::chrome::tab(label, active, child, route));
     }
     let name = match &app.session {
         Some(s) => format!("@{}@{} ", s.username, s.host()),
         None => format!("{} ({}) ", app.host(), i18n::t("visitor")),
     };
     let name = drawable(&name).into_owned();
-    frame.render_widget(
-        terminal_kit::view::tab_line(spans, Some(Span::styled(name, t.accent())), area.width, 1),
-        area,
-    );
+    terminal_kit::chrome::header(frame, area, "msky", spans, &name, &t);
 }
 
-/// The last message on the left; activity or the picture protocol on the
-/// right, as bsky's.
+/// Position, whole key hints, transient messages and live activity.
 fn draw_status(frame: &mut Frame, area: Rect, app: &App, images: &Images) {
     let t = app.theme;
     let right = if app.pending > 0 || images.loading() {
-        format!("{} ", i18n::t("loading…"))
-    } else if images.shows() {
-        format!("{} ", protocol_name(images.protocol_type()))
+        i18n::t("loading…").to_owned()
     } else {
-        format!("{} ", i18n::t("text"))
+        String::new()
     };
     let left = app
         .status
         .as_ref()
         .filter(|s| !s.error)
         .map(|s| Span::styled(s.text.as_str(), t.ok()));
-    terminal_kit::view::draw_status_line(frame, area, left, Span::styled(right, t.dim()));
+    terminal_kit::chrome::status(
+        frame,
+        area,
+        &view_position(app),
+        &keys::hints(app),
+        left,
+        &right,
+        &t,
+    );
 }
 
 /// `text` wrapped to `width` cells by the client's own rule.
@@ -540,40 +538,8 @@ fn reaction_label(key: &str) -> String {
     }
 }
 
-/// Everything a note draws besides pictures, laid out for a width.
-struct NoteLines {
-    /// Who renoted it, and the note it answers, one dim line each.
-    context: Vec<Line<'static>>,
-    header: Line<'static>,
-    body: Vec<Line<'static>>,
-    /// The pictures drawn under the text: their addresses and shapes.
-    images: Vec<(String, Option<(u32, u32)>)>,
-    image_rows: u16,
-    /// Whether an avatar is drawn beside it.
-    avatar: Option<String>,
-    /// The custom emoji drawn as pictures, in the order their cells come.
-    emoji: Vec<String>,
-    stats: Line<'static>,
-}
-
-/// Width in cells of each picture's box when `n` share `width` columns.
-fn image_box_width(width: u16, n: u16) -> u16 {
-    if n == 0 || width < n {
-        return 0;
-    }
-    ((width - (n - 1)) / n).min(IMAGE_MAX_W)
-}
-
-/// Rows a picture of shape `w:h` needs at `box_w` cells, as bsky's.
-fn image_rows(aspect: Option<(u32, u32)>, box_w: u16, cell: (u16, u16)) -> u16 {
-    let Some((w, h)) = aspect else {
-        return IMAGE_ROWS;
-    };
-    let (cw, ch) = (u64::from(cell.0.max(1)), u64::from(cell.1.max(1)));
-    let px_h = u64::from(box_w) * cw * u64::from(h) / u64::from(w);
-    let rows = px_h.div_ceil(ch);
-    rows.clamp(u64::from(IMAGE_ROWS_MIN), u64::from(IMAGE_ROWS_MAX)) as u16
-}
+use terminal_kit::post::content_rect;
+use terminal_kit::post::{self as shared, File, Post as RenderPost};
 
 /// The picture to show of `f` in a list: the server's thumbnail when it
 /// made one, or the picture itself. A video is shown by its thumbnail, the
@@ -654,202 +620,212 @@ fn files_line(files: &[DriveFile], pictures_drawn: bool, t: &Theme) -> Option<Li
     (!spans.is_empty()).then(|| Line::from(spans))
 }
 
-impl NoteLines {
-    /// `n` laid out at `width`; `cell` is the terminal's cell size in
-    /// pixels, or `None` when it shows no pictures.
-    fn new(n: &Note, width: u16, cell: Option<(u16, u16)>, ctx: &Ctx) -> Self {
-        let t = &ctx.t;
-        let width = usize::from(width.max(1));
-        let shown = n.shown();
-        let pictures = cell.is_some();
-        // The pictures of custom emoji, in the order they are on screen:
-        // the lines above, the header, the text, the quote, the counts.
-        let mut emoji: Vec<String> = Vec::new();
-        let mut context = Vec::new();
-        if n.is_pure_renote() {
-            context.push(Line::styled(
-                truncate(
-                    &i18n::tf(
-                        "⟳ renoted by {} {}",
-                        &[
-                            &name_cells(&n.user, pictures, ctx, &mut emoji),
-                            &acct(&n.user),
-                        ],
-                    ),
-                    width,
+fn post_model(n: &Note, width: u16, cell: Option<(u16, u16)>, ctx: &Ctx) -> RenderPost {
+    let t = &ctx.t;
+    let width = usize::from(width.max(1));
+    let shown = n.shown();
+    let pictures = cell.is_some();
+    // The pictures of custom emoji, in the order they are on screen:
+    // the lines above, the header, the text, the quote, the counts.
+    let mut emoji: Vec<String> = Vec::new();
+    let mut context = Vec::new();
+    if n.is_pure_renote() {
+        context.push(Line::styled(
+            truncate(
+                &i18n::tf(
+                    "⟳ renoted by {} {}",
+                    &[
+                        &name_cells(&n.user, pictures, ctx, &mut emoji),
+                        &acct(&n.user),
+                    ],
                 ),
-                t.renote(),
-            ));
-        }
-        if let Some(parent) = &shown.reply {
-            let opened = ctx.opened.contains(&parent.id);
-            context.push(Line::styled(
-                truncate(
-                    &format!(
-                        "┆ {} {}: {}",
-                        name_cells(&parent.user, pictures, ctx, &mut emoji),
-                        acct(&parent.user),
-                        first_line_cells(
-                            parent,
-                            opened || parent.cw.is_none(),
-                            pictures,
-                            ctx,
-                            &mut emoji
-                        )
-                    ),
-                    width,
-                ),
-                t.dim(),
-            ));
-        }
-        let mut header = vec![
-            Span::styled(
-                name_cells(&shown.user, pictures, ctx, &mut emoji),
-                Style::new().bold(),
+                width,
             ),
-            Span::styled(format!(" {}", acct(&shown.user)), t.dim()),
-            Span::styled(format!(" · {}", format_time(&shown.created_at)), t.dim()),
-        ];
-        if shown.reply_id.is_some() {
-            header.push(Span::styled(format!(" ↩ {}", i18n::t("reply")), t.dim()));
-        }
-        let header = truncate_line(Line::from(header), width);
-
-        let mut body: Vec<Line<'static>> = Vec::new();
-        let text_shown = shown.cw.is_none() || ctx.opened.contains(&shown.id);
-        if let Some(cw) = &shown.cw {
-            let cw = if cw.trim().is_empty() {
-                i18n::t("(no reason given)")
-            } else {
-                cw
-            };
-            body.extend(
-                crate::tui::text::wrap_cached(&i18n::tf("⚠ CW: {}", &[cw]), width)
-                    .into_iter()
-                    .map(|l| Line::styled(l, t.warn())),
-            );
-        }
-        if text_shown {
-            if let Some(text) = &shown.text {
-                if cell.is_some() {
-                    let mut picture = |name: &str| emoji_of(shown, name, ctx);
-                    body.extend(mfm_lines_urls(text, width, &mut picture, &mut emoji));
-                } else {
-                    body.extend(mfm_lines(text, width));
-                }
-            }
-        } else {
-            let chars = shown.text.as_deref().map_or(0, |s| graphemes(s).count());
-            let chars = chars.to_string();
-            let hidden = if shown.files.is_empty() {
-                i18n::tf("w shows it ({} characters)", &[&chars])
-            } else {
-                i18n::tf(
-                    "w shows it ({} characters, {} files)",
-                    &[&chars, &shown.files.len().to_string()],
-                )
-            };
-            body.push(Line::styled(truncate(&hidden, width), t.dim()));
-        }
-        // A quote: who is quoted and the start of what they wrote.
-        if !shown.is_pure_renote() && shown.renote_id.is_some() {
-            let line = match &shown.renote {
-                Some(q) => format!(
-                    "❝ {}: {}",
-                    acct(&q.user),
-                    first_line_cells(q, ctx.opened.contains(&q.id), pictures, ctx, &mut emoji)
+            t.renote(),
+        ));
+    }
+    if let Some(parent) = &shown.reply {
+        let opened = ctx.opened.contains(&parent.id);
+        context.push(Line::styled(
+            truncate(
+                &format!(
+                    "┆ {} {}: {}",
+                    name_cells(&parent.user, pictures, ctx, &mut emoji),
+                    acct(&parent.user),
+                    first_line_cells(
+                        parent,
+                        opened || parent.cw.is_none(),
+                        pictures,
+                        ctx,
+                        &mut emoji
+                    )
                 ),
-                None => format!("❝ {}", i18n::t("(the quoted note is not shown)")),
-            };
-            body.push(Line::styled(truncate(&line, width), t.dim()));
-        }
-        let mut images = Vec::new();
-        let mut rows = 0;
-        // The files of a note whose text is hidden stay with it.
-        let pictures: Vec<(&DriveFile, String)> = if text_shown {
-            list_pictures(&shown.files).collect()
+                width,
+            ),
+            t.dim(),
+        ));
+    }
+    let name = name_cells(&shown.user, pictures, ctx, &mut emoji);
+    let badges = if shown.reply_id.is_some() {
+        vec![Span::styled(format!(" ↩ {}", i18n::t("reply")), t.dim())]
+    } else {
+        vec![]
+    };
+
+    let mut body: Vec<Line<'static>> = Vec::new();
+    let mut hidden_message = String::new();
+    let text_shown = shown.cw.is_none() || ctx.opened.contains(&shown.id);
+    if let Some(cw) = &shown.cw {
+        let cw = if cw.trim().is_empty() {
+            i18n::t("(no reason given)")
         } else {
-            Vec::new()
+            cw
         };
-        if let Some(cell) = cell
-            && !pictures.is_empty()
-        {
-            let drawn = &pictures[..pictures.len().min(IMAGES_SHOWN)];
-            let box_w = image_box_width(width as u16, drawn.len() as u16);
-            rows = drawn
-                .iter()
-                .map(|(f, _)| image_rows(f.aspect(), box_w, cell))
-                .max()
-                .unwrap_or(0);
-            images = drawn
-                .iter()
-                .map(|(f, url)| (url.clone(), f.aspect()))
-                .collect();
-            if pictures.len() > IMAGES_SHOWN {
-                body.push(Line::styled(
-                    i18n::tf(
-                        "+{} more: space shows them all",
-                        &[&(pictures.len() - IMAGES_SHOWN).to_string()],
-                    ),
-                    t.dim(),
-                ));
+        body.extend(
+            crate::tui::text::wrap_cached(&i18n::tf("⚠ CW: {}", &[cw]), width)
+                .into_iter()
+                .map(|l| Line::styled(l, t.warn())),
+        );
+    }
+    if text_shown {
+        if let Some(text) = &shown.text {
+            if cell.is_some() {
+                let mut picture = |name: &str| emoji_of(shown, name, ctx);
+                body.extend(mfm_lines_urls(text, width, &mut picture, &mut emoji));
+            } else {
+                body.extend(mfm_lines(text, width));
             }
         }
-        if text_shown && let Some(l) = files_line(&shown.files, cell.is_some(), t) {
-            body.push(truncate_line(l, width));
-        }
-        // Your own reaction and renote in colour, as bsky's like and repost.
-        let (heart, heart_style) = if shown.my_reaction.is_some() {
-            ("♥", t.like())
+    } else {
+        let chars = shown.text.as_deref().map_or(0, |s| graphemes(s).count());
+        let chars = chars.to_string();
+        let hidden = if shown.files.is_empty() {
+            i18n::tf("w shows it ({} characters)", &[&chars])
         } else {
-            ("♡", t.dim())
+            i18n::tf(
+                "w shows it ({} characters, {} files)",
+                &[&chars, &shown.files.len().to_string()],
+            )
         };
-        let renote_style = if ctx.renoted.contains(&shown.id) {
-            t.renote()
-        } else {
-            t.dim()
+        hidden_message = hidden.clone();
+        body.push(Line::styled(truncate(&hidden, width), t.dim()));
+    }
+    // A quote: who is quoted and the start of what they wrote.
+    if !shown.is_pure_renote() && shown.renote_id.is_some() {
+        let line = match &shown.renote {
+            Some(q) => format!(
+                "❝ {}: {}",
+                acct(&q.user),
+                first_line_cells(q, ctx.opened.contains(&q.id), pictures, ctx, &mut emoji)
+            ),
+            None => format!("❝ {}", i18n::t("(the quoted note is not shown)")),
         };
-        let mut stats = vec![
-            Span::styled(format!("{heart} {}", shown.reaction_total()), heart_style),
-            Span::raw("   "),
-            Span::styled(format!("⟳ {}", shown.renote_count), renote_style),
-            Span::styled(format!("   ↩ {}", shown.replies_count), t.dim()),
-        ];
-        let mut reactions: Vec<(&String, &u64)> = shown.reactions.iter().collect();
-        reactions.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
-        for (k, v) in reactions.into_iter().take(REACTIONS_SHOWN) {
-            match cell.and_then(|_| reaction_picture(shown, k, ctx)) {
-                Some(url) => {
-                    emoji.push(url);
-                    stats.push(Span::raw(format!("   {EMOJI_CELLS} {v}")));
-                }
-                None => stats.push(Span::raw(format!("   {} {v}", reaction_label(k)))),
+        body.push(Line::styled(truncate(&line, width), t.dim()));
+    }
+    // The files of a note whose text is hidden stay with it.
+    let pictures: Vec<(&DriveFile, String)> = if text_shown {
+        list_pictures(&shown.files).collect()
+    } else {
+        Vec::new()
+    };
+    let images = if text_shown {
+        shown
+            .files
+            .iter()
+            .map(|f| File {
+                preview: list_picture(f),
+                alt: f.comment.clone().unwrap_or_default(),
+                kind: f.mime.clone(),
+                aspect: f.aspect(),
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    if cell.is_some() && pictures.len() > IMAGES_SHOWN {
+        body.push(Line::styled(
+            i18n::tf(
+                "+{} more: space shows them all",
+                &[&(pictures.len() - IMAGES_SHOWN).to_string()],
+            ),
+            t.dim(),
+        ));
+    }
+    if text_shown && let Some(l) = files_line(&shown.files, cell.is_some(), t) {
+        body.push(truncate_line(l, width));
+    }
+    // Your own reaction and renote in colour, as bsky's like and repost.
+    let (heart, heart_style) = if shown.my_reaction.is_some() {
+        ("♥", t.like())
+    } else {
+        ("♡", t.dim())
+    };
+    let renote_style = if ctx.renoted.contains(&shown.id) {
+        t.renote()
+    } else {
+        t.dim()
+    };
+    let mut reaction_spans = Vec::new();
+    let mut reactions: Vec<(&String, &u64)> = shown.reactions.iter().collect();
+    reactions.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
+    for (k, v) in reactions.into_iter().take(REACTIONS_SHOWN) {
+        match cell.and_then(|_| reaction_picture(shown, k, ctx)) {
+            Some(url) => {
+                emoji.push(url);
+                reaction_spans.push(Span::raw(format!("   {EMOJI_CELLS} {v}")));
             }
-        }
-        let stats = truncate_line(Line::from(stats), width);
-        Self {
-            context,
-            header,
-            body,
-            images,
-            image_rows: rows,
-            avatar: cell
-                .and_then(|_| shown.user.avatar_url.clone())
-                .filter(|u| !u.is_empty()),
-            emoji,
-            stats,
+            None => reaction_spans.push(Span::raw(format!("   {} {v}", reaction_label(k)))),
         }
     }
-
-    fn height(&self) -> u16 {
-        let ctx = self.context.len() as u16;
-        let content = ctx + 2 + self.body.len() as u16 + self.image_rows;
-        let avatar = if self.avatar.is_some() {
-            ctx + AVATAR.1
-        } else {
-            0
-        };
-        content.max(avatar) + 1
+    RenderPost {
+        warning: shown.cw.as_ref().map(|cw| shared::Warning {
+            label: i18n::tf(
+                "⚠ CW: {}",
+                &[if cw.trim().is_empty() {
+                    i18n::t("(no reason given)")
+                } else {
+                    cw
+                }],
+            ),
+            revealed: text_shown,
+            hidden: hidden_message,
+        }),
+        author: Some(shared::Author {
+            name,
+            handle: acct(&shown.user),
+            timestamp: format_time(&shown.created_at),
+            badges,
+        }),
+        counts: vec![
+            shared::Count {
+                symbol: heart.into(),
+                value: Some(shown.reaction_total()),
+                style: heart_style,
+            },
+            shared::Count {
+                symbol: "⟳".into(),
+                value: Some(shown.renote_count),
+                style: renote_style,
+            },
+            shared::Count {
+                symbol: "↩".into(),
+                value: Some(shown.replies_count),
+                style: t.dim(),
+            },
+        ],
+        reactions: reaction_spans,
+        context,
+        body,
+        files: images,
+        video: note_video(shown).map(str::to_string),
+        avatar: shown
+            .user
+            .avatar_url
+            .clone()
+            .filter(|u| !u.is_empty())
+            .map(Into::into),
+        emoji,
+        ..RenderPost::default()
     }
 }
 
@@ -877,67 +853,8 @@ impl NoteRow for ThreadRow {
     }
 }
 
-/// The content column of a list row, right of the marker and avatar.
-fn content_rect(area: Rect, avatars: bool) -> Rect {
-    let left = if avatars {
-        MARK_W + AVATAR.0 + 1
-    } else {
-        MARK_W + 1
-    };
-    Rect {
-        x: area.x + left.min(area.width),
-        width: area.width.saturating_sub(left),
-        ..area
-    }
-}
-
 fn draw_marker(frame: &mut Frame, area: Rect, height: u16, selected: bool, t: &Theme) {
-    if !selected {
-        return;
-    }
-    let h = height.saturating_sub(1).min(area.height).max(1);
-    let bar = vec![Line::from("▌"); usize::from(h)];
-    frame.render_widget(
-        Paragraph::new(bar).style(t.accent()),
-        Rect {
-            width: 1,
-            height: h,
-            ..area
-        },
-    );
-}
-
-/// `lines` from the top of `area`, one per row, each cut at its width.
-fn draw_lines<'a>(frame: &mut Frame, area: Rect, lines: impl IntoIterator<Item = &'a Line<'a>>) {
-    let area = area.intersection(frame.area());
-    let buf = frame.buffer_mut();
-    for (y, line) in (area.top()..area.bottom()).zip(lines) {
-        buf.set_line(area.x, y, line, area.width);
-    }
-}
-
-fn draw_image_row(
-    frame: &mut Frame,
-    area: Rect,
-    urls: &[(String, Option<(u32, u32)>)],
-    images: &mut Images,
-) {
-    let each = image_box_width(area.width, urls.len() as u16);
-    if each == 0 {
-        return;
-    }
-    for (i, (url, _)) in urls.iter().enumerate() {
-        let x = area.x + i as u16 * (each + 1);
-        images.draw(
-            frame,
-            Rect {
-                x,
-                width: each,
-                ..area
-            },
-            url,
-        );
-    }
+    terminal_kit::chrome::post(frame, area, height, selected, t);
 }
 
 fn draw_notes<T: NoteRow>(
@@ -960,147 +877,30 @@ fn draw_notes<T: NoteRow>(
         empty_message(frame, area, list, empty, t);
         return;
     }
-    let content = content_rect(area, images.shows());
-    let cell = images.shows().then(|| images.cell_size());
-    let width_of = |item: &T| content.width.saturating_sub(item.indent() * 2);
-    let mut lines: HashMap<usize, NoteLines> = HashMap::new();
-    let selected = list.selected.min(list.items.len() - 1);
-    let items = &list.items;
-    list.offset = scroll_offset(selected, list.offset, list.items.len(), area.height, |i| {
-        lines
-            .entry(i)
-            .or_insert_with(|| NoteLines::new(items[i].note(), width_of(&items[i]), cell, ctx))
-            .height()
-    });
-    let mut y = area.y;
-    let mut below = list.offset;
-    for (i, item) in list.items.iter().enumerate().skip(list.offset) {
-        if y >= area.bottom() {
-            break;
-        }
-        let nl = lines
-            .entry(i)
-            .or_insert_with(|| NoteLines::new(item.note(), width_of(item), cell, ctx));
-        let h = nl.height();
-        let visible = (area.bottom() - y).min(h);
-        let row = Rect {
-            y,
-            height: visible,
-            ..area
-        };
-        let whole = visible == h;
-        below = if whole { i + 1 } else { i };
-        draw_marker(frame, row, h, i == list.selected, t);
-        let indent = item.indent() * 2;
-        for level in 0..item.indent() {
-            let guide = vec![Line::from("│"); usize::from(visible.saturating_sub(1).max(1))];
-            let x = area.x + MARK_W + level * 2;
-            frame.render_widget(
-                Paragraph::new(guide).style(t.dim()),
-                Rect {
-                    x,
-                    y,
-                    width: 1,
-                    height: visible,
-                }
-                .intersection(area),
-            );
-        }
-        if let Some(url) = &nl.avatar
-            && whole
-        {
-            let avatar = Rect {
-                x: area.x + MARK_W + indent,
-                y: y + nl.context.len() as u16,
-                width: AVATAR.0,
-                height: AVATAR.1,
-            };
-            images.draw(frame, avatar, url);
-        }
-        let content = Rect {
-            x: content.x + indent.min(content.width),
-            width: content.width.saturating_sub(indent),
-            ..content
-        };
-        let c = Rect {
-            y,
-            height: visible,
-            ..content
-        };
-        let text = nl.context.iter().chain([&nl.header]).chain(&nl.body);
-        let body_rows = (nl.context.len() + 1 + nl.body.len()) as u16;
-        draw_lines(frame, c, text);
-        let mut next = y + body_rows;
-        if !nl.images.is_empty() {
-            let img_area = Rect {
-                y: next,
-                height: nl.image_rows,
-                ..content
-            };
-            if whole {
-                draw_image_row(frame, img_area, &nl.images, images);
-            }
-            next += nl.image_rows;
-        }
-        if next < area.bottom() {
-            frame.render_widget(
-                nl.stats.clone(),
-                Rect {
-                    y: next,
-                    height: 1,
-                    ..content
-                },
-            );
-        }
-        // The custom emoji of the text and the counts, over their cells.
-        draw_emoji_cells(
-            frame,
-            Rect {
-                y,
-                height: visible,
-                ..content
-            },
-            &nl.emoji,
-            images,
-        );
-        y += h;
-    }
-    // The pictures of the notes below the screen are ready when scrolled to.
-    for (i, item) in list.items.iter().enumerate().skip(below).take(PREFETCH) {
-        let nl = lines
-            .entry(i)
-            .or_insert_with(|| NoteLines::new(item.note(), width_of(item), cell, ctx));
-        if let Some(url) = &nl.avatar {
-            images.prefetch(url, AVATAR.0, AVATAR.1);
-        }
-        let each = image_box_width(width_of(item), nl.images.len() as u16);
-        for (url, _) in &nl.images {
-            images.prefetch(url, each, nl.image_rows);
-        }
-    }
-    for item in list.items.iter().skip(below + PREFETCH).take(WARM) {
-        let n = item.note().shown();
-        if let Some(url) = &n.user.avatar_url {
-            images.warm(url);
-        }
-        for (_, url) in list_pictures(&n.files).take(IMAGES_SHOWN) {
-            images.warm(&url);
-        }
-    }
+    let mut state = shared::ListState::new(list.selected, list.offset);
+    shared::draw_list(
+        frame,
+        area,
+        list.items.len(),
+        &mut state,
+        images,
+        t,
+        |i| list.items[i].indent(),
+        |i, width, cell| {
+            let item = &list.items[i];
+            let mut model = post_model(item.note(), width, cell, ctx);
+            model.depth = item.indent();
+            model
+        },
+    );
+    list.offset = state.offset;
 }
 
 /// A thread over the current tab: a title row, then its notes, the opened
 /// one among them where the selection starts.
 fn draw_thread(frame: &mut Frame, area: Rect, th: &mut ThreadView, images: &mut Images, ctx: &Ctx) {
     let t = &ctx.t;
-    let [title, list] = Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
-    frame.render_widget(
-        Line::from(vec![
-            Span::styled(format!(" {} ", i18n::t("Thread")), t.selected()),
-            Span::styled(format!("  esc {}", i18n::t("back")), t.dim()),
-        ]),
-        title,
-    );
+    let list = area;
     if th.list.items.is_empty()
         && let Some(e) = &th.list.error
     {
@@ -1244,52 +1044,33 @@ fn draw_notifications(
         empty_message(frame, area, list, n!("No notifications yet."), t);
         return;
     }
-    const H: u16 = 3;
-    list.offset = scroll_offset(
-        list.selected,
-        list.offset,
+    let mut state = terminal_kit::post::ListState::new(list.selected, list.offset);
+    terminal_kit::post::draw_list(
+        frame,
+        area,
         list.items.len(),
-        area.height,
-        |_| H,
+        &mut state,
+        images,
+        t,
+        |_| 0,
+        |i, width, cell| {
+            let item = &list.items[i];
+            let mut emoji = Vec::new();
+            let mut lines = notification_lines(item, width, cell.is_some(), &mut emoji, ctx);
+            terminal_kit::post::Post {
+                header: lines.remove(0),
+                body: lines,
+                emoji,
+                avatar: item
+                    .user
+                    .as_ref()
+                    .and_then(|u| u.avatar_url.clone())
+                    .map(Into::into),
+                ..Default::default()
+            }
+        },
     );
-    let content = content_rect(area, images.shows());
-    let mut y = area.y;
-    for (i, item) in list.items.iter().enumerate().skip(list.offset) {
-        if y + H > area.bottom() {
-            break;
-        }
-        let row = Rect {
-            y,
-            height: H,
-            ..area
-        };
-        draw_marker(frame, row, H, i == list.selected, t);
-        if let Some(url) = item.user.as_ref().and_then(|u| u.avatar_url.as_deref()) {
-            let r = Rect {
-                x: area.x + MARK_W,
-                y,
-                width: AVATAR.0,
-                height: AVATAR.1,
-            };
-            images.draw(frame, r, url);
-        }
-        let mut urls = Vec::new();
-        let lines = notification_lines(item, content.width, images.shows(), &mut urls, ctx);
-        let text = Rect {
-            y,
-            height: 2,
-            ..content
-        };
-        frame.render_widget(Paragraph::new(lines), text);
-        draw_emoji_cells(frame, text, &urls, images);
-        y += H;
-    }
-    let shown = usize::from(area.height / H);
-    for item in list.items.iter().skip(list.offset + shown).take(WARM) {
-        if let Some(url) = item.user.as_ref().and_then(|u| u.avatar_url.as_deref()) {
-            images.warm(url);
-        }
-    }
+    list.offset = state.offset;
 }
 
 /// A box of `w` x `h` centered in `area`, cleared, as bsky's.
@@ -1381,33 +1162,19 @@ fn draw_columns(
     let first = areas[0].0;
     let focus = columns.focus.min(n - 1);
     let t = &ctx.t;
-    for (slot, &(i, area)) in areas.iter().enumerate() {
-        let [head, list] =
-            Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
+    for &(i, area) in &areas {
+        images.set_inline_focus(i == focus);
         let col = &mut columns.items[i];
-        let mut title = col.source.title();
-        if slot == 0 && first > 0 {
-            title = format!("‹{first} {title}");
-        }
-        // The count of columns off to the right is kept whole: the title
-        // before it is what is shortened.
-        let right = n - (first + fit);
-        let after = if slot == fit - 1 && right > 0 {
-            format!(" {right}›")
-        } else {
-            String::new()
-        };
-        let style = if i == focus { t.selected() } else { t.dim() };
-        let width = usize::from(head.width.saturating_sub(1)).saturating_sub(cells(&after));
-        frame.render_widget(
-            Paragraph::new(format!(" {}{after}", truncate(&title, width))).style(style),
-            head,
+        let list = terminal_kit::columns::heading(
+            frame,
+            area,
+            i,
+            first..first + fit,
+            n,
+            focus,
+            &col.source.title(),
+            t,
         );
-        // A gap on the right keeps the columns apart.
-        let list = Rect {
-            width: list.width.saturating_sub(u16::from(slot + 1 < fit)),
-            ..list
-        };
         match &mut col.rows {
             Rows::Notes(l) => draw_notes(
                 frame,
@@ -1423,6 +1190,7 @@ fn draw_columns(
             Rows::Notifications(l) => draw_notifications(frame, list, l, images, ctx),
         }
     }
+    images.set_inline_focus(true);
 }
 
 /// A list to choose from over the screen; `current` is marked.
@@ -1633,28 +1401,11 @@ fn draw_login(frame: &mut Frame, area: Rect, f: &LoginForm, t: &Theme) {
     frame.render_widget(Paragraph::new(lines), inner);
 }
 
-/// The largest box of cells a `w` x `h` picture fits in within `area`, at
-/// its own shape, centered, as bsky's.
-fn fit(area: Rect, (w, h): (u32, u32), (cw, ch): (u16, u16)) -> Rect {
-    let (cw, ch) = (f64::from(cw.max(1)), f64::from(ch.max(1)));
-    let (aw, ah) = (f64::from(area.width) * cw, f64::from(area.height) * ch);
-    let scale = (aw / f64::from(w.max(1))).min(ah / f64::from(h.max(1)));
-    let width = ((f64::from(w) * scale / cw).floor() as u16).clamp(area.width.min(1), area.width);
-    let height =
-        ((f64::from(h) * scale / ch).floor() as u16).clamp(area.height.min(1), area.height);
-    Rect {
-        x: area.x + (area.width - width) / 2,
-        y: area.y + (area.height - height) / 2,
-        width,
-        height,
-    }
-}
-
-use terminal_kit::text::human_bytes;
+use terminal_kit::viewer::fit;
 
 /// A note's files full screen, the one at `index` shown at its own shape,
-/// centered, with its number, name and alt text under it. A file that is
-/// not a picture is named, with the keys that save or open it.
+/// centered, with shared chrome and its alt text under it. Unsupported files
+/// retain their fallback message and the keys that save or open them.
 fn draw_viewer(
     frame: &mut Frame,
     area: Rect,
@@ -1664,28 +1415,19 @@ fn draw_viewer(
     images: &mut Images,
     t: &Theme,
 ) {
-    frame.render_widget(Clear, area);
-    frame.render_widget(Block::new().style(t.base()), area);
     let Some((_, _, f)) = files.get(index) else {
         return;
     };
-    let [pic, caption] = Layout::vertical([Constraint::Min(1), Constraint::Length(2)]).areas(area);
-    let mut head = vec![Span::styled(
-        format!(" {}/{}", index + 1, files.len()),
-        t.accent().bold(),
-    )];
-    head.push(Span::raw(format!(
-        "  {}  {} · {}",
-        crate::tui::text::one_line(&drawable(&f.name)),
-        crate::tui::text::one_line(&drawable(&f.mime)),
-        human_bytes(f.size)
-    )));
-    if f.is_sensitive {
-        head.push(Span::styled(
-            format!("  ⚠ {}", i18n::t("sensitive")),
-            t.warn(),
-        ));
-    }
+    let [pic, caption] = terminal_kit::viewer::panel(
+        frame,
+        area,
+        index,
+        files.len(),
+        f.mime.starts_with("video/"),
+        i18n::t("Pictures"),
+        t,
+    );
+    let mut playback = None;
     let url = f.url.as_deref().unwrap_or("");
     if f.is_picture() && !url.is_empty() {
         let shape = images.dims(url).or(f.aspect());
@@ -1707,23 +1449,7 @@ fn draw_viewer(
         {
             images.draw(frame, r, thumb);
         }
-        use crate::tui::player::State;
-        let (text, style) = match state {
-            State::Loading => (format!("  {}", i18n::t("loading the video…")), t.dim()),
-            State::Playing => (format!("  ▶ {}", i18n::t("playing (no sound)")), t.accent()),
-            State::Ended => (
-                format!("  ■ {}", i18n::t("ended  r plays it again")),
-                t.dim(),
-            ),
-            State::Warning(why) => (
-                format!(
-                    "  ⚠ {}",
-                    i18n::tf("{}; d saves it, o opens it", &[i18n::t(&why)])
-                ),
-                t.error(),
-            ),
-        };
-        head.push(Span::styled(text, style));
+        playback = Some(state);
     } else {
         let what = if f.mime.starts_with("video/") {
             format!(
@@ -1743,43 +1469,72 @@ fn draw_viewer(
             },
         );
     }
-    let alt = match f.comment.as_deref().filter(|c| !c.trim().is_empty()) {
-        Some(c) => Line::from(format!(
-            " {}",
-            truncate(
-                &crate::tui::text::one_line(&drawable(c)),
-                usize::from(caption.width.saturating_sub(2))
-            )
-        )),
-        None => Line::styled(format!(" {}", i18n::t("(no alt text)")), t.dim()),
-    };
-    frame.render_widget(
-        Paragraph::new(vec![
-            truncate_line(Line::from(head), usize::from(caption.width)),
-            alt,
-        ]),
+    terminal_kit::viewer::caption(
+        frame,
         caption,
+        f.comment.as_deref().unwrap_or(""),
+        playback,
+        t,
+        i18n::t,
     );
 }
 
-fn draw_help(frame: &mut Frame, area: Rect, scroll: &mut u16, pictures: bool, t: &Theme) {
-    let lines = terminal_kit::view::help_lines(
-        keys::help(pictures),
-        HELP_W.min(area.width).saturating_sub(2),
+fn draw_help(frame: &mut Frame, area: Rect, scroll: &mut u16, images: &Images, t: &Theme) {
+    terminal_kit::help::draw(
+        frame,
+        area,
+        scroll,
+        keys::help(images.shows()),
+        &images.description(),
+        terminal_kit::help::Labels {
+            title: i18n::t("Keys"),
+            close: i18n::t("esc/q/? close"),
+            more: i18n::t("j/pgdn more"),
+        },
         t,
     );
-    let inner = popup(frame, area, HELP_W, lines.len() as u16 + 3, n!("Keys"), t);
-    let [body, foot] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(inner);
-    let max = (lines.len() as u16).saturating_sub(body.height);
-    *scroll = (*scroll).min(max);
-    frame.render_widget(Paragraph::new(lines).scroll((*scroll, 0)), body);
-    let more = if *scroll < max {
-        format!("  {}", i18n::t("j/pgdn more"))
-    } else {
-        String::new()
+}
+
+fn view_position(app: &App) -> String {
+    let pos = terminal_kit::chrome::position;
+    if let Some(thread) = app.threads.last() {
+        return pos(
+            i18n::t("Thread"),
+            thread.list.selected,
+            thread.list.items.len(),
+        );
+    }
+    if app.search_shown() {
+        let (selected, len) = match app.search.result_mode {
+            crate::tui::app::SearchMode::Notes => {
+                (app.search.notes.selected, app.search.notes.items.len())
+            }
+            crate::tui::app::SearchMode::Accounts => {
+                (app.search.users.selected, app.search.users.items.len())
+            }
+        };
+        return pos(i18n::t("Search"), selected, len);
+    }
+    let (selected, len) = match app.tab {
+        Tab::Timeline(kind) => {
+            let l = &app.timelines[kind.index()];
+            (l.selected, l.items.len())
+        }
+        Tab::Notifications => (app.notifications.selected, app.notifications.items.len()),
+        Tab::Profile => (app.profile.notes.selected, app.profile.notes.items.len()),
+        Tab::Chat => (app.chat.convos.selected, app.chat.convos.items.len()),
+        Tab::Columns => app
+            .columns
+            .focused()
+            .map(|c| crate::tui::columns::each_list!(&c.rows, |l| (l.selected, l.items.len())))
+            .unwrap_or_default(),
     };
-    frame.render_widget(
-        Paragraph::new(format!(" {}{more}", i18n::t("esc/q/? close"))).style(t.dim()),
-        foot,
-    );
+    pos(i18n::t(app.tab.title()), selected, len)
+}
+
+fn note_video(note: &Note) -> Option<&str> {
+    note.files
+        .iter()
+        .find(|f| f.mime == "video/mp4")
+        .and_then(|f| f.url.as_deref())
 }

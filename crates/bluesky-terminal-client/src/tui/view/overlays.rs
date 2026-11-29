@@ -13,12 +13,18 @@ pub(super) fn draw_viewer(
     images: &mut Images,
     t: &Theme,
 ) {
-    frame.render_widget(Clear, area);
-    frame.render_widget(Block::new().style(t.base()), area);
     let Some(item) = media.get(index) else {
         return;
     };
-    let [pic, caption] = Layout::vertical([Constraint::Min(1), Constraint::Length(2)]).areas(area);
+    let [pic, caption] = terminal_kit::viewer::panel(
+        frame,
+        area,
+        index,
+        media.len(),
+        matches!(item, Media::Video { .. }),
+        i18n::t("Pictures"),
+        t,
+    );
     let (url, alt, aspect) = match item {
         Media::Image {
             url, alt, aspect, ..
@@ -35,10 +41,7 @@ pub(super) fn draw_viewer(
         Some(d) => fit(pic, d, images.cell_size()),
         None => pic,
     };
-    let mut head = vec![Span::styled(
-        format!(" {}/{}", index + 1, media.len()),
-        t.accent().bold(),
-    )];
+    let mut playback = None;
     match item {
         Media::Video { playlist, .. } => {
             // The thumbnail until the first picture arrives, and if the
@@ -49,48 +52,14 @@ pub(super) fn draw_viewer(
             {
                 images.draw(frame, r, url);
             }
-            let (text, style) = match state {
-                State::Loading => (format!("  {}", i18n::t("loading the video…")), t.dim()),
-                State::Playing => (format!("  ▶ {}", i18n::t("playing (no sound)")), t.accent()),
-                State::Ended => (
-                    format!("  ■ {}", i18n::t("ended  r plays it again")),
-                    t.dim(),
-                ),
-                State::Warning(why) => (
-                    format!(
-                        "  ⚠ {}",
-                        i18n::tf(
-                            "{}; showing its thumbnail",
-                            &[match why.as_str() {
-                                "this terminal cannot show video" =>
-                                    i18n::t("this terminal cannot show video"),
-                                "the player stopped" => i18n::t("the player stopped"),
-                                other => i18n::t(other),
-                            }]
-                        )
-                    ),
-                    t.error(),
-                ),
-            };
-            head.push(Span::styled(text, style));
+            playback = Some(state);
         }
         Media::Image { url, thumb, .. } => {
             // The thumbnail at once, the full size as soon as it is here.
             images.draw_first(frame, r, &[url.as_str(), thumb.as_str()]);
         }
     }
-    let alt = if alt.is_empty() {
-        Line::styled(format!(" {}", i18n::t("(no alt text)")), t.dim())
-    } else {
-        Line::from(format!(
-            " {}",
-            truncate(
-                &crate::tui::text::one_line(alt),
-                usize::from(caption.width.saturating_sub(2))
-            )
-        ))
-    };
-    frame.render_widget(Paragraph::new(vec![Line::from(head), alt]), caption);
+    terminal_kit::viewer::caption(frame, caption, alt, playback, t, i18n::t);
 }
 
 /// The list `.` opens: every key of this view that acts on the selected
@@ -506,28 +475,9 @@ pub(super) fn draw_themes(frame: &mut Frame, area: Rect, selected: usize, t: &Th
     // the middle where it can; not a list from the top of the screen to the
     // bottom.
     let rows = usize::from(area.height.saturating_sub(6)).clamp(1, THEME_ROWS.min(n));
-    let first = selected.saturating_sub(rows / 2).min(n - rows);
     let width = THEMES.iter().map(|t| t.name.len()).max().unwrap_or(0) + 1;
-    let lines: Vec<Line> = THEMES
-        .iter()
-        .enumerate()
-        .skip(first)
-        .take(rows)
-        .map(|(i, theme)| {
-            let marker = if i == selected { "▶ " } else { "  " };
-            let name = format!("{marker}{:<width$}", theme.name);
-            let mut spans = vec![if i == selected {
-                Span::styled(name, t.accent().bold())
-            } else {
-                Span::raw(name)
-            }];
-            // A swatch in the theme's own colors, whatever the current one is.
-            for c in [theme.accent, theme.like, theme.repost, theme.ok, theme.dim] {
-                spans.push(Span::styled("██", Style::new().fg(c).bg(theme.bg)));
-            }
-            Line::from(spans)
-        })
-        .collect();
+    let first = selected.saturating_sub(rows / 2).min(n - rows);
+    let lines = terminal_kit::theme::picker_lines(&THEMES, selected, rows, t);
     // Wide enough for its keys too, which some languages make longer than
     // the names: cut there, the row ended in half a word.
     let keys = i18n::t("enter apply  esc cancel");
@@ -575,29 +525,21 @@ pub(super) fn draw_help(
     frame: &mut Frame,
     area: Rect,
     scroll: &mut u16,
-    pictures: bool,
+    images: &Images,
     t: &Theme,
 ) {
-    let lines = terminal_kit::view::help_lines(
-        keys::help(pictures),
-        HELP_W.min(area.width).saturating_sub(2),
+    terminal_kit::help::draw(
+        frame,
+        area,
+        scroll,
+        keys::help(images.shows()),
+        &images.description(),
+        terminal_kit::help::Labels {
+            title: i18n::t("Keys"),
+            close: i18n::t("esc/q/? close"),
+            more: i18n::t("j/pgdn more"),
+        },
         t,
-    );
-    let inner = popup(frame, area, HELP_W, lines.len() as u16 + 3, n!("Keys"), t);
-    let [body, foot] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(inner);
-    // Clamp here, where the viewport is known, and write it back so scrolling
-    // up after overshooting starts at once.
-    let max = (lines.len() as u16).saturating_sub(body.height);
-    *scroll = (*scroll).min(max);
-    frame.render_widget(Paragraph::new(lines).scroll((*scroll, 0)), body);
-    let more = if *scroll < max {
-        format!("  {}", i18n::t("j/pgdn more"))
-    } else {
-        String::new()
-    };
-    frame.render_widget(
-        Paragraph::new(format!(" {}{more}", i18n::t("esc/q/? close"))).style(t.dim()),
-        foot,
     );
 }
 

@@ -28,11 +28,13 @@ pub(super) const ROW_THEME: usize = 0;
 pub(super) const ROW_LANGUAGE: usize = 1;
 pub(super) const ROW_DOWNLOAD: usize = 2;
 pub(super) const ROW_BROWSER: usize = 3;
-pub(super) const ROWS: usize = 4;
+pub(super) const ROW_INLINE: usize = 4;
+pub(super) const ROWS: usize = 5;
 
 /// The environment variables that, set, decide a setting for the run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Environment {
+    pub inline_video: Option<String>,
     pub download_dir: Option<String>,
     pub browser: Option<String>,
     /// `LC_ALL`, `LC_MESSAGES` or `LANG`, the first set.
@@ -44,6 +46,7 @@ impl Environment {
     pub(crate) fn read(var: impl Fn(&str) -> Option<String>) -> Self {
         let get = |k: &str| var(k).filter(|v| !v.trim().is_empty());
         Environment {
+            inline_video: get("MSKY_INLINE_VIDEO"),
             download_dir: get(crate::download::DOWNLOAD_DIR_ENV),
             browser: get(crate::browser::BROWSER_ENV),
             locale: ["LC_ALL", "LC_MESSAGES", "LANG"].into_iter().find_map(get),
@@ -63,6 +66,14 @@ pub(super) fn language(settings: &Settings, env: &Environment) -> Lang {
 }
 
 impl App {
+    pub(crate) fn inline_video(&self) -> bool {
+        terminal_kit::media::inline::preference(
+            self.env.inline_video.as_deref(),
+            self.settings.inline_video,
+            self.kitty_graphics,
+        )
+    }
+
     /// Take the saved settings and the terminal's color depth into
     /// account: the language first, so that what is said from here on is
     /// in it, then the theme and the reactions given lately. A warning (a
@@ -282,7 +293,20 @@ impl App {
             &self.settings.browser,
             t(n!("the system's")).to_string(),
         );
-        vec![theme, language, download, browser]
+        let fixed_inline =
+            terminal_kit::media::inline::override_value(self.env.inline_video.as_deref()).is_some();
+        let inline = SettingRow {
+            name: n!("Inline video"),
+            value: t(if self.inline_video() { "on" } else { "off" }).into(),
+            note: if fixed_inline {
+                fixed("MSKY_INLINE_VIDEO")
+            } else {
+                t("enter toggles it; kitty only, without sound").into()
+            },
+            editable: !fixed_inline,
+            resettable: !fixed_inline && self.settings.inline_video.is_some(),
+        };
+        vec![theme, language, download, browser, inline]
     }
 
     /// A key on the settings screen.
@@ -353,6 +377,10 @@ impl App {
                                 .unwrap_or(0),
                         });
                     }
+                    ROW_INLINE => {
+                        self.settings.inline_video = Some(!self.inline_video());
+                        self.save_settings(t("Inline video").into());
+                    }
                     ROW_DOWNLOAD | ROW_BROWSER => {
                         let now = if selected == ROW_DOWNLOAD {
                             self.settings.download_dir.clone()
@@ -398,6 +426,7 @@ impl App {
             }
             ROW_DOWNLOAD => self.settings.download_dir = None,
             ROW_BROWSER => self.settings.browser = None,
+            ROW_INLINE => self.settings.inline_video = None,
             _ => return Vec::new(),
         }
         let name = t(self.settings_rows()[row].name).to_string();

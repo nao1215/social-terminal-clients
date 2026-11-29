@@ -15,7 +15,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("(deleted)", "(удалено)"),
     ("(f to toggle)", "(f — переключить)"),
     ("(just you)", "(только вы)"),
-    ("(no alt text)", "(нет альт. текста)"),
     (
         "(none; tab to describe it)",
         "(нет; tab — добавить описание)",
@@ -144,9 +143,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "прикрепить изобр., видео / аватар",
     ),
     ("auto", "авто"),
-    ("back", "назад"),
-    ("back to notifications", "к уведомлениям"),
-    ("back to search", "к поиску"),
     ("back to the conversations", "к списку бесед"),
     (
         "back to the list it was opened from",
@@ -169,7 +165,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "bsky is an unofficial client, not made by Bluesky.",
         "bsky — неофициальный клиент, не от Bluesky.",
     ),
-    ("cancel", "отмена"),
     ("cannot create {}: {}", "не удалось создать {}: {}"),
     (
         "cannot determine the config directory",
@@ -212,7 +207,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("cannot write to {}: {}", "не удалось записать в {}: {}"),
     ("cannot write {}: {}", "не удалось записать {}: {}"),
-    ("change", "изменить"),
     (
         "change the selected setting",
         "изменить выбранную настройку",
@@ -229,7 +223,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("choose this folder", "выбрать эту папку"),
     ("clear to the start of the line", "стереть до начала строки"),
-    ("close", "закрыть"),
     ("close the thread", "закрыть ветку"),
     ("close without choosing", "закрыть без выбора"),
     ("close without sending", "закрыть без отправки"),
@@ -237,7 +230,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "colors are off because NO_COLOR is set",
         "цвета выключены: задан NO_COLOR",
     ),
-    ("column", "колонка"),
     (
         "confirm the account's email address in the Bluesky app (Settings, Account)",
         "подтвердите адрес электронной почты аккаунта в приложении Bluesky (Настройки, Аккаунт)",
@@ -265,7 +257,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "ctrl+s send  ctrl+o attach pictures or a video  esc cancel",
         "ctrl+s отправить  ctrl+o прикрепить изображения или видео  esc отмена",
     ),
-    ("default", "по умолч."),
     (
         "delete your own post: y confirms",
         "удалить свой пост: y — да",
@@ -273,11 +264,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("delete your post", "удалить свой пост"),
     ("deleting…", "удаление…"),
     ("do it", "выполнить"),
-    ("download", "скачать"),
     ("downloading…", "загрузка…"),
-    ("edit profile", "изменить профиль"),
     ("edit your profile", "изменить свой профиль"),
-    ("ended  r plays it again", "конец  r — ещё раз"),
     ("enter apply  esc cancel", "enter применить  esc отмена"),
     (
         "enter chooses another folder",
@@ -306,10 +294,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "enter next/submit  tab switch field  esc quit",
         "enter далее/войти  tab другое поле  esc выход",
-    ),
-    (
-        "enter open/choose  space mark  h up  . hidden  ~ home  esc cancel",
-        "enter открыть/выбрать  space отметить  h вверх  . скрытые  ~ домой  esc отмена",
     ),
     ("enter opens the folder", "enter — открыть папку"),
     (
@@ -361,7 +345,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("following", "подписки"),
     ("follows you", "подписаны на вас"),
     ("go back to the theme you had", "вернуть прежнюю тему"),
-    ("hidden", "скрытые"),
     ("i continue:", "i продолжить:"),
     ("i write a message", "i написать сообщение"),
     ("in use", "активен"),
@@ -391,7 +374,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("load new notifications", "загрузить новые уведомления"),
     ("load the column again", "перезагрузить колонку"),
     ("loading earlier messages…", "загрузка ранних сообщений…"),
-    ("loading the video…", "загрузка видео…"),
     ("loading…", "загрузка…"),
     ("log in again", "войдите снова"),
     ("log in another account", "войти в другой аккаунт"),
@@ -410,7 +392,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "m в чужом профиле открывает беседу",
     ),
     ("made a new post", "опубликовали новый пост"),
-    ("mark", "отметить"),
     (
         "mark pictures to choose together with enter",
         "отметить, затем выбрать всё enter",
@@ -446,7 +427,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "muted: their posts leave your lists; M on their profile unmutes",
         "игнорируется: посты скрыты; M в профиле — вернуть",
     ),
-    ("my profile", "мой профиль"),
     ("new post", "новый пост"),
     ("next / log in", "далее / войти"),
     ("next / previous tab", "след. / пред. вкладка"),
@@ -479,8 +459,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("now @{}", "сейчас @{}"),
     ("off", "выкл."),
     ("on", "вкл."),
-    ("open / choose", "открыть / выбрать"),
-    ("open in browser", "открыть в браузере"),
     ("open it in the web browser", "открыть в браузере"),
     (
         "open its link in the web browser",
@@ -541,7 +519,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("pictures: {}", "изображения: {}"),
     ("play the video again", "воспроизвести видео снова"),
-    ("playing (no sound)", "воспроизведение (без звука)"),
     ("post deleted", "пост удалён"),
     (
         "post keys act on the column's post",
@@ -570,7 +547,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "preview the next / previous theme",
         "превью след. / пред. темы",
     ),
-    ("previous / next", "пред. / след."),
     ("previous / next picture", "пред. / след. изображение"),
     ("profile updated", "профиль обновлён"),
     (
@@ -601,18 +577,14 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "обновляется каждые 15 с",
     ),
     ("read further back / forward", "листать назад / вперёд"),
-    ("refresh", "обновить"),
     ("refresh the current view", "обновить текущий экран"),
     ("refreshing…", "обновление…"),
-    ("reload", "обновить"),
-    ("remove", "убрать"),
     ("remove picture", "убрать изображение"),
     ("remove the attachment", "убрать вложение"),
     ("remove the column: y confirms", "убрать колонку: y — да"),
     ("remove your like", "убрать лайк"),
     ("remove your repost", "убрать репост"),
     ("removed your verification", "сняли с вас верификацию"),
-    ("replay", "повтор"),
     ("replied to you", "ответили вам"),
     ("reply", "ответ"),
     ("reply sent", "ответ отправлен"),
@@ -632,21 +604,18 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "run `bsky logout --all` to discard it and log in again",
         "выполните `bsky logout --all`, чтобы удалить его, и войдите снова",
     ),
-    ("save", "сохранить"),
     (
         "save it in the download folder",
         "сохранить в папку загрузок",
     ),
     ("saved {}", "сохранено: {}"),
     ("saving…", "сохранение…"),
-    ("scroll", "прокрутка"),
     ("search posts or accounts", "искать посты или аккаунты"),
     (
         "search, then move through the results",
         "поиск, затем по результатам",
     ),
     ("searching…", "поиск…"),
-    ("send", "отправить"),
     (
         "send the post / save the profile",
         "отправить пост / сохранить профиль",
@@ -661,7 +630,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "set {}, or Browser on the settings screen (s on your Profile tab), to the program that opens links",
         "укажите в {} или в пункте Браузер на экране настроек (s во вкладке Профиль) программу для открытия ссылок",
     ),
-    ("settings", "настройки"),
     (
         "settings: theme, pictures, folders",
         "настройки: тема, изобр., папки",
@@ -670,14 +638,12 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("starter pack: {}", "стартовый набор: {}"),
     ("still logged in", "вход сохранён"),
     ("still waiting for the server…", "ждём ответа сервера…"),
-    ("stop writing", "закончить ввод"),
     ("switch field", "другое поле"),
     ("switching to @{}…", "переключение на @{}…"),
     (
         "tab next field  ctrl+o choose avatar  ctrl+s save  esc cancel",
         "tab след. поле  ctrl+o аватар  ctrl+s сохранить  esc отмена",
     ),
-    ("text", "текст"),
     (
         "the accounts, the one in use marked",
         "аккаунты, активный отмечен",
@@ -711,7 +677,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "the message is {} characters; the limit is {}",
         "в сообщении {} символов; лимит — {}",
     ),
-    ("the player stopped", "плеер остановился"),
     ("the post is empty", "пост пуст"),
     (
         "the post is {} bytes; the limit is {} (emoji take up to 25 bytes each)",
@@ -802,10 +767,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "этот терминал их не показывает",
     ),
     (
-        "this terminal cannot show video",
-        "этот терминал не показывает видео",
-    ),
-    (
         "this video is not H.264 (stream type 0x{}), which bsky cannot decode",
         "это видео не в H.264 (тип потока 0x{}), bsky не может его декодировать",
     ),
@@ -820,7 +781,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("unmute them", "не игнорировать"),
     ("unmuted", "больше не игнорируется"),
-    ("up", "вверх"),
     ("use", "выбрать"),
     ("use it and remember it", "применить и запомнить"),
     ("use the selected account", "использовать выбранный аккаунт"),
@@ -833,7 +793,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "смотреть медиа или открыть ссылку",
     ),
     ("view the post's pictures or video", "смотреть медиа поста"),
-    ("write", "писать"),
     (
         "write a message; enter sends it",
         "написать; enter — отправить",
@@ -918,7 +877,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{}: cannot reach the server: {}",
         "{}: не удаётся связаться с сервером: {}",
     ),
-    ("{}; showing its thumbnail", "{}; показана миниатюра"),
     ("{}; x goes back to the default", "{}; x — по умолчанию"),
     ("✓ following", "✓ вы подписаны"),
     (

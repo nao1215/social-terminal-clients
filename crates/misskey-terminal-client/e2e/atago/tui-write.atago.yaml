@@ -404,7 +404,7 @@ scenarios:
                 contains: "5 Profile"
             - send: "5"
             - expect_screen:
-                contains: ["e edit profile", "猫"]
+                contains: ["[ e Edit profile ]", "猫"]
             - send: e
             - expect_screen:
                 contains: ["Edit profile", "Name", "説明 🇯🇵", "ctrl+s save"]
@@ -476,13 +476,13 @@ scenarios:
                 contains: ["Report", "@bob@127.0.0.1", "Spam", "Rude or harassing", "enter send: y confirms"]
             - send: { key: enter }
             - expect_screen:
-                contains: "press y to report"
+                contains: "y sends the report; any other key goes back"
             - send: n
             - expect_screen:
                 contains: "not reported"
             - send: { key: enter }
             - expect_screen:
-                contains: "press y to report"
+                contains: "y sends the report; any other key goes back"
             - send: y
             - expect_screen:
                 contains: "reported @bob@"

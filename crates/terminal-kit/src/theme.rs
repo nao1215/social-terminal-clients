@@ -14,6 +14,7 @@
 //! [`MONOCHROME`] whatever is chosen.
 
 use ratatui::style::{Color, Modifier, Style};
+use ratatui::text::{Line, Span};
 
 /// Colors for every role the UI draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +39,35 @@ pub struct Theme {
     pub repost: Color,
     /// No color at all: emphasis comes from bold and reverse video.
     pub mono: bool,
+}
+
+/// The contrast secondary text keeps against the background (WCAG AA for
+/// body text).
+const DIM_CONTRAST: f64 = 4.5;
+
+fn rgb_of(c: Color) -> Option<(u8, u8, u8)> {
+    match c {
+        Color::Rgb(r, g, b) => Some((r, g, b)),
+        _ => None,
+    }
+}
+
+/// WCAG relative luminance of an sRGB color.
+fn luminance((r, g, b): (u8, u8, u8)) -> f64 {
+    let ch = |v: u8| {
+        let v = f64::from(v) / 255.0;
+        if v <= 0.039_28 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+}
+
+/// WCAG contrast ratio between two luminances.
+fn contrast(a: f64, b: f64) -> f64 {
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
 /// A 24-bit color written as `0xRRGGBB`.
@@ -358,7 +388,7 @@ impl Theme {
             ColorDepth::Ansi256 => Theme {
                 bg: to_256(self.bg),
                 fg: to_256(self.fg),
-                dim: to_256(self.dim),
+                dim: to_256(self.dim_color()),
                 accent: to_256(self.accent),
                 error: to_256(self.error),
                 ok: to_256(self.ok),
@@ -375,9 +405,32 @@ impl Theme {
         Style::new().fg(self.fg).bg(self.bg)
     }
 
+    /// The color secondary text is drawn in: the theme's dim color, moved
+    /// toward the text color until it reads at 4.5:1 against the background.
+    /// Several published palettes keep their comment color near 3:1, which
+    /// is too faint for the author and time lines that use it.
+    pub fn dim_color(&self) -> Color {
+        let (Some(bg), Some(fg), Some(dim)) = (rgb_of(self.bg), rgb_of(self.fg), rgb_of(self.dim))
+        else {
+            return self.dim;
+        };
+        let bl = luminance(bg);
+        for step in 0..=16u16 {
+            let mix = |d: u8, f: u8| {
+                let (d, f) = (u16::from(d), u16::from(f));
+                ((d * (16 - step) + f * step + 8) / 16) as u8
+            };
+            let c = (mix(dim.0, fg.0), mix(dim.1, fg.1), mix(dim.2, fg.2));
+            if contrast(bl, luminance(c)) >= DIM_CONTRAST {
+                return Color::Rgb(c.0, c.1, c.2);
+            }
+        }
+        self.fg
+    }
+
     /// Secondary text.
     pub fn dim(&self) -> Style {
-        let s = Style::new().fg(self.dim);
+        let s = Style::new().fg(self.dim_color());
         if self.mono {
             s.add_modifier(Modifier::DIM)
         } else {
@@ -431,6 +484,49 @@ impl Theme {
             s
         }
     }
+}
+
+/// The rows of a theme picker: a window of `rows` themes that scrolls with
+/// `selected`, keeping it in the middle where it can. Each row is the
+/// theme's name and a strip of its own colors, whatever the current theme
+/// `t` is; the selected row is marked and drawn in `t`'s accent.
+pub fn picker_lines(
+    themes: &[Theme],
+    selected: usize,
+    rows: usize,
+    t: &Theme,
+) -> Vec<Line<'static>> {
+    let n = themes.len();
+    let rows = rows.clamp(1, n.max(1));
+    let first = selected
+        .saturating_sub(rows / 2)
+        .min(n.saturating_sub(rows));
+    let width = themes.iter().map(|t| t.name.len()).max().unwrap_or(0) + 1;
+    themes
+        .iter()
+        .enumerate()
+        .skip(first)
+        .take(rows)
+        .map(|(i, theme)| {
+            let marker = if i == selected { "▶ " } else { "  " };
+            let name = format!("{marker}{:<width$}", theme.name);
+            let mut spans = vec![if i == selected {
+                Span::styled(name, t.accent().bold())
+            } else {
+                Span::raw(name)
+            }];
+            for c in [
+                theme.accent,
+                theme.like,
+                theme.repost,
+                theme.ok,
+                theme.dim_color(),
+            ] {
+                spans.push(Span::styled("██", Style::new().fg(c).bg(theme.bg)));
+            }
+            Line::from(spans)
+        })
+        .collect()
 }
 
 /// Map a 24-bit color to the nearest xterm-256 color; others pass through.
@@ -588,28 +684,63 @@ mod tests {
 
     #[test]
     fn every_theme_keeps_its_text_readable() {
-        // Rough WCAG luminance contrast: text and accents against the
-        // background, so no theme hides what it draws.
-        let lum = |c: Color| {
-            let Color::Rgb(r, g, b) = c else { return None };
-            let ch = |v: u8| {
-                let v = f64::from(v) / 255.0;
-                if v <= 0.039_28 {
-                    v / 12.92
-                } else {
-                    ((v + 0.055) / 1.055).powf(2.4)
-                }
-            };
-            Some(0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b))
-        };
-        let contrast = |a: f64, b: f64| (a.max(b) + 0.05) / (a.min(b) + 0.05);
+        // WCAG luminance contrast against the background, so no theme hides
+        // what it draws: text and the secondary text at 4.5:1, accents at 2:1.
+        let lum = |c: Color| luminance(rgb_of(c).unwrap());
         for t in EDITOR_THEMES {
-            let bg = lum(t.bg).unwrap();
-            assert!(contrast(bg, lum(t.fg).unwrap()) >= 4.5, "{}: text", t.name);
+            let bg = lum(t.bg);
+            assert!(contrast(bg, lum(t.fg)) >= 4.5, "{}: text", t.name);
+            assert!(
+                contrast(bg, lum(t.dim_color())) >= DIM_CONTRAST,
+                "{}: dim",
+                t.name
+            );
             for (role, c) in [("accent", t.accent), ("like", t.like), ("error", t.error)] {
-                assert!(contrast(bg, lum(c).unwrap()) >= 2.0, "{}: {role}", t.name);
+                assert!(contrast(bg, lum(c)) >= 2.0, "{}: {role}", t.name);
             }
         }
+    }
+
+    #[test]
+    fn a_readable_dim_color_is_kept_as_the_palette_wrote_it() {
+        let t = palette("x", [0x000000, 0xffffff, 0x9a9a9a, 0, 0, 0, 0, 0]);
+        assert_eq!(t.dim_color(), Color::Rgb(0x9a, 0x9a, 0x9a));
+    }
+
+    #[test]
+    fn a_faint_dim_color_moves_toward_the_text_color() {
+        // Dracula's comment color is about 3:1 on its background.
+        let t = palette("x", [0x282a36, 0xf8f8f2, 0x6272a4, 0, 0, 0, 0, 0]);
+        let Color::Rgb(r, g, b) = t.dim_color() else {
+            panic!()
+        };
+        assert!(contrast(luminance((0x28, 0x2a, 0x36)), luminance((r, g, b))) >= DIM_CONTRAST);
+        assert!(r > 0x62 && r < 0xf8, "kept between dim and text: {r:#x}");
+    }
+
+    #[test]
+    fn the_picker_keeps_the_selection_in_a_window_of_rows() {
+        let themes = &EDITOR_THEMES[..9];
+        let text = |l: &Line| {
+            l.spans
+                .iter()
+                .map(|s| s.content.as_ref())
+                .collect::<String>()
+        };
+        let lines = picker_lines(themes, 8, 4, &TERMINAL);
+        assert_eq!(lines.len(), 4);
+        assert!(text(&lines[3]).starts_with(&format!("▶ {}", themes[8].name)));
+        let lines = picker_lines(themes, 4, 3, &TERMINAL);
+        assert!(text(&lines[0]).contains(themes[3].name));
+        assert!(text(&lines[1]).starts_with("▶ "));
+        // Five swatches after the name, the last in the readable dim color.
+        assert_eq!(lines[1].spans.len(), 6);
+        assert_eq!(lines[1].spans[5].style.fg, Some(themes[4].dim_color()));
+    }
+
+    #[test]
+    fn the_terminal_palette_keeps_its_own_dim_color() {
+        assert_eq!(TERMINAL.dim_color(), TERMINAL.dim);
     }
 
     #[rstest]

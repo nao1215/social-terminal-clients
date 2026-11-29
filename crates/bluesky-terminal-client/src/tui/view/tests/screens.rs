@@ -101,25 +101,26 @@ fn without_pictures_a_post_says_what_it_carries() {
     let screen = render_text_only(&mut app, 80, 24);
     assert!(screen.contains("▣ 2 pictures: 家族👨‍👩‍👧 🇯🇵 1️⃣ ❤️"), "{screen}");
     assert!(screen.contains("▶ video: a cat"), "{screen}");
-    // The name starts right after the selection marker and one space.
+    // The compact initial occupies the gutter before the name.
     assert!(
         !screen.contains("▶ video\n"),
         "the video is named once: {screen}"
     );
     assert!(
-        screen.lines().any(|l| l.starts_with("▌  Alice")),
+        screen.lines().any(|l| l.starts_with("▌A Alice")),
         "{screen}"
     );
-    assert!(screen.contains("space open in browser"), "{screen}");
+    let wide = render_text_only(&mut app, 200, 24);
+    assert!(
+        wide.lines().last().unwrap().contains("space view"),
+        "{wide}"
+    );
     // A narrow screen cuts the line as one piece.
     let narrow = render_text_only(&mut app, 24, 24);
     assert!(narrow.contains("▣ 2 pictures: 家族👨‍👩‍👧…"), "{narrow}");
 }
 
-/// Without pictures nothing is drawn where an avatar would be: the
-/// empty box used to be painted over the text that starts there, so the
-/// first cells of a name lost their bold and the first letters of the
-/// post took the placeholder's color.
+/// The compact initial must leave the name and body styles intact.
 #[test]
 fn without_pictures_an_avatar_leaves_the_text_over_it_alone() {
     use ratatui::style::Modifier;
@@ -140,7 +141,7 @@ fn without_pictures_an_avatar_leaves_the_text_over_it_alone() {
     // The name starts at column 3, the text on the row under it.
     let (y, x) = (1..12u16)
         .find_map(|y| {
-            (0..60u16)
+            (3..60u16)
                 .find(|&x| buf[(x, y)].symbol() == "家")
                 .map(|x| (y, x))
         })

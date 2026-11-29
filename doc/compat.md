@@ -23,7 +23,7 @@ The heavy checks include 100 video-only posts, 100 posts with four pictures, 50-
 
 ### Reproducing the runs
 
-Install Rust, Docker with Compose supporting `!override`, Python 3.10 or later, curl, ffmpeg with libx264/libvpx-vp9, and atago. Local validation used atago v0.27.0; CI and documentation generation pin atago v0.28.0. The scripts build mstdn with the workspace `e2e` Cargo profile.
+Install Rust, Docker with Compose supporting `!override`, Python 3.10 or later, curl, ffmpeg with libx264/libvpx-vp9, and atago. CI and documentation generation pin atago v0.29.1. Pre-release local validation uses the fix build from atago PR #832. The scripts build mstdn with the workspace `e2e` Cargo profile.
 
 ```sh
 scripts/compat/gotosocial.sh
@@ -252,13 +252,15 @@ The response fixtures and their normalization are documented in [response fixtur
 
 ### Remaining catalog limits
 
-Neither system is declared fully usable by the entire shared catalog: the ordered, duplicate-free, gap-free ID comparison cannot currently be expressed as a native JSON Lines assertion, and the CLI cannot write specified visibility because it has no recipient flag; those cases are explicitly skipped with their reasons in scenario names.
+The v0.29.1 catalogs compare two captured cursor pages with a complete reference export: IDs must be unique, timestamps descending, and the ID sets equal. The fixtures contain 500 Misskey text notes, 100 Mastodon video posts, and 100 Nostr text events. The search commands expose `msky search --until-id`, `mstdn search --max-id` (hashtags), and `nstr search --before` (RFC 3339, excluding the cursor's whole second). Nostr's fixture timestamps are distinct; this check does not establish pagination across a boundary that splits events sharing a second.
 
-The recorded pagination checks cover 500 results, the first and last seeded markers, and a repeated read; they do not compare typed ID sets across every captured page, so uniqueness and absence of gaps remain unverified.
+Each client also opens two tagged four-picture posts and requires four images inside each body-to-action-row region. These checks use native Kitty Unicode placeholder placements, including repeated copies of the same image, rather than counting uploads or accepting an avatar elsewhere on screen.
 
-The recorded image assertions use `min_count: 1` and selected-note markers; an avatar or another post's thumbnail can satisfy that count, so the checks do not associate each image with its note.
+The Unicode scenarios compare the measured cell widths of successive ZWJ emoji, skin-tone emoji, flags, variation-selector emoji and CJK text, bound their end column, and check the bottom hint row. These seeded strings do not establish correct geometry for every grapheme or terminal size.
 
-The recorded Unicode checks verify displayed strings and the intact hint row, not screen-region cell boundaries for every grapheme, border and Kitty placeholder.
+The GoToSocial bulk video traversal disables inline playback while checking every thumbnail and selection. It opens the viewer to verify a decoded video frame and accepts either the playing or completed state of the short clip; the mock inline-video suite separately checks automatic playback and persisted settings.
+
+The GoToSocial four-picture traversal uses 27 terminal rows to show two complete fixture posts. It visits all 100 posts in both directions and requires four images between the selected post’s body and counts at every stop, within the original 480-second session limit. Shared renderer tests cover pictures fitted into the remaining rows of a clipped post.
 
 The recorded atago reports contain scenario durations and enforce screen timeouts; they do not measure each successful screen assertion or distinguish video frames from redraws, so separate first-paint, movement, frame-rate and memory measurements are unavailable.
 
@@ -267,8 +269,6 @@ The rate-limit scenario compares the retry notice to the live `Retry-After` head
 Atago 0.27.0 rejected variable interpolation in `assert.duration.gte` at load time during these runs, so a dynamic lower-bound comparison against the captured header was not asserted; measured durations are recorded separately.
 
 The recorded live checks verify the resulting post state and a refused write whose preflight reads may retry; they do not observe and count forwarded HTTP requests. Unit and mock tests check request counts, but no live request-count guarantee is claimed.
-
-Inline timeline video playback is not implemented; video playback is checked in the viewer, and that client limitation is recorded separately from missing atago capabilities.
 
 These uploads do not expose a controllable asynchronous video-processing job, and access tokens have no configured expiration endpoint; bounded pending-processing behavior and natural token expiry are not verified, while explicit token revocation is checked.
 
@@ -312,7 +312,6 @@ Short pages are followed until exhaustion, the requested count or the deadline, 
 
 Delete and cancellation are NIP-09 requests, mute and block share the public NIP-51 mute list, and reports are public kind-1984 events. Relays decide what to honor. These operations do not guarantee erasure or prevent an account from reading public notes. Report reasons are `nudity`, `malware`, `profanity`, `illegal`, `spam`, `impersonation` and `other`. `--yes` skips CLI confirmation for delete, report and logout; declining sends nothing. `notifications --seen` marks the returned IDs read locally. Relationship lists and counts reflect configured relays, not the entire network.
 
-
 ### Local implementation suite
 
 `scripts/compat/nostr-relays.sh` builds official release sources for strfry 1.0.1 and nostr-rs-relay 0.10.0 in disposable Docker images. It needs Docker with buildx, git, cargo, python3, ffmpeg and atago; downloading source and build dependencies requires network access. Running relays use a dedicated Docker bridge with only dynamically assigned `127.0.0.1` host ports. They have no configured upstream relays, verification services or outbound synchronization. The script waits for each NIP-11 document, generates fresh keys and a mode-0600 key file for each configuration, and runs `crates/nostr-terminal-client/e2e/compat/` against each relay alone and then both. It removes its containers, volumes, network, builder cache, images and temporary files on exit.
@@ -338,7 +337,6 @@ The default relay configurations do not exercise enforced AUTH, payment gates, n
 The complete shared Usable and Heavy tiers are not claimed. NIP-01 has public events rather than local or federated server timelines, user passwords or expiring access tokens, blob uploads, upload processing, or server-managed media limits and visibility settings. These items do not apply to these relay tests. These live runs did not exercise deletion requests, custom emoji, external media uploads, private messages, undo for reactions and reposts, aggregate reaction counts or CW composition; the mock suites and relay behavior section describe the current client separately. Federation, private events and third-party media services are not verified.
 
 Atago can count JSON-line output and compare repeated output, but has no JSON-lines assertion for unique IDs, sorted keys or equality against a seeded ID set; those exact no-duplicate/no-gap checks remain unverified by the live specs. Its PTY key repetition does not wait for page loading or assert each intermediate screen, so the heavy specs cover representative pages rather than all moves. Per-note attachment placement, border/cell invariants, distinct video frames, frame rate and memory are not verified. JSON reports expose scenario duration but not each successful run or `expect_screen` duration; isolated first-paint, first-picture and move measurements are unavailable.
-
 
 | Tier | strfry 1.0.1 | nostr-rs-relay 0.10.0 | Both |
 | --- | --- | --- | --- |

@@ -315,8 +315,18 @@ class Pictures(http.server.BaseHTTPRequestHandler):
         with Relay.lock:
             with open("images.jsonl", "a", encoding="utf-8") as out:
                 out.write(json.dumps(self.path) + "\n")
+        if self.path == "/missing.png":
+            self.send_error(404)
+            return
+        if self.path == "/redirect.png":
+            self.send_response(302)
+            self.send_header("Location", f"https://127.0.0.1:{self.server.server_port}/forbidden.png")
+            self.end_headers()
+            return
+        if self.path.endswith(".mp4"):
+            data = (Path(__file__).resolve().parents[4] / "terminal-kit/src/media/testdata/clip.mp4").read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Type", "video/mp4" if self.path.endswith(".mp4") else "image/png")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -331,6 +341,9 @@ def main():
     ap.add_argument("--many", action="store_true", help="store 120 more long notes by bob")
     ap.add_argument("--notice", action="store_true")
     ap.add_argument("--pictures", action="store_true")
+    ap.add_argument("--inline-video", action="store_true")
+    ap.add_argument("--avatars", action="store_true")
+    ap.add_argument("--avatar-failure", choices=["missing", "redirect", "http"], default="missing")
     ap.add_argument("--parity", action="store_true")
     ap.add_argument("--overlap-mute", action="store_true", help="wait for concurrent mute lookup before contacts; mute bob")
     ap.add_argument("--pages", action="store_true", help="short notes with a timestamp boundary larger than one page")
@@ -352,6 +365,32 @@ def main():
         threading.Thread(target=media.serve_forever, daemon=True).start()
         origin = f"http://127.0.0.1:{media.server_address[1]}"
         server.events.append(make(BOB, T + 700, 1, [["imeta", f"url {origin}/imeta", "m image/png"]], f"local picture {origin}/picture.png"))
+    if args.inline_video:
+        media = LoopbackHTTPServer(("127.0.0.1", 0), Pictures)
+        threading.Thread(target=media.serve_forever, daemon=True).start()
+        origin = f"http://127.0.0.1:{media.server_port}"
+        server.events += [make(BOB, T + 702, 1, [["imeta", f"url {origin}/clip.mp4", "m video/mp4", f"image {origin}/preview.png"]], "Selected inline clip"),
+                         make(BOB, T + 701, 1, [], "Plain next post"),
+                         make(BOB, T + 700, 1, [["imeta", f"url {origin}/never.mp4", "m video/mp4", f"image {origin}/preview.png"]], "Unselected clip")]
+    if args.avatars:
+        from avatar_tls import enable
+        media = LoopbackHTTPServer(("127.0.0.1", 0), Pictures)
+        enable(media, "tls")
+        threading.Thread(target=media.serve_forever, daemon=True).start()
+        origin = f"https://127.0.0.1:{media.server_port}"
+        for key, name, picture in [(ALICE, "Alice", "alice.png"), (BOB, "Bob", "bob.png"), (CAROL, "Carol", "missing.png")]:
+            picture_url = f"{origin}/{picture}"
+            if key == CAROL and args.avatar_failure == "redirect":
+                picture_url = f"{origin}/redirect.png"
+            if key == CAROL and args.avatar_failure == "http":
+                picture_url = f"http://127.0.0.1:{media.server_port}/blocked.png"
+            server.events.append(make(key, T + 30, 0, [], json.dumps({"name": name, "picture": picture_url})))
+        previews = LoopbackHTTPServer(("127.0.0.1", 0), Pictures)
+        threading.Thread(target=previews.serve_forever, daemon=True).start()
+        preview_origin = f"http://127.0.0.1:{previews.server_port}"
+        # Video bytes must never be requested by list thumbnail rendering.
+        server.events.append(make(BOB, T + 700, 1,
+            [["imeta", f"url {origin}/never-fetch.mp4", "m video/mp4", f"image {preview_origin}/preview.png"]], "video preview note"))
     Path("seed.json").write_text(json.dumps(server.events, ensure_ascii=False), encoding="utf-8")
     server.reject = args.reject
     relays = [f"ws://127.0.0.1:{server.server_address[1]}/"]

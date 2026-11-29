@@ -11,7 +11,7 @@ scenarios:
       - run: { command: 'mkdir -p "${workdir}/home"' }
       - pty:
           command: >-
-            sh -c 'exec env -i PATH="$PATH" HOME="${workdir}/home" XDG_CONFIG_HOME="${workdir}/home" XDG_CACHE_HOME="${workdir}/home" NSTR_CONFIG_DIR="${workdir}/cfg" NSTR_GRAPHICS=kitty TERM=xterm-kitty LANG=C.UTF-8 TZ=UTC nstr'
+            sh -c 'exec env -i PATH="$PATH" HOME="${workdir}/home" XDG_CONFIG_HOME="${workdir}/home" XDG_CACHE_HOME="${workdir}/home" TERMINAL_KIT_TEST_CA="${workdir}/tls/ca.pem" NSTR_CONFIG_DIR="${workdir}/cfg" NSTR_GRAPHICS=kitty TERM=xterm-kitty LANG=C.UTF-8 TZ=UTC nstr'
           graphics: kitty
           rows: 42
           cols: 120

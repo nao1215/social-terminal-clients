@@ -22,3 +22,9 @@ fn agent() -> ureq::Agent {
 
 pub mod metadata;
 pub mod transfer;
+
+pub mod ahead;
+pub mod inline;
+
+#[cfg(test)]
+mod inline_tests;

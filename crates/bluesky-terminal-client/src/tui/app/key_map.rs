@@ -198,11 +198,15 @@ impl App {
                     return Vec::new();
                 }
                 let fields = c.media.len() + 1;
-                match key.code {
-                    KeyCode::Esc => self.overlay = None,
-                    KeyCode::Tab => c.focus = (c.focus + 1) % fields,
-                    KeyCode::BackTab => c.focus = (c.focus + fields - 1) % fields,
-                    KeyCode::Char('o') if ctrl => {
+                match terminal_kit::composer::action(key) {
+                    terminal_kit::composer::Action::Cancel => self.overlay = None,
+                    terminal_kit::composer::Action::Next => {
+                        c.focus = terminal_kit::composer::next_field(c.focus, fields, false)
+                    }
+                    terminal_kit::composer::Action::Previous => {
+                        c.focus = terminal_kit::composer::next_field(c.focus, fields, true)
+                    }
+                    terminal_kit::composer::Action::Attach => {
                         let room = MAX_POST_IMAGES.saturating_sub(c.media.len());
                         if c.media.iter().any(Attached::is_video) {
                             self.error(n!("a post with a video can have nothing else attached"));
@@ -220,12 +224,12 @@ impl App {
                         }
                     }
                     // The picture whose alt text is being typed, or the last.
-                    KeyCode::Char('x') if ctrl && !c.media.is_empty() => {
+                    terminal_kit::composer::Action::Remove if !c.media.is_empty() => {
                         let i = c.focus.checked_sub(1).unwrap_or(c.media.len() - 1);
                         c.media.remove(i);
                         c.focus = c.focus.min(c.media.len());
                     }
-                    KeyCode::Char('s') if ctrl => {
+                    terminal_kit::composer::Action::Send => {
                         let text = c.input.text();
                         if text.trim().is_empty() && c.media.is_empty() && c.quote.is_none() {
                             self.error(n!("the post is empty"));

@@ -12,6 +12,35 @@ pub fn write_json_line(out: &mut dyn Write, json: &str) -> io::Result<()> {
     writeln!(out, "{json}")
 }
 
+/// Summarize normalized file types in picture, video, sound, then file order.
+/// Each item is `image`, `video`, or `audio`; any other type counts as a file.
+/// Empty categories are omitted, and every emitted line ends in a newline.
+pub fn file_lines<'a>(types: impl IntoIterator<Item = &'a str>) -> String {
+    let mut counts = [0usize; 4];
+    for kind in types {
+        counts[match kind {
+            "image" => 0,
+            "video" => 1,
+            "audio" => 2,
+            _ => 3,
+        }] += 1;
+    }
+    let mut out = String::new();
+    for (n, (one, many)) in counts.into_iter().zip([
+        ("picture", "pictures"),
+        ("video", "videos"),
+        ("sound", "sounds"),
+        ("file", "files"),
+    ]) {
+        match n {
+            0 => {}
+            1 => out.push_str(&format!("[1 {one}]\n")),
+            n => out.push_str(&format!("[{n} {many}]\n")),
+        }
+    }
+    out
+}
+
 /// Make the first paragraph of a clap error one line, without its `error: ` prefix.
 pub fn first_paragraph(msg: &str) -> String {
     let para: Vec<&str> = msg
@@ -36,6 +65,21 @@ pub fn error_json(message_json: &str, hint_json: Option<&str>, status: u8) -> St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn media_summaries_omit_empty_categories_and_group_in_display_order() {
+        assert_eq!(file_lines([]), "");
+        assert_eq!(
+            file_lines(["image", "video", "audio", "unknown"]),
+            "[1 picture]\n[1 video]\n[1 sound]\n[1 file]\n"
+        );
+        assert_eq!(
+            file_lines([
+                "file", "audio", "video", "image", "", "audio", "video", "image"
+            ]),
+            "[2 pictures]\n[2 videos]\n[2 sounds]\n[2 files]\n"
+        );
+    }
 
     #[test]
     fn output_preserves_newlines_and_error_json_escaping() {

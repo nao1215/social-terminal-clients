@@ -163,6 +163,7 @@ pub fn draw_panel(
             }
         }
     }
+    let block = block.border_type(ratatui::widgets::BorderType::Rounded);
     let inner = block.inner(area);
     frame.render_widget(block, area);
     inner
@@ -183,22 +184,15 @@ pub fn search_edit_hints(
 
 static SEARCH_CATALOG: crate::i18n::Catalog = crate::i18n::Catalog::new(&[]);
 
-/// The usual list keys, followed by the route back to the preserved timeline.
+/// The keys supported by post or account search results.
 pub fn search_result_hints(
     accounts: bool,
     lang: crate::i18n::Lang,
 ) -> Vec<(&'static str, &'static str)> {
-    let mut hints = vec![("?", "help"), ("j k", "move"), (".", "actions")];
-    if accounts {
-        hints.push(("enter / v", "open profile"));
-    } else {
-        hints.extend([("space", "view"), ("n", "post")]);
-    }
-    hints.extend([("/", "search"), ("q", "quit"), ("", "Esc back to timeline")]);
-    for (_, text) in &mut hints {
-        *text = SEARCH_CATALOG.t(lang, text);
-    }
-    hints
+    crate::hints::search_results(accounts)
+        .into_iter()
+        .map(|(k, v)| (k, SEARCH_CATALOG.t(lang, v)))
+        .collect()
 }
 
 /// Draw the same search box in every client. Instructions belong in the bottom hints.
@@ -418,7 +412,7 @@ mod tests {
         let buffer = term.backend().buffer();
         assert_eq!(buffer[(0, 0)].symbol(), " ");
         assert_eq!(buffer[(0, 1)].symbol(), "x");
-        assert_eq!(buffer[(1, 0)].symbol(), "┌");
+        assert_eq!(buffer[(1, 0)].symbol(), "╭");
     }
 
     #[test]
@@ -442,32 +436,13 @@ mod search_tests {
     use ratatui::{Terminal, backend::TestBackend};
 
     #[test]
-    fn results_use_one_order_and_one_profile_entry() {
-        assert_eq!(
-            search_result_hints(false, Lang::En),
-            vec![
-                ("?", "help"),
-                ("j k", "move"),
-                (".", "actions"),
-                ("space", "view"),
-                ("n", "post"),
-                ("/", "search"),
-                ("q", "quit"),
-                ("", "Esc back to timeline"),
-            ]
-        );
-        assert_eq!(
-            search_result_hints(true, Lang::En),
-            vec![
-                ("?", "help"),
-                ("j k", "move"),
-                (".", "actions"),
-                ("enter / v", "open profile"),
-                ("/", "search"),
-                ("q", "quit"),
-                ("", "Esc back to timeline"),
-            ]
-        );
+    fn results_use_search_hints_in_every_language() {
+        for accounts in [false, true] {
+            assert_eq!(
+                search_result_hints(accounts, Lang::En),
+                crate::hints::search_results(accounts)
+            );
+        }
         for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {
             for accounts in [false, true] {
                 for ((key, en), (translated_key, text)) in search_result_hints(accounts, Lang::En)

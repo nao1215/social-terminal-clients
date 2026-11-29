@@ -51,6 +51,11 @@ def seed(host, accounts, work, meta):
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
                         "-i", "testsrc2=size=160x120:rate=8", "-t", "2", "-an", "-c:v", codec,
                         "-pix_fmt", "yuv420p", str(path)], check=True)
+    # The inline scenario compares the decoded final frame, not a server thumbnail.
+    video_last_frame = media / "video-last-frame.png"
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(video),
+                    "-vf", "select=eq(n\\,15),scale=213:160:flags=bilinear", "-frames:v", "1",
+                    str(video_last_frame)], check=True)
     picture = Path(__file__).resolve().parent.parent / "atago/testdata/photo.png"
     pics = [upload(host, picture_user["token"], picture)["id"] for _ in range(4)]
     film = upload(host, video_user["token"], video)["id"]
@@ -68,10 +73,11 @@ def seed(host, accounts, work, meta):
     capture(service, "nodeinfo-limits",
             {"metadata": {key: value for key, value in nodeinfo.get("metadata", {}).items()
                           if key in ("maxAltTextLength", "maxNoteTextLength")}})
-    data = {"video_path": str(video), "unsupported_path": str(unsupported), "picture_path": str(picture),
+    data = {"video_path": str(video), "video_last_frame": str(video_last_frame),
+            "unsupported_path": str(unsupported), "picture_path": str(picture),
             "max_text": meta["maxNoteTextLength"], "max_alt": nodeinfo.get("metadata", {}).get("maxAltTextLength", 512),
             "max_file_bytes": 1048576, "counts": {}, "video_user": video_user["username"],
-            "picture_user": picture_user["username"]}
+            "picture_user": picture_user["username"], "recipient_id": video_user["id"]}
     def note(account, text, **fields):
         try:
             return api(host, "notes/create", {"i": account["token"], "text": text, **fields})["createdNote"]["id"]
@@ -87,7 +93,7 @@ def seed(host, accounts, work, meta):
     api(host, "notes/create", {"i": video_user["token"], "renoteId": texts[1]})
     for i in range(media_count):
         note(video_user, f"compat-video-{i:03}", fileIds=[film])
-        note(picture_user, f"compat-picture-{i:03}", fileIds=pics)
+        note(picture_user, f"compat-picture-{i:03}" + (" #compatregions" if i >= 98 else ""), fileIds=pics)
     data["video_first"] = api(host, "users/notes", {"i": token, "userId": video_user["id"], "limit": 1})[0]["id"]
     data["picture_first"] = api(host, "users/notes", {"i": token, "userId": picture_user["id"], "limit": 1})[0]["id"]
     data["deep_root"] = note(admin, "compat-deep-root")

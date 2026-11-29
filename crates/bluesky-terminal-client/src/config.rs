@@ -426,9 +426,9 @@ pub(crate) const INLINE_VIDEO_ENV: &str = "BSKY_INLINE_VIDEO";
 /// The playback preference, before checking whether pictures are enabled.
 /// Only 0 and 1 override the setting; other values leave it alone.
 pub(crate) fn inline_video(env: &Environment, settings: &Settings, kitty: bool) -> (bool, Source) {
-    match env.inline_video.as_deref().map(str::trim) {
-        Some("0") => (false, Source::Env),
-        Some("1") => (true, Source::Env),
+    match terminal_kit::media::inline::override_value(env.inline_video.as_deref()) {
+        Some(false) => (false, Source::Env),
+        Some(true) => (true, Source::Env),
         _ => match settings.inline_video {
             Some(on) => (on, Source::File),
             None => (kitty, Source::Default),

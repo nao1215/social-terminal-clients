@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """A stand-in Bluesky server with made-up accounts, posts and messages, for
-recording the README's pictures of screens that would otherwise show a real
-account's private data (direct messages) or change it (marking messages
-read, moving its session file to the layout of several accounts).
+recording the README without a real account. Writes a fictional login and
+English bluesky settings in PORTFILE's sibling cfg directory before readiness.
 
     doc/demo-server.py PORTFILE
 
@@ -11,6 +10,7 @@ the XRPC calls bsky makes with fixed data. Every name here is made up.
 """
 
 import json
+import socketserver
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,7 +30,8 @@ ALICE = {"did": "did:plc:alice", "handle": "alice.example", "displayName": "Alic
          "viewer": {"following": "at://did:plc:river/app.bsky.graph.follow/a"}}
 BOB = {"did": "did:plc:bob", "handle": "bob.example", "displayName": "Bob Tanaka",
        "viewer": {"following": "at://did:plc:river/app.bsky.graph.follow/b"}}
-CAROL = {"did": "did:plc:carol", "handle": "carol.example", "displayName": "Carol"}
+CAROL = {"did": "did:plc:carol", "handle": "carol.example", "displayName": "Carol",
+         "viewer": {"following": "at://did:plc:river/app.bsky.graph.follow/c"}}
 
 
 def post(author, rkey, text, when, likes=0, reposts=0, replies=0, embed=None):
@@ -59,9 +60,16 @@ def fix_urls():
 
 
 def timeline():
+    lunch = photo("burger.jpg", "a burger with cheese and tomato", 4, 3)
+    lunch["images"] += photo("desk.jpg", "back home with a notebook and a clean desk", 3, 2)["images"]
     return [
         post(ALICE, "t1", "Finished the trail before the rain, and earned this. The new burger place by the station is worth the walk.",
-             "2026-09-23T09:40:00.000Z", 12, 3, 2, photo("burger.jpg", "a burger with cheese and tomato", 4, 3)),
+             "2026-09-23T09:40:00.000Z", 12, 3, 2, lunch),
+        post(CAROL, "watercolour-video", "A little tour of my watercolour sketchbook: the owl and penguin, flying home and reading together.",
+             "2026-09-23T09:20:00.000Z", 24, 5, 1,
+             {"$type": "app.bsky.embed.video#view", "playlist": img("watercolours.m3u8"),
+              "thumbnail": img("owl.jpg"), "alt": "A moving tour of two watercolour illustrations",
+              "aspectRatio": {"width": 640, "height": 360}}),
         post(BOB, "t2", "Rust 1.98 is out. The new lint caught two bugs in my parser before lunch.",
              "2026-09-23T08:15:00.000Z", 30, 8, 5),
         post(ALICE, "t3", "今日は早起きして、駅前のパン屋で朝ごはん。🥐", "2026-09-23T07:02:00.000Z", 6, 0, 1),
@@ -138,6 +146,13 @@ def convos():
 
 
 def answer(path, query):
+    if path == "app.bsky.feed.getPostThread":
+        root = next((p for p in timeline() if p["uri"] == query.get("uri", [""])[0]), timeline()[0])
+        reply = post(BOB, "reply1", "Which trail was it? A walk and a burger sounds like a good Saturday.", "2026-09-23T10:00:00.000Z", 3)
+        followup = post(ALICE, "reply2", "The riverside loop! About an hour from the station, with a bakery on the way back.", "2026-09-23T10:05:00.000Z", 2)
+        return {"thread": {"$type": "app.bsky.feed.defs#threadViewPost", "post": root,
+                           "replies": [{"$type": "app.bsky.feed.defs#threadViewPost", "post": reply,
+                                        "replies": [{"$type": "app.bsky.feed.defs#threadViewPost", "post": followup, "replies": []}]}]}}
     if path == "app.bsky.feed.getTimeline":
         return {"feed": [{"post": p} for p in timeline()]}
     if path == "app.bsky.feed.getFeed":
@@ -174,6 +189,13 @@ def answer(path, query):
     return None
 
 
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        # Do not perform a reverse DNS lookup, even at fixture startup.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
+
+
 class Handler(BaseHTTPRequestHandler):
     # Kept open between calls, as a real server does: with HTTP/1.0 each
     # answer closes the connection, and a write sent on it after a pause
@@ -190,7 +212,8 @@ class Handler(BaseHTTPRequestHandler):
             if "/" not in name and (PICTURES / name).is_file():
                 data = (PICTURES / name).read_bytes()
                 self.send_response(200)
-                self.send_header("Content-Type", "image/jpeg")
+                mime = {".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t"}.get(Path(name).suffix, "image/jpeg")
+                self.send_header("Content-Type", mime)
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
@@ -221,10 +244,20 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     global BASE
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = Server(("127.0.0.1", 0), Handler)
     BASE = f"http://127.0.0.1:{server.server_address[1]}"
     fix_urls()
-    Path(sys.argv[1]).write_text(str(server.server_address[1]))
+    portfile = Path(sys.argv[1]).resolve()
+    cfg = portfile.parent / "cfg"
+    (cfg / "accounts").mkdir(parents=True, exist_ok=True)
+    login = cfg / "accounts/did_plc_river.json"
+    login.write_text(json.dumps({"service": BASE, **ME, "accessJwt": "demo-only", "refreshJwt": "demo-only"}))
+    login.chmod(0o600)
+    (cfg / "accounts.json").write_text(json.dumps({"current": ME["did"]}))
+    (cfg / "settings.json").write_text(json.dumps({"theme": "bluesky", "language": "en", "inline_video": False}))
+    ready = portfile.with_suffix(".tmp")
+    ready.write_text(str(server.server_port))
+    ready.replace(portfile)
     server.serve_forever()
 
 

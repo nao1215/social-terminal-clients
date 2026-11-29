@@ -105,7 +105,13 @@ scenarios:
           session:
             - expect_screen: { contains: "compat reply", timeout: 10s }
             - send: "3"
-            - expect_screen: { contains: ["compat-pictures", "4 pictures", "日本語", "q quit"], images: { min_count: 1 }, timeout: 10s }
+            # With graphics enabled, the shared post draws pictures instead of
+            # a textual count. Check the graphics here and all four URLs below.
+            - expect_screen:
+                contains: ["compat-pictures", "compat reply", "日本語"]
+                images: { min_count: 4 }
+                timeout: 10s
+            - expect_screen: { line: 40, contains: ["Profile 1/20", "? help", "relays 1/1"] }
             - send: { key: down, times: 10 }
             - expect_screen: { contains: "wide reply", images: { min_count: 1 }, timeout: 2s }
             - send: { key: end }
@@ -116,6 +122,15 @@ scenarios:
             - expect_screen: { contains: ["Pictures", "picture-0.png"], images: { min_count: 1 }, timeout: 10s }
             - send: l
             - expect_screen: { contains: "picture-1.png", images: { min_count: 1 }, timeout: 10s }
+            - send: l
+            - expect_screen: { contains: "picture-2.png", images: { min_count: 1 }, timeout: 10s }
+            - send: l
+            - expect_screen: { contains: "picture-3.png", images: { min_count: 1 }, timeout: 10s }
+            # The viewer clamps at the fourth picture, then returns to the first.
+            - send: l
+            - expect_screen: { contains: "picture-3.png", images: { min_count: 1 }, stable_for: 200ms, timeout: 10s }
+            - send: { key: left, times: 3 }
+            - expect_screen: { contains: "picture-0.png", images: { min_count: 1 }, timeout: 10s }
             - send: { key: esc }
             - expect_screen: { not_contains: "Pictures", timeout: 2s }
             - send: q
@@ -161,9 +176,14 @@ scenarios:
           session:
             - expect_screen: { contains: "compat reply", images: { min_count: 1 }, timeout: 10s }
             - send: v
-            - expect_screen: { contains: ["Thread", "compat reply"], not_contains: "Loading…", timeout: 10s }
+            # The breadcrumb is drawn before the body/status. It can already
+            # say Thread while the previous frame's reply is still visible.
+            # Wait for both loaded notes and the focal selection before k.
+            - expect_screen: { contains: ["Home › Thread", "Thread 2/2", "esc back", "compat reply"], not_contains: "Loading…", timeout: 10s }
             - send: k
-            - expect_screen: { contains: "Content warning", not_contains: "compat own note", timeout: 2s }
+            # Both notes fit now: seeing the parent's warning alone does not
+            # establish that k selected it. w must act on the parent.
+            - expect_screen: { contains: ["Thread 1/2", "Content warning"], not_contains: "compat own note", timeout: 2s }
             - send: w
             - expect_screen: { contains: "compat own note", timeout: 2s }
             - send: { key: esc }
@@ -178,14 +198,14 @@ scenarios:
             - send: { key: ctrl-s }
             - expect_screen: { contains: "Sent", not_contains: "ctrl+s send", timeout: 10s }
             - send: v
-            - expect_screen: { contains: ["Thread", "catalog live reply"], not_contains: "Loading…", timeout: 10s }
+            - expect_screen: { contains: ["Home › Thread", "esc back", "catalog live reply"], not_contains: "Loading…", timeout: 10s }
             - send: { key: esc }
             - expect_screen: { not_contains: "Thread", stable_for: 300ms, timeout: 2s }
             - send: n
-            - expect_screen: { contains: "New note", timeout: 2s }
+            - expect_screen: { contains: "╭ New note", timeout: 2s }
             - send: "catalog live composition"
             - send: { key: ctrl-s }
-            - expect_screen: { contains: "Sent", not_contains: "New note", timeout: 10s }
+            - expect_screen: { contains: "Sent", not_contains: "╭ New note", timeout: 10s }
             - send: q
       - assert: { exit_code: 0 }
       - run: { command: nstr timeline -n 10 --json, env: *env }
@@ -229,3 +249,180 @@ scenarios:
             - expect_screen: { images: { min_count: 1 }, timeout: 10s }
             - send: q
       - assert: { exit_code: 0, duration: { lt: 20s } }
+
+  - name: 'usable: JSON Lines IDs are unique ordered and complete across cursor pages'
+    steps:
+    - run:
+        command: nstr search "#text" -n 100 --json
+        timeout: 60s
+        env: &id001
+          NSTR_CONFIG_DIR: ${env:NSTR_COMPAT_CONFIG}
+          TZ: UTC
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: (?m)^\{
+          count: 100
+    - store:
+        name: reference
+        from:
+          stdout:
+            trim: false
+    - run:
+        command: nstr search "#text" -n 50 --json
+        timeout: 60s
+        env: *id001
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: (?m)^\{
+          count: 50
+    - store:
+        name: page1
+        from:
+          stdout:
+            trim: false
+    - store:
+        name: cursor
+        from:
+          stdout:
+            matches: (?m)^\{[^\n]*"createdAt":"([^"\n]+)"[^\n]*\}\n?\z
+    - run:
+        command: nstr search "#text" -n 50 --json --before ${cursor}
+        timeout: 60s
+        env: *id001
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: (?m)^\{
+          count: 50
+    - store:
+        name: page2
+        from:
+          stdout:
+            trim: false
+    - assert:
+        stdout:
+          json_lines:
+            from:
+            - ${page1}
+            - ${page2}
+            path: $.id
+            unique: true
+            ordered:
+              path: $.createdAt
+              direction: descending
+              type: time
+            set:
+              relation: equals
+              json_lines:
+              - ${reference}
+  - name: 'heavy: each visible media post has its own thumbnails'
+    steps:
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 40
+        cols: 120
+        sandbox_home: true
+        env:
+          NO_COLOR: ''
+          NSTR_CONFIG_DIR: ${env:NSTR_COMPAT_CONFIG}
+          LC_ALL: en_US.UTF-8
+        timeout: 120s
+        session:
+        - expect_screen:
+            contains: 1 Home
+            timeout: 10s
+            stable_for: 200ms
+        - send: /
+        - expect_screen:
+            contains: ╭ Search
+            timeout: 10s
+        - send: '#regions'
+        - send:
+            key: enter
+        - expect_screen:
+            contains:
+            - pictures 099
+            - pictures 098
+            images:
+              regions:
+              - after: 'pictures [0-9]{3} *$'
+                before: '[♡♥].*⟳'
+                min_count: 4
+            timeout: 30s
+            stable_for: 200ms
+        - expect_screen:
+            line: 40
+            contains: '? help'
+        - send: q
+    - assert:
+        exit_code: 0
+
+  - name: 'heavy: wide graphemes occupy their cells without spilling'
+    steps:
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 40
+        cols: 120
+        sandbox_home: true
+        env:
+          NO_COLOR: ''
+          NSTR_CONFIG_DIR: ${env:NSTR_COMPAT_CONFIG}
+          LC_ALL: en_US.UTF-8
+        timeout: 120s
+        session:
+        - expect_screen:
+            contains: 1 Home
+            timeout: 10s
+            stable_for: 200ms
+        - send: /
+        - expect_screen:
+            contains: ╭ Search
+            timeout: 10s
+        - send: '#media-1'
+        - send:
+            key: enter
+        - expect_screen:
+            contains: text 000 CJK 日本語 👨‍👩‍👧 👍🏽 🇯🇵 ✈️
+            geometry:
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧
+                measure: width
+              op: eq
+              right:
+                value: 22
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧 👍🏽
+                measure: width
+              op: eq
+              right:
+                value: 25
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧 👍🏽 🇯🇵
+                measure: width
+              op: eq
+              right:
+                value: 28
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧 👍🏽 🇯🇵 ✈️
+                measure: width
+              op: eq
+              right:
+                value: 31
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧 👍🏽 🇯🇵 ✈️
+                measure: end_column
+              op: lte
+              right:
+                value: 121
+            timeout: 30s
+            stable_for: 200ms
+        - expect_screen:
+            line: 40
+            contains: '? help'
+        - send: q
+    - assert:
+        exit_code: 0

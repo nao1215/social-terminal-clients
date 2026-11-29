@@ -178,19 +178,9 @@ fn draw_browser(
             preview,
         ),
     }
-    let foot_line = match &b.note {
-        Some(n) => Line::styled(format!(" {n}"), t.error()),
-        None => Line::styled(
-            format!(
-                " {}",
-                translate("enter choose  space mark  h up  . hidden  esc cancel")
-            ),
-            t.dim(),
-        ),
-    };
-    let foot_line = Line::styled(
-        truncate(&foot_line.to_string(), usize::from(foot.width)),
-        if b.note.is_some() { t.error() } else { t.dim() },
-    );
-    frame.render_widget(foot_line, foot);
+    if let Some(note) = &b.note {
+        frame.render_widget(Line::styled(format!(" {note}"), t.error()), foot);
+    } else {
+        crate::hints::draw_attachments(frame, foot, t, translate);
+    }
 }

@@ -578,3 +578,172 @@ fn accepted_reply_invalidates_read_ahead_and_late_prefetch_cannot_restore_it() {
 }
 
 mod search;
+
+#[test]
+fn composer_status_keeps_complete_hints_at_narrow_widths() {
+    let (mut app, _) = fixture();
+    ch(&mut app, 'n');
+    for width in [60, 80, 100] {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, 24)).unwrap();
+        terminal
+            .draw(|f| {
+                crate::tui::view::draw(f, &app, &mut terminal_kit::media::images::Images::none())
+            })
+            .unwrap();
+        let row: String = (0..width)
+            .map(|x| terminal.backend().buffer()[(x, 23)].symbol())
+            .collect();
+        assert!(
+            row.contains("ctrl+s send") && row.contains("esc cancel") && row.contains("? help"),
+            "{row}"
+        );
+        if width >= 80 {
+            assert!(row.contains("ctrl+o attach"), "{row}");
+        }
+        let rest = row.replace("ctrl+s send", "").replace("ctrl+o attach", "");
+        assert!(!rest.contains("ctrl"), "{row}");
+    }
+}
+
+#[test]
+fn avatars_keep_text_geometry_and_selection_in_every_note_list() {
+    use ratatui::{Terminal, backend::TestBackend};
+    use ratatui_image::picker::Picker;
+    use terminal_kit::media::images::Images;
+    for tab in [Tab::Home, Tab::Notifications, Tab::Profile] {
+        for thread in [false, true] {
+            let (mut app, event) = fixture();
+            app.tab = tab;
+            for list in &mut app.lists {
+                list.notes = vec![event.clone()];
+            }
+            if thread {
+                app.threads.push((event.clone(), app.lists[0].clone()));
+            }
+            let mut images = Images::new(Picker::halfblocks(), None).unwrap();
+            let mut terminal = Terminal::new(TestBackend::new(80, 30)).unwrap();
+            terminal
+                .draw(|f| crate::tui::view::draw(f, &app, &mut images))
+                .unwrap();
+            let absent = terminal.backend().buffer().clone();
+            app.extra.metadata.insert(
+                event.pubkey.clone(),
+                serde_json::json!({
+                    "picture": "https://127.0.0.1:9/avatar.png"
+                })
+                .to_string(),
+            );
+            terminal
+                .draw(|f| crate::tui::view::draw(f, &app, &mut images))
+                .unwrap();
+            let loading = terminal.backend().buffer();
+            for y in 0..30 {
+                for x in [0, 1].into_iter().chain(6..80) {
+                    assert_eq!(
+                        absent[(x, y)],
+                        loading[(x, y)],
+                        "avatar shifted text/selection at {x},{y}"
+                    );
+                }
+            }
+            let text_y = (0..30)
+                .find(|&y| loading[(7, y)].symbol() == "h" && loading[(8, y)].symbol() == "e")
+                .unwrap();
+            assert_eq!(loading[(0, text_y)].symbol(), "▌");
+            assert_eq!(
+                loading[(7, text_y)].bg,
+                terminal_kit::chrome::surface(&app.theme, 10)
+            );
+        }
+    }
+}
+
+#[test]
+fn inline_playback_setting_survives_serialization_and_reset() {
+    let (mut app, _) = fixture();
+    app.kitty_graphics = true;
+    app.overlay = Some(Overlay::Settings(2));
+    assert!(app.inline_video());
+    key(&mut app, KeyCode::Enter);
+    assert_eq!(app.settings.inline_video, Some(false));
+    assert!(app.save);
+    let file = serde_json::to_string(&app.settings).unwrap();
+    let saved: Settings = serde_json::from_str(&file).unwrap();
+    assert_eq!(saved.inline_video, Some(false));
+    ch(&mut app, 'x');
+    assert_eq!(app.settings.inline_video, None);
+}
+
+#[test]
+fn composer_and_browser_keep_the_timeline_and_browser_owns_both_hint_rows() {
+    use ratatui::{Terminal, backend::TestBackend};
+    use terminal_kit::media::images::Images;
+    let (mut app, _) = fixture();
+    ch(&mut app, 'n');
+    let folder = tempfile::tempdir().unwrap();
+    for browser in [false, true] {
+        if browser {
+            app.extra.browser = Some(terminal_kit::files::Browser::open(folder.path(), 8, true));
+        }
+        let mut term = Terminal::new(TestBackend::new(140, 50)).unwrap();
+        term.draw(|f| crate::tui::view::draw(f, &app, &mut Images::none()))
+            .unwrap();
+        let rows: Vec<String> = term
+            .backend()
+            .buffer()
+            .content
+            .chunks(140)
+            .map(|r| r.iter().map(|c| c.symbol()).collect())
+            .collect();
+        let screen = rows.join("\n");
+        assert!(
+            screen.contains("hello 猫"),
+            "timeline missing behind overlay: {screen}"
+        );
+        if browser {
+            let hints = "enter open / choose  space mark  h up  . hidden  esc cancel  ? help";
+            assert_eq!(screen.matches(hints).count(), 2, "{screen}");
+            assert!(rows.last().unwrap().contains(hints));
+            assert!(!rows.last().unwrap().contains("ctrl+s"));
+        }
+    }
+}
+
+#[test]
+fn viewer_uses_metadata_captions_and_only_video_has_a_replay_hint() {
+    use ratatui::{Terminal, backend::TestBackend};
+    use terminal_kit::media::images::Images;
+    let (mut app, _) = fixture();
+    for mime in ["image/png", "video/mp4"] {
+        let url = "http://127.0.0.1:9/media";
+        app.lists[0].notes[0].tags = vec![vec![
+            "imeta".into(),
+            format!("url {url}"),
+            format!("m {mime}"),
+            "alt A mountain view".into(),
+        ]];
+        app.overlay = Some(Overlay::Pictures {
+            urls: vec![url.into()],
+            selected: 0,
+        });
+        let mut term = Terminal::new(TestBackend::new(120, 30)).unwrap();
+        term.draw(|f| crate::tui::view::draw(f, &app, &mut Images::none()))
+            .unwrap();
+        let rows: Vec<String> = term
+            .backend()
+            .buffer()
+            .content
+            .chunks(120)
+            .map(|r| r.iter().map(|c| c.symbol()).collect())
+            .collect();
+        assert!(rows[0].starts_with("╭ Pictures 1/1 "));
+        let screen = rows.join("\n");
+        assert!(screen.contains("A mountain view"));
+        assert!(!screen.contains(url));
+        let footer = rows.last().unwrap();
+        assert_eq!(footer.contains("r replay"), mime.starts_with("video/"));
+        assert!(footer.contains("d save  esc back  ? help"));
+        assert!(!footer.contains("o open"));
+    }
+}

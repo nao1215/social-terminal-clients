@@ -30,6 +30,12 @@
 # with kitty's remote control. `themes` sets the theme in settings.json and
 # puts the file back as it was when it is done.
 set -eu
+# DISPLAY=:99 doc/record-demo.sh readme records demo.gif, viewer.gif,
+# thread.png and compose.png from the local fixture with disposable config.
+# Dispatch before any legacy mode can inspect the user's settings.
+if [ "${1:-}" = readme ]; then
+  exec sh "$(dirname "$0")/../../../scripts/record-readme.sh" bsky
+fi
 cd "$(dirname "$0")/.."
 OUT=$(pwd)/doc/img
 # The crate is a member of the workspace two directories up, which builds
@@ -415,5 +421,5 @@ case "${1:-demo}" in
   chat) demo_chat ;;
   text) text ;;
   all) demo; viewer; themes; actions; settings; thread; search; editor; compose; text; demo_accounts; demo_columns; demo_chat ;;
-  *) echo "usage: $0 [demo|viewer|themes|actions|settings|thread|search|editor|compose|text|accounts|columns|chat|all]" >&2; exit 2 ;;
+  *) echo "usage: $0 [readme|demo|viewer|themes|actions|settings|thread|search|editor|compose|text|accounts|columns|chat|all]" >&2; exit 2 ;;
 esac

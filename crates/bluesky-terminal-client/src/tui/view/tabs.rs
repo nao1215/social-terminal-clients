@@ -229,40 +229,23 @@ pub(super) fn draw_columns(
     if n == 0 {
         return;
     }
-    let fit = usize::from((body.width / COLUMN_MIN_W).max(1)).min(n);
+    let areas = terminal_kit::columns::visible(body, n, app.columns.focus, COLUMN_MIN_W);
+    let fit = areas.len();
+    let first = areas[0].0;
     let focus = app.columns.focus.min(n - 1);
-    let first = focus.saturating_sub(fit - 1).min(n - fit);
-    let areas = Layout::horizontal(vec![Constraint::Ratio(1, fit as u32); fit]).split(body);
     let me = app.session.as_ref().map(|s| s.did.clone());
-    for (slot, i) in (first..first + fit).enumerate() {
-        let area = areas[slot];
-        let [head, list] =
-            Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
+    for &(i, area) in &areas {
         let col = &mut app.columns.items[i];
-        let mut title = col.source.title();
-        if slot == 0 && first > 0 {
-            title = format!("‹{first} {title}");
-        }
-        // The count of columns off to the right is kept whole: the title
-        // before it is what is shortened.
-        let right = n - (first + fit);
-        let after = if slot == fit - 1 && right > 0 {
-            format!(" {right}›")
-        } else {
-            String::new()
-        };
-        let style = if i == focus { t.selected() } else { t.dim() };
-        let width = usize::from(head.width.saturating_sub(1))
-            .saturating_sub(crate::tui::text::cells(&after));
-        frame.render_widget(
-            Paragraph::new(format!(" {}{after}", truncate(&title, width))).style(style),
-            head,
+        let list = terminal_kit::columns::heading(
+            frame,
+            area,
+            i,
+            first..first + fit,
+            n,
+            focus,
+            &col.source.title(),
+            t,
         );
-        // A gap on the right keeps the columns apart.
-        let list = Rect {
-            width: list.width.saturating_sub(u16::from(slot + 1 < fit)),
-            ..list
-        };
         match &mut col.rows {
             Rows::Posts(l) => draw_posts(
                 frame,
@@ -312,14 +295,7 @@ pub(super) fn draw_thread(
     context: PostContext<'_>,
     t: &Theme,
 ) {
-    let [title, list] = Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
-    frame.render_widget(
-        Line::from(vec![
-            Span::styled(format!(" {} ", i18n::t("Thread")), t.selected()),
-            Span::styled(format!("  esc {}", i18n::t("back")), t.dim()),
-        ]),
-        title,
-    );
+    let list = area;
     if let Some(e) = &th.error {
         frame.render_widget(
             wrapped(

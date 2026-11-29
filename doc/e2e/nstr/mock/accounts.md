@@ -41,6 +41,7 @@ python3 "${specdir}/testdata/check_accounts.py"
 - after `nstr --account fixture whoami --json`:
   - exit code is `0`
   - stdout contains `alice`
+  - stdout at `$.id` equals `76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742`
 - after `nstr logout fixture --yes --json`:
   - exit code is `0`
   - file `cfg/key` exists

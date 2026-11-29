@@ -169,3 +169,5 @@ New Nostr writes retain `action`, `target`, `id`, `url` and `already`, adding `a
 `nstr accounts` and `login` identify configurations with `id`, `username`, `host`, `service: "nostr"` and their saved `name`. The configuration name is local; it is not the account's profile name. `--account NAME` selects a saved configuration independently of the default.
 
 Exit status 5 means an unavailable capability or missing event, including a missing search relay, Blossom server or kind-10050 DM relay list. Error JSON retains `error`, `hint` and `status`.
+
+For `msky post --visibility specified`, the write result includes `visibility`, `visibleUserIds` and `recipients` (objects with `id` and `handle`). The same audience fields appear under `post` in `--dry-run --json`; text dry runs print each recipient.

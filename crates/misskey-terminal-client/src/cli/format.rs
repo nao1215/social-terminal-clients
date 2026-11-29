@@ -42,28 +42,10 @@ const MAX_REACTION_KINDS: usize = 10;
 
 /// `[2 pictures]`, `[1 video]`... one line per kind of file.
 fn file_lines(files: &[DriveFile]) -> String {
-    let kinds = [
-        ("image/", "picture", "pictures"),
-        ("video/", "video", "videos"),
-        ("audio/", "sound", "sounds"),
-    ];
-    let mut out = String::new();
-    let mut counted = 0;
-    for (prefix, one, many) in kinds {
-        let n = files.iter().filter(|f| f.mime.starts_with(prefix)).count();
-        counted += n;
-        match n {
-            0 => {}
-            1 => out.push_str(&format!("[1 {one}]\n")),
-            n => out.push_str(&format!("[{n} {many}]\n")),
-        }
-    }
-    match files.len() - counted {
-        0 => {}
-        1 => out.push_str("[1 file]\n"),
-        n => out.push_str(&format!("[{n} files]\n")),
-    }
-    out
+    terminal_kit::output::file_lines(files.iter().map(|f| {
+        // Keep the MIME prefix rule: a bare "image" is still an unknown file.
+        f.mime.split_once('/').map_or("file", |(kind, _)| kind)
+    }))
 }
 
 /// A note: who and when, its warning and text, what it carries, its

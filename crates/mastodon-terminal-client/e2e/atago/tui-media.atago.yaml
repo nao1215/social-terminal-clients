@@ -31,7 +31,7 @@ scenarios:
           env: { MSTDN_CONFIG_DIR: "${workdir}/cfg", MSTDN_CACHE_DIR: "${workdir}/cache", MSTDN_DOWNLOAD_DIR: "${workdir}/dl", MSTDN_GRAPHICS: kitty, LC_ALL: C.UTF-8 }
           timeout: 30s
           session:
-            - expect_screen: { contains: ["Pictures and video", "Mountain photo"], images: { min_count: 1 } }
+            - expect_screen: { contains: ["Pictures and video", "▶ 1 video"], images: { min_count: 1 } }
             - send: " "
             - expect_screen: { contains: ["1/2", "Mountain photo"], images: { min_count: 1 } }
             - send: l

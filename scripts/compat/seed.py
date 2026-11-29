@@ -136,7 +136,7 @@ def seed(work, system):
     counts['video_only'] = 100
     for i in range(picture_count):
         media = [upload(second, work / 'picture.png', f'Picture {i:03}/{n}') for n in range(4)]
-        post(second, f'pictures{i:03} #compatpictures', media_ids=media)
+        post(second, f'pictures{i:03} #compatpictures' + (' #compatregions' if i >= 98 else ''), media_ids=media)
         if i % 20 == 19:
             print(f'Seeded {i+1} four-picture posts', flush=True)
     counts['four_pictures'] = picture_count
@@ -147,7 +147,7 @@ def seed(work, system):
     ids['unsupported_video'] = post(main, 'compatibility codec #compatcodec', media_ids=[media])
     # A server may transcode this to H.264; the stored type is recorded honestly.
     manifest['codec_attachment'] = main.json('/api/v1/statuses/' + ids['unsupported_video'])['media_attachments'][0]
-    unicode_text = '👨‍👩‍👧 👍🏽 🇯🇵 ✈️ 漢字 العربية e\u0301 ' + 'longword' * 20
+    unicode_text = '👨‍👩‍👧 👍🏽 🇯🇵 ✈️ 漢字 العربية e\u0301 ' + 'longword' * 20 + ' #compatunicode'
     ids['unicode'] = post(main, unicode_text, media_ids=[upload(main, work / 'picture.png', unicode_text)])
     main.json('/api/v1/accounts/update_credentials', {'display_name': 'Alice 👩🏽‍💻 🇯🇵 漢字 e\u0301'}, method='PATCH')
     if system == 'gotosocial':

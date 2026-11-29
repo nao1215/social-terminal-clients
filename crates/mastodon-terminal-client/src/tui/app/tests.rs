@@ -2362,3 +2362,18 @@ fn cancelling_mode_change_and_failed_paging_keep_the_visible_results() {
     press(&mut app, KeyCode::Esc);
     assert_eq!(app.selected().unwrap().id, "home");
 }
+
+#[test]
+fn inline_playback_setting_toggles_and_resets() {
+    let mut app = with_home(&["a"]);
+    app.apply_settings(Some(Settings::default()), ColorDepth::TrueColor);
+    app.kitty_graphics = true;
+    assert!(app.inline_video());
+    app.settings_key(key(KeyCode::Enter), 4);
+    assert_eq!(app.take_settings_save().unwrap().inline_video, Some(false));
+    app.settings_key(key(KeyCode::Char('x')), 4);
+    assert_eq!(app.take_settings_save().unwrap().inline_video, None);
+    assert!(app.inline_video());
+    app.kitty_graphics = false;
+    assert!(!app.inline_video());
+}

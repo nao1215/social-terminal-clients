@@ -71,7 +71,7 @@ scenarios:
                     - { width: 690, height: 520 }
             - send: l
             - expect_screen:
-                contains: ["2/2", "(no alt text)", "d download"]
+                contains: ["2/2", "(no alt text)", "d save"]
             # d saves the one shown, full size, in the download folder.
             - send: d
             - expect_screen:
@@ -231,14 +231,14 @@ scenarios:
             # its picture box, and the viewer never opens.
             - expect_screen:
                 contains: "Watch this"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
                 images: { min_count: 2 }
                 # The first thumbnail arrives after the video's first frame.
                 stable_for: 3s
             - send: j
             - expect_screen:
                 contains: ["Watch this", "Second video"]
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
                 # The square thumbnail must actually be transmitted on
                 # leaving the first post. Video frames are 16:9.
                 images:
@@ -484,17 +484,17 @@ scenarios:
             - send: " "
             # One second of video: it plays, then ends on its last picture.
             - expect_screen:
-                contains: ["1/1", "A test pattern", "■ ended  r plays it again", "r replay"]
+                contains: ["1/1", "A test pattern", "ended  r plays it again", "r replay"]
                 # At least one picture of it. How many reach the screen
                 # depends on the machine: a late one is skipped for the
                 # newest, and a Windows runner or an instrumented build draws
                 # only one or two of a one-second video. That it played to
-                # the end is what "■ ended" says, and the segment counts
+                # the end is what "ended" says, and the segment counts
                 # below say it was fetched.
                 images: { min_count: 1 }
             - send: r
             - expect_screen:
-                contains: "■ ended"
+                contains: "ended"
                 stable_for: 1500ms
             # d saves the video: its segments joined in one .ts file.
             - send: d
@@ -503,7 +503,7 @@ scenarios:
             - send: { key: esc }
             - expect_screen:
                 contains: "Watch this"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0
@@ -563,7 +563,7 @@ scenarios:
             - send: j
             - expect_screen:
                 contains: "Watch this 🎬"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
                 # The 16:9 video, not its 4:3 thumbnail.
                 images:
                   contains: [{ width: 360, height: 203 }]
@@ -702,14 +702,14 @@ scenarios:
                 contains: ["Odd playlist", "▶ video"]
             - send: " "
             - expect_screen:
-                contains: ["1/1", "A test pattern", "■ ended  r plays it again"]
+                contains: ["1/1", "A test pattern", "ended  r plays it again"]
                 not_contains: "cannot load the video"
                 # One picture at least; how many depends on the machine.
                 images: { min_count: 1 }
             - send: { key: esc }
             - expect_screen:
                 contains: "Odd playlist"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0
@@ -759,11 +759,11 @@ scenarios:
                 contains: "Broken video"
             - send: " "
             - expect_screen:
-                contains: ["⚠ cannot load the video: HTTP 404; showing its thumbnail"]
+                contains: ["cannot load the video: HTTP 404"]
                 not_contains: " Error "
                 images:
                   contains:
-                    - { width: 690, height: 520 }
+                    - { width: 660, height: 500 }
             - send: { key: esc }
             - expect_screen:
                 contains: "Broken video"
@@ -1129,7 +1129,7 @@ scenarios:
             - send: { key: esc }
             - expect_screen:
                 contains: "One photo"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0
@@ -1226,7 +1226,7 @@ scenarios:
                 contains: "saved "
             - send: { key: esc }
             - expect_screen:
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0
@@ -1335,7 +1335,7 @@ scenarios:
                 contains: "saved "
             - send: { key: esc }
             - expect_screen:
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0

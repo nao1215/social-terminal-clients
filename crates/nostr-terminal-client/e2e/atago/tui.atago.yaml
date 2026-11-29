@@ -22,7 +22,7 @@ scenarios:
           timeout: 30s
           session:
             - expect_screen:
-                contains: ["1 Home   2 Notifications   3 Profile", "返信です", "relays 1/2", "fixture relay warning"]
+                contains: ["nstr   1 Home   2 Notifications (2)   3 Profile", "返信です", "relays 1/2", "fixture relay warning"]
             - send: "2"
             - expect_screen: { contains: "@alice こんにちは" }
             - send: "3"
@@ -37,7 +37,7 @@ scenarios:
             - send: { key: esc }
             - expect_screen: { not_contains: "Thread" }
             - send: n
-            - expect_screen: { contains: "New note" }
+            - expect_screen: { contains: ["╭ New note", "ctrl+s send", "esc cancel"] }
             - send: "never publish"
             - send: { key: enter }
             - send: "q l b"
@@ -208,11 +208,11 @@ scenarios:
           env: *env
           timeout: 30s
           session:
-            - expect_screen: { contains: ["local picture", "▣ 2 pictures"], stable_for: 1s }
+            - expect_screen: { contains: "local picture", matches: "(?m)^▌      local picture", stable_for: 1s }
             - send: " "
-            - expect_screen: { contains: ["Pictures", "/picture.png"], stable_for: 1s }
+            - expect_screen: { contains: ["Pictures 1/2", "(no alt text)", "d save", "esc back"], stable_for: 1s }
             - send: l
-            - expect_screen: { contains: "/imeta", stable_for: 1s }
+            - expect_screen: { contains: ["Pictures 2/2", "(no alt text)"], not_contains: ["/picture.png", "/imeta"], stable_for: 1s }
             - send: { key: esc }
             - expect_screen: { contains: "local picture", not_contains: "Pictures", stable_for: 300ms }
             - send: q

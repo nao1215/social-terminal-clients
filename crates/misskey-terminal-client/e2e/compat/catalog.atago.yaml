@@ -428,7 +428,7 @@ scenarios:
       - expect_screen:
           timeout: 10s
           contains:
-          - Thread
+          - "1 Home › Search: compat-wide-root › Thread"
           - compat-wide-
           stable_for: 200ms
       - send:
@@ -458,7 +458,7 @@ scenarios:
       - expect_screen:
           timeout: 15s
           stable_for: 200ms
-          contains: 1/1
+          contains: "╭ Pictures 1/1"
           images:
             min_count: 1
       - send:
@@ -515,10 +515,10 @@ scenarios:
           timeout: 10s
           stable_for: 200ms
           contains:
-          - '1 Search: compat_admin'
+          - '1 Home › Search: compat_admin'
           - '@compat_admin'
-          - enter / v open profile
-          - Esc back to timeline
+          - enter open profile
+          - esc back
           not_contains: Search · Accounts
       - send:
           key: enter
@@ -530,7 +530,7 @@ scenarios:
       - send:
           key: esc
       - expect_screen:
-          contains: ['1 Search: compat_admin', '@compat_admin', enter / v open profile]
+          contains: ['1 Home › Search: compat_admin', '@compat_admin', enter open profile]
           timeout: 10s
       - send:
           key: esc
@@ -541,7 +541,7 @@ scenarios:
       - send: n
       - expect_screen:
           timeout: 10s
-          contains: New note
+          contains: "╭ New note"
           stable_for: 200ms
       - send: compat-pty-write
       - send:
@@ -3892,7 +3892,8 @@ scenarios:
       command: msky
       graphics: kitty
       rows: 40
-      cols: 120
+      # Keep the complete codec warning visible in the viewer title.
+      cols: 160
       sandbox_home: true
       env:
         MSKY_CONFIG_DIR: ${workdir}/cfg
@@ -3923,7 +3924,7 @@ scenarios:
           timeout: 15s
           contains:
           - which this player cannot decode
-          - d download
+          - d save
           stable_for: 200ms
       - send:
           key: esc
@@ -3972,8 +3973,9 @@ scenarios:
           stable_for: 200ms
       - expect_screen:
           timeout: 10s
-          line: 39
-          contains: help
+          # The shared segmented status bar occupies the terminal's last row.
+          line: 40
+          contains: [Search 1/1, "? help"]
           stable_for: 200ms
       - send: q
   - assert:
@@ -4160,44 +4162,311 @@ scenarios:
       command: msky note ${env:MSKY_SEED_BLOCKED} --json
   - assert:
       exit_code: 4
-- name: 'usable: gap: JSON Lines unique ordered ID set across pages'
-  skip:
-    env: MSKY_SKIP_GAP
+- name: 'usable: JSON Lines IDs are unique ordered and complete across cursor pages'
   steps:
   - run:
-      command: msky whoami --json
+      command: msky search "#compatcatalog" -n 500 --json
+      timeout: 60s
   - assert:
       exit_code: 0
-- name: 'usable: gap: specified visibility writes have no recipient command flag'
-  skip:
-    env: MSKY_SKIP_GAP
-  steps:
+      stdout:
+        matches: (?m)^\{
+        count: 500
+  - store:
+      name: reference
+      from:
+        stdout:
+          trim: false
   - run:
-      command: msky whoami --json
+      command: msky search "#compatcatalog" -n 250 --json
+      timeout: 60s
   - assert:
       exit_code: 0
-- name: 'heavy: gap: each visible media post has its own thumbnail'
-  skip:
-    env: MSKY_SKIP_GAP
-  steps:
+      stdout:
+        matches: (?m)^\{
+        count: 250
+  - store:
+      name: page1
+      from:
+        stdout:
+          trim: false
+  # The last record's top-level ID precedes language/likeCount, unlike file and user IDs.
+  - store:
+      name: cursor
+      from:
+        stdout:
+          matches: (?m)^\{[^\n]*"id":"([^"\n]+)","(?:language|likeCount)"[^\n]*\}\n?\z
   - run:
-      command: msky whoami --json
+      command: msky search "#compatcatalog" -n 250 --json --until-id ${cursor}
+      timeout: 60s
   - assert:
       exit_code: 0
-- name: 'heavy: gap: inline timeline video playback is not implemented'
-  skip:
-    env: MSKY_SKIP_GAP
+      stdout:
+        matches: (?m)^\{
+        count: 250
+  - store:
+      name: page2
+      from:
+        stdout:
+          trim: false
+  - assert:
+      stdout:
+        json_lines:
+          from:
+          - ${page1}
+          - ${page2}
+          path: $.id
+          unique: true
+          ordered:
+            path: $.createdAt
+            direction: descending
+            type: time
+          set:
+            relation: equals
+            json_lines:
+            - ${reference}
+- name: 'usable: specified notes reach only the chosen recipient'
   steps:
   - run:
-      command: msky whoami --json
+      command: msky post "compat-specified-private" --visibility specified --to @compat_user
+        --json
   - assert:
       exit_code: 0
-- name: 'heavy: gap: grapheme cell spill detection needs screen geometry predicates'
-  skip:
-    env: MSKY_SKIP_GAP
-  steps:
+      stdout:
+        json:
+        - path: $.visibility
+          equals: specified
+        - path: $.visibleUserIds[0]
+          equals: ${env:MSKY_SEED_RECIPIENT_ID}
+  - store:
+      name: private
+      from:
+        stdout:
+          json:
+            path: $.id
   - run:
-      command: msky whoami --json
+      command: msky note ${private} --json
+      env:
+        MSKY_TOKEN: ${env:MSKY_SECOND_TOKEN}
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+        - path: $.text
+          equals: compat-specified-private
+        - path: $.visibility
+          equals: specified
+  - run:
+      command: msky note ${private} --json
+      env:
+        MSKY_TOKEN: ${env:MSKY_THIRD_TOKEN}
+  - assert:
+      stdout:
+        not_contains: compat-specified-private
+  - run:
+      command: msky post "compat-specified-reply" --reply ${private} --visibility
+        specified --to @compat_user --json
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.visibleUserIds[0]
+          equals: ${env:MSKY_SEED_RECIPIENT_ID}
+  - run:
+      command: msky post "compat-specified-quote" --quote ${env:MSKY_SEED_DEEP_ROOT} --visibility
+        specified --to @compat_user --json
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+          path: $.visibleUserIds[0]
+          equals: ${env:MSKY_SEED_RECIPIENT_ID}
+  - run:
+      command: msky post private --visibility specified --json
+  - assert:
+      exit_code: 1
+  - run:
+      command: msky post private --to @compat_user --json
+  - assert:
+      exit_code: 1
+- name: 'heavy: each visible media post has its own thumbnails'
+  steps:
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 40
+      cols: 120
+      sandbox_home: true
+      env:
+        NO_COLOR: ''
+        # The media account blocks the admin for the visibility scenarios.
+        MSKY_TOKEN: ${env:MSKY_THIRD_TOKEN}
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        MSKY_DOWNLOAD_DIR: ${workdir}/downloads
+      timeout: 120s
+      session:
+      - expect_screen:
+          contains: 1 Home
+          timeout: 10s
+          stable_for: 200ms
+      - send: /
+      - expect_screen:
+          contains: Search · Posts
+          timeout: 10s
+      - send: '#compatregions'
+      - send:
+          key: enter
+      - expect_screen:
+          contains:
+          - compat-picture-099
+          - compat-picture-098
+          images:
+            regions:
+            - after: 'compat-picture-[0-9]{3} #compatregions *$'
+              before: '[♡♥].*⟳.*↩'
+              min_count: 4
+          timeout: 30s
+          stable_for: 200ms
+      - expect_screen:
+          line: 40
+          contains: '? help'
+      - send: q
+  - assert:
+      exit_code: 0
+- name: 'heavy: selected MP4 plays inline and resumes after settings'
+  steps:
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 40
+      cols: 120
+      sandbox_home: true
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        MSKY_INLINE_VIDEO: '1'
+        NO_COLOR: ''
+      timeout: 60s
+      session:
+      - expect_screen:
+          contains: 1 Home
+          stable_for: 200ms
+      - send: /
+      - expect_screen:
+          contains: Search · Posts
+      - send: compat-video-099
+      - send:
+          key: enter
+      - expect_screen:
+          contains: compat-video-099
+          images:
+            min_count: 2
+            contains:
+            - width: 213
+              height: 160
+          stable_for: 3s
+          timeout: 20s
+      - send: s
+      - expect_screen:
+          contains: Inline video
+      - send: k
+      - expect_screen:
+          contains:
+          - Inline video
+          - MSKY_INLINE_VIDEO
+      - send:
+          key: esc
+      - expect_screen:
+          contains: compat-video-099
+          not_contains: Inline video
+          images:
+            contains:
+            - width: 213
+              height: 160
+          stable_for: 3s
+      - send: q
+  - assert:
+      exit_code: 0
+      screen:
+        images:
+          contains:
+          - similar_to: ${env:MSKY_SEED_VIDEO_LAST_FRAME}
+            max_diff: 0.025
+- name: 'heavy: wide graphemes occupy their cells without spilling'
+  steps:
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 40
+      cols: 120
+      sandbox_home: true
+      env:
+        NO_COLOR: ''
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        MSKY_DOWNLOAD_DIR: ${workdir}/downloads
+      timeout: 120s
+      session:
+      - expect_screen:
+          contains: 1 Home
+          timeout: 10s
+          stable_for: 200ms
+      - send: /
+      - expect_screen:
+          contains: Search · Posts
+          timeout: 10s
+      - send: compat-unicode
+      - send:
+          key: enter
+      - expect_screen:
+          contains: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵 ☀️ 漢字
+          geometry:
+          - left:
+              matches: compat-unicode 👨‍👩‍👧
+              measure: width
+            op: eq
+            right:
+              value: 17
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽
+              measure: width
+            op: eq
+            right:
+              value: 20
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵
+              measure: width
+            op: eq
+            right:
+              value: 23
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵 ☀️
+              measure: width
+            op: eq
+            right:
+              value: 26
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵 ☀️ 漢字
+              measure: width
+            op: eq
+            right:
+              value: 31
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵 ☀️ 漢字
+              measure: end_column
+            op: lte
+            right:
+              value: 121
+          timeout: 30s
+          stable_for: 200ms
+      - expect_screen:
+          line: 40
+          contains: '? help'
+      - send: q
   - assert:
       exit_code: 0
 - name: 'speed: gap: per-expect latency and distinct video frame measurements'

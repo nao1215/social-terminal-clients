@@ -6,8 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Use shared footer hints and media viewer chrome from terminal-kit. Search results show the back key and the actions for posts or accounts. Record README demos with the tokyo-night theme.
+
+### Added
+
+- `post --visibility specified --to @user` accepts repeated recipients for notes, replies and quotes, validates before requests, resolves before uploads, and reports recipients in previews and JSON. The composer also supports specified recipients.
+
+- Silent playback of the selected MP4/H.264 timeline video on kitty, with thumbnail restoration, a saved Inline video setting, and the `MSKY_INLINE_VIDEO` environment override. Startup reads are bounded and cancelled when the selection changes.
+
 ### Changed
 
+- Secondary text (authors' handles, times, hints) is drawn at least 4.5:1 against the background in every theme. Palettes whose own dim color is fainter, such as Dracula and Catppuccin Latte, have it moved toward the text color until it reaches that contrast.
+- Posts cut off at the bottom of the timeline keep their avatar visible when it fits and fit pictures into the remaining space when at least two rows are available. Authors without an avatar show their initial in a block colored by their handle, or in reverse video with a monochrome theme.
+
+- The full-screen client has a new look shared by bsky, msky, mstdn and nstr: a header bar with the client name, the tabs, a breadcrumb for an open thread or search, and the account; a rule between posts; the selected post marked by the accent bar alone; and a status bar with the view, the position and the key hints. On a narrow terminal whole hints are left out from the end, and `? help` always stays.
+- The `?` help shows the picture protocol in use, which was at the right end of the status bar.
 - `/` opens a bordered search box. Results replace the timeline, and Esc returns with the selection and scroll position preserved. The Search tab is gone; Profile and Chat are now tabs 5 and 6. Ctrl+T switches posts/accounts in the box.
 
 - `--json` prints the shape bsky and mstdn print too (`doc/json.md` in the repository lists every key). This changes keys scripts may read:

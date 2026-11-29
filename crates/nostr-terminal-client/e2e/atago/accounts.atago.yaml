@@ -16,6 +16,9 @@ scenarios:
       - assert: { exit_code: 0, stdout: { contains: fixture } }
       - run: { command: nstr --account fixture whoami --json, env: *env }
       - assert: { exit_code: 0, stdout: { contains: alice } }
+      - assert:
+          stdout:
+            json: { path: "$.id", equals: 76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742 }
       - run:
           command: nstr logout fixture --yes --json
           env: *env
@@ -30,7 +33,9 @@ scenarios:
           env: *env
           timeout: 20s
           session:
-            - expect_screen: { contains: "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", stable_for: 300ms }
+            # The header resolves the public key to the account's metadata.
+            # Wait for that identity, not the transient key before it loads.
+            - expect_screen: { matches: '(?m)^.*nstr .*@alice\s*$', stable_for: 300ms }
             - send: A
             - expect_screen: { contains: ["Saved accounts", "bob", "default"] }
             - send: { key: enter }

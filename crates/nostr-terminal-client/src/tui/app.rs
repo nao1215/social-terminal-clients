@@ -39,7 +39,7 @@ pub(super) struct List {
 }
 
 pub(super) enum Overlay {
-    Help(usize),
+    Help(std::cell::Cell<u16>),
     Compose {
         text: TextInput,
         target: Option<Event>,
@@ -73,6 +73,7 @@ pub(super) struct App {
     pub marks: HashSet<(String, u16)>,
     pub(super) pending: HashMap<u64, (String, u16)>,
     sequence: u64,
+    pub kitty_graphics: bool,
     pub settings: Settings,
     pub writable_settings: bool,
     pub save: bool,
@@ -85,6 +86,20 @@ pub(super) struct App {
 }
 
 impl App {
+    pub(super) fn inline_video(&self) -> bool {
+        terminal_kit::media::inline::preference(
+            std::env::var("NSTR_INLINE_VIDEO").ok().as_deref(),
+            self.settings.inline_video,
+            self.kitty_graphics,
+        )
+    }
+    pub(super) fn inline_fixed(&self) -> bool {
+        terminal_kit::media::inline::override_value(
+            std::env::var("NSTR_INLINE_VIDEO").ok().as_deref(),
+        )
+        .is_some()
+    }
+
     pub(super) fn new(
         public: String,
         relays: usize,
@@ -110,6 +125,7 @@ impl App {
             pending: HashMap::new(),
             sequence: 0,
             settings,
+            kitty_graphics: false,
             writable_settings: true,
             save: false,
             language,
@@ -235,7 +251,7 @@ impl App {
         let code = key.code;
         match code {
             KeyCode::Char('q') => self.quit = true,
-            KeyCode::Char('?') => self.overlay = Some(Overlay::Help(0)),
+            KeyCode::Char('?') => self.overlay = Some(Overlay::Help(std::cell::Cell::new(0))),
             KeyCode::Char('s') => self.overlay = Some(Overlay::Settings(0)),
             KeyCode::Char('T') => {
                 self.settings_return = false;
@@ -370,10 +386,11 @@ impl App {
                 sending,
             } => {
                 if sending.is_none() {
-                    if key.code == KeyCode::Esc {
+                    if terminal_kit::composer::action(key) == terminal_kit::composer::Action::Cancel
+                    {
                         keep = false;
-                    } else if key.code == KeyCode::Char('s')
-                        && key.modifiers.contains(KeyModifiers::CONTROL)
+                    } else if terminal_kit::composer::action(key)
+                        == terminal_kit::composer::Action::Send
                     {
                         if !text.text().trim().is_empty() || !self.extra.attachments.is_empty() {
                             let seq = self.seq();
@@ -408,13 +425,21 @@ impl App {
                 if matches!(key.code, KeyCode::Esc | KeyCode::Char('q' | '?')) {
                     keep = false;
                 } else {
-                    *scroll = moved(key.code, *scroll, super::view::HELP.len());
+                    scroll.set(
+                        moved(key.code, usize::from(scroll.get()), usize::from(u16::MAX)) as u16,
+                    );
                 }
             }
             Overlay::Settings(selected) => {
-                *selected = moved(key.code, *selected, 2);
+                *selected = moved(key.code, *selected, 3);
                 match key.code {
                     KeyCode::Esc => keep = false,
+                    KeyCode::Enter if *selected == 2 => {
+                        if !self.inline_fixed() {
+                            self.settings.inline_video = Some(!self.inline_video());
+                            self.save_settings();
+                        }
+                    }
                     KeyCode::Enter => {
                         self.settings_return = true;
                         if *selected == 0 {
@@ -424,6 +449,12 @@ impl App {
                                 Some(Overlay::Languages(usize::from(self.language == "ja")));
                         }
                         keep = false;
+                    }
+                    KeyCode::Char('x') if *selected == 2 => {
+                        if !self.inline_fixed() {
+                            self.settings.inline_video = None;
+                            self.save_settings();
+                        }
                     }
                     KeyCode::Char('x') => {
                         if *selected == 0 {

@@ -95,6 +95,9 @@ pub(crate) fn config_dir() -> Result<PathBuf> {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Settings {
+    /// Silent playback of the selected timeline video on kitty.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inline_video: Option<bool>,
     /// The color theme, by name (bsky's themes).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,

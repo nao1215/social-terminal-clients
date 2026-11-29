@@ -190,9 +190,6 @@ fn event_loop(
     while !app.quit {
         if dirty {
             let viewer = matches!(app.overlay, Some(app::Overlay::Viewer { .. }));
-            if !viewer {
-                images.stop_video();
-            }
             if let Some(delete) = images.viewer_closed(viewer) {
                 write_now(delete).map_err(io_err)?;
                 term.clear().map_err(io_err)?;

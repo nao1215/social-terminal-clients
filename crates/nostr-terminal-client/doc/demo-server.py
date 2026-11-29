@@ -7,6 +7,7 @@ All events use new fictional identities. No signing key is given to the client.
 
 import importlib.util
 import json
+import os
 import socketserver
 import sys
 import threading
@@ -45,10 +46,11 @@ class Media(BaseHTTPRequestHandler):
 
     def do_GET(self):
         name = urlsplit(self.path).path.removeprefix("/media/")
-        if name not in ("scene.jpg", "scene.mp4"):
+        if name in ("scene.jpg", "scene-detail.jpg", "scene.mp4", *(f"avatar-{i}.jpg" for i in range(4))):
+            data = (DOC / "demo" / name).read_bytes()
+        else:
             self.send_error(404)
             return
-        data = (DOC / "demo" / name).read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", "video/mp4" if name.endswith(".mp4") else "image/jpeg")
         self.send_header("Content-Length", str(len(data)))
@@ -68,7 +70,7 @@ class DemoRelay(relay.Relay):
             super().on_message(message)
 
 
-def events(origin, address):
+def events(origin, address, avatar_origin=None):
     secrets = [relay.secret_of("readme-" + name) for name in ("tess", "yuna", "malik", "orin")]
     public = [relay.public_of(s) for s in secrets]
     stamp = 1795856400
@@ -77,6 +79,7 @@ def events(origin, address):
              ("malik", "Malik", "malik@relay.example"), ("orin", "Orin", "orin@archive.example")]
     result = [make(secrets[i], stamp, 0, [], json.dumps({
         "name": name, "display_name": display, "nip05": nip05,
+        "picture": f"{avatar_origin}/media/avatar-{i}.jpg" if avatar_origin else None,
         "about": f"NIP-05: {nip05}\nIndependent animation and portable identities.\n{npub(public[i])}",
     })) for i, (name, display, nip05) in enumerate(names)]
     result += [make(secrets[0], stamp + 1, 3, [["p", p] for p in public[1:]], ""),
@@ -86,11 +89,12 @@ def events(origin, address):
         return make(secrets[i], stamp + minute * 60, 1, tags or [], content)
 
     def attachment(filename, mime, alt):
-        return ["imeta", f"url {origin}/media/{filename}", f"m {mime}", f"alt {alt}"]
+        return ["imeta", f"url {origin}/media/{filename}", f"m {mime}", f"alt {alt}", f"image {origin}/media/scene.jpg"]
 
     result += [
         note(1, 60, "An animated scene for the people who collect small animations.\nNIP-05: yuna@atelier.example\nThanks for the 21 and 100 sat zaps on the previous sketch.",
-             [attachment("scene.jpg", "image/jpeg", "A frame from the author's succubus animation")]),
+             [attachment("scene.jpg", "image/jpeg", "A frame from the author's succubus animation"),
+              attachment("scene-detail.jpg", "image/jpeg", "A later frame from the same animation")]),
         note(1, 59, "The animation loop, shared under the same public key on every relay.\nAn independent artist can keep an audience when a relay closes.",
              [attachment("scene.mp4", "video/mp4", "Succubus Live animated scene")]),
         note(2, 58, "Relay notebook\nI keep the signing key offline and carry its npub between clients.\n" + npub(public[2]) +
@@ -106,6 +110,8 @@ def events(origin, address):
              [["content-warning", "Key recovery exercise"]]),
         note(0, 56, "Archive complete. The local relay kept each event ID and signature. #nostr #relays", [["t", "nostr"], ["t", "relays"]]),
     ]
+    result.append(note(2, 55, "The colors read beautifully on a light background too. 日本語と絵文字 🎨",
+                       [["e", result[6]["id"], address, "root"], ["p", public[0]]]))
     return result, public[0]
 
 
@@ -116,7 +122,15 @@ def main():
     server.daemon_threads = True
     address = f"ws://127.0.0.1:{server.server_address[1]}/"
     origin = f"http://127.0.0.1:{media.server_port}"
-    server.events, public = events(origin, address)
+    directory = os.environ.get("NSTR_DEMO_TLS_DIR") or str(portfile.parent / "tls")
+    tls_spec = importlib.util.spec_from_file_location("avatar_tls", DOC.parent / "e2e/atago/testdata/avatar_tls.py")
+    tls = importlib.util.module_from_spec(tls_spec)
+    tls_spec.loader.exec_module(tls)
+    avatars = relay.LoopbackHTTPServer(("127.0.0.1", 0), Media)
+    tls.enable(avatars, directory)
+    threading.Thread(target=avatars.serve_forever, daemon=True).start()
+    avatar_origin = f"https://127.0.0.1:{avatars.server_port}"
+    server.events, public = events(origin, address, avatar_origin)
     server.notice = False
     server.reject = "restricted: read-only demo"
     server.information = {"name": "Studio demo relay", "supported_nips": [1, 11, 50]}
@@ -124,7 +138,7 @@ def main():
     cfg.mkdir(parents=True, exist_ok=True)
     (cfg / "config.json").write_text(json.dumps({"publicKey": npub(public), "relays": [address],
                                                 "searchRelays": [address], "timeoutSeconds": 5}))
-    (cfg / "settings.json").write_text(json.dumps({"theme": "gruvbox", "language": "en"}))
+    (cfg / "settings.json").write_text(json.dumps({"theme": "gruvbox", "language": "en", "inlineVideo": False}))
     threading.Thread(target=media.serve_forever, daemon=True).start()
     ready = portfile.with_suffix(".tmp")
     ready.write_text(str(server.server_address[1]))

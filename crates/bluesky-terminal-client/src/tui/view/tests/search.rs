@@ -11,14 +11,14 @@ fn press(app: &mut App, key: KeyCode) {
     "Search",
     "Search: cats",
     "No results for \"cats\"",
-    "Esc back to timeline"
+    "/ search"
 )]
 #[case(
     crate::i18n::Lang::Ja,
     "検索",
     "検索: cats",
     "「cats」の検索結果はありません",
-    "Esc タイムラインに戻る"
+    "/ 検索"
 )]
 fn box_title_results_title_and_empty_message_are_translated(
     #[case] lang: crate::i18n::Lang,
@@ -46,12 +46,12 @@ fn box_title_results_title_and_empty_message_are_translated(
     assert_eq!(format!("{:?}", app.timeline), before);
     if lang == crate::i18n::Lang::En {
         assert!(
-            screen.contains("Enter search · Ctrl+T posts/accounts · Esc cancel"),
+            screen.contains("Enter search  Ctrl+T posts/accounts  Esc cancel"),
             "{screen}"
         );
         assert_eq!(
             screen
-                .matches("Enter search · Ctrl+T posts/accounts · Esc cancel")
+                .matches("Enter search  Ctrl+T posts/accounts  Esc cancel")
                 .count(),
             1,
             "{screen}"
@@ -61,7 +61,7 @@ fn box_title_results_title_and_empty_message_are_translated(
                 .lines()
                 .rev()
                 .take(3)
-                .any(|line| line.contains("Enter search · Ctrl+T posts/accounts · Esc cancel"))
+                .any(|line| line.contains("Enter search  Ctrl+T posts/accounts  Esc cancel"))
         );
     }
     app.handle_paste("cats");
@@ -76,7 +76,7 @@ fn box_title_results_title_and_empty_message_are_translated(
             .lines()
             .next()
             .unwrap()
-            .contains(&format!("1 {results}")),
+            .contains(&format!("1 {} › {results}", i18n::t("Timeline"))),
         "{screen}"
     );
     assert!(screen.contains(empty), "{screen}");
@@ -142,8 +142,8 @@ fn search_failure_stays_in_status_without_covering_the_previous_list() {
 }
 
 #[test]
-fn search_hints_share_labels_order_and_one_account_profile_entry() {
-    for lang in [crate::i18n::Lang::En, crate::i18n::Lang::Ja] {
+fn search_results_use_their_supported_hints() {
+    for lang in crate::i18n::ALL {
         crate::i18n::set(lang);
         for accounts in [false, true] {
             let (mut app, _) = App::new(Some(session()), "x");
@@ -152,15 +152,17 @@ fn search_hints_share_labels_order_and_one_account_profile_entry() {
             } else {
                 SearchMode::Posts
             });
-            let expected = terminal_kit::view::search_result_hints(accounts, lang);
+            let expected: Vec<_> = terminal_kit::hints::search_results(accounts)
+                .into_iter()
+                .map(|(k, v)| (k, crate::i18n::t(v)))
+                .collect();
             assert_eq!(crate::tui::keys::hints(&app), expected);
             let rendered = render_text_only(&mut app, 160, 24);
-            let hint = terminal_kit::view::hint_lines(&expected, 160, &app.theme)
-                .into_iter()
-                .map(|line| line.to_string())
-                .collect::<Vec<_>>();
-            for line in hint {
-                assert!(rendered.contains(line.trim_end()), "{rendered}");
+            for (key, word) in expected {
+                assert!(
+                    rendered.contains(format!("{key} {word}").trim()),
+                    "{rendered}"
+                );
             }
         }
     }

@@ -15,36 +15,26 @@ pub(super) fn draw_compose(
         (None, None) => (i18n::t("New post").to_string(), None),
     };
     let n = c.media.len() as u16;
-    // A row of thumbnails, then a line per picture for its alt text.
-    let pics_h = if n > 0 { THUMB.1 + n } else { 0 };
-    let inner = popup(frame, area, 72, 14 + pics_h, &title, t);
-    let quote_h = if quoted.is_some() { 2 } else { 0 };
-    // On a box too short for all of it, the pictures take everything left
-    // after the quote, one row of text, and the footer. Asking for more
-    // than the box has left them nothing at all, so what the post would
-    // send was not on the screen anywhere.
-    let pics_h = pics_h.min(inner.height.saturating_sub(quote_h + 2));
-    let [quote, text, pics, foot] = Layout::vertical([
-        Constraint::Length(quote_h),
-        Constraint::Min(1),
-        Constraint::Length(pics_h),
-        Constraint::Length(1),
-    ])
-    .areas(inner);
-    if let Some(excerpt) = quoted {
-        frame.render_widget(
-            Paragraph::new(truncate(&format!("❝ {excerpt}"), usize::from(quote.width)))
-                .style(t.dim()),
-            quote,
-        );
-    }
     let typing = !c.sending && c.browser.is_none();
-    let text_area = Rect {
-        x: text.x + 1,
-        width: text.width.saturating_sub(2),
-        ..text
-    };
-    draw_multi_input(frame, text_area, &c.input, typing && c.focus == 0);
+    let regions = terminal_kit::composer::draw(
+        frame,
+        area,
+        terminal_kit::composer::Composer {
+            title: &title,
+            context: quoted
+                .map(|text| Line::raw(format!("❝ {text}")))
+                .into_iter()
+                .collect(),
+            warning: None,
+            input: &c.input,
+            text_focus: typing && c.focus == 0,
+            warning_focus: false,
+            attachment_rows: if n > 0 { THUMB.1 + n } else { 0 },
+        },
+        t,
+    );
+    let pics = regions.attachments;
+    let foot = regions.footer;
     if n > 0 {
         draw_attachments(frame, pics, c, images, typing, t);
     }
@@ -96,94 +86,59 @@ pub(super) fn draw_attachments(
     typing: bool,
     t: &Theme,
 ) {
-    let n = c.media.len() as u16;
-    // Room for a strip of thumbnails above a line per picture.
-    let room = area.height >= THUMB.1 + n;
-    // No thumbnails behind the browser (they would only cost encodes), but
-    // their rows stay where they are, so the list does not jump when the
-    // browser opens and closes.
-    let thumbs = c.browser.is_none() && room;
-    // Where there is no room the strip is not kept empty either: the names
-    // start at the top of the area instead of below a strip that is not
-    // drawn, which put them past the bottom of the box.
-    let top = if room { THUMB.1 } else { 0 };
-    let rows = area.height.saturating_sub(top);
-    // Fewer rows than pictures: the last row counts the ones left out, so
-    // the post never carries a picture the screen does not mention.
-    let shown = if n > rows { rows.saturating_sub(1) } else { n };
-    for (i, a) in c.media.iter().enumerate().take(usize::from(shown)) {
-        let i16 = i as u16;
-        let x = area.x + 1 + i16 * (THUMB.0 + 1);
-        if thumbs && x + THUMB.0 <= area.right() {
-            let r = Rect {
-                x,
-                y: area.y,
-                width: THUMB.0,
-                height: THUMB.1,
+    use terminal_kit::composer::{Attachment, Preview};
+    let items: Vec<_> = c
+        .media
+        .iter()
+        .enumerate()
+        .map(|(i, a)| {
+            let detail = match (a.info.animated_gif, a.info.seconds) {
+                (true, _) => format!(" ({})", i18n::t("GIF, posted as a video")),
+                (false, Some(s)) if a.info.kind == media::Kind::Video => {
+                    format!(" ({} {})", i18n::t("video"), format_seconds(s))
+                }
+                (false, None) if a.info.kind == media::Kind::Video => {
+                    format!(" ({})", i18n::t("video"))
+                }
+                _ => String::new(),
             };
-            draw_media_box(frame, r, &a.path, a.info, images, t);
-        }
-        let row = Rect {
-            y: area.y + top + i16,
-            height: 1,
-            ..area
-        };
-        if row.y >= area.bottom() {
-            break;
-        }
-        let focused = typing && c.focus == i + 1;
-        let name = a
-            .path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let what = match (a.info.animated_gif, a.info.seconds) {
-            (true, _) => format!(" ({})", i18n::t("GIF, posted as a video")),
-            (false, Some(s)) if a.info.kind == media::Kind::Video => {
-                format!(" ({} {})", i18n::t("video"), format_seconds(s))
+
+            let preview = if a.info.kind == media::Kind::Picture || a.info.animated_gif {
+                Preview::Image(&a.path)
+            } else {
+                let mut lines = vec![Line::styled(
+                    format!("▶ {}", i18n::t("video")),
+                    t.accent().bold(),
+                )];
+                if let Some(seconds) = a.info.seconds {
+                    lines.push(Line::styled(format_seconds(seconds), t.dim()));
+                }
+                Preview::Video(lines)
+            };
+            Attachment {
+                name: a
+                    .path
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned(),
+                detail,
+                alt: &a.alt,
+                focused: typing && c.focus == i + 1,
+                preview,
             }
-            (false, None) if a.info.kind == media::Kind::Video => {
-                format!(" ({})", i18n::t("video"))
-            }
-            _ => String::new(),
-        };
-        let label = format!(
-            " {} {}{what}  {} ",
-            i + 1,
-            truncate(&name, 20),
-            i18n::t("alt:")
-        );
-        let label_w = crate::tui::text::cells(&label) as u16;
-        let style = if focused { t.accent().bold() } else { t.dim() };
-        frame.render_widget(Paragraph::new(label).style(style), row);
-        let field = Rect {
-            x: row.x + label_w.min(row.width),
-            width: row.width.saturating_sub(label_w + 1),
-            ..row
-        };
-        if a.alt.is_empty() && !focused {
-            frame.render_widget(
-                Paragraph::new(i18n::t("(none; tab to describe it)")).style(t.dim()),
-                field,
-            );
-        } else {
-            draw_single_input(frame, field, &a.alt, focused);
-        }
-    }
-    if n > shown {
-        frame.render_widget(
-            Paragraph::new(format!(
-                " {}",
-                i18n::tf("and {} more", &[&(n - shown).to_string()])
-            ))
-            .style(t.dim()),
-            Rect {
-                y: area.y + top + shown,
-                height: 1,
-                ..area
-            },
-        );
-    }
+        })
+        .collect();
+    terminal_kit::composer::attachments(
+        frame,
+        area,
+        &items,
+        c.browser.is_none(),
+        (i18n::t("alt:"), i18n::t("(none; tab to describe it)")),
+        |n| i18n::tf("and {} more", &[&n.to_string()]),
+        images,
+        t,
+    );
 }
 
 /// A picture drawn in its box. A video attached from disk is not decoded
@@ -248,6 +203,14 @@ pub(super) fn draw_browser(
         (true, n) => i18n::tf("Attach pictures (up to {}) or a video", &[&n.to_string()]),
         (false, 1) => i18n::t("Choose a picture").to_string(),
         (false, n) => i18n::tf("Attach pictures (up to {})", &[&n.to_string()]),
+    };
+    let title = if b.marked.is_empty() {
+        title
+    } else {
+        format!(
+            "{} · {title}",
+            i18n::tf("{} marked", &[&b.marked.len().to_string()])
+        )
     };
     let w = area.width.saturating_sub(4).min(110);
     let h = area.height.saturating_sub(2).min(34);
@@ -427,27 +390,8 @@ pub(super) fn draw_browser(
             t.dim(),
         ),
         None => {
-            let marked = if b.marked.is_empty() {
-                String::new()
-            } else {
-                format!(
-                    "{}  ",
-                    i18n::tf("{} marked", &[&b.marked.len().to_string()])
-                )
-            };
-            let room = usize::from(foot.width).saturating_sub(1 + crate::tui::text::cells(&marked));
-            Line::styled(
-                format!(
-                    " {marked}{}",
-                    crate::tui::text::fit_hints(
-                        i18n::t(
-                            "enter open/choose  space mark  h up  . hidden  ~ home  esc cancel"
-                        ),
-                        room
-                    )
-                ),
-                t.dim(),
-            )
+            terminal_kit::hints::draw_attachments(frame, foot, t, i18n::t);
+            return;
         }
     };
     frame.render_widget(truncate_line(foot_line, usize::from(foot.width)), foot);

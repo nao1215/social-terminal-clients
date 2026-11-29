@@ -52,7 +52,7 @@ scenarios:
           command: msky
           graphics: kitty
           rows: 36
-          cols: 100
+          cols: 140
           env:
             MSKY_CONFIG_DIR: ${workdir}/cfg
             MSKY_CACHE_DIR: "off"
@@ -65,11 +65,11 @@ scenarios:
             - send: j
             - send: "/"
             - expect_screen:
-                contains: ["Search · Posts", "Enter search · Ctrl+T posts/accounts · Esc cancel"]
+                contains: ["Search · Posts", "Enter search  Ctrl+T posts/accounts  Esc cancel"]
             - expect_screen:
-                matches: 'Enter search · Ctrl\+T posts/accounts · Esc cancel'
+                matches: 'Enter search  Ctrl\+T posts/accounts  Esc cancel'
                 count: 1
-                not_contains: ["? help", "q quit", ". actions"]
+                not_contains: ["q quit", ". actions"]
             - send: { key: esc }
             - expect_screen:
                 contains: "タイムラインのノート"
@@ -80,10 +80,10 @@ scenarios:
             - send: "rust"
             - send: { key: enter }
             - expect_screen:
-                contains: ["Search: rust", "cat @cat", "Rust の話 🦀", "Esc back to timeline"]
+                contains: ["Search: rust", "cat @cat", "Rust の話 🦀", "/ search"]
                 not_contains: ["$[x2", "タイムラインのノート", "Search · Posts"]
             - expect_screen:
-                contains: ["? help  j k move  . actions  space view  n post  / search  q quit", "Esc back to timeline"]
+                contains: ["esc back  j k move  . actions  space view  / search  ? help", "/ search"]
                 not_contains: ["/ edit query", "enter open profile"]
             - send: /
             - send: { key: ctrl-t }
@@ -91,8 +91,8 @@ scenarios:
                 contains: "Search · Accounts"
             - send: { key: enter }
             - expect_screen:
-                contains: ["Search: rust", "Ferris 🦀 @ferris@x.test", "crab", "? help  j k move  . actions  enter / v open profile  / search  q quit", "Esc back to timeline"]
-                not_contains: ["enter open profile", "space view", "n post"]
+                contains: ["Search: rust", "Ferris 🦀 @ferris@x.test", "crab", "esc back  j k move  enter open profile  / search  ? help", "/ search"]
+                not_contains: ["space view", "n post", "n note", ". actions", "q quit"]
             - send: v
             - expect_screen:
                 contains: "Go と Rust"
@@ -102,7 +102,7 @@ scenarios:
             # Escape restores the second timeline selection, without a refetch.
             - send: { key: esc }
             - expect_screen:
-                contains: ["タイムラインのノート", "▌      ボブ"]
+                contains: ["タイムラインのノート", "▌  ボ  ボブ"]
                 not_contains: "Search: rust"
             - send: { key: enter }
             - expect_screen:
@@ -198,7 +198,7 @@ scenarios:
                 contains: ["タイムラインのノート", "6 Chat"]
             - send: { key: enter }
             - expect_screen:
-                contains: ["ボブ 🇯🇵", "@bob@x.test", "5 followers  2 following  9 notes", "✓ following  · follows you  · muted  (f to toggle)", "esc back to timeline"]
+                contains: ["ボブ 🇯🇵", "@bob@x.test", "5 followers  2 following  9 notes", "✓ following  · follows you  · muted  (f to toggle)", "j k move  . actions"]
                 not_contains: "this is you"
             - send: "."
             - expect_screen:
@@ -273,7 +273,7 @@ scenarios:
             - send: j
             - send: { key: enter }
             - expect_screen:
-                contains: [" Home", " 📡 ニュース 📰", "ホームのノート 👩🏽‍💻", "アンテナに来たノート 🇯🇵", "← → column", "2 columns"]
+                contains: [" Home", " 📡 ニュース 📰", "ホームのノート 👩🏽‍💻", "アンテナに来たノート 🇯🇵", "j k move  . actions", "2 columns"]
             # The keys act on the focused column: the antenna's note, then
             # the home one.
             - send: "."
@@ -356,7 +356,7 @@ scenarios:
           timeout: 20s
           session:
             - expect_screen:
-                contains: ["1 Home   2 Local", " ☰ 友達", "Notifications 1›", "リストのノート 👨‍👩‍👧", "Gus 🐈‍⬛"]
+                contains: ["msky   1 Home", " ☰ 友達", "Notifications 1›", "リストのノート 👨‍👩‍👧", "Gus 🐈‍⬛"]
                 not_contains: "Error"
             - send: { key: right }
             - send: { key: right }

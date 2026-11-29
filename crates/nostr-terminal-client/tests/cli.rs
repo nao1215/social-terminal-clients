@@ -715,6 +715,34 @@ mod tests {
         );
     }
     #[test]
+    fn search_cursor_excludes_the_boundary_second_and_rejects_invalid_dates() {
+        let owner = key();
+        let relay = Relay::start(
+            (1..=3)
+                .map(|t| event(&owner, 1, t, "text", json!([["t", "catalog"]])))
+                .collect(),
+            Behavior::default(),
+        );
+        let fixture = Fixture::new(&owner, &[&relay], false);
+        let page1 = lines(&fixture.run(&["search", "#catalog", "-n", "1", "--json"]));
+        assert_eq!(page1[0]["createdAt"], "1970-01-01T00:00:03Z");
+        let page2 = lines(&fixture.run(&[
+            "search",
+            "#catalog",
+            "--before",
+            page1[0]["createdAt"].as_str().unwrap(),
+            "--json",
+        ]));
+        assert_eq!(page2.len(), 2);
+        assert_eq!(page2[0]["createdAt"], "1970-01-01T00:00:02Z");
+        assert_eq!(page2[1]["createdAt"], "1970-01-01T00:00:01Z");
+        for before in ["invalid", "1970-01-01T00:00:00Z", "1969-12-31T23:59:59Z"] {
+            let output = fixture.run(&["search", "#catalog", "--before", before, "--json"]);
+            assert_eq!(output.status.code(), Some(1));
+        }
+    }
+
+    #[test]
     fn search_capabilities_and_unsupported_status_survive_relay_aggregation() {
         let owner = key();
         let note = event(&owner, 1, 1, "matching word", json!([["t", "catalog"]]));

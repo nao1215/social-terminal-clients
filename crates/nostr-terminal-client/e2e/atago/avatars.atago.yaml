@@ -1,0 +1,76 @@
+version: "1"
+suite:
+  name: nstr metadata avatars
+scenarios:
+  - name: HTTPS kind-0 pictures appear across lists and failed avatars preserve notes
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --avatars
+        ready: { file: ready.txt, store: relay, timeout: 30s }
+    steps:
+      - pty:
+          command: nstr
+          graphics: kitty
+          rows: 40
+          cols: 80
+          env:
+            NSTR_INLINE_VIDEO: "0"
+            NSTR_CONFIG_DIR: ${workdir}/cfg
+            TERMINAL_KIT_TEST_CA: ${workdir}/tls/ca.pem
+            LC_ALL: en_US.UTF-8
+            TZ: UTC
+          timeout: 30s
+          session:
+            - expect_screen: { contains: ["video preview note", "Bob", "? help"], images: { min_count: 2 }, stable_for: 1s }
+            - send: j
+            - expect_screen: { contains: "返信です" }
+            - send: v
+            - expect_screen: { contains: ["Thread", "返信です"], stable_for: 1s }
+            - send: k
+            - expect_screen: { contains: ["Alice", "はじめての投稿"], images: { min_count: 1 }, stable_for: 1s }
+            - send: { key: esc }
+            - expect_screen: { not_contains: "Thread" }
+            - send: "2"
+            - expect_screen: { contains: ["Carol", "@alice こんにちは"], stable_for: 1s }
+            - send: "3"
+            - expect_screen: { contains: ["Alice", "はじめての投稿"], images: { min_count: 1 }, stable_for: 1s }
+            - send: "?"
+            - expect_screen: { contains: "Pictures: kitty graphics" }
+            - send: { key: esc }
+            - expect_screen: { not_contains: "Pictures: kitty graphics" }
+            - send: n
+            - expect_screen: { contains: ["ctrl+s send", "esc cancel", "ctrl+o attach", "? help"], not_contains: ["ctrl…", "v thr…"] }
+            - send: { key: esc }
+            - expect_screen: { not_contains: "New note" }
+            - send: q
+      - assert: { exit_code: 0 }
+      - assert: { file: { path: images.jsonl, contains: '"/bob.png"' } }
+      - run:
+          command: python3 "${specdir}/testdata/check_avatars.py"
+      - assert: { exit_code: 0 }
+
+  - name: HTTPS avatars never follow metadata redirects
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --avatars --avatar-failure redirect
+        ready: { file: ready.txt, store: relay, timeout: 30s }
+    steps:
+      - pty:
+          command: nstr
+          graphics: kitty
+          rows: 30
+          cols: 80
+          env:
+            NSTR_INLINE_VIDEO: "0"
+            NSTR_CONFIG_DIR: ${workdir}/cfg
+            TERMINAL_KIT_TEST_CA: ${workdir}/tls/ca.pem
+            LC_ALL: en_US.UTF-8
+          timeout: 20s
+          session:
+            - expect_screen: { contains: "video preview note", stable_for: 500ms }
+            - send: "2"
+            - expect_screen: { contains: ["Carol", "@alice こんにちは"], stable_for: 1s }
+            - send: q
+      - assert: { exit_code: 0 }
+      - assert: { file: { path: images.jsonl, contains: '"/redirect.png"' } }
+      - assert: { file: { path: images.jsonl, not_contains: '"/forbidden.png"' } }

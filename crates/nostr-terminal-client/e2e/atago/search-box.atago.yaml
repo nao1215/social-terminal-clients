@@ -18,47 +18,47 @@ scenarios:
             - expect_screen: { contains: ["1 Home", "4 Chat", "返信です"], not_contains: ["4 Search", "5 Chat"], stable_for: 300ms }
             - send: j
             - send: w
-            - expect_screen: { contains: "bob の二つ目", not_contains: "返信です" }
+            - expect_screen: { contains: "bob の二つ目", matches: "(?m)^▌  bob の二つ目" }
             - send: "/"
-            - expect_screen: { contains: ["╭ Search", "Enter search · Esc cancel", "1 Home"], not_contains: "Ctrl+T" }
+            - expect_screen: { contains: ["╭ Search", "Enter search  Esc cancel", "1 Home"], not_contains: "Ctrl+T" }
             - expect_screen:
-                matches: "Enter search · Esc cancel"
+                matches: "Enter search  Esc cancel"
                 count: 1
-                not_contains: ["? help", "q quit", ". actions"]
+                not_contains: ["q quit", ". actions"]
                 attrs:
-                  - { text: "                                ╭", row: 3, reverse: false }
-                  - { text: "╮                                ", row: 3, reverse: false }
-                  - { text: "                                │", row: 4, reverse: false }
-                  - { text: "│                                ", row: 4, reverse: false }
+                  - { text: "                                ╭", row: 4, reverse: false }
+                  - { text: "╮                                ", row: 4, reverse: false }
+                  - { text: "                                │", row: 5, reverse: false }
+                  - { text: "│                                ", row: 5, reverse: false }
             - send: "discard this"
             - send: { key: esc }
-            - expect_screen: { contains: "bob の二つ目", not_contains: ["╭ Search", "discard this", "返信です"] }
+            - expect_screen: { contains: "bob の二つ目", not_contains: ["╭ Search", "discard this"], matches: "(?m)^▌  bob の二つ目" }
             - send: "/"
             - expect_screen: { contains: "╭ Search" }
             - send: carol
             - send: { key: enter }
-            - expect_screen: { contains: ["1 Search: carol", "carol is not followed", "Esc back to timeline"], not_contains: ["╭ Search", "bob の二つ目", "Loading…"], stable_for: 300ms }
+            - expect_screen: { contains: ["1 Home › Search: carol", "carol is not followed", "/ search"], not_contains: ["╭ Search", "bob の二つ目", "Loading…"], stable_for: 300ms }
             - expect_screen:
-                contains: ["? help  j k move  . actions  space view  n post  / search  q quit", "Esc back to timeline"]
+                contains: ["esc back  j k move  . actions  space view  / search  ? help", "/ search"]
                 not_contains: ["Unread:", "Ctrl+T"]
             - send: "."
             - expect_screen: { contains: "Actions" }
             - send: { key: esc }
-            - expect_screen: { contains: "1 Search: carol", not_contains: "Actions" }
+            - expect_screen: { contains: "1 Home › Search: carol", not_contains: "Actions" }
             - send: { key: esc }
-            - expect_screen: { contains: ["1 Home", "bob の二つ目"], not_contains: ["1 Search:", "carol is not followed", "返信です"] }
+            - expect_screen: { contains: ["1 Home", "bob の二つ目"], not_contains: ["1 Home › Search:", "carol is not followed"], matches: "(?m)^▌  bob の二つ目" }
             - send: "/"
             - expect_screen: { contains: ["╭ Search", "carol"] }
             - send: { key: enter }
-            - expect_screen: { contains: ["1 Search: carol", "carol is not followed"], not_contains: "Loading…", stable_for: 300ms }
+            - expect_screen: { contains: ["1 Home › Search: carol", "carol is not followed"], not_contains: "Loading…", stable_for: 300ms }
             - send: "/"
             - expect_screen: { contains: "╭ Search" }
             - send: { key: ctrl-u }
             - send: "#absent"
             - send: { key: enter }
-            - expect_screen: { contains: ['1 Search: #absent', 'No results for "#absent"'], not_contains: "carol is not followed", stable_for: 300ms }
+            - expect_screen: { contains: ['1 Home › Search: #absent', 'No results for "#absent"'], not_contains: "carol is not followed", stable_for: 300ms }
             - send: { key: esc }
-            - expect_screen: { contains: ["1 Home", "bob の二つ目"], not_contains: "返信です" }
+            - expect_screen: { contains: ["1 Home", "bob の二つ目"], matches: "(?m)^▌  bob の二つ目" }
             - send: q
       - assert: { exit_code: 0 }
       - run: { command: 'python3 "${specdir}/testdata/check_search.py" restore' }
@@ -84,7 +84,7 @@ scenarios:
             - send: { key: enter }
             - expect_screen: { contains: ["unsupported: NIP-50 search", "返信です"], not_contains: "╭ Search", stable_for: 300ms }
             - send: { key: esc }
-            - expect_screen: { contains: ["1 Home", "返信です"], not_contains: "1 Search:" }
+            - expect_screen: { contains: ["1 Home", "返信です"], not_contains: "1 Home › Search:" }
             - send: q
       - assert: { exit_code: 0 }
       - run: { command: 'python3 "${specdir}/testdata/check_tui.py" none' }
@@ -108,9 +108,9 @@ scenarios:
             - expect_screen: { contains: "╭ Search" }
             - send: boundary
             - send: { key: enter }
-            - expect_screen: { contains: ["1 Search: boundary", "boundary"], not_contains: "Loading…", stable_for: 300ms }
+            - expect_screen: { contains: ["1 Home › Search: boundary", "boundary"], not_contains: "Loading…", stable_for: 300ms }
             - send: G
-            - expect_screen: { contains: "1 Search: boundary", not_contains: "Loading…", stable_for: 500ms }
+            - expect_screen: { contains: "1 Home › Search: boundary", not_contains: "Loading…", stable_for: 500ms }
             - send: G
             - expect_screen: { contains: "boundary", not_contains: "Loading…", stable_for: 300ms }
             - send: "+"

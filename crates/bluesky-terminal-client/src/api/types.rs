@@ -233,6 +233,8 @@ pub(crate) struct ImageView {
 /// An image an embed wants drawn inline.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct EmbedImage<'a> {
+    pub alt: &'a str,
+    pub kind: &'static str,
     pub url: &'a str,
     /// Width and height when the AppView reported them; both are non-zero.
     pub aspect: Option<(u32, u32)>,
@@ -310,23 +312,33 @@ impl Embed {
                 .filter(|i| !i.thumb.is_empty())
                 .map(|i| EmbedImage {
                     url: &i.thumb,
+                    alt: &i.alt,
+                    kind: "image",
                     aspect: aspect(i.aspect_ratio),
                 })
                 .collect(),
             Embed::External { external } => external
                 .thumb
                 .as_deref()
-                .map(|url| EmbedImage { url, aspect: None })
+                .map(|url| EmbedImage {
+                    url,
+                    alt: &external.title,
+                    kind: "card",
+                    aspect: None,
+                })
                 .into_iter()
                 .collect(),
             Embed::Video {
                 thumbnail,
                 aspect_ratio,
+                alt,
                 ..
             } => thumbnail
                 .as_deref()
                 .map(|url| EmbedImage {
                     url,
+                    alt: alt.as_deref().unwrap_or(""),
+                    kind: "video",
                     aspect: aspect(*aspect_ratio),
                 })
                 .into_iter()

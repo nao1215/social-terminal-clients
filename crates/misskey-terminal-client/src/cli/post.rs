@@ -36,6 +36,8 @@ pub(crate) enum Visibility {
     Home,
     /// Your followers only.
     Followers,
+    /// Only the named recipients.
+    Specified,
 }
 
 impl Visibility {
@@ -45,6 +47,7 @@ impl Visibility {
             Visibility::Public => "public",
             Visibility::Home => "home",
             Visibility::Followers => "followers",
+            Visibility::Specified => "specified",
         }
     }
 }
@@ -61,7 +64,50 @@ pub(crate) struct PostArgs {
     pub no_card: bool,
     pub cw: Option<String>,
     pub visibility: Visibility,
+    pub to: Vec<String>,
     pub dry_run: bool,
+}
+
+/// Check the audience locally, before even reading server limits.
+pub(crate) fn validate_recipients(visibility: Visibility, to: &[String]) -> Result<()> {
+    if visibility == Visibility::Specified && to.is_empty() {
+        return Err(Error::usage("specified visibility requires --to"));
+    }
+    if visibility != Visibility::Specified && !to.is_empty() {
+        return Err(Error::usage("--to requires --visibility specified"));
+    }
+    for recipient in to {
+        let who = parse_user(recipient)?;
+        if who.origin.is_some() {
+            return Err(Error::usage("give recipients as @user or @user@host"));
+        }
+    }
+    Ok(())
+}
+
+/// Resolve on the posting server, before uploading anything; preserve order
+/// and collapse aliases that resolve to the same account.
+pub(crate) fn resolve_recipients(client: &Client, to: &[String]) -> Result<Vec<User>> {
+    let mut users: Vec<User> = Vec::new();
+    for recipient in to {
+        let who = parse_user(recipient)?;
+        let host = who
+            .host
+            .as_deref()
+            .filter(|h| !h.eq_ignore_ascii_case(client.host()));
+        let user = client.user(&who.username, host)?;
+        if !users.iter().any(|u| u.id == user.id) {
+            users.push(user);
+        }
+    }
+    Ok(users)
+}
+
+fn recipients_json(users: &[User], host: &str) -> Vec<Value> {
+    users
+        .iter()
+        .map(|u| json!({"id": u.id, "handle": handle(u, host)}))
+        .collect()
 }
 
 /// A file read from disk, to be uploaded.
@@ -85,11 +131,13 @@ struct Draft {
     files: Vec<Local>,
     reply: Option<String>,
     quote: Option<String>,
+    recipients: Vec<User>,
 }
 
 /// Check what `post` was given and read its files, before anything is
 /// asked of the server.
 fn draft(a: &PostArgs, stdin: &mut dyn Read, origin: &str) -> Result<Draft> {
+    validate_recipients(a.visibility, &a.to)?;
     let body = if a.text == "-" {
         let mut s = String::new();
         stdin
@@ -184,6 +232,7 @@ fn draft(a: &PostArgs, stdin: &mut dyn Read, origin: &str) -> Result<Draft> {
         files,
         reply,
         quote,
+        recipients: Vec::new(),
     })
 }
 
@@ -227,7 +276,7 @@ pub(super) fn post(
     a: &PostArgs,
     stdin: &mut dyn Read,
 ) -> Result<()> {
-    let d = draft(a, stdin, &ctx.origin)?;
+    let mut d = draft(a, stdin, &ctx.origin)?;
     let mut needs = vec!["write:notes"];
     if !d.files.is_empty() {
         needs.push("write:drive");
@@ -279,6 +328,7 @@ pub(super) fn post(
         .map(|id| client.note(id))
         .transpose()
         .map_err(|e| ctx.explained(e))?;
+    d.recipients = resolve_recipients(&client, &a.to).map_err(|e| ctx.explained(e))?;
     if a.dry_run {
         return dry_run(ctx, out, &client, a, &d, me.as_ref(), quote.as_ref());
     }
@@ -291,6 +341,9 @@ pub(super) fn post(
         ids.push(up.id);
     }
     let mut body = json!({"visibility": a.visibility.name()});
+    if !d.recipients.is_empty() {
+        body["visibleUserIds"] = json!(d.recipients.iter().map(|u| &u.id).collect::<Vec<_>>());
+    }
     if !d.text.is_empty() {
         body["text"] = json!(d.text);
     }
@@ -319,10 +372,15 @@ pub(super) fn post(
     })?;
     let url = format::note_url(client.origin(), &made.id);
     if ctx.json {
-        return json_line(
-            out,
-            &json!({"action": "post", "target": null, "id": made.id, "url": url, "already": false}),
-        );
+        let mut result =
+            json!({"action": "post", "target": null, "id": made.id, "url": url, "already": false});
+        if !d.recipients.is_empty() {
+            result["visibility"] = json!(a.visibility.name());
+            result["recipients"] = json!(recipients_json(&d.recipients, client.host()));
+            result["visibleUserIds"] =
+                json!(d.recipients.iter().map(|u| &u.id).collect::<Vec<_>>());
+        }
+        return json_line(out, &result);
     }
     text(out, &format!("{url}\n"))
 }
@@ -421,6 +479,8 @@ fn dry_run(
                 "text": (!d.text.is_empty()).then_some(&d.text),
                 "cw": d.cw,
                 "visibility": a.visibility.name(),
+                "visibleUserIds": d.recipients.iter().map(|u| &u.id).collect::<Vec<_>>(),
+                "recipients": recipients_json(&d.recipients, client.host()),
                 "replyId": d.reply,
                 "quoteId": d.quote,
                 "files": files,
@@ -439,6 +499,9 @@ fn dry_run(
             |u| format!("@{}@{}", one_line(&u.username), client.host()),
         );
         s.push_str(&format!("as {who}, {}\n", a.visibility.name()));
+        for u in &d.recipients {
+            s.push_str(&format!("to: {} ({})\n", handle(u, client.host()), u.id));
+        }
         if let Some(cw) = &d.cw {
             s.push_str(&format!("cw: {}\n", one_line(cw)));
         }
@@ -636,6 +699,7 @@ mod tests {
             no_card: false,
             cw: None,
             visibility: Visibility::Public,
+            to: Vec::new(),
             dry_run: false,
         }
     }
@@ -1338,5 +1402,109 @@ mod tests {
         let (r, out) = run_follow(&ctx(&url, dir.path(), true), "bob@mstdn.test", true);
         r.unwrap();
         assert_eq!(out.trim_end(), json);
+    }
+    #[rstest]
+    #[case(Visibility::Specified, vec![])]
+    #[case(Visibility::Public, vec!["@bob".into()])]
+    #[case(Visibility::Home, vec!["@bob".into()])]
+    #[case(Visibility::Followers, vec!["@bob".into()])]
+    #[case(Visibility::Specified, vec!["@bad name".into()])]
+    fn invalid_recipients_send_no_request(#[case] visibility: Visibility, #[case] to: Vec<String>) {
+        let (origin, calls) = server((200, "{}"));
+        let dir = tempfile::tempdir().unwrap();
+        login(dir.path(), &origin, &["write:notes", "write:drive"]);
+        let c = ctx(&origin, dir.path(), true);
+        let mut a = args("private");
+        a.visibility = visibility;
+        a.to = to;
+        let (result, _) = run(&c, &a);
+        assert_eq!(result.unwrap_err().kind(), Kind::Usage);
+        assert!(paths(&calls).is_empty());
+    }
+
+    #[rstest]
+    #[case(false)]
+    #[case(true)]
+    fn recipients_are_resolved_before_upload_and_reported(#[case] dry: bool) {
+        let (origin, calls) = serve(Arc::new(|path, body, _| match path {
+            "/api/i" => reply(200, r#"{"id":"me","username":"me"}"#),
+            "/api/users/show" => {
+                let body: Value = serde_json::from_str(body).unwrap();
+                if body["username"] == "bob" {
+                    reply(200, r#"{"id":"u-bob","username":"bob"}"#)
+                } else {
+                    reply(
+                        200,
+                        r#"{"id":"u-remote","username":"alice","host":"remote.test"}"#,
+                    )
+                }
+            }
+            "/api/notes/show" => reply(200, r#"{"id":"original"}"#),
+            "/api/drive/files/create" => reply(200, r#"{"id":"file"}"#),
+            "/api/notes/create" => reply(200, r#"{"createdNote":{"id":"private"}}"#),
+            _ => reply(404, "{}"),
+        }));
+        let dir = tempfile::tempdir().unwrap();
+        login(dir.path(), &origin, &["write:notes", "write:drive"]);
+        let c = ctx(&origin, dir.path(), true);
+        let image = dir.path().join("image.png");
+        std::fs::write(&image, b"local picture").unwrap();
+        let a = PostArgs {
+            visibility: Visibility::Specified,
+            to: vec!["@bob".into(), "@alice@remote.test".into(), "@bob".into()],
+            images: vec![image],
+            reply: Some("original".into()),
+            quote: Some("original".into()),
+            dry_run: dry,
+            ..args("private")
+        };
+        let (result, output) = run(&c, &a);
+        result.unwrap();
+        let value: Value = serde_json::from_str(&output).unwrap();
+        let output = if dry { &value["post"] } else { &value };
+        assert_eq!(output["visibleUserIds"], json!(["u-bob", "u-remote"]));
+        assert_eq!(output["recipients"][1]["handle"], "@alice@remote.test");
+        let seen = paths(&calls);
+        if dry {
+            assert!(!seen.contains(&"/api/drive/files/create".into()));
+            assert!(!seen.contains(&"/api/notes/create".into()));
+        } else {
+            let upload = seen
+                .iter()
+                .position(|p| p == "/api/drive/files/create")
+                .unwrap();
+            assert_eq!(
+                seen[..upload]
+                    .iter()
+                    .filter(|p| *p == "/api/users/show")
+                    .count(),
+                3
+            );
+            let sent = body(&calls, "/api/notes/create");
+            assert_eq!(sent["visibleUserIds"], json!(["u-bob", "u-remote"]));
+            assert_eq!(sent["replyId"], "original");
+            assert_eq!(sent["renoteId"], "original");
+        }
+    }
+
+    #[test]
+    fn an_unresolved_recipient_prevents_uploads_and_writes() {
+        let (origin, calls) = server((200, "{}"));
+        let dir = tempfile::tempdir().unwrap();
+        login(dir.path(), &origin, &["write:notes", "write:drive"]);
+        let file = dir.path().join("photo.png");
+        std::fs::write(&file, b"picture").unwrap();
+        let a = PostArgs {
+            visibility: Visibility::Specified,
+            to: vec!["@missing".into()],
+            images: vec![file],
+            ..args("private")
+        };
+        assert!(run(&ctx(&origin, dir.path(), true), &a).0.is_err());
+        assert!(
+            !paths(&calls)
+                .iter()
+                .any(|p| matches!(p.as_str(), "/api/drive/files/create" | "/api/notes/create"))
+        );
     }
 }

@@ -25,7 +25,7 @@ def events(protocol, keys, now, media):
     for i in range(100):
         tags = images()[:i + 1] + [["t", f"media-{i + 1}"]] if i < 3 else []
         make(owner, base + i, 1, tags + [["t", "catalog"], ["t", "text"]], f"text {i:03} {alt}")
-        make(pictures, base + 100 + i, 1, images() + [["p", public[0]], ["t", "catalog"], ["t", "pictures"]], f"pictures {i:03}")
+        make(pictures, base + 100 + i, 1, images() + [["p", public[0]], ["t", "catalog"], ["t", "pictures"]] + ([["t", "regions"]] if i >= 98 else []), f"pictures {i:03}")
         codec = "unsupported.webm" if i == 0 else "pattern.mp4"
         make(videos, base + 200 + i, 1, [["t", "catalog"], ["t", "video"], ["imeta", f"url {media}/{codec}", "m video/webm" if i == 0 else "m video/mp4"]], f"video {i:03} {media}/{codec}")
     for i in range(500):

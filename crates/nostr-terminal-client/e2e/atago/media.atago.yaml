@@ -39,9 +39,9 @@ scenarios:
           session:
             - expect_screen: { contains: "video", stable_for: 300ms }
             - send: " "
-            - expect_screen: { contains: ".mp4", stable_for: 500ms }
+            - expect_screen: { contains: ["Pictures 1/1", "fixture clip", "r replay", "d save", "esc back"], stable_for: 500ms }
             - send: r
-            - expect_screen: { contains: ".mp4", stable_for: 300ms }
+            - expect_screen: { contains: ["Pictures 1/1", "fixture clip", "r replay", "d save", "esc back"], stable_for: 300ms }
             - send: { key: esc }
             - expect_screen: { not_contains: "Pictures" }
             - send: q

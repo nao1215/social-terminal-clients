@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Use shared footer hints and media viewer chrome from terminal-kit. Search results show the back key and post actions. Keep the timeline visible behind the composer and attachment browser.
+
+### Added
+
+- Silent playback of the selected MP4/H.264 timeline video on kitty, with thumbnail restoration, a saved Inline video setting, and the `NSTR_INLINE_VIDEO` environment override. Startup reads are bounded and cancelled when the selection changes.
+
+### Changed
+
+- Secondary text (authors' handles, times, hints) is drawn at least 4.5:1 against the background in every theme. Palettes whose own dim color is fainter, such as Dracula and Catppuccin Latte, have it moved toward the text color until it reaches that contrast.
+- Posts cut off at the bottom of the timeline keep their avatar visible when it fits and fit pictures into the remaining space when at least two rows are available. Authors without an avatar show their initial in a block colored by their handle, or in reverse video with a monochrome theme.
+
+- The full-screen client has a new look shared by bsky, msky, mstdn and nstr: a header bar with the client name, the tabs, a breadcrumb for an open thread or search, and the account; a rule between posts; the selected post marked by the accent bar alone; and a status bar with the view, the position and the key hints. On a narrow terminal whole hints are left out from the end, and `? help` always stays.
+- The `?` help shows the picture protocol in use, which was at the right end of the status bar.
+
+### Added
+
+- Avatars from each author's profile (the kind-0 `picture`), fetched over HTTPS without following redirects.
+
+### Fixed
+
+- Plain-text posts and notifications now show display names, content warnings, attachment counts and blank separators, with repost attribution and no invented engagement counts.
+- Post dry runs now print the draft, reply, quote, warning and attachment details, plus relay hosts and the public account identifier when local configuration is available, without networking, signing or uploading.
+- Pictures and video previews are drawn under the note's text, as in the other clients, instead of at the left edge of the screen.
+
 ## [0.1.0] - 2026-11-29
 
 First release of nstr.

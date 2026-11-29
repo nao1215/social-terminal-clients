@@ -1,6 +1,8 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Inline video", "インライン動画"),
+    ("Pictures", "画像"),
     ("open search box", "検索ボックスを開く"),
     ("posts/accounts", "投稿/アカウント"),
     (
@@ -21,7 +23,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("Server address", "サーバーのアドレス"),
     ("add account", "アカウント追加"),
-    ("default", "既定値"),
     ("log in", "ログイン"),
     ("log out", "ログアウト"),
     (
@@ -77,8 +78,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("previous / next column", "前 / 次の列"),
     ("move the column", "列を移動"),
     ("close the focused column", "選択中の列を閉じる"),
-    ("add column", "列を追加"),
-    ("close column", "列を閉じる"),
     ("Hashtag or search query", "ハッシュタグ・検索語"),
     ("Hashtag…", "ハッシュタグ…"),
     ("Search…", "検索…"),
@@ -137,10 +136,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "コメント欄から戻る / 通報を閉じる",
     ),
     (
-        "enter choose  space mark  h up  . hidden  esc cancel",
-        "enter 決定  space 選択  h 親へ  . 隠しファイル  esc 取消",
-    ),
-    (
         "no folders, pictures, or videos here",
         "フォルダー・画像・動画はありません",
     ),
@@ -176,7 +171,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("sending report…", "通報を送信中…"),
     ("Report", "通報"),
-    ("Alt", "代替文"),
     (
         "y confirms; any other key cancels",
         "y で確定、それ以外のキーで取消",
@@ -190,7 +184,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "このアカウントのミュートを切り替えますか？",
     ),
     ("Delete this post?", "この投稿を削除しますか？"),
-    ("mute / block", "ミュート / ブロック"),
     ("delete", "削除"),
     ("report", "通報"),
     ("block", "ブロック"),
@@ -203,9 +196,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "フォロー解除 / リクエスト取消",
     ),
     ("remove attachment", "添付を削除"),
-    ("hidden files", "隠しファイル"),
-    ("parent folder", "親フォルダー"),
-    ("mark", "選択"),
     ("optional comment", "コメント（任意）"),
     ("any other key", "それ以外のキー"),
     ("confirm", "確定"),
@@ -241,6 +231,9 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Federated", "連合"),
     ("General", "全体"),
     ("Home", "ホーム"),
+    ("esc/q/? close", "esc/q/? 閉じる"),
+    ("j/pgdn more", "j/pgdn 続き"),
+    ("Alt", "代替文"),
     ("Keys", "キー"),
     ("Lists", "一覧"),
     ("Local", "ローカル"),
@@ -268,7 +261,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("any key closes this", "いずれかのキーで閉じる"),
     ("apply", "適用"),
     ("asked to follow you", "がフォローをリクエストしました"),
-    ("back", "戻る"),
     (
         "between text, warning and attachment alt text",
         "本文・注意書き・添付の代替テキストの間を移動",
@@ -280,9 +272,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("boost it", "ブースト"),
     ("boosted", "ブーストしました"),
     ("boosted your post", "があなたの投稿をブーストしました"),
-    ("cancel", "取消"),
     ("clear to the start of the line", "行頭まで消す"),
-    ("close", "閉じる"),
     ("close the thread", "スレッドを閉じる"),
     ("close without sending", "送らずに閉じる"),
     ("copied the address", "アドレスをコピーしました"),
@@ -329,7 +319,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("new post", "新しい投稿"),
     ("next / previous tab", "次 / 前のタブ"),
     ("next field", "次の欄"),
-    ("next tab", "次のタブ"),
     (
         "no web browser could be opened",
         "Web ブラウザを開けませんでした",
@@ -352,7 +341,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("public", "公開"),
     ("quiet public", "未収載"),
     ("quoted your post", "があなたの投稿を引用しました"),
-    ("refresh", "更新"),
     ("refresh the current view", "表示中の画面を更新"),
     ("reply", "返信"),
     ("reply to it", "返信"),
@@ -362,8 +350,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "対象の投稿に返信・お気に入り・ブースト",
     ),
     ("replying to {}", "{} への返信"),
-    ("scroll", "スクロール"),
-    ("send", "送信"),
     ("send the post", "投稿を送信"),
     ("sensitive", "閲覧注意"),
     (
@@ -374,7 +360,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("signed up", "が登録しました"),
     ("take back your boost", "ブーストを取り消す"),
     ("take back your favourite", "お気に入りを取り消す"),
-    ("text", "テキスト"),
     ("the tabs, in the order shown", "タブ (表示順)"),
     (
         "the theme is used until mstdn ends: there is no config directory to keep it in",
@@ -446,27 +431,19 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "Waiting for the browser to come back (up to {} s; Ctrl-C to give up)...",
         "ブラウザから戻るのを待っています (最大 {} 秒。Ctrl-C でやめます)...",
     ),
-    ("(no alt text)", "(代替テキストなし)"),
     (
         "No saved accounts. Press a to log in.",
         "保存済みアカウントがありません。mstdn login を実行してください。",
     ),
     ("Profile", "プロフィール"),
     ("Viewer", "ビューアー"),
-    (
-        "cannot play this video; d saves it, o opens it",
-        "再生できません。d で保存、o で開きます",
-    ),
     ("choose", "選択"),
-    ("ended  r plays it again", "終了  r で再生"),
-    ("loading the video…", "動画を読み込み中…"),
     (
         "log in to search accounts or posts; visitors can search #hashtags",
         "アカウント・投稿の検索にはログインが必要です。訪問者は #ハッシュタグ を検索できます",
     ),
     ("open pictures and videos", "画像・動画を開く"),
     ("open the author profile", "投稿者のプロフィールを開く"),
-    ("playing (no sound)", "再生中 (音声なし)"),
     (
         "press w to open the content warning first",
         "先に w で注意書きを開いてください",
@@ -474,7 +451,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("previous / next file", "前 / 次のファイル"),
     ("replay video", "動画を再生"),
     ("reset to default", "既定に戻す"),
-    ("save", "保存"),
     ("save files / open post", "ファイルを保存 / 投稿を開く"),
     ("save the post files", "投稿のファイルを保存"),
     ("saved {} files", "{} 件のファイルを保存しました"),

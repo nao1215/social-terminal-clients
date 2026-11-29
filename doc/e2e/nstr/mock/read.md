@@ -51,7 +51,9 @@ _expected stdout:_
 npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 · 2026-01-01 00:10
 返信です
 nostr:note1rkjr5g58edz7rat4n358satz58y5yewscz6w0ch23x5kmffnkpjqm23yjp
+
 npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 · 2026-01-01 00:05
+CW: ネタバレ
 bob の二つ目 👨‍👩‍👧
 nostr:note1hn0f0axwprt4m0a8zazmgz47up8mr5kfpej7tx0cs4nftjrz8ztseakpkp
 ```
@@ -76,7 +78,7 @@ nstr timeline
 _expected stdout:_
 
 ```text
-npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8 · 2026-01-01 00:01
+Alice 🐈‍⬛ npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8 · 2026-01-01 00:01
 はじめての投稿 🐈‍⬛
 nostr:note1n9tsk39qcxlxmq2yz7a4cq4ta3zdxtzvyhavdzs35vz2nrk4xe3qhljmgt
 ```
@@ -109,10 +111,11 @@ nstr notifications -n 1 --json
 _expected stdout:_
 
 ```text
-reply: npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 · 2026-01-01 00:10
+npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 replied to you · 2026-01-01 00:10
 返信です
 nostr:note1rkjr5g58edz7rat4n358satz58y5yewscz6w0ch23x5kmffnkpjqm23yjp
-mention: npub1mgdpefvvjt9trkjpvrqpacxtxtwwlj6df9xu6u06czvklntw3lqq2h5lyn · 2026-01-01 00:08
+
+npub1mgdpefvvjt9trkjpvrqpacxtxtwwlj6df9xu6u06czvklntw3lqq2h5lyn mentioned you · 2026-01-01 00:08
 @alice こんにちは
 nostr:note1jtx3gxzld40m7f3wer77fjtnw7kjf8tpk9f509p438ufqtz9w9qs0uxv9n
 ```
