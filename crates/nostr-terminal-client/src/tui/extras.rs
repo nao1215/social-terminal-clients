@@ -24,7 +24,6 @@ use terminal_kit::{files::Browser, input::TextInput};
 pub(super) enum Operation {
     RemoveColumn(usize),
     DmRelays,
-    AddAccount(String, Value),
     RemoveAccount(String),
     Delete(Event),
     Relation(u16, String),
@@ -45,10 +44,6 @@ impl Operation {
         let draft = match self {
             Self::DmRelays => client.inbox_list()?,
             Self::RemoveColumn(_) => return Ok(json!({"local":true})),
-            Self::AddAccount(name, value) => {
-                crate::accounts::add(Some(&name), value)?;
-                return Ok(json!({"account":name}));
-            }
             Self::RemoveAccount(name) => {
                 crate::accounts::remove(&name)?;
                 return Ok(json!({"removedAccount":name}));
@@ -115,6 +110,7 @@ impl Operation {
     }
 }
 pub(super) enum Dialog {
+    Login(Box<super::login::Form>),
     Profile(super::profile::Editor),
     Input { purpose: Purpose, text: TextInput },
     Confirm { operation: Operation },
@@ -123,7 +119,6 @@ pub(super) enum Dialog {
 }
 #[derive(Clone, Copy)]
 pub(super) enum Purpose {
-    AddAccount,
     Search,
     ChatPeer,
     ChatMessage,
@@ -502,6 +497,14 @@ impl App {
         let mut jobs = vec![];
         let mut keep = true;
         match &mut dialog {
+            Dialog::Login(form) => match form.key(key) {
+                super::login::Action::None => (),
+                super::login::Action::Cancel => keep = false,
+                super::login::Action::Saved(name) => {
+                    self.extra.switch = Some(name);
+                    keep = false;
+                }
+            },
             Dialog::Profile(editor) => match editor.key(key) {
                 super::profile::Action::None => (),
                 super::profile::Action::Close => keep = false,
@@ -540,21 +543,6 @@ impl App {
                     let value = text.text();
                     keep = false;
                     match purpose {
-                        Purpose::AddAccount => {
-                            match value
-                                .split_once(' ')
-                                .and_then(|(n, j)| serde_json::from_str(j).ok().map(|v| (n, v)))
-                            {
-                                Some((name, v)) => {
-                                    jobs = self.task(Operation::AddAccount(name.into(), v))
-                                }
-                                None => {
-                                    self.message =
-                                        self.t("Enter name followed by configuration JSON").into();
-                                    keep = true;
-                                }
-                            }
-                        }
                         Purpose::Search => {
                             if value.trim().is_empty() {
                                 keep = true;
@@ -617,7 +605,8 @@ impl App {
             Dialog::Accounts { names, selected } => {
                 *selected = super::app::moved(key.code, *selected, names.len());
                 if key.code == KeyCode::Char('a') {
-                    self.input(Purpose::AddAccount, String::new());
+                    self.extra.dialog =
+                        Some(Dialog::Login(Box::new(super::login::Form::new(None))));
                     keep = false;
                 }
                 if key.code == KeyCode::Char('x')
@@ -640,7 +629,7 @@ impl App {
                 dialog,
                 Dialog::Profile(_)
                     | Dialog::Input {
-                        purpose: Purpose::ChatMessage | Purpose::AddAccount | Purpose::Reaction,
+                        purpose: Purpose::ChatMessage | Purpose::Reaction,
                         ..
                     }
             )
@@ -709,12 +698,10 @@ impl App {
                                 self.extra.persist = true;
                             }
                         }
-                        Operation::AddAccount(..) | Operation::RemoveAccount(..) => {
-                            match crate::accounts::list() {
-                                Ok(names) => self.extra.accounts = names,
-                                Err(e) => self.message = e.error,
-                            }
-                        }
+                        Operation::RemoveAccount(..) => match crate::accounts::list() {
+                            Ok(names) => self.extra.accounts = names,
+                            Err(e) => self.message = e.error,
+                        },
                         _ => (),
                     }
                 }

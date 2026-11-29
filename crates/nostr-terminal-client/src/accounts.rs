@@ -12,9 +12,9 @@ pub(crate) fn name(value: &str) -> Result<&str> {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
     {
-        return Err(Error::usage(
-            "account names use 1–64 ASCII letters, digits, - or _",
-        ));
+        return Err(Error::usage(terminal_kit::n!(
+            "account names use 1–64 ASCII letters, digits, - or _"
+        )));
     }
     Ok(value)
 }
@@ -59,6 +59,43 @@ pub(crate) fn list() -> Result<Vec<String>> {
     names.sort();
     Ok(names)
 }
+pub(crate) const TAKEN: &str = terminal_kit::n!(
+    "An account with this name is already saved. Choose another name, such as work."
+);
+
+/// Whether an account by this name is saved.
+pub(crate) fn exists(account: &str) -> Result<bool> {
+    Ok(path(Some(name(account)?))?.exists())
+}
+
+/// `main`, or `main-2` and so on when that is saved, for a login form's default.
+pub(crate) fn unused_name() -> String {
+    (1..100)
+        .map(|n| {
+            if n == 1 {
+                "main".to_owned()
+            } else {
+                format!("main-{n}")
+            }
+        })
+        .find(|name| !exists(name).unwrap_or(false))
+        .unwrap_or_else(|| "main".into())
+}
+
+/// The account used without `--account`: the selected one, or `default`
+/// when only the original config.json exists. `None` when nothing is saved.
+pub(crate) fn current() -> Result<Option<String>> {
+    let dir = config_dir()?;
+    match std::fs::read_to_string(dir.join("active-account")) {
+        Ok(s) => return Ok(Some(s.trim().to_owned())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(Error::file(e)),
+    }
+    Ok(dir
+        .join("config.json")
+        .exists()
+        .then(|| "default".to_owned()))
+}
 pub(crate) fn select(account: &str) -> Result<()> {
     crate::config::Config::load_account(Some(account))?;
     std::fs::write(config_dir()?.join("active-account"), name(account)?).map_err(Error::file)
@@ -83,7 +120,13 @@ pub(crate) fn add(account: Option<&str>, value: serde_json::Value) -> Result<()>
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let mut file = options.open(&path).map_err(Error::file)?;
+    let mut file = options.open(&path).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::AlreadyExists {
+            Error::usage(TAKEN)
+        } else {
+            Error::file(e)
+        }
+    })?;
     let result = file
         .write_all(value.to_string().as_bytes())
         .map_err(Error::file)

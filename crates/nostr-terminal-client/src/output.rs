@@ -271,6 +271,14 @@ pub(crate) fn text(value: &Value) -> String {
     if value["text"].is_string() {
         return post_text(value);
     }
+    if let Some(current) = value["current"].as_bool() {
+        return format!(
+            "{} {}  {}\n",
+            if current { "*" } else { " " },
+            value["name"].as_str().unwrap_or(""),
+            value["username"].as_str().unwrap_or("")
+        );
+    }
     format!(
         "{}\n{}\n{}\n",
         value["username"].as_str().unwrap_or(""),

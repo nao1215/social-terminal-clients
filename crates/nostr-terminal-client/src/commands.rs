@@ -173,15 +173,23 @@ pub(crate) enum Command {
         select: Option<String>,
     },
     /// Save an account configuration; key material remains in your key file.
+    #[command(
+        long_about = crate::login::localized(terminal_kit::n!("Save an account configuration, prompting for missing values in a terminal.\nThe key stays in your file; nstr reads it only to sign and decrypt (and validates it at login).\nSave one nsec or 64-hex secret key in the file; login makes it private on Unix.\nUse a NIP-46 bunker URI instead of a key file for remote signing.\nConfigure 1 to 16 relays. Never paste a secret key into a prompt or flag."))
+    )]
     Login {
-        name: String,
+        #[arg(help = crate::login::localized(terminal_kit::n!("Account name (prompt default: main).")))]
+        name: Option<String>,
+        #[arg(help = crate::login::localized(terminal_kit::n!("Public key as hex, npub or nprofile; derived when a key file is given.")))]
         #[arg(long)]
-        public_key: String,
+        public_key: Option<String>,
+        #[arg(help = crate::login::localized(terminal_kit::n!("Path to your secret-key file (nsec or 64-hex).")))]
         #[arg(long, conflicts_with = "bunker")]
         key_file: Option<PathBuf>,
+        #[arg(help = crate::login::localized(terminal_kit::n!("NIP-46 bunker URI to use instead of a key file.")))]
         #[arg(long)]
         bunker: Option<String>,
-        #[arg(long, required = true)]
+        #[arg(help = crate::login::localized(terminal_kit::n!("Relay URL (ws:// or wss://); repeat or comma-separate for 1 to 16 relays.")))]
+        #[arg(long, value_delimiter = ',')]
         relay: Vec<String>,
     },
     /// Remove a saved configuration (does not delete the key file).
@@ -242,12 +250,14 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             if let Some(s) = select {
                 accounts::select(s)?;
             }
+            let current = accounts::current()?;
             return Ok((
                 accounts::list()?
                     .into_iter()
                     .map(|s| {
                         let config = Config::load_account(Some(&s))?;
                         let mut value = output::user(&config.public)?;
+                        value["current"] = json!(current.as_deref() == Some(s.as_str()));
                         value["name"] = json!(s);
                         value["service"] = json!("nostr");
                         Ok(value)
@@ -263,24 +273,47 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             bunker,
             relay,
         } => {
-            accounts::name(name)?;
-            let key = key_file
-                .as_ref()
-                .map(std::fs::canonicalize)
-                .transpose()
-                .map_err(Error::file)?;
-            let data = json!({"publicKey":actions::public(public_key)?,"keyFile":key,"bunker":bunker,"relays":crate::config::relay_urls(relay.clone())?});
-            if let Some(uri) = bunker {
-                crate::api::nip46::Bunker::parse(uri)?;
+            let mut login = crate::login::Details {
+                name: name.clone(),
+                public: public_key.clone(),
+                key_file: key_file.clone(),
+                bunker: bunker.clone(),
+                relays: relay.clone(),
+                lang: crate::login::locale_lang(),
+                repaired: None,
+            };
+            use std::io::IsTerminal;
+            let interactive = io::stdin().is_terminal();
+            let result = login
+                .complete(
+                    &mut io::stdin().lock(),
+                    &mut io::stderr().lock(),
+                    interactive,
+                )
+                .and_then(|()| login.validate());
+            let (name, data) = result.map_err(|mut error| {
+                error.error = crate::i18n::CATALOG.t(login.lang, &error.error).into();
+                error
+            })?;
+            let public = data["publicKey"].as_str().unwrap_or_default();
+            accounts::add(Some(&name), data.clone())?;
+            // The first saved account, or one replacing a missing current
+            // account, becomes current so that plain `nstr` commands use it.
+            let first = Config::load_account(None).is_err();
+            if interactive || first {
+                accounts::select(&name)?;
             }
-            accounts::add(Some(name), data)?;
+            if interactive {
+                crate::login::saved(&mut io::stderr().lock(), login.lang, &name)?;
+            }
             return Ok((
                 vec![
-                    json!({"id":actions::public(public_key)?,"username":output::user(&actions::public(public_key)?)?["username"],"host":null,"service":"nostr","name":name}),
+                    json!({"id":public,"username":output::user(public)?["username"],"host":null,"service":"nostr","name":name}),
                 ],
                 vec![],
             ));
         }
+
         Command::Logout { name, yes } => {
             if confirm(*yes, "Remove saved account")? {
                 accounts::remove(name)?;

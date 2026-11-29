@@ -42,9 +42,9 @@ pub(crate) struct Bunker {
 impl Bunker {
     pub(crate) fn parse(uri: &str) -> Result<Self> {
         let invalid = || {
-            Error::file(
-                "bunker must be a bunker:// hex signer public key with relay parameters and an optional secret",
-            )
+            Error::file(terminal_kit::n!(
+                "bunker must be a bunker:// hex signer public key with relay parameters and an optional secret"
+            ))
         };
         let url = url::Url::parse(uri).map_err(|_invalid| invalid())?;
         if url.scheme() != "bunker"
