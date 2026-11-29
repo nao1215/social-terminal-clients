@@ -23,6 +23,8 @@ scenarios:
           - { method: GET, path: /api/v1/accounts/verify_credentials, json: { id: "7", acct: me, username: me, note: "<p>My biography</p>" } }
           - { method: GET, path: /api/v1/accounts/7/statuses, json: [{ id: my1, account: { id: "7", acct: me }, content: "<p>My profile post</p>" }] }
     steps:
+      # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
+      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture:
           file: cfg/accounts/127.0.0.1_${api.port}.json
           content: |

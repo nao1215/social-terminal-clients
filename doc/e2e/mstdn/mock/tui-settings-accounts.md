@@ -44,12 +44,19 @@ _Fixture `cfg/settings.json`:_
 #### Given
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
 - Stub HTTP server `second` serves 3 canned route(s) at `${second.url}` and records every request (#24).
+- Fixture file `cfg/settings.json` is created.
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts/localhost_${second.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### Inputs
+_Fixture `cfg/settings.json`:_
+
+```text
+{"checkNewPosts":false}
+```
+
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
 
 ```text

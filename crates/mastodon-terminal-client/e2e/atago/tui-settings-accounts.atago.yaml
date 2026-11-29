@@ -73,6 +73,8 @@ scenarios:
           - { method: GET, path: /api/v2/instance, json: {} }
           - { method: POST, path: /api/v1/statuses/new1/favourite, json: {} }
     steps:
+      # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
+      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture:
           file: cfg/accounts/127.0.0.1_${api.port}.json
           content: '{"service":"${api.url}","userId":"1","username":"first","token":"e2e-fake-stage2-first","scopes":["read","write"]}'
