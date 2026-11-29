@@ -52,8 +52,7 @@ const TICK: Duration = Duration::from_millis(50);
 const VIDEO_TICK: Duration = Duration::from_millis(5);
 /// How long it waits while answers or pictures are on their way.
 const ANSWER_TICK: Duration = Duration::from_millis(5);
-/// Most input events handled before the screen is drawn again: keys that
-/// come faster than a frame (a held j) are applied together.
+/// Bound keyboard bursts; mouse events and resizes end the batch.
 const EVENTS_PER_FRAME: usize = 64;
 /// Longest q waits for writes still on their way: a server that never
 /// answers does not keep msky open.
@@ -217,7 +216,9 @@ fn event_loop(
     let io_err = |e: io::Error| Error::new(Kind::Terminal, format!("terminal I/O failed: {e}"));
     let mut input = events::Input::new().map_err(io_err)?;
     let mut dirty = true;
+    let mut mouse_capture = terminal_kit::mouse::Capture::default();
     while !app.quit {
+        mouse_capture.update(app.mouse_enabled()).map_err(io_err)?;
         dirty |= app.check_new_posts(worker);
         if dirty {
             if let Some(delete) = images.viewer_closed(app.viewer_open()) {
@@ -241,13 +242,19 @@ fn event_loop(
             TICK
         };
         let handled = input
-            .drain(EVENTS_PER_FRAME, wait, |ev| {
+            .drain_frame(EVENTS_PER_FRAME, wait, |ev| {
                 match ev {
                     TermEvent::Key(k) if k.kind != KeyEventKind::Release => {
                         for (seq, job) in app.handle_key(k) {
                             worker.send(seq, job);
                         }
                     }
+                    TermEvent::Mouse(mouse) => {
+                        for (seq, job) in app.handle_mouse(mouse) {
+                            worker.send(seq, job);
+                        }
+                    }
+                    TermEvent::Resize(_, _) => app.mouse_hits.borrow_mut().clear(),
                     TermEvent::Paste(text) => app.handle_paste(&text),
                     _ => {}
                 }

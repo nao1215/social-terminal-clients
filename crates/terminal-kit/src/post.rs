@@ -479,6 +479,7 @@ pub fn draw_list(
     depth: impl Fn(usize) -> u16,
     mut convert: impl FnMut(usize, u16, Option<(u16, u16)>) -> Post,
 ) {
+    crate::mouse::record(area, crate::mouse::Target::List);
     if len == 0 || area.is_empty() {
         return;
     }
@@ -517,6 +518,14 @@ pub fn draw_list(
         let h = post.height(width(i), cell);
         let visible = h.min(area.bottom() - y);
         below = if visible == h { i + 1 } else { i };
+        crate::mouse::record(
+            Rect {
+                y,
+                height: visible,
+                ..area
+            },
+            crate::mouse::Target::Item { index: i, selected },
+        );
         draw(
             frame,
             Rect {

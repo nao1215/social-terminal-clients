@@ -59,6 +59,8 @@ pub(super) enum Overlay {
 }
 
 pub(super) struct App {
+    pub mouse_hits: std::cell::RefCell<terminal_kit::mouse::HitMap>,
+
     pub new_posts: terminal_kit::new_posts::Updates<Event>,
 
     pub extra: super::extras::Extra,
@@ -89,6 +91,29 @@ pub(super) struct App {
 }
 
 impl App {
+    pub(crate) fn mouse_enabled(&self) -> bool {
+        self.settings.mouse != Some(false)
+    }
+
+    pub(crate) fn handle_mouse(&mut self, event: crossterm::event::MouseEvent) -> Vec<Job> {
+        if !self.mouse_enabled() {
+            return Vec::new();
+        }
+        let action = self.mouse_hits.borrow().action(event);
+        let mut jobs = Vec::new();
+        if let Some(index) = action.column
+            && self.extra.column != Some(index)
+        {
+            self.extra.column = Some(index);
+            self.tab = Tab::Home;
+            jobs.extend(self.load(true));
+        }
+        for key in action.keys {
+            jobs.extend(self.key(key));
+        }
+        jobs
+    }
+
     pub(super) fn inline_video(&self) -> bool {
         terminal_kit::media::inline::preference(
             std::env::var("NSTR_INLINE_VIDEO").ok().as_deref(),
@@ -112,6 +137,7 @@ impl App {
         let (theme_index, theme) = theme::chosen(settings.theme.as_deref(), depth);
         let language = settings.language();
         Self {
+            mouse_hits: Default::default(),
             new_posts: Default::default(),
             extra: super::extras::Extra::default(),
             search: super::search::Search::default(),
@@ -440,9 +466,17 @@ impl App {
                 }
             }
             Overlay::Settings(selected) => {
-                *selected = moved(key.code, *selected, 4);
+                *selected = moved(key.code, *selected, 5);
                 match key.code {
                     KeyCode::Esc => keep = false,
+                    KeyCode::Enter if *selected == 4 => {
+                        self.settings.mouse = Some(self.settings.mouse == Some(false));
+                        self.save_settings();
+                    }
+                    KeyCode::Char('x') if *selected == 4 => {
+                        self.settings.mouse = None;
+                        self.save_settings();
+                    }
                     KeyCode::Enter if *selected == 3 => {
                         self.settings.check_new_posts =
                             Some(self.settings.check_new_posts == Some(false));

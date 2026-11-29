@@ -148,6 +148,7 @@ pub mod terminal_kit::events
 pub struct terminal_kit::events::Input
 impl terminal_kit::events::Input
 pub fn terminal_kit::events::Input::drain(&mut self, usize, core::time::Duration, impl core::ops::function::FnMut(crossterm::event::Event) -> bool) -> core::io::error::Result<usize>
+pub fn terminal_kit::events::Input::drain_frame(&mut self, usize, core::time::Duration, impl core::ops::function::FnMut(crossterm::event::Event) -> bool) -> core::io::error::Result<usize>
 pub fn terminal_kit::events::Input::new() -> core::io::error::Result<terminal_kit::events::Input>
 pub fn terminal_kit::events::Input::next(&mut self, core::time::Duration) -> core::io::error::Result<core::option::Option<crossterm::event::Event>>
 pub mod terminal_kit::files
@@ -397,6 +398,58 @@ pub type terminal_kit::media::player::VideoJob = fn(&ratatui_image::picker::Pick
 pub mod terminal_kit::media::transfer
 pub fn terminal_kit::media::transfer::get(&str, u64) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
 pub fn terminal_kit::media::transfer::put(&str, &str, &str, &[u8], core::time::Duration) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
+pub mod terminal_kit::mouse
+pub enum terminal_kit::mouse::Target
+pub terminal_kit::mouse::Target::Block
+pub terminal_kit::mouse::Target::Column
+pub terminal_kit::mouse::Target::Item
+pub terminal_kit::mouse::Target::Item::index: usize
+pub terminal_kit::mouse::Target::Item::selected: usize
+pub terminal_kit::mouse::Target::List
+pub terminal_kit::mouse::Target::NewPosts
+pub terminal_kit::mouse::Target::Pictures
+pub terminal_kit::mouse::Target::Tab(usize)
+impl core::clone::Clone for terminal_kit::mouse::Target
+pub fn terminal_kit::mouse::Target::clone(&self) -> Self
+impl core::cmp::Eq for terminal_kit::mouse::Target
+impl core::cmp::PartialEq for terminal_kit::mouse::Target
+pub fn terminal_kit::mouse::Target::eq(&self, &Self) -> bool
+impl core::fmt::Debug for terminal_kit::mouse::Target
+pub fn terminal_kit::mouse::Target::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for terminal_kit::mouse::Target
+impl core::marker::StructuralPartialEq for terminal_kit::mouse::Target
+pub struct terminal_kit::mouse::Action
+pub terminal_kit::mouse::Action::column: core::option::Option<usize>
+pub terminal_kit::mouse::Action::keys: alloc::vec::Vec<crossterm::event::KeyEvent>
+impl core::cmp::Eq for terminal_kit::mouse::Action
+impl core::cmp::PartialEq for terminal_kit::mouse::Action
+pub fn terminal_kit::mouse::Action::eq(&self, &Self) -> bool
+impl core::default::Default for terminal_kit::mouse::Action
+pub fn terminal_kit::mouse::Action::default() -> Self
+impl core::fmt::Debug for terminal_kit::mouse::Action
+pub fn terminal_kit::mouse::Action::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for terminal_kit::mouse::Action
+pub struct terminal_kit::mouse::Capture(_)
+impl terminal_kit::mouse::Capture
+pub fn terminal_kit::mouse::Capture::update(&mut self, bool) -> core::io::error::Result<()>
+impl core::default::Default for terminal_kit::mouse::Capture
+pub fn terminal_kit::mouse::Capture::default() -> Self
+pub struct terminal_kit::mouse::HitMap
+impl terminal_kit::mouse::HitMap
+pub fn terminal_kit::mouse::HitMap::action(&self, crossterm::event::MouseEvent) -> terminal_kit::mouse::Action
+pub fn terminal_kit::mouse::HitMap::capture(ratatui_core::layout::rect::Rect, impl core::ops::function::FnOnce()) -> Self
+pub fn terminal_kit::mouse::HitMap::clear(&mut self)
+pub fn terminal_kit::mouse::HitMap::lookup(&self, u16, u16) -> core::option::Option<terminal_kit::mouse::Target>
+impl core::clone::Clone for terminal_kit::mouse::HitMap
+pub fn terminal_kit::mouse::HitMap::clone(&self) -> Self
+impl core::default::Default for terminal_kit::mouse::HitMap
+pub fn terminal_kit::mouse::HitMap::default() -> Self
+impl core::fmt::Debug for terminal_kit::mouse::HitMap
+pub fn terminal_kit::mouse::HitMap::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub fn terminal_kit::mouse::column(ratatui_core::layout::rect::Rect, usize)
+pub fn terminal_kit::mouse::end_columns()
+pub fn terminal_kit::mouse::record(ratatui_core::layout::rect::Rect, terminal_kit::mouse::Target)
+pub fn terminal_kit::mouse::rows(ratatui_core::layout::rect::Rect, usize, usize, usize)
 pub mod terminal_kit::new_posts
 pub struct terminal_kit::new_posts::Buffer<T>
 impl<T> terminal_kit::new_posts::Buffer<T>
@@ -622,6 +675,21 @@ pub terminal_kit::test_support::i18n::SourceRoot::marks: &'a [&'a str]
 pub terminal_kit::test_support::i18n::SourceRoot::path: &'a str
 pub fn terminal_kit::test_support::i18n::marked_strings(&std::path::Path, &[terminal_kit::test_support::i18n::SourceRoot<'_>], &[&str]) -> core::io::error::Result<alloc::collections::btree::set::BTreeSet<alloc::string::String>>
 pub fn terminal_kit::test_support::i18n::validate_catalog(&alloc::collections::btree::set::BTreeSet<alloc::string::String>, &terminal_kit::i18n::Catalog, &[terminal_kit::i18n::Lang], usize) -> alloc::vec::Vec<alloc::string::String>
+pub mod terminal_kit::test_support::mouse
+pub struct terminal_kit::test_support::mouse::Client<A>
+pub terminal_kit::test_support::mouse::Client::draw: fn(&mut A) -> alloc::string::String
+pub terminal_kit::test_support::mouse::Client::enabled: fn(&A) -> bool
+pub terminal_kit::test_support::mouse::Client::hits: fn(&A) -> terminal_kit::mouse::HitMap
+pub terminal_kit::test_support::mouse::Client::key: fn(&mut A, crossterm::event::KeyCode) -> alloc::string::String
+pub terminal_kit::test_support::mouse::Client::mouse: fn(&mut A, crossterm::event::MouseEvent) -> alloc::string::String
+pub terminal_kit::test_support::mouse::Client::mouse_row: usize
+pub terminal_kit::test_support::mouse::Client::new: fn() -> A
+pub terminal_kit::test_support::mouse::Client::settings: fn(&mut A)
+impl<A> terminal_kit::test_support::mouse::Client<A>
+pub fn terminal_kit::test_support::mouse::Client<A>::check(&self)
+impl<A> terminal_kit::test_support::mouse::Client<A>
+pub fn terminal_kit::test_support::mouse::Client<A>::check_columns(&self, impl core::ops::function::Fn(&mut A))
+pub fn terminal_kit::test_support::mouse::at(&terminal_kit::mouse::HitMap, ratatui_core::layout::rect::Rect, crossterm::event::MouseEventKind, impl core::ops::function::Fn(terminal_kit::mouse::Target) -> bool) -> crossterm::event::MouseEvent
 pub mod terminal_kit::test_support::post
 pub const terminal_kit::test_support::post::AVATAR: &str
 pub const terminal_kit::test_support::post::BODY: &str

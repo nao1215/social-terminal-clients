@@ -50,9 +50,7 @@ const VIDEO_TICK: Duration = Duration::from_millis(5);
 /// How long the loop waits for a key while answers or pictures are on
 /// their way, which are shown as soon as they come.
 const ANSWER_TICK: Duration = Duration::from_millis(5);
-/// Most input events handled before the screen is drawn again. Keys that
-/// arrive faster than a frame draws (a held j) are applied together, so the
-/// selection keeps up with the key instead of trailing behind it.
+/// Bound keyboard bursts; mouse events and resizes end the batch.
 const EVENTS_PER_FRAME: usize = 64;
 /// Longest q waits for writes still on their way: a server that never
 /// answers does not keep bsky open.
@@ -206,7 +204,9 @@ fn event_loop(
     let mut input = events::Input::new().map_err(io_err)?;
     let video_ahead = player::AheadSession;
     let mut dirty = true;
+    let mut mouse_capture = terminal_kit::mouse::Capture::default();
     while !app.quit {
+        mouse_capture.update(app.mouse_enabled()).map_err(io_err)?;
         dirty |= app.check_new_posts(worker);
         // Update before drawing: a player started by this frame adopts the
         // same in-flight read instead of issuing three duplicate requests.
@@ -223,38 +223,39 @@ fn event_loop(
         // A playing video's pictures come every 67 ms; waiting a whole tick
         // for keys would show them late and unevenly. An answer or a picture
         // on its way is shown as it comes, not at the end of the tick.
-        let mut wait = if images.playing() {
+        let wait = if images.playing() {
             VIDEO_TICK
         } else if app.pending > 0 || images.loading() {
             ANSWER_TICK
         } else {
             TICK
         };
-        for _ in 0..EVENTS_PER_FRAME {
-            if app.quit {
-                break;
-            }
-            let Some(ev) = input.next(wait).map_err(io_err)? else {
-                break;
-            };
-            match ev {
-                TermEvent::Key(k) if k.kind != KeyEventKind::Release => {
-                    for job in app.handle_key(k) {
-                        worker.send(app.stamp(&job), job);
+        let handled = input
+            .drain_frame(EVENTS_PER_FRAME, wait, |ev| {
+                match ev {
+                    TermEvent::Key(k) if k.kind != KeyEventKind::Release => {
+                        for job in app.handle_key(k) {
+                            worker.send(app.stamp(&job), job);
+                        }
                     }
+                    TermEvent::Mouse(mouse) => {
+                        for job in app.handle_mouse(mouse) {
+                            worker.send(app.stamp(&job), job);
+                        }
+                    }
+                    TermEvent::Resize(_, _) => app.mouse_hits.borrow_mut().clear(),
+                    TermEvent::Paste(text) => app.handle_paste(&text),
+                    _ => {}
                 }
-                TermEvent::Paste(text) => app.handle_paste(&text),
-                _ => {}
-            }
-            // Before the next key: the worker acts as the account chosen
-            // before anything is asked of it.
-            for job in account_changes(app, worker, &accounts) {
-                worker.send(app.stamp(&job), job);
-            }
-            dirty = true;
-            // Only what is already waiting; the next frame is not held back.
-            wait = Duration::ZERO;
-        }
+                // Before the next key: the worker acts as the account chosen
+                // before anything is asked of it.
+                for job in account_changes(app, worker, &accounts) {
+                    worker.send(app.stamp(&job), job);
+                }
+                !app.quit
+            })
+            .map_err(io_err)?;
+        dirty |= handled > 0;
         // The clipboard belongs to the terminal, which the loop owns: the
         // state machine only says what to put in it.
         if let Some(text) = app.take_copy() {

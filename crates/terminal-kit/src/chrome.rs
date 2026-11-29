@@ -129,6 +129,10 @@ pub fn new_posts(
     let number = format!("{}{}", count.0, if count.1 { "+" } else { "" });
     let label = format!(" {} ", template.replace("{}", &number));
     let width = cells(&label).min(usize::from(area.width)) as u16;
+    crate::mouse::record(
+        Rect::new(area.right() - width, area.y, width, 1),
+        crate::mouse::Target::NewPosts,
+    );
     frame.render_widget(
         Paragraph::new(truncate(&label, usize::from(width))).style(pill(t)),
         Rect::new(area.right() - width, area.y, width, 1),
@@ -194,10 +198,17 @@ pub fn header(
     let mut spans = vec![Span::styled(badge, pill(t)), Span::raw(" ")];
     let compact = total > tab_w;
     let mut labels = Vec::new();
-    for (label, active) in tabs {
+    let mut tab_x = badge_w + 1;
+    for (index, (label, active)) in tabs.into_iter().enumerate() {
         if compact && !active {
             continue;
         }
+        let width = cells(&label).min((badge_w + 1 + tab_w).saturating_sub(tab_x));
+        crate::mouse::record(
+            Rect::new(area.x.saturating_add(tab_x as u16), area.y, width as u16, 1),
+            crate::mouse::Target::Tab(index),
+        );
+        tab_x += cells(&label) + 1;
         labels.push(Span::styled(label, if active { pill(t) } else { t.dim() }));
         labels.push(Span::raw(" "));
     }

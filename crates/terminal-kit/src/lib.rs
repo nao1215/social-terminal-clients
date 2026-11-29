@@ -74,3 +74,5 @@ pub mod paths;
 pub mod accounts;
 
 pub mod new_posts;
+
+pub mod mouse;

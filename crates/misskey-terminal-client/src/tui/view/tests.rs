@@ -1637,3 +1637,38 @@ fn selected_mp4_reaches_the_shared_player_and_selection_stops_it() {
     rows(&mut app, &mut images, 100, 50);
     assert!(!images.playing());
 }
+
+#[test]
+fn mouse_matches_keys_on_drawn_frames() {
+    let client = terminal_kit::test_support::mouse::Client {
+        new: || {
+            with_notes((0..3).map(|i| json!({"id": i.to_string(), "text": format!("post {i}"), "user": {"id": "alice", "username": "alice"}})).collect())
+        },
+        draw: |app| rows(app, &mut Images::none(), 120, 40).join("\n"),
+        hits: |app| app.mouse_hits.borrow().clone(),
+        key: |app, code| {
+            format!(
+                "{:?}",
+                app.handle_key(crossterm::event::KeyEvent::from(code))
+            )
+        },
+        mouse: |app, event| format!("{:?}", app.handle_mouse(event)),
+        settings: |app| {
+            app.overlay = Some(Overlay::Settings {
+                selected: 0,
+                edit: None,
+            })
+        },
+        mouse_row: 6,
+        enabled: App::mouse_enabled,
+    };
+    client.check();
+    client.check_columns(|app| {
+        use crate::tui::columns::{Columns, Rows, Source};
+        app.columns = Columns::from_sources(&[Source::Home, Source::Home]);
+        for column in &mut app.columns.items {
+            column.rows = Rows::Notes(app.timelines[0].clone());
+        }
+        app.tab = Tab::Columns;
+    });
+}

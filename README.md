@@ -140,6 +140,7 @@ The same keys open the same screens on every client: `space` shows a post's pict
 | `1` … | `1` to `4`: Timeline, Chat, Notifications, Profile | `1` to `6`: Home, Local, Global, Notifications, Profile, Chat | `1` to `6`: Home, Local, Federated, Notifications, Profile, Chat | `1` to `4`: Home, Notifications, Profile, Chat |
 | `+` `x` | Add a column, remove one | Add a column, remove one | Add a column, remove one | Add a column, remove one |
 | `j` `k` | Move | Move | Move | Move |
+| Mouse | Wheel scrolls, click selects or opens, click a tab or column to switch | Wheel scrolls, click selects or opens, click a tab or column to switch | Wheel scrolls, click selects or opens, click a tab or column to switch | Wheel scrolls, click selects or opens, click a tab or column to switch |
 | `R` `F5` | Load new posts or refresh | Load new posts or refresh | Load new posts or refresh | Load new posts or refresh |
 | `n` `r` `Q` | Post, reply, quote | Note, reply, quote | Post, reply, quote (Mastodon 4.5+) | Note, reply, quote |
 | `l` | Like | React ❤ | Favourite | React `+` |

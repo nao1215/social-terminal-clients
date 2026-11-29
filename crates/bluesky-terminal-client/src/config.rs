@@ -32,6 +32,8 @@ const SETTINGS_FILE: &str = "settings.json";
 pub(crate) struct Settings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check_new_posts: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mouse: Option<bool>,
     /// Name of the color theme.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,

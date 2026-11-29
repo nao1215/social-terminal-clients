@@ -58,6 +58,7 @@ pub(super) fn draw_browse(
         if !app.search.result_accounts {
             draw_statuses(frame, body, &mut app.search.posts, &empty, ctx, images);
         } else {
+            terminal_kit::mouse::record(body, terminal_kit::mouse::Target::List);
             let list = &mut app.search.users;
             if list.items.is_empty() {
                 empty_message(
@@ -91,6 +92,13 @@ pub(super) fn draw_browse(
                         body.y + (i - list.offset) as u16 * 3,
                         body.width,
                         3.min(body.bottom() - (body.y + (i - list.offset) as u16 * 3)),
+                    );
+                    terminal_kit::mouse::record(
+                        row,
+                        terminal_kit::mouse::Target::Item {
+                            index: i,
+                            selected: list.selected,
+                        },
                     );
                     draw_marker(frame, row, 3, i == list.selected, &ctx.t);
                     let mut urls = Vec::new();

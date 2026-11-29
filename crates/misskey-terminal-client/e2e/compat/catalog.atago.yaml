@@ -4374,6 +4374,7 @@ scenarios:
           contains: Inline video
       - send: k
       - send: k
+      - send: k
       - expect_screen:
           contains:
           - Inline video

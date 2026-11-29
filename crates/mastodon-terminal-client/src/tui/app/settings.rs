@@ -76,17 +76,27 @@ impl App {
                 }
             )
         ));
+        rows.push(format!(
+            "{}: {}",
+            t("Mouse"),
+            t(if self.mouse_enabled() { "on" } else { "off" })
+        ));
         rows
     }
 
     pub(super) fn settings_key(&mut self, key: KeyEvent, mut selected: usize) {
         match key.code {
             KeyCode::Esc | KeyCode::Char('q' | 's') => return,
-            KeyCode::Char('j') | KeyCode::Down => selected = (selected + 1) % 6,
-            KeyCode::Char('k') | KeyCode::Up => selected = (selected + 5) % 6,
+            KeyCode::Char('j') | KeyCode::Down => selected = (selected + 1) % 7,
+            KeyCode::Char('k') | KeyCode::Up => selected = (selected + 6) % 7,
             KeyCode::Enter | KeyCode::Char(' ') => {
                 if Self::fixed_setting(selected).is_some() {
                     self.say(t("set by the environment for this run"));
+                } else if selected == 6 {
+                    if let Some(s) = &mut self.settings {
+                        s.mouse = Some(s.mouse == Some(false));
+                        self.settings_save = true;
+                    }
                 } else if selected == 5 {
                     if let Some(s) = &mut self.settings {
                         s.check_new_posts = Some(s.check_new_posts == Some(false));
@@ -140,6 +150,7 @@ impl App {
                         2 => s.download_dir = None,
                         3 => s.browser = None,
                         5 => s.check_new_posts = None,
+                        6 => s.mouse = None,
                         _ => s.inline_video = None,
                     }
                     self.apply_settings(self.settings.clone(), self.depth);

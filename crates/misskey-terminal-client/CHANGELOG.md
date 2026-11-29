@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Add mouse support for lists, tabs, columns, new post indicators and the picture viewer. A click selects an item and clicking the selected item performs its Enter action. Mouse capture is on by default and can be turned off in settings. Hold Shift to select terminal text in most terminals while capture is on.
+
 Uses Misskey timeline streaming. New posts appear as a count in the header and stay out of the list until R loads them and selects the newest. The buffer holds 200 entries and refetches the first page after overflow. Check for new posts can be turned off in settings.
 
 Keep several accounts on the same server in separate `accounts/<escaped-host>_<escaped-user-id>.json` files. Migrate older host files on first read without changing their token bytes, refuse symlinks and conflicting migrations, and keep private file and directory permissions. Select an account for one run with `--account` (`-a`), save the selection with `accounts --use`, or switch in the accounts screen (`A`). Logging out removes only the selected account.

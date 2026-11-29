@@ -756,3 +756,43 @@ fn a_boost_keeps_the_original_content_warning_label() {
     press(&mut app, 'w');
     assert!(screen(&mut app, 100, 25).contains("CW BODY"));
 }
+
+#[test]
+fn mouse_matches_keys_on_drawn_frames() {
+    let client = terminal_kit::test_support::mouse::Client {
+        new: || {
+            let mut app = app_with(
+                (0..3)
+                    .map(|i| status(&i.to_string(), "mouse fixture"))
+                    .collect(),
+            );
+            app.apply_settings(
+                Some(crate::config::Settings::default()),
+                terminal_kit::theme::ColorDepth::TrueColor,
+            );
+            app
+        },
+        draw: |app| screen(app, 120, 40),
+        hits: |app| app.mouse_hits.borrow().clone(),
+        key: |app, code| {
+            format!(
+                "{:?}",
+                app.handle_key(crossterm::event::KeyEvent::from(code))
+            )
+        },
+        mouse: |app, event| format!("{:?}", app.handle_mouse(event)),
+        settings: |app| app.overlay = Some(Overlay::Settings { selected: 0 }),
+        mouse_row: 6,
+        enabled: App::mouse_enabled,
+    };
+    client.check();
+    client.check_columns(|app| {
+        for _ in 0..2 {
+            app.deck.add(crate::tui::columns::Source::Home);
+        }
+        for column in &mut app.deck.columns {
+            column.posts = app.timelines[0].clone();
+        }
+        app.deck.focus = 0;
+    });
+}

@@ -53,6 +53,8 @@ const SETTINGS_FILE: &str = "settings.json";
 pub(crate) struct Settings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check_new_posts: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mouse: Option<bool>,
     /// Silent playback of the selected timeline video on kitty.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inline_video: Option<bool>,

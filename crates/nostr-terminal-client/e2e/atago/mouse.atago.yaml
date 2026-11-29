@@ -1,0 +1,78 @@
+# Raw SGR reports exercise crossterm decoding. Enter opens the author profile; v opens threads.
+version: '1'
+suite:
+  name: nstr mouse
+scenarios:
+- name: mouse wheel tabs post selection activation and saved capture toggle
+  services:
+  - name: relay
+    command: python3 "${specdir}/testdata/relay.py" --no-key
+    ready:
+      file: ready.txt
+      store: relay
+      timeout: 30s
+  steps:
+  - fixture:
+      file: cfg/settings.json
+      content: '{"checkNewPosts":false}'
+  - pty:
+      command: nstr
+      graphics: kitty
+      rows: 40
+      cols: 120
+      timeout: 25s
+      env:
+        NSTR_CONFIG_DIR: ${workdir}/cfg
+        NSTR_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+        TZ: UTC
+      session:
+      - expect_screen:
+          contains: 返信です
+      - send:
+          mouse:
+            row: 3
+            col: 10
+            button: wheel-down
+      - expect_screen:
+          contains: 2/
+      - send: "\x1b[<0;10;12M"
+      - expect_screen:
+          contains: Home 3/
+      - send: "\x1b[<0;10;12M"
+      - expect_screen:
+          contains: Profile 1/
+          not_contains: Thread
+      - send: "\x1b[<0;10;1M"
+      - expect_screen:
+          contains: Home 3/
+          not_contains: Profile 1/
+      - send: s
+      - expect_screen:
+          contains: 'Mouse: on'
+      - send: "\x1b[<0;40;8M"
+      - expect_screen:
+          contains: 'Mouse: on'
+          stable_for: 100ms
+      - send: "\x1b[<0;40;8M"
+      - expect_screen:
+          contains: 'Mouse: off'
+      - send: "\x1b[<65;40;8M"
+      - expect_screen:
+          contains: 'Mouse: off'
+          stable_for: 100ms
+      - send:
+          key: enter
+      - expect_screen:
+          contains: 'Mouse: on'
+      - send:
+          key: esc
+      - expect_screen:
+          not_contains: 'Mouse: on'
+      - send: q
+  - assert:
+      exit_code: 0
+  - assert:
+      file:
+        path: cfg/settings.json
+        contains: '"mouse": true'

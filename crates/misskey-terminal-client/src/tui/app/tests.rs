@@ -2135,7 +2135,7 @@ fn the_settings_screen_changes_and_keeps_theme_and_language() {
     assert_eq!(app.take_settings_save().unwrap().language, None);
     assert_eq!(crate::i18n::current(), crate::i18n::Lang::En);
     // No row for the tabs, which are always the same: the last row is
-    // Check for new posts, and j from it comes back to the theme.
+    // Mouse, and j from it comes back to the theme.
     let names: Vec<&str> = app.settings_rows().iter().map(|r| r.name).collect();
     assert_eq!(
         names,
@@ -2145,7 +2145,8 @@ fn the_settings_screen_changes_and_keeps_theme_and_language() {
             "Download folder",
             "Browser",
             "Inline video",
-            "Check for new posts"
+            "Check for new posts",
+            "Mouse"
         ]
     );
     for _ in 0..2 {
@@ -2160,6 +2161,7 @@ fn the_settings_screen_changes_and_keeps_theme_and_language() {
         })
     ));
     app.handle_key(code(KeyCode::Esc));
+    app.handle_key(key('j'));
     app.handle_key(key('j'));
     app.handle_key(key('j'));
     app.handle_key(key('j'));

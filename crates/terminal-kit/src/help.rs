@@ -30,6 +30,11 @@ pub fn draw(
     let width = 64.min(area.width);
     let mut lines = view::help_lines(sections, width.saturating_sub(2), theme);
     lines.insert(0, Line::raw(graphics.to_owned()));
+    let mouse = crate::text::wrap(
+        "Hold Shift to select text in most terminals while Mouse is on.",
+        usize::from(width.saturating_sub(2)),
+    );
+    lines.splice(1..1, mouse.into_iter().map(Line::raw));
     let rect = view::centered_rect(area, width, (lines.len() as u16).saturating_add(3));
     let inner = view::draw_panel(
         frame,

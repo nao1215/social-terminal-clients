@@ -1,0 +1,146 @@
+# Raw SGR reports exercise crossterm decoding. Enter opens the author profile; v opens threads.
+version: '1'
+suite:
+  name: msky mouse
+scenarios:
+- name: mouse wheel tabs post selection activation and saved capture toggle
+  mock_servers:
+  - name: api
+    routes:
+    - method: POST
+      path: /api/notes/timeline
+      json:
+      - id: '0'
+        text: Mouse post 0
+        user:
+          id: alice
+          username: alice
+        createdAt: '2026-11-29T10:00:00.000Z'
+      - id: '1'
+        text: Mouse post 1
+        user:
+          id: alice
+          username: alice
+        createdAt: '2026-11-29T10:00:00.000Z'
+      - id: '2'
+        text: Mouse post 2
+        user:
+          id: alice
+          username: alice
+        createdAt: '2026-11-29T10:00:00.000Z'
+    - method: POST
+      path: /api/notes/local-timeline
+      json: []
+    - method: POST
+      path: /api/i/notifications
+      json: []
+    - method: POST
+      path: /api/users/show
+      json:
+        id: alice
+        username: alice
+        description: Mouse author profile
+    - method: POST
+      path: /api/users/notes
+      json:
+      - id: '0'
+        text: Mouse post 0
+        user:
+          id: alice
+          username: alice
+        createdAt: '2026-11-29T10:00:00.000Z'
+      - id: '1'
+        text: Mouse post 1
+        user:
+          id: alice
+          username: alice
+        createdAt: '2026-11-29T10:00:00.000Z'
+      - id: '2'
+        text: Mouse post 2
+        user:
+          id: alice
+          username: alice
+        createdAt: '2026-11-29T10:00:00.000Z'
+    - method: POST
+      path: /api/i
+      json:
+        id: me
+        username: me
+    - method: POST
+      path: /api/meta
+      json: {}
+  steps:
+  - fixture:
+      file: cfg/accounts/127.0.0.1_${api.port}.json
+      content: '{"service": "${api.url}", "userId": "me", "username": "me", "token": "fake"}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"127.0.0.1:${api.port}"}'
+  - fixture:
+      file: cfg/settings.json
+      content: '{"checkNewPosts":false}'
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 40
+      cols: 120
+      timeout: 25s
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+        TZ: UTC
+        MSKY_SERVERS_URL: 'off'
+      session:
+      - expect_screen:
+          contains: Mouse post 0
+      - send:
+          mouse:
+            row: 3
+            col: 10
+            button: wheel-down
+      - expect_screen:
+          contains: 2/3
+      - send: "\x1b[<0;10;3M"
+      - expect_screen:
+          contains: 1/3
+          not_contains: Mouse author profile
+      - send: "\x1b[<0;10;3M"
+      - expect_screen:
+          contains:
+          - Profile
+          - Mouse author profile
+          not_contains: Thread
+      - send: "\x1b[<0;10;1M"
+      - expect_screen:
+          contains: Mouse post 0
+          not_contains: Mouse author profile
+      - send: s
+      - expect_screen:
+          matches: 'Mouse +on'
+      - send: "\x1b[<0;40;21M"
+      - expect_screen:
+          matches: 'Mouse +on'
+          stable_for: 100ms
+      - send: "\x1b[<0;40;21M"
+      - expect_screen:
+          matches: 'Mouse +off'
+      - send: "\x1b[<65;40;21M"
+      - expect_screen:
+          matches: 'Mouse +off'
+          stable_for: 100ms
+      - send:
+          key: enter
+      - expect_screen:
+          matches: 'Mouse +on'
+      - send:
+          key: esc
+      - expect_screen:
+          not_matches: 'Mouse +on'
+      - send: q
+  - assert:
+      exit_code: 0
+  - assert:
+      file:
+        path: cfg/settings.json
+        contains: '"mouse": true'

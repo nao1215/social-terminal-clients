@@ -8,6 +8,8 @@ use std::{fs, path::Path};
 pub(super) struct Settings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check_new_posts: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mouse: Option<bool>,
     pub inline_video: Option<bool>,
     pub theme: Option<String>,
     pub language: Option<String>,

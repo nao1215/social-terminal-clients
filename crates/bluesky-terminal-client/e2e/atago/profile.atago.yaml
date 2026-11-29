@@ -680,12 +680,14 @@ scenarios:
             - send: k
             - send: k
             - send: k
+            - send: k
             - send: { key: enter }
             - expect_screen:
                 contains: ["Accounts", "in use", "a log in another"]
             - send: { key: esc }
             - expect_screen:
                 contains: ["▶ Account              @me.test", "Picture cache"]
+            - send: j
             - send: j
             - send: j
             - send: j
@@ -852,6 +854,7 @@ scenarios:
             - expect_screen:
                 contains: ["Language             English", "Account"]
             # Language is above Account and timeline playback.
+            - send: k
             - send: k
             - send: k
             - send: k

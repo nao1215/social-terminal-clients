@@ -3,3 +3,5 @@ pub mod http;
 pub mod i18n;
 pub mod post;
 pub mod screen;
+
+pub mod mouse;

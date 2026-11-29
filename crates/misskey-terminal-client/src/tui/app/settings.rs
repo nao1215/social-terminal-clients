@@ -29,7 +29,7 @@ pub(super) const ROW_LANGUAGE: usize = 1;
 pub(super) const ROW_DOWNLOAD: usize = 2;
 pub(super) const ROW_BROWSER: usize = 3;
 pub(super) const ROW_INLINE: usize = 4;
-pub(super) const ROWS: usize = 6;
+pub(super) const ROWS: usize = 7;
 
 /// The environment variables that, set, decide a setting for the run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -324,6 +324,18 @@ impl App {
                 editable: true,
                 resettable: false,
             },
+            SettingRow {
+                name: n!("Mouse"),
+                value: t(if self.settings.mouse != Some(false) {
+                    "on"
+                } else {
+                    "off"
+                })
+                .into(),
+                note: String::new(),
+                editable: true,
+                resettable: false,
+            },
         ]
     }
 
@@ -399,6 +411,10 @@ impl App {
                         self.settings.check_new_posts =
                             Some(self.settings.check_new_posts == Some(false));
                         self.save_settings(t("Check for new posts").into());
+                    }
+                    6 => {
+                        self.settings.mouse = Some(self.settings.mouse == Some(false));
+                        self.save_settings(t("Mouse").into());
                     }
                     ROW_INLINE => {
                         self.settings.inline_video = Some(!self.inline_video());

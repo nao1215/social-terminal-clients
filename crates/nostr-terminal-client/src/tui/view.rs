@@ -30,7 +30,9 @@ pub(super) fn draw(frame: &mut Frame, app: &App, images: &mut Images) {
         None
     };
     images.select_inline_video(url.as_deref());
-    draw_screen(frame, app, images);
+    let hits =
+        terminal_kit::mouse::HitMap::capture(frame.area(), || draw_screen(frame, app, images));
+    *app.mouse_hits.borrow_mut() = hits;
     images.end_frame();
 }
 
@@ -156,6 +158,9 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         height: area.height.saturating_sub(1),
         ..area
     };
+    if app.overlay.is_some() || app.extra.dialog.is_some() || app.extra.browser.is_some() {
+        terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
+    }
     if let Some(browser) = &app.extra.browser {
         draw_lists(frame, body, app, images);
         browser.clone().draw(
@@ -227,6 +232,16 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         draw_overlay(frame, overlay_area, app, overlay, images);
     } else {
         draw_lists(frame, body, app, images);
+    }
+    terminal_kit::mouse::end_columns();
+    if matches!(app.overlay, Some(Overlay::Compose { .. }))
+        || app.extra.browser.is_some()
+        || matches!(
+            app.extra.dialog,
+            Some(super::extras::Dialog::Input { .. } | super::extras::Dialog::Profile(_))
+        )
+    {
+        terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
     }
 }
 
@@ -635,6 +650,11 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
                         "off"
                     })
                 ),
+                &format!(
+                    "{}: {}",
+                    app.t("Mouse"),
+                    app.t(if app.mouse_enabled() { "on" } else { "off" })
+                ),
             ],
             *selected,
         ),
@@ -652,6 +672,7 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
 
 fn menu(frame: &mut Frame, area: Rect, app: &App, choices: &[&str], selected: usize) {
     let first = terminal_kit::view::first_visible(selected, area.height);
+    terminal_kit::mouse::rows(area, first, choices.len(), selected);
     let lines = choices
         .iter()
         .enumerate()
@@ -767,6 +788,15 @@ fn draw_dialog(frame: &mut Frame, area: Rect, app: &App, dialog: &super::extras:
                 .join("\n"),
         ),
     };
+    terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
+    let inner = Block::bordered().inner(area);
+    match dialog {
+        Dialog::Actions(selected) => terminal_kit::mouse::rows(inner, 0, ACTIONS.len(), *selected),
+        Dialog::Accounts { names, selected } => {
+            terminal_kit::mouse::rows(inner, 0, names.len(), *selected)
+        }
+        _ => {}
+    }
     frame.render_widget(Clear, area);
     frame.render_widget(
         Paragraph::new(drawable(&text)).block(

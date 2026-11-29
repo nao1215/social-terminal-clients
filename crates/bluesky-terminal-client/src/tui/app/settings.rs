@@ -343,6 +343,18 @@ impl App {
                 editable: true,
                 resettable: false,
             },
+            SettingRow {
+                name: n!("Mouse"),
+                value: crate::i18n::t(if self.settings.mouse != Some(false) {
+                    "on"
+                } else {
+                    "off"
+                })
+                .into(),
+                note: String::new(),
+                editable: true,
+                resettable: false,
+            },
         ]
     }
 
@@ -432,6 +444,11 @@ impl App {
             "Check for new posts" => {
                 self.settings.check_new_posts = Some(self.settings.check_new_posts == Some(false));
                 self.save_settings(crate::i18n::t("Check for new posts").into());
+                return;
+            }
+            "Mouse" => {
+                self.settings.mouse = Some(self.settings.mouse == Some(false));
+                self.save_settings(crate::i18n::t("Mouse").into());
                 return;
             }
             "Pictures" => {

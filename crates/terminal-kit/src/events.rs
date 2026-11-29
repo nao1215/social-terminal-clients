@@ -32,6 +32,7 @@ mod unix_tests;
 /// Keep one Input alive at a time. On Unix no background thread reads the tty;
 /// synchronous terminal queries can run between calls to next or drain.
 pub struct Input {
+    deferred: Option<Event>,
     #[cfg(unix)]
     reader: unix::Reader,
     #[cfg(windows)]
@@ -45,6 +46,7 @@ impl Input {
         #[cfg(not(windows))]
         event::poll(Duration::ZERO)?;
         Ok(Input {
+            deferred: None,
             #[cfg(unix)]
             reader: unix::Reader::new()?,
             #[cfg(windows)]
@@ -64,10 +66,29 @@ impl Input {
         drain(limit, wait, |wait| self.next(wait), handle)
     }
 
+    /// Keep keyboard bursts together, but draw before and after a mouse event
+    /// so its targets come from the current frame. A resize also ends the batch.
+    pub fn drain_frame(
+        &mut self,
+        limit: usize,
+        wait: Duration,
+        handle: impl FnMut(Event) -> bool,
+    ) -> io::Result<usize> {
+        let mut deferred = None;
+        let count = frame_batch(limit, wait, &mut deferred, |wait| self.next(wait), handle)?;
+        if deferred.is_some() {
+            self.deferred = deferred;
+        }
+        Ok(count)
+    }
+
     /// The next event, waiting for `wait`. Unix rounds the wait up to a
     /// millisecond and adds a short parser probe, even for a zero wait
     /// (crossterm's tty backend does not inspect its parser at zero).
     pub fn next(&mut self, wait: Duration) -> io::Result<Option<Event>> {
+        if let Some(event) = self.deferred.take() {
+            return Ok(Some(event));
+        }
         #[cfg(windows)]
         return self.console.next(wait);
         #[cfg(unix)]
@@ -196,6 +217,32 @@ mod unix {
     }
 }
 
+fn frame_batch(
+    limit: usize,
+    mut wait: Duration,
+    deferred: &mut Option<Event>,
+    mut next: impl FnMut(Duration) -> io::Result<Option<Event>>,
+    mut handle: impl FnMut(Event) -> bool,
+) -> io::Result<usize> {
+    let mut count = 0;
+    for _ in 0..limit {
+        let Some(event) = next(wait)? else {
+            break;
+        };
+        if matches!(event, Event::Mouse(_)) && count > 0 {
+            *deferred = Some(event);
+            break;
+        }
+        let redraw = matches!(event, Event::Mouse(_) | Event::Resize(_, _));
+        count += 1;
+        if !handle(event) || redraw {
+            break;
+        }
+        wait = Duration::ZERO;
+    }
+    Ok(count)
+}
+
 fn drain<T>(
     limit: usize,
     mut wait: Duration,
@@ -219,6 +266,55 @@ fn drain<T>(
 #[cfg(test)]
 mod drain_tests {
     use super::*;
+    #[test]
+    fn frame_batches_keep_key_bursts_and_draw_on_both_sides_of_mouse_input() {
+        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
+        let key = Event::Key(KeyEvent::from(KeyCode::Char('j')));
+        let mouse = Event::Mouse(MouseEvent {
+            kind: MouseEventKind::ScrollDown,
+            column: 10,
+            row: 4,
+            modifiers: KeyModifiers::NONE,
+        });
+        let resize = Event::Resize(80, 24);
+        let mut queue = std::collections::VecDeque::from([
+            key.clone(),
+            key.clone(),
+            mouse.clone(),
+            mouse.clone(),
+            resize.clone(),
+            key.clone(),
+        ]);
+        let mut deferred = None;
+        for expected in [
+            vec![key.clone(), key.clone()],
+            vec![mouse.clone()],
+            vec![mouse],
+            vec![resize],
+            vec![key],
+        ] {
+            if let Some(event) = deferred.take() {
+                queue.push_front(event);
+            }
+            let mut handled = Vec::new();
+            let count = frame_batch(
+                64,
+                Duration::ZERO,
+                &mut deferred,
+                |_| Ok(queue.pop_front()),
+                |event| {
+                    handled.push(event);
+                    true
+                },
+            )
+            .unwrap();
+            assert_eq!(count, expected.len());
+            assert_eq!(handled, expected);
+        }
+        assert!(deferred.is_none());
+        assert!(queue.is_empty());
+    }
+
     #[test]
     fn waits_once_limits_work_and_stops_on_quit() {
         for (limit, stop, expected) in [(0, 99, 0), (3, 99, 3), (20, 2, 2)] {
