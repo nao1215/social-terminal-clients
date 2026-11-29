@@ -12,26 +12,30 @@
 ## mstdn TUI parity
 Source: `crates/mastodon-terminal-client/e2e/atago/parity-tui.atago.yaml`
 ### Scenario: add an account with browser OAuth then decline and confirm logout
-_skipped on Windows_
 #### Given
 - Stub HTTP server `api` serves 9 canned route(s) at `${api.url}` and records every request (#24).
-- Fixture file `browser.sh` is created.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### When
 
 ```shell
+python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" oauth
+# capture ${browser} from file browser-path.txt
 # interactive (pty): mstdn --host ${api.url}
 ```
 
 #### Then
-- exit code is `0`
-- stderr is empty
-- mock `api` received `POST /api/v1/apps` exactly 1 time(s)
-- mock `api` received `POST /oauth/token` exactly 1 time(s)
-- mock `api` received `/oauth/token`
-- mock `api` received `POST /api/v1/apps`
-- file `cfg/accounts/127.0.0.1_${api.port}.json` does not exist
+- after `python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" oauth`:
+  - exit code is `0`
+- after `interactive (pty): mstdn --host ${api.url}`:
+  - exit code is `0`
+  - stderr is empty
+  - mock `api` received `POST /api/v1/apps` exactly 1 time(s)
+  - mock `api` received `POST /oauth/token` exactly 1 time(s)
+  - mock `api` received `/oauth/token`
+  - mock `api` received `POST /api/v1/apps`
+  - file `cfg/accounts/127.0.0.1_${api.port}.json` does not exist
 
 ### Scenario: cancelling browser login saves no account and does not exchange a token
 #### Given

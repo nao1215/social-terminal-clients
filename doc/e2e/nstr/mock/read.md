@@ -1,13 +1,16 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 5 scenarios
+1 suite · 8 scenarios
 ## Contents
-- [nstr read](#nstr-read): 5 scenarios
+- [nstr read](#nstr-read): 8 scenarios
   - [timeline shows alice's and her contacts' notes, newest first](#scenario-timeline-shows-alices-and-her-contacts-notes-newest-first)
   - [without a contact list the timeline is alice's own notes](#scenario-without-a-contact-list-the-timeline-is-alices-own-notes)
   - [notifications are the notes that tag alice, as replies and mentions](#scenario-notifications-are-the-notes-that-tag-alice-as-replies-and-mentions)
   - [no relay answering is exit 4](#scenario-no-relay-answering-is-exit-4)
   - [a pipe closed early ends the output quietly with exit 0](#scenario-a-pipe-closed-early-ends-the-output-quietly-with-exit-0)
+  - [help documents the CLI without an account](#scenario-help-documents-the-cli-without-an-account)
+  - [version documents the CLI without an account](#scenario-version-documents-the-cli-without-an-account)
+  - [timeline reports a full output device with exit 3](#scenario-timeline-reports-a-full-output-device-with-exit-3)
 
 ## nstr read
 Source: `crates/nostr-terminal-client/e2e/atago/read.atago.yaml`
@@ -145,7 +148,6 @@ nstr timeline --json
 - stderr contains `error: no relay completed the operation: ws://127.0.0.1:1/: `
 
 ### Scenario: a pipe closed early ends the output quietly with exit 0
-_skipped on Windows_
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --many`.
 - Environment variables are set: NSTR_CONFIG_DIR, TZ.
@@ -156,12 +158,63 @@ _skipped on Windows_
 #### When
 
 ```shell
-{ nstr timeline -n 100 --json; echo "nstr=$?" >&2; } | head -c 1
-{ nstr timeline -n 100; echo "nstr=$?" >&2; } | head -c 1
+python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" nstr timeline -n 100 --json
+python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" nstr timeline -n 100
 ```
 
 #### Then
-- after `{ nstr timeline -n 100 --json; echo "nstr=$?" >&2; } | head -c 1`:
+- after `python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" nstr timeline -n 100 --json`:
+  - exit code is `0`
   - stderr contains `nstr=0`, does not contain `panicked`, `Broken pipe`
-- after `{ nstr timeline -n 100; echo "nstr=$?" >&2; } | head -c 1`:
+- after `python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" nstr timeline -n 100`:
+  - exit code is `0`
   - stderr contains `nstr=0`, does not contain `panicked`, `Broken pipe`
+
+### Scenario: help documents the CLI without an account
+#### Given
+- Environment variables are set: LANG, LC_ALL, MSKY_SERVERS_URL, NSTR_CACHE_DIR, NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+nstr --help
+```
+
+#### Then
+- exit code is `0`
+- stdout contains `Usage:`, `--help`, `--version`, `timeline`, `post`
+- stderr is empty
+
+### Scenario: version documents the CLI without an account
+#### Given
+- Environment variables are set: LANG, LC_ALL, MSKY_SERVERS_URL, NSTR_CACHE_DIR, NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+nstr --version
+```
+
+#### Then
+- exit code is `0`
+- stdout matches `/^nstr \d+\.\d+\.\d+\n$/`
+- stderr is empty
+
+### Scenario: timeline reports a full output device with exit 3
+_only on Linux_
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --many`.
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+nstr timeline -n 100 --json > /dev/full
+```
+
+#### Then
+- exit code is `3`
+- stderr contains `error: cannot write output`, does not contain `panicked`

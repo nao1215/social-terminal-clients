@@ -139,6 +139,7 @@ _Fixture `cfg/settings.json`:_
 #### Then
 - exit code is `0`
 - the step changed exactly created nothing, modified nothing, deleted nothing
+- file `cfg/settings.json` equals exact bytes
 
 ### Scenario: a broken settings file is reported, ignored, and left alone (settings-in-a-long-directory-name)
 #### Given
@@ -168,6 +169,7 @@ _Fixture `settings-in-a-long-directory-name/settings.json`:_
 #### Then
 - exit code is `0`
 - the step changed exactly created nothing, modified nothing, deleted nothing
+- file `settings-in-a-long-directory-name/settings.json` equals exact bytes
 
 ### Scenario: an unknown theme name falls back to bluesky and says so
 #### Given

@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 9 scenarios
+1 suite · 10 scenarios
 ## Contents
-- [bsky videos](#bsky-videos): 9 scenarios
+- [bsky videos](#bsky-videos): 10 scenarios
   - [a video is posted alone, with its alt text and shape](#scenario-a-video-is-posted-alone-with-its-alt-text-and-shape)
   - [a QuickTime video without an ftyp box is posted as one](#scenario-a-quicktime-video-without-an-ftyp-box-is-posted-as-one)
   - [an animated GIF goes to the video service as it is](#scenario-an-animated-gif-goes-to-the-video-service-as-it-is)
@@ -12,6 +12,7 @@
   - [a video on the timeline is shown by its thumbnail](#scenario-a-video-on-the-timeline-is-shown-by-its-thumbnail)
   - [a video longer than three minutes is refused with its length, before anything is sent](#scenario-a-video-longer-than-three-minutes-is-refused-with-its-length-before-anything-is-sent)
   - [a video service typed on the settings screen is where the video goes](#scenario-a-video-service-typed-on-the-settings-screen-is-where-the-video-goes)
+  - [post --video uploads and polls before creating the video embed](#scenario-post---video-uploads-and-polls-before-creating-the-video-embed)
 
 ## bsky videos
 Source: `crates/bluesky-terminal-client/e2e/atago/videos.atago.yaml`
@@ -238,4 +239,37 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 - exit code is `0`
 - file `cfg/settings.json` at `$.video_service` equals `${api.url}`
 - mock `api` received `/xrpc/app.bsky.video.uploadVideo` exactly 1 time(s)
+- mock `api` received `/xrpc/com.atproto.repo.createRecord` exactly 1 time(s)
+
+### Scenario: post --video uploads and polls before creating the video embed
+#### Given
+- Stub HTTP server `api` serves 7 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/did_plc_me.json` is created.
+- Fixture file `media/clip.mp4` is created.
+- Environment variables are set: BSKY_CACHE_DIR, BSKY_CONFIG_DIR, BSKY_VIDEO_SERVICE, LANG, LC_ALL, MSKY_SERVERS_URL.
+
+#### Inputs
+_Fixture `cfg/accounts/did_plc_me.json`:_
+
+```text
+{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
+```
+
+#### When
+
+```shell
+bsky post "My clip" --video media/clip.mp4 --alt "a blue screen"
+```
+
+#### Then
+- exit code is `0`
+- mock `api` received `/xrpc/app.bsky.video.getUploadLimits` exactly 1 time(s)
+- mock `api` received `/xrpc/com.atproto.server.getServiceAuth` exactly 2 time(s)
+- mock `api` received `/xrpc/com.atproto.server.getServiceAuth`
+- mock `api` received `/xrpc/app.bsky.video.uploadVideo` exactly 1 time(s)
+- mock `api` received `/xrpc/app.bsky.video.uploadVideo`
+- mock `api` received `/xrpc/app.bsky.video.uploadVideo`
+- mock `api` received `/xrpc/app.bsky.video.uploadVideo`
+- mock `api` received `/xrpc/app.bsky.video.getJobStatus` exactly 1 time(s)
+- mock `api` received `/xrpc/com.atproto.repo.uploadBlob` exactly 0 time(s)
 - mock `api` received `/xrpc/com.atproto.repo.createRecord` exactly 1 time(s)

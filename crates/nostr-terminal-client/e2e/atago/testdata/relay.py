@@ -414,6 +414,7 @@ def main():
     if args.parity:
         server.information = {"supported_nips": [1,11,50]}
         import blossom
+        Path("uploads.jsonl").write_text("", encoding="utf-8")
         media = LoopbackHTTPServer(("127.0.0.1", 0), blossom.Blossom)
         threading.Thread(target=media.serve_forever, daemon=True).start()
         config.update(searchRelays=[relays[0]], dmRelays=[relays[0]], blossomServers=[f"http://127.0.0.1:{media.server_port}"])

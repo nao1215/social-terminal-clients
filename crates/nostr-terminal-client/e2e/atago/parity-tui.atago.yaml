@@ -129,3 +129,385 @@ scenarios:
                 timeout: 8s
             - send: q
       - assert: { exit_code: 0 }
+
+  - services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --parity
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - fixture:
+        file: cfg/settings.json
+        content: '{invalid json'
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: key must be a string
+        - expect_screen:
+            contains: 返信です
+        - send: s
+        - expect_screen:
+            contains: Settings
+        - send:
+            key: esc
+        - expect_screen:
+            not_contains: Settings
+            contains: 返信です
+        - send: T
+        - expect_screen:
+            contains: Themes
+        - send: j
+        - send:
+            key: enter
+        - expect_screen:
+            stable_for: 300ms
+            contains: changes are not saved
+        - send: q
+    - assert:
+        exit_code: 0
+    - assert:
+        file:
+          path: cfg/settings.json
+          equals: '{invalid json'
+    name: invalid settings JSON warns and keeps the original file
+
+  - name: D publishes delete only after confirmation or send
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --parity
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            stable_for: 300ms
+            contains: 返信です
+        - send: '3'
+        - expect_screen:
+            contains:
+            - Profile 1/1
+            - はじめての投稿
+            stable_for: 300ms
+        - send: D
+        - expect_screen:
+            contains: Publish this request?
+        - send: n
+        - expect_screen:
+            not_contains: Publish this request?
+        - exec:
+            command: python3 "${specdir}/testdata/check_tui.py" none
+        - send: D
+        - expect_screen:
+            contains: Publish this request?
+        - send: y
+        - expect_screen:
+            not_contains: Publish this request?
+            stable_for: 500ms
+            contains: Completed
+        - send: q
+    - assert:
+        exit_code: 0
+    - run:
+        command: python3 "${specdir}/testdata/check_tui.py" delete
+    - assert:
+        exit_code: 0
+
+  - name: f publishes contacts only after confirmation or send
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --parity
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            stable_for: 300ms
+            contains: 返信です
+        - send: f
+        - expect_screen:
+            contains: Publish this request?
+        - send: n
+        - expect_screen:
+            not_contains: Publish this request?
+        - exec:
+            command: python3 "${specdir}/testdata/check_tui.py" none
+        - send: f
+        - expect_screen:
+            contains: Publish this request?
+        - send: y
+        - expect_screen:
+            not_contains: Publish this request?
+            stable_for: 500ms
+            contains: Completed
+        - send: q
+    - assert:
+        exit_code: 0
+    - run:
+        command: python3 "${specdir}/testdata/check_tui.py" contacts
+    - assert:
+        exit_code: 0
+
+  - name: B publishes mute only after confirmation or send
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --parity
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            stable_for: 300ms
+            contains: 返信です
+        - send: B
+        - expect_screen:
+            contains: Publish this request?
+        - send: n
+        - expect_screen:
+            not_contains: Publish this request?
+        - exec:
+            command: python3 "${specdir}/testdata/check_tui.py" none
+        - send: B
+        - expect_screen:
+            contains: Publish this request?
+        - send: y
+        - expect_screen:
+            not_contains: Publish this request?
+            stable_for: 500ms
+            contains: Completed
+        - send: q
+    - assert:
+        exit_code: 0
+    - run:
+        command: python3 "${specdir}/testdata/check_tui.py" mute
+    - assert:
+        exit_code: 0
+
+  - name: '! publishes report only after confirmation or send'
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --parity
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            stable_for: 300ms
+            contains: 返信です
+        - send: '!'
+        - expect_screen:
+            contains: Report
+        - send:
+            key: ctrl-u
+        - send: spam fixture report
+        - send:
+            key: enter
+        - expect_screen:
+            contains: Publish this request?
+        - send: n
+        - expect_screen:
+            not_contains: Publish this request?
+        - exec:
+            command: python3 "${specdir}/testdata/check_tui.py" none
+        - send: '!'
+        - expect_screen:
+            contains: Report
+        - send:
+            key: ctrl-u
+        - send: spam fixture report
+        - send:
+            key: enter
+        - expect_screen:
+            contains: Publish this request?
+        - send: y
+        - expect_screen:
+            not_contains: Publish this request?
+            stable_for: 500ms
+            contains: Completed
+        - send: q
+    - assert:
+        exit_code: 0
+    - run:
+        command: python3 "${specdir}/testdata/check_tui.py" report
+    - assert:
+        exit_code: 0
+
+  - name: Q publishes quote only after confirmation or send
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --parity
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            stable_for: 300ms
+            contains: 返信です
+        - send: Q
+        - expect_screen:
+            contains: New note
+        - send: cancelled quote
+        - send:
+            key: esc
+        - expect_screen:
+            not_contains: New note
+            contains: 返信です
+        - exec:
+            command: python3 "${specdir}/testdata/check_tui.py" none
+        - send: Q
+        - expect_screen:
+            contains: New note
+        - send: quoted from tui
+        - send:
+            key: ctrl-s
+        - expect_screen:
+            not_contains: New note
+            stable_for: 500ms
+            contains: Sent
+        - send: q
+    - assert:
+        exit_code: 0
+    - run:
+        command: python3 "${specdir}/testdata/check_tui.py" quote
+    - assert:
+        exit_code: 0
+
+  - name: H L and arrow focus plus both reorder keys persist account column order
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --parity
+      ready:
+        file: ready.txt
+        timeout: 60s
+    steps:
+    - run:
+        command: python3 -c "import json; from pathlib import Path; p=json.loads(Path('cfg/config.json').read_text())['publicKey'];
+          Path('cfg/state-'+p+'.json').write_text(json.dumps({'columns':['home','notifications','search:bob']}))"
+    - assert:
+        exit_code: 0
+    - store:
+        name: public
+        from:
+          file:
+            path: cfg/config.json
+            json:
+              path: $.publicKey
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            stable_for: 300ms
+            contains: 返信です
+        - send: L
+        - send: <
+        - send:
+            key: right
+        - send: '>'
+        - send: H
+        - send: <
+        - send: L
+        - send: '>'
+        - send:
+            key: left
+        - send: <
+        - expect_screen:
+            stable_for: 500ms
+            contains: home
+        - send: q
+    - assert:
+        exit_code: 0
+    - assert:
+        file:
+          path: cfg/state-${public}.json
+          json:
+            path: $.columns
+            equals:
+            - home
+            - search:bob
+            - notifications

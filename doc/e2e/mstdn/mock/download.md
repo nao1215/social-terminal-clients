@@ -1,10 +1,11 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 2 scenarios
+1 suite · 3 scenarios
 ## Contents
-- [mstdn download](#mstdn-download): 2 scenarios
+- [mstdn download](#mstdn-download): 3 scenarios
   - [download saves each file of a post, and the boosted post's for a boost](#scenario-download-saves-each-file-of-a-post-and-the-boosted-posts-for-a-boost)
   - [author --download saves the files of the account's posts](#scenario-author---download-saves-the-files-of-the-accounts-posts)
+  - [download into an unwritable directory exits 3 without a partial file](#scenario-download-into-an-unwritable-directory-exits-3-without-a-partial-file)
 
 ## mstdn download
 Source: `crates/mastodon-terminal-client/e2e/atago/download.atago.yaml`
@@ -44,6 +45,7 @@ mstdn download 301 --host ${api.url}
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_DOWNLOAD_DIR.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Fixture file `want/photo.png` is created.
 
 #### When
 
@@ -54,3 +56,31 @@ mstdn author alice --download -n 2 --host ${api.url}
 #### Then
 - exit code is `0`
 - stdout matches `/dl[/\\]12-1\.png\n$/`
+- file `dl/12-1.png` is byte-identical to `want/photo.png`
+
+### Scenario: download into an unwritable directory exits 3 without a partial file
+_skipped on Windows_
+#### Given
+- Stub HTTP server `api` serves 4 canned route(s) at `${api.url}` and records every request (#24).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: LANG, LC_ALL, MSKY_SERVERS_URL, MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; p=Path('locked'); p.mkdir(); p.chmod(0o555)"
+mstdn download 300 --host ${api.url} -o locked
+python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
+```
+
+#### Then
+- after `python3 -c "from pathlib import Path; p=Path('locked'); p.mkdir(); p.chmod(0o555)"`:
+  - exit code is `0`
+- after `mstdn download 300 --host ${api.url} -o locked`:
+  - exit code is `3`
+  - stderr contains `error:`, `Permission denied`
+  - dir `locked` has 0 entries
+- after `python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"`:
+  - exit code is `0`

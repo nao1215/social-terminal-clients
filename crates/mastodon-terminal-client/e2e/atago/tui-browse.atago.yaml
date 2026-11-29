@@ -107,3 +107,185 @@ scenarios:
       - assert: { exit_code: 0 }
       - assert: { mock: { name: api, path: /api/v2/search, count: 0 } }
       - assert: { mock: { name: api, path: /api/v1/timelines/tag/rust, count: 1 } }
+
+  - mock_servers:
+    - name: api
+      routes:
+      - method: GET
+        path: /api/v1/timelines/home
+        json:
+        - id: s1
+          account:
+            id: '2'
+            username: bob
+            acct: bob
+          content: <p>Selected post</p>
+          visibility: public
+          url: http://127.0.0.1:9/@bob/copy-fixture
+        header:
+          Link: <${api.url}/api/v1/timelines/home>; rel="prev"
+      - method: GET
+        path: /api/v2/instance
+        json: {}
+      - method: GET
+        path: /api/v1/accounts/relationships
+        json:
+        - id: '2'
+          following: false
+          requested: false
+          muting: false
+          blocking: false
+      - method: POST
+        path: /api/v2/media
+        json:
+          id: m1
+          type: image
+          url: null
+        status: 202
+      - method: GET
+        path: /api/v1/media/m1
+        json:
+          url: ${api.url}/files/gps.jpg
+      - method: POST
+        path: /api/v1/statuses
+        json:
+          id: new
+    steps:
+    - fixture:
+        file: cfg/accounts/127.0.0.1_${api.port}.json
+        content: '{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes":
+          ["read", "write"]}'
+    - fixture:
+        file: cfg/accounts.json
+        content: '{"current":"127.0.0.1:${api.port}"}'
+    - run:
+        command: python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" record
+    - assert:
+        exit_code: 0
+    - store:
+        name: browser
+        from:
+          file: {path: browser-path.txt, text: true}
+    - pty:
+        command: mstdn
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          MSTDN_CONFIG_DIR: ${workdir}/cfg
+          MSTDN_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+          MSTDN_BROWSER: ${browser}
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: Selected post
+        - send: o
+        - exec:
+            command: 'python3 -c "import time; from pathlib import Path; p=Path(''opened.txt''); deadline=time.monotonic()+10
+
+              while not p.exists() and time.monotonic()<deadline: time.sleep(.05)
+
+              assert p.read_text()==''http://127.0.0.1:9/@bob/copy-fixture''"'
+        - send: c
+        - expect_screen:
+            contains: copied
+        - send: q
+    - assert:
+        exit_code: 0
+        stdout:
+          contains: ']52;c;aHR0cDovLzEyNy4wLjAuMTo5L0Bib2IvY29weS1maXh0dXJl'
+    - assert:
+        file:
+          path: opened.txt
+          equals: http://127.0.0.1:9/@bob/copy-fixture
+    name: o opens the selected address with the configured browser and c copies OSC 52
+
+  - name: a 503 during refresh leaves the existing list visible with the error
+    services:
+    - name: api
+      command: python3 "${specdir}/../../../../scripts/e2e/account_server.py" --arrivals mstdn
+      ready:
+        file: ready.txt
+        timeout: 30s
+    steps:
+    - fixture:
+        file: cfg/settings.json
+        content: '{"checkNewPosts":false}'
+    - pty:
+        command: mstdn
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          MSTDN_CONFIG_DIR: ${workdir}/cfg
+          MSTDN_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: Original timeline entry
+        - exec:
+            command: python3 -c "from pathlib import Path; Path('fail-refresh').touch()"
+        - send: R
+        - expect_screen:
+            contains:
+            - '503'
+            - Original timeline entry
+        - send:
+            key: esc
+        - expect_screen:
+            contains: Original timeline entry
+        - send: q
+    - assert:
+        exit_code: 0
+    - assert:
+        file:
+          path: requests.jsonl
+          contains: /api/v1/timelines/home
+          min_count: 2
+
+  - name: an unreachable server during refresh keeps the list and displays the network error
+    services:
+    - name: api
+      command: python3 "${specdir}/../../../../scripts/e2e/account_server.py" --arrivals mstdn
+      ready:
+        file: ready.txt
+        timeout: 30s
+    steps:
+    - fixture:
+        file: cfg/settings.json
+        content: '{"checkNewPosts":false}'
+    - pty:
+        command: mstdn
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          MSTDN_CONFIG_DIR: ${workdir}/cfg
+          MSTDN_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: Original timeline entry
+        - exec:
+            command: 'python3 -c "import time; from pathlib import Path; Path(''stop-server'').touch(); end=time.monotonic()+10
+
+              while not Path(''server-closed'').exists() and time.monotonic()<end: time.sleep(.05)
+
+              assert Path(''server-closed'').exists()"'
+        - send: R
+        - expect_screen:
+            contains:
+            - cannot reach the server
+            - Original timeline entry
+        - send: q
+    - assert:
+        exit_code: 0

@@ -386,3 +386,42 @@ scenarios:
           json: { path: "$.status", equals: 4 }
     - assert:
         mock: { name: api, path: /nodeinfo/2.0, count: 1 }
+
+- name: help documents the CLI without an account
+  steps:
+  - run:
+      command: mstdn --help
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+        MSTDN_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        LC_ALL: C.UTF-8
+        LANG: C.UTF-8
+  - assert:
+      exit_code: 0
+      stdout:
+        contains:
+        - 'Usage:'
+        - --help
+        - --version
+        - timeline
+        - post
+      stderr:
+        empty: true
+
+- name: version documents the CLI without an account
+  steps:
+  - run:
+      command: mstdn --version
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+        MSTDN_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        LC_ALL: C.UTF-8
+        LANG: C.UTF-8
+  - assert:
+      exit_code: 0
+      stdout:
+        matches: ^mstdn \d+\.\d+\.\d+\n$
+      stderr:
+        empty: true

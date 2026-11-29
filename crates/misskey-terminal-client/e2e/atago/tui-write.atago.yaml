@@ -500,3 +500,310 @@ scenarios:
               json:
                 - { path: "$.userId", equals: u-bob }
                 - { path: "$.comment", matches: "^Spam\nNote: http://127.0.0.1:[0-9]+/notes/n1$" }
+
+  - name: ctrl+o picks a picture and Tab supplies the drive comment
+    mock_servers:
+    - name: api
+      routes:
+      - method: POST
+        path: /api/notes/timeline
+        json:
+        - id: mine1
+          createdAt: '2026-11-26T10:00:00.000Z'
+          userId: u-me
+          user:
+            id: u-me
+            username: me
+          text: 消すノート
+        - id: b1
+          createdAt: '2026-11-26T09:00:00.000Z'
+          userId: u-bob
+          user:
+            id: u-bob
+            username: bob
+            name: ボブ
+          text: 質問です 🇯🇵
+          visibility: public
+      - method: POST
+        path: /api/i/notifications
+        json:
+        - id: n1
+          createdAt: '2026-11-26T08:00:00.000Z'
+          type: follow
+          user:
+            username: carol
+      - method: POST
+        path: /api/meta
+        json:
+          maxNoteTextLength: 3000
+      - method: POST
+        path: /api/notes/create
+        json:
+          createdNote:
+            id: new1
+            createdAt: '2026-11-26T11:00:00.000Z'
+            userId: u-me
+            user:
+              id: u-me
+              username: me
+            text: こんにちは 👨‍👩‍👧
+      - method: POST
+        path: /api/notes/reactions/create
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/reactions/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/unrenote
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notifications/mark-all-as-read
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/drive/files/create
+        json:
+          id: file1
+          name: photo.png
+          type: image/png
+    steps:
+    - fixture:
+        file: cfg/settings.json
+        content: '{"checkNewPosts":false}'
+    - fixture:
+        file: cfg/accounts/127.0.0.1_${api.port}.json
+        content: "{\"service\": \"${api.url}\", \"userId\": \"u-me\", \"username\": \"me\", \"token\": \"e2e-fake-token-0301\"\
+          ,\n \"permissions\": [\"read:account\", \"read:notifications\", \"read:following\", \"read:reactions\",\
+          \ \"write:notes\", \"write:drive\", \"write:following\", \"write:reactions\", \"write:notifications\"]}\n"
+    - fixture:
+        file: cfg/accounts.json
+        content: '{"current": "127.0.0.1:${api.port}"}
+
+          '
+    - fixture:
+        file: media/photo.png
+        from: testdata/photo.png
+    - pty:
+        command: msky
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: 質問です
+        - send: n
+        - expect_screen:
+            contains: New note
+        - send: attachment note
+        - send:
+            key: ctrl-o
+        - expect_screen:
+            contains:
+            - Attach pictures
+            - photo.png
+        - send:
+            key: enter
+        - expect_screen:
+            contains: 'alt:'
+        - send:
+            key: tab
+        - send: Picture description
+        - expect_screen:
+            contains: 'alt: Picture description'
+        - send:
+            key: ctrl-s
+        - expect_screen:
+            not_contains: New note
+            contains: posted
+        - send: q
+        cwd: ${workdir}/media
+    - assert:
+        exit_code: 0
+    - assert:
+        mock:
+          name: api
+          path: /api/drive/files/create
+          count: 1
+          body:
+            matches: (?s)name="comment"\r?\n\r?\nPicture description\r?\n
+            contains: filename="photo.png"
+    - assert:
+        mock:
+          name: api
+          path: /api/notes/create
+          count: 1
+          body:
+            json:
+            - path: $.text
+              equals: attachment note
+            - path: $.fileIds
+              equals:
+              - file1
+
+  - name: ctrl+x removes the picked attachment before sending
+    mock_servers:
+    - name: api
+      routes:
+      - method: POST
+        path: /api/notes/timeline
+        json:
+        - id: mine1
+          createdAt: '2026-11-26T10:00:00.000Z'
+          userId: u-me
+          user:
+            id: u-me
+            username: me
+          text: 消すノート
+        - id: b1
+          createdAt: '2026-11-26T09:00:00.000Z'
+          userId: u-bob
+          user:
+            id: u-bob
+            username: bob
+            name: ボブ
+          text: 質問です 🇯🇵
+          visibility: public
+      - method: POST
+        path: /api/i/notifications
+        json:
+        - id: n1
+          createdAt: '2026-11-26T08:00:00.000Z'
+          type: follow
+          user:
+            username: carol
+      - method: POST
+        path: /api/meta
+        json:
+          maxNoteTextLength: 3000
+      - method: POST
+        path: /api/notes/create
+        json:
+          createdNote:
+            id: new1
+            createdAt: '2026-11-26T11:00:00.000Z'
+            userId: u-me
+            user:
+              id: u-me
+              username: me
+            text: こんにちは 👨‍👩‍👧
+      - method: POST
+        path: /api/notes/reactions/create
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/reactions/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/unrenote
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notifications/mark-all-as-read
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/drive/files/create
+        json:
+          id: file1
+          name: photo.png
+          type: image/png
+    steps:
+    - fixture:
+        file: cfg/settings.json
+        content: '{"checkNewPosts":false}'
+    - fixture:
+        file: cfg/accounts/127.0.0.1_${api.port}.json
+        content: "{\"service\": \"${api.url}\", \"userId\": \"u-me\", \"username\": \"me\", \"token\": \"e2e-fake-token-0301\"\
+          ,\n \"permissions\": [\"read:account\", \"read:notifications\", \"read:following\", \"read:reactions\",\
+          \ \"write:notes\", \"write:drive\", \"write:following\", \"write:reactions\", \"write:notifications\"]}\n"
+    - fixture:
+        file: cfg/accounts.json
+        content: '{"current": "127.0.0.1:${api.port}"}
+
+          '
+    - fixture:
+        file: media/photo.png
+        from: testdata/photo.png
+    - pty:
+        command: msky
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: 質問です
+        - send: n
+        - expect_screen:
+            contains: New note
+        - send: attachment note
+        - send:
+            key: ctrl-o
+        - expect_screen:
+            contains:
+            - Attach pictures
+            - photo.png
+        - send:
+            key: enter
+        - expect_screen:
+            contains: 'alt:'
+        - send:
+            key: ctrl-x
+        - expect_screen:
+            not_contains: 'alt:'
+            contains: New note
+        - send:
+            key: ctrl-s
+        - expect_screen:
+            not_contains: New note
+            contains: posted
+        - send: q
+        cwd: ${workdir}/media
+    - assert:
+        exit_code: 0
+    - assert:
+        mock:
+          name: api
+          path: /api/drive/files/create
+          count: 0
+    - assert:
+        mock:
+          name: api
+          path: /api/notes/create
+          count: 1
+          body:
+            json:
+              path: $.text
+              equals: attachment note
+    - assert:
+        mock:
+          name: api
+          path: /api/notes/create
+          count: 1
+          body:
+            not_contains: fileIds

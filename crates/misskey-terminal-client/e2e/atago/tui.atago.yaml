@@ -821,3 +821,373 @@ scenarios:
             name: api
             path: /api/notes/show
             count: 1
+
+  - name: help documents the CLI without an account
+    steps:
+    - run:
+        command: msky --help
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+    - assert:
+        exit_code: 0
+        stdout:
+          contains:
+          - 'Usage:'
+          - --help
+          - --version
+          - timeline
+          - post
+        stderr:
+          empty: true
+
+  - name: version documents the CLI without an account
+    steps:
+    - run:
+        command: msky --version
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: ^msky \d+\.\d+\.\d+\n$
+        stderr:
+          empty: true
+
+  - mock_servers:
+    - name: api
+      routes:
+      - method: POST
+        path: /api/notes/timeline
+        json:
+        - id: mine1
+          createdAt: '2026-11-26T10:00:00.000Z'
+          userId: u-me
+          user:
+            id: u-me
+            username: me
+          text: 消すノート
+        - id: b1
+          createdAt: '2026-11-26T09:00:00.000Z'
+          userId: u-bob
+          user:
+            id: u-bob
+            username: bob
+            name: ボブ
+          text: 質問です 🇯🇵
+          visibility: public
+      - method: POST
+        path: /api/i/notifications
+        json:
+        - id: n1
+          createdAt: '2026-11-26T08:00:00.000Z'
+          type: follow
+          user:
+            username: carol
+      - method: POST
+        path: /api/meta
+        json:
+          maxNoteTextLength: 3000
+      - method: POST
+        path: /api/notes/create
+        json:
+          createdNote:
+            id: new1
+            createdAt: '2026-11-26T11:00:00.000Z'
+            userId: u-me
+            user:
+              id: u-me
+              username: me
+            text: こんにちは 👨‍👩‍👧
+      - method: POST
+        path: /api/notes/reactions/create
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/reactions/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/unrenote
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notifications/mark-all-as-read
+        status: 204
+        body: ''
+    steps:
+    - fixture:
+        file: cfg/settings.json
+        content: '{"checkNewPosts":false}'
+    - fixture:
+        file: cfg/accounts/127.0.0.1_${api.port}.json
+        content: "{\"service\": \"${api.url}\", \"userId\": \"u-me\", \"username\": \"me\", \"token\": \"e2e-fake-token-0301\"\
+          ,\n \"permissions\": [\"read:account\", \"read:notifications\", \"read:following\", \"read:reactions\",\
+          \ \"write:notes\", \"write:drive\", \"write:following\", \"write:reactions\", \"write:notifications\"]}\n"
+    - fixture:
+        file: cfg/accounts.json
+        content: '{"current": "127.0.0.1:${api.port}"}
+
+          '
+    - fixture:
+        file: cfg/settings.json
+        content: '{invalid json'
+    - pty:
+        command: msky
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: defaults
+        - expect_screen:
+            contains: 質問です
+        - send: s
+        - expect_screen:
+            contains: Settings
+        - send:
+            key: esc
+        - expect_screen:
+            not_contains: Settings
+            contains: 質問です
+        - send: T
+        - expect_screen:
+            contains: enter apply
+        - send: j
+        - send:
+            key: enter
+        - expect_screen:
+            stable_for: 300ms
+            contains: 'not kept: settings.json'
+        - send: q
+    - assert:
+        exit_code: 0
+    - assert:
+        file:
+          path: cfg/settings.json
+          equals: '{invalid json'
+    name: invalid settings JSON warns and keeps the original file
+
+  - mock_servers:
+    - name: api
+      routes:
+      - method: POST
+        path: /api/notes/timeline
+        json:
+        - id: mine1
+          createdAt: '2026-11-26T10:00:00.000Z'
+          userId: u-me
+          user:
+            id: u-me
+            username: me
+          text: 消すノート
+        - id: b1
+          createdAt: '2026-11-26T09:00:00.000Z'
+          userId: u-bob
+          user:
+            id: u-bob
+            username: bob
+            name: ボブ
+          text: 質問です 🇯🇵
+          visibility: public
+      - method: POST
+        path: /api/i/notifications
+        json:
+        - id: n1
+          createdAt: '2026-11-26T08:00:00.000Z'
+          type: follow
+          user:
+            username: carol
+      - method: POST
+        path: /api/meta
+        json:
+          maxNoteTextLength: 3000
+      - method: POST
+        path: /api/notes/create
+        json:
+          createdNote:
+            id: new1
+            createdAt: '2026-11-26T11:00:00.000Z'
+            userId: u-me
+            user:
+              id: u-me
+              username: me
+            text: こんにちは 👨‍👩‍👧
+      - method: POST
+        path: /api/notes/reactions/create
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/reactions/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/unrenote
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notes/delete
+        status: 204
+        body: ''
+      - method: POST
+        path: /api/notifications/mark-all-as-read
+        status: 204
+        body: ''
+    steps:
+    - fixture:
+        file: cfg/settings.json
+        content: '{"checkNewPosts":false}'
+    - fixture:
+        file: cfg/accounts/127.0.0.1_${api.port}.json
+        content: "{\"service\": \"${api.url}\", \"userId\": \"u-me\", \"username\": \"me\", \"token\": \"e2e-fake-token-0301\"\
+          ,\n \"permissions\": [\"read:account\", \"read:notifications\", \"read:following\", \"read:reactions\",\
+          \ \"write:notes\", \"write:drive\", \"write:following\", \"write:reactions\", \"write:notifications\"]}\n"
+    - fixture:
+        file: cfg/accounts.json
+        content: '{"current": "127.0.0.1:${api.port}"}
+
+          '
+    - fixture:
+        file: cfg/settings.json
+        content: '{"theme":"terminal"}'
+    - pty:
+        command: msky
+        graphics: kitty
+        rows: 36
+        cols: 140
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+        timeout: 30s
+        session:
+        - expect_screen:
+            contains: 質問です
+        - send: T
+        - expect_screen:
+            contains: enter apply
+        - send: j
+        - send:
+            key: enter
+        - expect_screen:
+            not_contains: enter apply
+            contains: 'theme: ayu-dark'
+        - send: q
+    - assert:
+        exit_code: 0
+    - assert:
+        file:
+          path: cfg/settings.json
+          json:
+            path: $.theme
+            equals: ayu-dark
+    name: T previews and saves the next theme
+
+  - name: a in Accounts adds an account through MiAuth
+    mock_servers:
+    - name: api
+      routes:
+      - method: POST
+        path: /api/miauth/e2e-tui-session-0001/check
+        json:
+          ok: true
+          token: e2e-fake-token-0109
+          user:
+            id: u-new
+            username: newbie
+      - method: POST
+        path: /api/notes/timeline
+        json:
+        - id: h1
+          createdAt: '2026-11-26T07:00:00.000Z'
+          user:
+            username: hal
+          text: ログインして見えたノート
+      - method: POST
+        path: /api/i/notifications
+        json: []
+    steps:
+    - pty:
+        command: msky --host ${api.url}
+        graphics: kitty
+        rows: 30
+        cols: 100
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          MSKY_SERVERS_URL: 'off'
+          MSKY_BROWSER: msky
+          MSKY_MIAUTH_SESSION: e2e-tui-session-0001
+          TZ: UTC
+        timeout: 20s
+        session:
+        - expect_screen:
+            contains:
+            - Log in
+            - misskey.io  Misskey.io
+        - send:
+            key: esc
+        - expect_screen:
+            contains: 1 Home
+        - send: A
+        - expect_screen:
+            contains: Accounts
+        - send: a
+        - expect_screen:
+            contains: Log in
+        - send: /
+        - send: http://127.0.0.1:${api.port}
+        - send:
+            key: enter
+        - expect_screen:
+            contains:
+            - '@newbie@127.0.0.1:${api.port}'
+            - ログインして見えたノート
+        - send: q
+    - assert:
+        exit_code: 0
+    - assert:
+        file:
+          path: cfg/accounts/127.0.0.1%3A${api.port}_u-new.json
+          contains:
+          - '"username": "newbie"'
+          - '"userId": "u-new"'
+    - assert:
+        file:
+          path: cfg/accounts.json
+          contains: 127.0.0.1%3A${api.port}_u-new
+    - assert:
+        mock:
+          name: api
+          path: /api/notes/timeline
+          body:
+            json:
+            - path: $.i
+              equals: e2e-fake-token-0109
+    - assert:
+        mock:
+          name: api
+          path: /api/miauth/e2e-tui-session-0001/check
+          count: 1
+          body:
+            equals: '{}'

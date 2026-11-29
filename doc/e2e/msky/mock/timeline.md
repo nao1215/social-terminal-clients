@@ -1,14 +1,15 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 6 scenarios
+1 suite · 7 scenarios
 ## Contents
-- [msky timeline](#msky-timeline): 6 scenarios
+- [msky timeline](#msky-timeline): 7 scenarios
   - [timeline reads home with the saved token, page by page, each note once](#scenario-timeline-reads-home-with-the-saved-token-page-by-page-each-note-once)
   - [social is the hybrid timeline, and local and global are read as a visitor without a login](#scenario-social-is-the-hybrid-timeline-and-local-and-global-are-read-as-a-visitor-without-a-login)
   - [home and social without a login are usage errors before anything is asked](#scenario-home-and-social-without-a-login-are-usage-errors-before-anything-is-asked)
   - [a timeline the server keeps from visitors says so](#scenario-a-timeline-the-server-keeps-from-visitors-says-so)
   - [an error the server writes in another shape is said, not only its status](#scenario-an-error-the-server-writes-in-another-shape-is-said-not-only-its-status)
   - [a pipe closed early ends the output quietly with exit 0](#scenario-a-pipe-closed-early-ends-the-output-quietly-with-exit-0)
+  - [timeline reports a full output device with exit 3](#scenario-timeline-reports-a-full-output-device-with-exit-3)
 
 ## msky timeline
 Source: `crates/misskey-terminal-client/e2e/atago/timeline.atago.yaml`
@@ -192,7 +193,6 @@ msky timeline local --json --host ${api.url}
 - stderr contains `error: notes/local-timeline failed: Internal Server Error 🔥`
 
 ### Scenario: a pipe closed early ends the output quietly with exit 0
-_skipped on Windows_
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSKY_CONFIG_DIR, TZ.
@@ -203,12 +203,31 @@ _skipped on Windows_
 #### When
 
 ```shell
-{ msky timeline local -n 100 --json --host ${api.url}; echo "msky=$?" >&2; } | head -c 1
-{ msky timeline local -n 100 --host ${api.url}; echo "msky=$?" >&2; } | head -c 1
+python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" msky timeline local -n 100 --json --host ${api.url}
+python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" msky timeline local -n 100 --host ${api.url}
 ```
 
 #### Then
-- after `{ msky timeline local -n 100 --json --host ${api.url}; echo "msky=$?" >&2; } | head -c 1`:
+- after `python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" msky timeline local -n 100 --json --host ${api.url}`:
+  - exit code is `0`
   - stderr contains `msky=0`, does not contain `panicked`, `Broken pipe`
-- after `{ msky timeline local -n 100 --host ${api.url}; echo "msky=$?" >&2; } | head -c 1`:
+- after `python3 "${specdir}/../../../../scripts/e2e/early_pipe.py" msky timeline local -n 100 --host ${api.url}`:
+  - exit code is `0`
   - stderr contains `msky=0`, does not contain `Broken pipe`
+
+### Scenario: timeline reports a full output device with exit 3
+_only on Linux_
+#### Given
+- Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: MSKY_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+msky timeline local -n 100 --json --host ${api.url} > /dev/full
+```
+
+#### Then
+- exit code is `3`
+- stderr contains `error: cannot write the output`, does not contain `panicked`

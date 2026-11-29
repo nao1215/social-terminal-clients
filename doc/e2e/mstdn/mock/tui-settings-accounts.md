@@ -1,10 +1,12 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 2 scenarios
+1 suite · 4 scenarios
 ## Contents
-- [mstdn settings and accounts](#mstdn-settings-and-accounts): 2 scenarios
+- [mstdn settings and accounts](#mstdn-settings-and-accounts): 4 scenarios
   - [settings keep theme and language before the locale and preserve unknown keys](#scenario-settings-keep-theme-and-language-before-the-locale-and-preserve-unknown-keys)
   - [A switches saved accounts and later actions use the new server and token](#scenario-a-switches-saved-accounts-and-later-actions-use-the-new-server-and-token)
+  - [invalid settings JSON warns and keeps the original file](#scenario-invalid-settings-json-warns-and-keeps-the-original-file)
+  - [NO_COLOR overrides the saved color theme](#scenario-no_color-overrides-the-saved-color-theme)
 
 ## mstdn settings and accounts
 Source: `crates/mastodon-terminal-client/e2e/atago/tui-settings-accounts.atago.yaml`
@@ -78,3 +80,77 @@ _Fixture `cfg/accounts.json`:_
 - mock `second` received `/api/v1/timelines/home`
 - mock `second` received `/api/v1/statuses/new1/favourite` exactly 1 time(s)
 - mock `api` received `/api/v1/statuses/new1/favourite` exactly 0 time(s)
+
+### Scenario: invalid settings JSON warns and keeps the original file
+#### Given
+- Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
+- Fixture file `cfg/accounts.json` is created.
+- Fixture file `cfg/settings.json` is created.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
+
+```text
+{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes": ["read", "write"]}
+```
+
+_Fixture `cfg/accounts.json`:_
+
+```text
+{"current":"127.0.0.1:${api.port}"}
+```
+
+_Fixture `cfg/settings.json`:_
+
+```text
+{invalid json
+```
+
+#### When
+
+```shell
+# interactive (pty): mstdn
+```
+
+#### Then
+- exit code is `0`
+- file `cfg/settings.json` equals exact bytes
+
+### Scenario: NO_COLOR overrides the saved color theme
+#### Given
+- Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
+- Fixture file `cfg/accounts.json` is created.
+- Fixture file `cfg/settings.json` is created.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
+
+```text
+{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes": ["read", "write"]}
+```
+
+_Fixture `cfg/accounts.json`:_
+
+```text
+{"current":"127.0.0.1:${api.port}"}
+```
+
+_Fixture `cfg/settings.json`:_
+
+```text
+{"theme":"dracula"}
+```
+
+#### When
+
+```shell
+# interactive (pty): mstdn
+```
+
+#### Then
+- exit code is `0`
+- file `cfg/settings.json` equals exact bytes

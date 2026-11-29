@@ -13,6 +13,30 @@ repost_content = json.dumps({k: parent[k] for k in ("id", "pubkey", "created_at"
 mode = sys.argv[1]
 if mode == "none":
     assert writes == [], writes
+elif mode in ("delete", "contacts", "mute", "report", "quote"):
+    assert len(writes) == 1, writes
+    event = writes[0]
+    assert event['pubkey'] == alice, event
+    assert event['kind'] == {'delete': 5, 'contacts': 3, 'mute': 10000, 'report': 1984, 'quote': 1}[mode], event
+    if mode == 'delete':
+        assert ['e', root['id']] in event['tags'], event
+    elif mode in ('contacts', 'mute'):
+        target = parent['pubkey']
+        old = next((e for e in seed if e['kind'] == event['kind'] and e['pubkey'] == alice), {'tags': []})
+        before = {t[1] for t in old['tags'] if t[0] == 'p'}
+        assert {t[1] for t in event['tags'] if t[0] == 'p'} == before ^ {target}, event
+    elif mode == 'report':
+        assert ['e', parent['id'], 'spam'] in event['tags'], event
+        assert ['p', parent['pubkey'], 'spam'] in event['tags'], event
+        assert event['content'] == 'fixture report', event
+    else:
+        assert any(t[0] == 'q' and t[1] == parent['id'] for t in event['tags']), event
+        assert event['content'].startswith('quoted from tui'), event
+elif mode == "download":
+    assert writes == [], writes
+    pictures = list(Path('cfg/downloads').glob('*'))
+    assert pictures, pictures
+    assert all(p.read_bytes().startswith(b'\x89PNG') for p in pictures), pictures
 elif mode == "profile-chat":
     assert sorted(e['kind'] for e in writes) == [0, 1059, 1059], writes
     profile = next(e for e in writes if e['kind'] == 0)

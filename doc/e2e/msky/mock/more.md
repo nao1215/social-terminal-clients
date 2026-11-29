@@ -81,12 +81,15 @@ msky mutes --host ${api.url}
 - after `msky repost n --json --host ${api.url}`:
   - exit code is `0`
   - stdout equals an exact value
+  - mock `api` received `/api/notes/create` exactly 1 time(s)
 - after `msky delete n --host ${api.url}`:
   - exit code is `0`
   - stdout equals an exact value
+  - mock `api` received `/api/notes/delete` exactly 1 time(s)
 - after `msky mute @bob@x.test --host ${api.url}`:
   - exit code is `0`
   - stdout equals an exact value
+  - mock `api` received `/api/mute/create` exactly 1 time(s)
 - after `msky block bob@x.test --json --host ${api.url}`:
   - exit code is `0`
   - stdout equals an exact value
