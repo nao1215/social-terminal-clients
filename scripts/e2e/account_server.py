@@ -5,6 +5,16 @@ import json
 from pathlib import Path
 from urllib.parse import parse_qs
 import argparse
+import sys
+import time
+
+
+def mark(stage):
+    # Printed only so a readiness timeout shows how far startup got.
+    print(f"{time.monotonic():.3f} {stage}", file=sys.stderr, flush=True)
+
+
+mark("started")
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--arrivals", choices=["bsky", "msky", "mstdn"])
@@ -86,7 +96,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+mark("binding")
 server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+mark("bound")
 server.reads = 0
 origin = 'http://127.0.0.1:' + str(server.server_port)
 if args.arrivals:
@@ -102,4 +114,5 @@ if args.arrivals:
     (directory / filename).write_text(json.dumps(account))
 Path('ready.tmp').write_text(origin)
 Path('ready.tmp').replace('ready.txt')
+mark("ready")
 server.serve_forever()
