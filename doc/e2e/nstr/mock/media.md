@@ -95,14 +95,14 @@ python3 "${specdir}/testdata/check_media.py" tui
 #### When
 
 ```shell
-python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_text()) if e['content'].startswith('local picture')))"
+python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_bytes()) if e['content'].startswith('local picture')))"
 # capture ${note} from stdout
 # interactive (pty): nstr
 python3 "${specdir}/testdata/check_tui.py" download
 ```
 
 #### Then
-- after `python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_text()) if e['content'].startswith('local picture')))"`:
+- after `python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_bytes()) if e['content'].startswith('local picture')))"`:
   - exit code is `0`
 - after `interactive (pty): nstr`:
   - exit code is `0`
@@ -127,14 +127,14 @@ _skipped on Windows_
 #### When
 
 ```shell
-python3 -c "import json; from pathlib import Path; notes=json.loads(Path('seed.json').read_text()); print(next(e['id'] for e in notes if e['content'].startswith('local picture'))); p=Path('locked'); p.mkdir(); p.chmod(0o555)"
+python3 -c "import json; from pathlib import Path; notes=json.loads(Path('seed.json').read_bytes()); print(next(e['id'] for e in notes if e['content'].startswith('local picture'))); p=Path('locked'); p.mkdir(); p.chmod(0o555)"
 # capture ${note} from stdout
 nstr download ${note} --output locked
 python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
 ```
 
 #### Then
-- after `python3 -c "import json; from pathlib import Path; notes=json.loads(Path('seed.json').read_text()); print(next(e['id'] for e in notes if e['content'].startswith('local picture'))); p=Path('locked'); p.mkdir(); p.chmod(0o555)"`:
+- after `python3 -c "import json; from pathlib import Path; notes=json.loads(Path('seed.json').read_bytes()); print(next(e['id'] for e in notes if e['content'].startswith('local picture'))); p=Path('locked'); p.mkdir(); p.chmod(0o555)"`:
   - exit code is `0`
 - after `nstr download ${note} --output locked`:
   - exit code is `3`

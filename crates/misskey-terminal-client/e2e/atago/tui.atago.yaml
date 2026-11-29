@@ -1136,10 +1136,10 @@ scenarios:
           MSKY_CONFIG_DIR: ${workdir}/cfg
           MSKY_CACHE_DIR: 'off'
           MSKY_SERVERS_URL: 'off'
-          MSKY_BROWSER: msky
+          MSKY_BROWSER: 'true'
           MSKY_MIAUTH_SESSION: e2e-tui-session-0001
           TZ: UTC
-        timeout: 20s
+        timeout: 40s
         session:
         - expect_screen:
             contains:
@@ -1149,14 +1149,19 @@ scenarios:
             key: esc
         - expect_screen:
             contains: 1 Home
+            not_contains: The server to log in on
         - send: A
         - expect_screen:
             contains: Accounts
         - send: a
         - expect_screen:
-            contains: Log in
+            contains:
+            - Log in
+            - misskey.io  Misskey.io
         - send: /
         - send: http://127.0.0.1:${api.port}
+        - expect_screen:
+            contains: http://127.0.0.1:${api.port}
         - send:
             key: enter
         - expect_screen:

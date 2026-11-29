@@ -175,7 +175,7 @@ scenarios:
         timeout: 60s
     steps:
     - run:
-        command: python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_text())
+        command: python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_bytes())
           if e['content'].startswith('local picture')))"
     - assert:
         exit_code: 0
@@ -235,7 +235,7 @@ scenarios:
         timeout: 60s
     steps:
     - run:
-        command: python3 -c "import json; from pathlib import Path; notes=json.loads(Path('seed.json').read_text());
+        command: python3 -c "import json; from pathlib import Path; notes=json.loads(Path('seed.json').read_bytes());
           print(next(e['id'] for e in notes if e['content'].startswith('local picture'))); p=Path('locked'); p.mkdir();
           p.chmod(0o555)"
     - assert:
