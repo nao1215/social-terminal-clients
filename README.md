@@ -15,7 +15,7 @@
 
 # social-terminal-clients
 
-Unofficial [Bluesky](https://bsky.app), [Misskey](https://misskey-hub.net), [Mastodon](https://joinmastodon.org) and [Nostr](https://nostr.com) clients for the terminal: `bsky`, `msky`, `mstdn` and `nstr`. All four open a full-screen client and also have commands, and draw pictures and videos in the terminal.
+Unofficial [Bluesky](https://bsky.app), [Misskey](https://misskey-hub.net), [Mastodon](https://joinmastodon.org) and [Nostr](https://nostr.com) clients for the terminal: `bsky`, `msky`, `mstdn` and `nstr`. Each opens a full-screen client that draws pictures and videos in the terminal, and has commands for scripts.
 
 <table>
   <tr>
@@ -328,7 +328,7 @@ Each test starts a server or relay in Docker on 127.0.0.1, from the project's ow
 | mstdn | Pleroma 2.11.0 | `git.pleroma.social/pleroma/pleroma:v2.11.0` | Local runs only |
 | mstdn | Akkoma 3.20.0 | Built from Akkoma's CI image | Local runs only |
 
-bsky has no server test. All four clients are also tested against mock servers that atago starts for each scenario; these check screens, requests and files, and say nothing about a real server. The [compatibility record](doc/compat.md) lists what passed on each server and the known limits, and the [E2E scenario index](doc/e2e/) separates the mock suites from the server suites.
+bsky has no server test. All four clients are also tested against mock servers that atago starts for each scenario; these check screens, requests and files, but not how a real server answers. The [compatibility record](doc/compat.md) lists what passed on each server and the known limits, and the [E2E scenario index](doc/e2e/) separates the mock suites from the server suites.
 
 ## Other terminal clients
 
