@@ -1,10 +1,10 @@
 name: Release smoke
 
-# The four release workflows run only on a pushed tag, so a
+# The release workflow runs only on a pushed tag, so a
 # change that breaks a release build, the archive layout or a binary on one
 # platform would first show up while a release is half published. This
 # workflow builds every client for every target in release-targets.json the
-# way the release workflows do (the same compiler pin, the release profile,
+# way the release workflow does (the same compiler pin, the release profile,
 # pack-archive.sh and the glibc ceiling), uploads the archives, then downloads
 # each one on a fresh runner and runs it there. Nothing is signed, attested or
 # published.
@@ -17,12 +17,10 @@ on:
       - "crates/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      - "CHANGELOG.md"
       - "scripts/release/**"
       - ".github/release-targets.json"
       - ".github/workflows/release.yml"
-      - ".github/workflows/release-msky.yml"
-      - ".github/workflows/release-mstdn.yml"
-      - ".github/workflows/release-nstr.yml"
       - ".github/workflows/release-smoke.yml"
   pull_request:
     branches:
@@ -31,12 +29,10 @@ on:
       - "crates/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      - "CHANGELOG.md"
       - "scripts/release/**"
       - ".github/release-targets.json"
       - ".github/workflows/release.yml"
-      - ".github/workflows/release-msky.yml"
-      - ".github/workflows/release-mstdn.yml"
-      - ".github/workflows/release-nstr.yml"
       - ".github/workflows/release-smoke.yml"
 
 concurrency:
@@ -50,7 +46,7 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # The build matrix, the compiler the release workflows pin, and the tags the
+  # The build matrix, the compiler the release workflow pins, and the tags the
   # binaries must report, each read from the file that owns it.
   plan:
     runs-on: ubuntu-latest
@@ -71,17 +67,11 @@ jobs:
           for BIN in bsky msky mstdn nstr; do
             export BIN
             . ./scripts/release/client.sh
-            workflow=".github/workflows/release-${BIN}.yml"
-            [ "${BIN}" = bsky ] && workflow=".github/workflows/release.yml"
-            pin="$(grep -oP '^\s*RUST_TOOLCHAIN:\s*"\K[^"]+' "${workflow}")"
-            if [ "${toolchain}" != "${pin}" ]; then
-              echo "::error title=Release toolchains differ::${workflow} pins '${pin}', expected '${toolchain}'"
-              exit 1
-            fi
             version="$(grep -oP '^version\s*=\s*"\K[^"]+' "${package_dir}/Cargo.toml" | head -n 1)"
             test -n "${version}"
             tags="${tags}${tags:+ }${BIN}=${tag_prefix}${version}"
           done
+          ./scripts/release/check-version.sh "v${version}" "${toolchain}"
           {
             echo "matrix=$(jq -c . .github/release-targets.json)"
             echo "toolchain=${toolchain}"
@@ -137,7 +127,7 @@ jobs:
             bin="target/${TARGET}/release/${BIN}"
             [ -f "${bin}.exe" ] && bin="${bin}.exe"
             # <bin>-vX.Y.Z-<target>, as the releases name them.
-            archive="smoke/${BIN}-v${tag#*v}-${TARGET}.${ARCHIVE_EXT}"
+            archive="smoke/${BIN}-${tag}-${TARGET}.${ARCHIVE_EXT}"
             ./scripts/release/pack-archive.sh "${bin}" "${archive}"
             ./scripts/release/check-archive.sh "${archive}" "${tag}"
           done
@@ -203,5 +193,5 @@ jobs:
           for pair in ${TAGS}; do
             export BIN="${pair%%=*}"
             tag="${pair#*=}"
-            ./scripts/release/check-archive.sh "smoke/${BIN}-v${tag#*v}-${TARGET}.${ARCHIVE_EXT}" "${tag}" --exec
+            ./scripts/release/check-archive.sh "smoke/${BIN}-${tag}-${TARGET}.${ARCHIVE_EXT}" "${tag}" --exec
           done

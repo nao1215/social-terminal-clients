@@ -13,9 +13,6 @@ on:
       - "scripts/release/**"
       - ".github/release-targets.json"
       - ".github/workflows/release.yml"
-      - ".github/workflows/release-msky.yml"
-      - ".github/workflows/release-mstdn.yml"
-      - ".github/workflows/release-nstr.yml"
       - ".github/workflows/rust.yml"
   pull_request:
 
@@ -184,9 +181,10 @@ jobs:
             echo "${workflow}: release toolchain ${pin}, rust-version ${msrv}"
           }
           check .github/workflows/release.yml crates/bluesky-terminal-client/Cargo.toml
-          check .github/workflows/release-msky.yml crates/misskey-terminal-client/Cargo.toml
-          check .github/workflows/release-mstdn.yml crates/mastodon-terminal-client/Cargo.toml
-          check .github/workflows/release-nstr.yml crates/nostr-terminal-client/Cargo.toml
+          check .github/workflows/release.yml crates/misskey-terminal-client/Cargo.toml
+          check .github/workflows/release.yml crates/mastodon-terminal-client/Cargo.toml
+          check .github/workflows/release.yml crates/nostr-terminal-client/Cargo.toml
+          check .github/workflows/release.yml crates/terminal-kit/Cargo.toml
 
   # The fuzz targets include source files by path: bsky's
   # (crates/bluesky-terminal-client/fuzz/) take its src/hls.rs,

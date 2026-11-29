@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-29
+
 Add mouse support for lists, tabs, columns, new post indicators and the picture viewer. A click selects an item and clicking the selected item performs its Enter action. Mouse capture is on by default and can be turned off in settings. Hold Shift to select terminal text in most terminals while capture is on.
 
 Uses Misskey timeline streaming. New posts appear as a count in the header and stay out of the list until R loads them and selects the newest. The buffer holds 200 entries and refetches the first page after overflow. Check for new posts can be turned off in settings.
@@ -49,7 +51,7 @@ Use shared footer hints and media viewer chrome from terminal-kit. Search result
   `login` prints the server in `service` too, and `reactions` prints each account as `followers` does, with `reaction` and `reactedAt`.
 - `-n 0` is a usage error (exit 1), as in bsky and mstdn: it asked for nothing and printed nothing.
 
-- msky is developed in [nao1215/social-terminal-clients](https://github.com/nao1215/social-terminal-clients), as the crate `crates/misskey-terminal-client` of its Cargo workspace, beside bsky. Its releases from there are tagged `msky-vX.Y.Z`; the files they carry keep their names (`msky-vX.Y.Z-<target>.tar.gz`, `checksums.txt`, `msky-vX.Y.Z-THIRD_PARTY_LICENSES.html`), and the cosign certificate names `.github/workflows/release-msky.yml` of that repository.
+- msky is developed in [nao1215/social-terminal-clients](https://github.com/nao1215/social-terminal-clients), as the crate `crates/misskey-terminal-client` of its Cargo workspace, beside bsky. All clients share releases tagged `vX.Y.Z`; the files they carry keep their names (`msky-vX.Y.Z-<target>.tar.gz`, `checksums.txt`, `msky-vX.Y.Z-THIRD_PARTY_LICENSES.html`), and the cosign certificate names `.github/workflows/release.yml` of that repository.
 - The full-screen client lays text out, edits text, scales pictures, reads keys, fills the clipboard, picks its colors and checks the terminal with the workspace's `terminal-kit` crate, the code bsky uses, in place of msky's own copies of it.
 
 ### Fixed

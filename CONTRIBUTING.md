@@ -58,8 +58,15 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 ## Releasing
 
-Each client has a release workflow: bsky uses `vX.Y.Z` (`release.yml`), msky uses `msky-vX.Y.Z` (`release-msky.yml`), mstdn uses `mstdn-vX.Y.Z` (`release-mstdn.yml`), and nstr uses `nstr-vX.Y.Z` (`release-nstr.yml`), all under `.github/workflows/`. Each workflow accepts only its client's tags. terminal-kit is published to crates.io by whichever release first needs a version of it that is not there yet.
+One repository tag, `vX.Y.Z`, releases bsky, msky, mstdn, nstr and terminal-kit together through `.github/workflows/release.yml`. Version 0.16.0 continues bsky's version sequence. Existing tags remain unchanged; do not create client-specific tags.
 
-mstdn and nstr remain at 0.1.0 with Unreleased changelogs while their release machinery is prepared. Before either first release, add a non-empty `## [0.1.0] - YYYY-MM-DD` section for the release notes; the tag check rejects an Unreleased-only changelog. Their workflows use msky's compiler pin, target matrix, signing and verification steps, crates.io authentication, and Homebrew tap token. The first publication uses `CARGO_REGISTRY_TOKEN`; later publications can use trusted publishing when configured.
+1. In one pull request, bump all five package versions and every client's path and version dependency on terminal-kit, including development dependencies, then update Cargo.lock. Every crate is bumped even when it has no changes.
+2. Move each crate's Unreleased entries into `## [X.Y.Z] - YYYY-MM-DD`, leaving an empty `## [Unreleased]`. Use `No changes` when there are no entries. Add the root CHANGELOG section with all five versions, a short list or `No changes` for every client, and links to the crate changelogs. The root section becomes the GitHub Release text.
+3. Run `just release-test` and `just rules`. `scripts/release/check-version.sh vX.Y.Z 1.100.0` checks the tag, all manifests and terminal-kit dependencies, Cargo.lock, all changelogs and the compiler pin.
+4. After merging, tag the merge commit with `git tag vX.Y.Z` and push that tag with `git push origin vX.Y.Z`.
+
+The workflow builds all four clients for every target in `.github/release-targets.json` with the pinned compiler and no build cache. It packs reproducible `<bin>-vX.Y.Z-<target>` archives, checks the glibc ceiling, generates license texts and SBOMs, signs checksums with cosign, and attaches GitHub attestations and SLSA provenance. It verifies the release before publishing terminal-kit followed by bsky, msky, mstdn and nstr to crates.io, skipping versions already published, and updates all four formulas in nao1215/homebrew-tap.
+
+A version with a prerelease suffix, such as `v0.16.0-rc.1`, creates a GitHub prerelease and skips crates.io and Homebrew. Crates.io uses `CARGO_REGISTRY_TOKEN` when configured, otherwise trusted publishing. The first publication requires the token. Homebrew updates require `HOMEBREW_TAP_GITHUB_TOKEN`.
 
 To check a local atago fix before its release, set `STC_E2E_DOCS_ATAGO_VERSION` to its exact `atago version` output when running `just e2e-docs` or `just rules`. Without this explicit override, documentation generation requires atago v0.29.1.

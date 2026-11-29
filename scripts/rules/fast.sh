@@ -16,6 +16,11 @@ status=0
 
 python3 "$SCRIPT_DIR/docs.py" || status=1
 python3 "$SCRIPT_DIR/source.py" || status=1
+python3 "$SCRIPT_DIR/../test_download_counts.py" || status=1
+python3 "$SCRIPT_DIR/../release/test_version.py" || status=1
+version="$(python3 -c 'import tomllib; print(tomllib.load(open("crates/terminal-kit/Cargo.toml", "rb"))["package"]["version"])')"
+pin="$(sed -n 's/^  RUST_TOOLCHAIN: "\([^"]*\)"/\1/p' .github/workflows/release.yml)"
+"$SCRIPT_DIR/../release/check-version.sh" "v${version}" "${pin}" || status=1
 if [ $# -ge 1 ]; then
 	python3 "$SCRIPT_DIR/trailers.py" "$1" || status=1
 fi
