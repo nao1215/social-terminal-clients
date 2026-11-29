@@ -119,9 +119,9 @@ fn fail_or_expire(rng: &mut Rng) -> Error {
 }
 
 /// What the worker would answer to `job`, sometimes with an error.
-fn answer(rng: &mut Rng, job: Job, next_id: &mut u64) -> Option<Event> {
+fn answer(rng: &mut Rng, job: Job, next_id: &mut u64) -> Event {
     let ok = !rng.chance(15);
-    Some(match job {
+    match job {
         // Logging in again, as the same account, mostly works.
         Job::Login { .. } => Event::LoggedIn(if rng.chance(70) {
             Ok(Session {
@@ -345,7 +345,7 @@ fn answer(rng: &mut Rng, job: Job, next_id: &mut u64) -> Option<Event> {
             url,
             result: Err(fail()),
         },
-    })
+    }
 }
 
 fn is_write(job: &Job) -> bool {
@@ -503,7 +503,7 @@ fn random_keys_and_late_answers_keep_the_client_sound() {
         let mut pending: Vec<(u64, Event)> = Vec::new();
         for job in jobs {
             let seq = app.stamp(&job);
-            pending.extend(answer(&mut rng, job, &mut next_id).map(|ev| (seq, ev)));
+            pending.push((seq, answer(&mut rng, job, &mut next_id)));
         }
         let mut images = Images::new(Picker::halfblocks(), None).unwrap();
         // Some runs get their answers at once, others keep them waiting
@@ -530,7 +530,7 @@ fn random_keys_and_late_answers_keep_the_client_sound() {
                 }
                 for job in jobs {
                     let seq = app.stamp(&job);
-                    pending.extend(answer(&mut rng, job, &mut next_id).map(|ev| (seq, ev)));
+                    pending.push((seq, answer(&mut rng, job, &mut next_id)));
                 }
             } else {
                 let k = key(&mut rng);
@@ -660,7 +660,7 @@ fn random_keys_and_late_answers_keep_the_client_sound() {
                 }
                 for job in jobs {
                     let seq = app.stamp(&job);
-                    pending.extend(answer(&mut rng, job, &mut next_id).map(|ev| (seq, ev)));
+                    pending.push((seq, answer(&mut rng, job, &mut next_id)));
                 }
             }
             if app.quit {
@@ -671,7 +671,7 @@ fn random_keys_and_late_answers_keep_the_client_sound() {
             let now = start + std::time::Duration::from_millis(100 * step as u64);
             for job in app.poll_read_ahead(now) {
                 let seq = app.stamp(&job);
-                pending.extend(answer(&mut rng, job, &mut next_id).map(|ev| (seq, ev)));
+                pending.push((seq, answer(&mut rng, job, &mut next_id)));
             }
             check_lists(&app, seed, step);
             if step % 7 == 0 {
@@ -686,7 +686,7 @@ fn random_keys_and_late_answers_keep_the_client_sound() {
         while let Some((seq, ev)) = pending.pop() {
             for job in app.handle_answer(seq, ev) {
                 let seq = app.stamp(&job);
-                pending.extend(answer(&mut rng, job, &mut next_id).map(|ev| (seq, ev)));
+                pending.push((seq, answer(&mut rng, job, &mut next_id)));
             }
             rounds += 1;
             assert!(rounds < 10_000, "seed {seed}: answers keep asking for more");

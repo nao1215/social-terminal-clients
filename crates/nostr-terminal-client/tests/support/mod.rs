@@ -67,7 +67,7 @@ impl Relay {
         listener.set_nonblocking(true).unwrap();
         let log = Arc::new(Mutex::new(Vec::new()));
         let stop = Arc::new(AtomicBool::new(false));
-        let (record, stopping) = (log.clone(), stop.clone());
+        let (record, stopping) = (Arc::clone(&log), Arc::clone(&stop));
         let worker = thread::spawn(move || {
             while !stopping.load(Ordering::Relaxed) {
                 let mut stream = match listener.accept() {

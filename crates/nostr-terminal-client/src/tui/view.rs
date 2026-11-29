@@ -635,7 +635,7 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
                     "{}: {}{}",
                     app.t("Inline video"),
                     app.t(if app.inline_video() { "on" } else { "off" }),
-                    if app.inline_fixed() {
+                    if App::inline_fixed() {
                         " (NSTR_INLINE_VIDEO)"
                     } else {
                         ""

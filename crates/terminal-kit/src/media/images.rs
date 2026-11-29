@@ -1680,7 +1680,10 @@ mod latency {
             let bytes = fetch(&agent, url).unwrap();
             let t_fetch = t0.elapsed();
             let img = image::load_from_memory(&bytes).unwrap();
-            let t_decode = t0.elapsed() - t_fetch;
+            let t_decode = t0
+                .elapsed()
+                .checked_sub(t_fetch)
+                .expect("fetch finished before decode");
             let (w, h) = (img.width(), img.height());
             let area = Size::new(40, 12);
             let t1 = Instant::now();

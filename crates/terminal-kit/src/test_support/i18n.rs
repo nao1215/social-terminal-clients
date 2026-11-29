@@ -109,8 +109,7 @@ pub fn validate_catalog(
         let table = catalog.table(lang);
         let mut seen = BTreeSet::new();
         for (en, tr) in table.iter().chain(
-            catalog
-                .fallback_table(lang)
+            crate::i18n::fallback_table(lang)
                 .iter()
                 .filter(|(en, _)| marked.contains(*en)),
         ) {

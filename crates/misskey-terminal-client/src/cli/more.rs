@@ -440,7 +440,7 @@ pub(crate) fn report(
         let n = client.note(&id).map_err(|e| ctx.explained(e))?;
         let url = format::note_url(client.origin(), &n.id);
         let who = acct_of(&n.user, client.host());
-        (n.user.id.clone(), format!("{who} for {url}"), Some(url))
+        (n.user.id, format!("{who} for {url}"), Some(url))
     } else {
         let who = parse_user(t)?;
         if who.origin.as_deref().is_some_and(|o| o != ctx.origin) {

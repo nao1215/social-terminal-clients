@@ -876,7 +876,7 @@ fn emoji_code(cx: Cx<'_>, i: usize) -> Res {
     let e = run(b, i + 1, |c| {
         c.is_ascii_alphanumeric() || matches!(c, b'_' | b'+' | b'-')
     })?;
-    if b.get(e) != Some(&b':') || !(line_end(b, e + 1) || !alnum(b, e + 1)) {
+    if b.get(e) != Some(&b':') || (!line_end(b, e + 1) && alnum(b, e + 1)) {
         return None;
     }
     Some((e + 1, Item::Node(Node::Kept { s: i, e: e + 1 })))

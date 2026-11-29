@@ -141,7 +141,7 @@ fn what_each_call_sends() {
         renotes: true,
         files: true,
     };
-    c.user_notes("u1", &filter, 500, Some("9z")).unwrap();
+    c.user_notes("u1", filter, 500, Some("9z")).unwrap();
     c.search("猫 🐈‍⬛ \"quoted\"", 0, None).unwrap();
     let log = log.lock().unwrap();
     let body = |i: usize| serde_json::from_str::<Value>(&log[i].1).unwrap();

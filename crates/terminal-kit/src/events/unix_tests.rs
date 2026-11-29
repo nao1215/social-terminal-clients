@@ -31,13 +31,15 @@ fn a_key_ready_with_a_resize_is_delivered_without_another_key() {
     unsafe { libc::alarm(10) };
     // SAFETY: this subprocess must not query the caller's controlling terminal.
     assert!(unsafe { libc::setsid() } >= 0);
-    // SAFETY: dup returns new owned descriptors, wrapped exactly once.
-    let (stdin, stdout) = unsafe {
-        let stdin = libc::dup(0);
-        let stdout = libc::dup(1);
-        assert!(stdin >= 0 && stdout >= 0);
-        (File::from_raw_fd(stdin), File::from_raw_fd(stdout))
-    };
+    // SAFETY: dup has no memory preconditions; descriptor 0 is inherited stdin.
+    let stdin = unsafe { libc::dup(0) };
+    // SAFETY: dup has no memory preconditions; descriptor 1 is inherited stdout.
+    let stdout = unsafe { libc::dup(1) };
+    assert!(stdin >= 0 && stdout >= 0);
+    // SAFETY: dup returned a valid owned stdin descriptor, wrapped only here.
+    let stdin = unsafe { File::from_raw_fd(stdin) };
+    // SAFETY: dup returned a valid owned stdout descriptor, wrapped only here.
+    let stdout = unsafe { File::from_raw_fd(stdout) };
     let (mut master, mut slave) = (-1, -1);
     let size = libc::winsize {
         ws_row: 16,
@@ -45,8 +47,8 @@ fn a_key_ready_with_a_resize_is_delivered_without_another_key() {
         ws_xpixel: 0,
         ws_ypixel: 0,
     };
-    // SAFETY: valid output pointers, no optional name or termios, valid size.
     assert_eq!(
+        // SAFETY: valid output pointers, no optional name or termios, valid size.
         unsafe {
             libc::openpty(
                 &mut master,
@@ -58,11 +60,14 @@ fn a_key_ready_with_a_resize_is_delivered_without_another_key() {
         },
         0
     );
-    // SAFETY: openpty returned two owned descriptors; each is wrapped once.
-    let (mut master, slave) = unsafe { (File::from_raw_fd(master), File::from_raw_fd(slave)) };
+    // SAFETY: openpty returned a valid owned master descriptor, wrapped only here.
+    let mut master = unsafe { File::from_raw_fd(master) };
+    // SAFETY: openpty returned a valid owned slave descriptor, wrapped only here.
+    let slave = unsafe { File::from_raw_fd(slave) };
     // SAFETY: only this test's subprocess changes its standard descriptors.
     // stdout is also the PTY so crossterm can obtain its size without /dev/tty.
     assert_eq!(unsafe { libc::dup2(slave.as_raw_fd(), 0) }, 0);
+    // SAFETY: the slave stays open; only this subprocess changes stdout.
     assert_eq!(unsafe { libc::dup2(slave.as_raw_fd(), 1) }, 1);
     crossterm::terminal::enable_raw_mode().unwrap();
     let mut input = Input::new().unwrap();
@@ -155,6 +160,7 @@ fn a_key_ready_with_a_resize_is_delivered_without_another_key() {
     // SAFETY: restore the saved descriptors before the harness prints results
     // and before closing the PTY master would make stdout return EIO.
     assert_eq!(unsafe { libc::dup2(stdin.as_raw_fd(), 0) }, 0);
+    // SAFETY: the saved stdout stays open and is restored in this subprocess only.
     assert_eq!(unsafe { libc::dup2(stdout.as_raw_fd(), 1) }, 1);
     assert!(
         events.contains(&Event::Key(KeyEvent::new(

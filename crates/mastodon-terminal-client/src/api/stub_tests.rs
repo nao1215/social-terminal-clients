@@ -225,7 +225,7 @@ fn what_each_read_sends_and_where_the_next_page_starts() {
         exclude_reblogs: false,
         only_media: true,
     };
-    let page = c.account_statuses("7", &filter, 500, Some("120")).unwrap();
+    let page = c.account_statuses("7", filter, 500, Some("120")).unwrap();
     assert_eq!(page.next, Next::MaxId("99".into()));
     c.search("猫 🐈‍⬛ \"quoted\" &x=1", "statuses", false, 0, 40)
         .unwrap_err();
@@ -370,7 +370,7 @@ fn a_token_the_server_turns_down_says_to_log_in_again() {
         reply(401, r#"{"error":"The access token is invalid"}"#)
     }));
     let (c, waits) = client(&url);
-    let e = c.clone().with_token(Some(FAKE.into())).me().unwrap_err();
+    let e = c.with_token(Some(FAKE.into())).me().unwrap_err();
     assert_eq!(e.kind(), Kind::Api);
     assert!(
         e.hint().unwrap().contains("no longer takes the token"),

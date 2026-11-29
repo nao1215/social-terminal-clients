@@ -445,7 +445,7 @@ impl Client {
     pub(crate) fn account_statuses(
         &self,
         id: &str,
-        filter: &StatusFilter,
+        filter: StatusFilter,
         limit: usize,
         max_id: Option<&str>,
     ) -> Result<Page<Status>> {

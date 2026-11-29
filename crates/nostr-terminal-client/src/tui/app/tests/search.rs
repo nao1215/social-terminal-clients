@@ -250,7 +250,7 @@ fn searches_restore_notifications_profile_columns_and_threads() {
                 Some((note.pubkey.clone(), true, false))
             );
             assert_list(app.list(), &before);
-            app.threads.push((note.clone(), before.clone()));
+            app.threads.push((note, before.clone()));
             let seq = submit(&mut app, "thread search");
             app.answer(page(seq, vec![], false, false));
             key(&mut app, KeyCode::Esc);

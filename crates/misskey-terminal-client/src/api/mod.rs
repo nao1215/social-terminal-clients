@@ -656,7 +656,7 @@ impl Client {
     pub(crate) fn user_notes(
         &self,
         user_id: &str,
-        filter: &NoteFilter,
+        filter: NoteFilter,
         limit: usize,
         until: Option<&str>,
     ) -> Result<Vec<Note>> {

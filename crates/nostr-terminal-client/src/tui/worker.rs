@@ -71,7 +71,7 @@ pub(super) struct Worker {
 
 impl Worker {
     pub(super) fn config(&self) -> Arc<Config> {
-        self.config.clone()
+        Arc::clone(&self.config)
     }
     pub(super) fn new(config: Config) -> Self {
         let (tx, rx) = mpsc::channel();
@@ -83,7 +83,7 @@ impl Worker {
         }
     }
     pub(super) fn send(&self, job: Job) -> Result<()> {
-        let config = self.config.clone();
+        let config = Arc::clone(&self.config);
         let send = self.tx.clone();
         let writes = self.writes.clone();
         let writing = matches!(job, Job::Write { .. } | Job::Task { .. });

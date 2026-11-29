@@ -926,7 +926,7 @@ fn author(
             limit,
             filter.narrows(),
             |n| filter.keeps(n, &account.id),
-            |n, until| client.user_notes(&account.id, &asked, n, until),
+            |n, until| client.user_notes(&account.id, asked, n, until),
         )?
     };
     if let Some(dir) = save_in {

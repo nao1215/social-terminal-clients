@@ -341,7 +341,13 @@ fn status_messages_expire_errors_later() {
     let mut app = logged_in();
     app.info("liked");
     let at = app.status.as_ref().unwrap().at;
-    assert!(!app.expire_status(at + STATUS_TTL - Duration::from_millis(1)));
+    assert!(
+        !app.expire_status(
+            (at + STATUS_TTL)
+                .checked_sub(Duration::from_millis(1))
+                .expect("status expiry is at least one millisecond after the clock minimum")
+        )
+    );
     assert!(app.expire_status(at + STATUS_TTL));
     assert!(app.status.is_none());
     app.error("boom");

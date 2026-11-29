@@ -545,7 +545,7 @@ impl Worker {
         let mut state = State {
             acting: None,
             accounts: accounts.clone(),
-            editor_base: None,
+            editor_base: EditorBase::Unloaded,
         };
         let events = ev_tx.clone();
         let writing = terminal_kit::inflight::InFlight::default();
@@ -566,7 +566,7 @@ impl Worker {
             let mut state = State {
                 acting: None,
                 accounts: accounts.clone(),
-                editor_base: None,
+                editor_base: EditorBase::Unloaded,
             };
             let jobs = Arc::clone(&read_rx);
             let events = ev_tx.clone();
@@ -654,13 +654,19 @@ impl Worker {
     }
 }
 
+#[derive(Clone)]
+enum EditorBase {
+    Unloaded,
+    Loaded(Option<Record>),
+}
+
 struct State {
     /// The account in use when the running job was sent, which it acts as.
     acting: Option<Client>,
     accounts: AccountStore,
-    /// The profile record the open editor was filled from (`Some(None)` when
+    /// The profile record the open editor was filled from (`Loaded(None)` when
     /// the account has none yet); saving edits exactly this version.
-    editor_base: Option<Option<Record>>,
+    editor_base: EditorBase,
 }
 
 impl State {
@@ -993,7 +999,7 @@ impl State {
     fn profile_fields(&mut self) -> Result<ProfileFields> {
         let record = self.client()?.own_profile_record()?;
         let value = record.as_ref().map(|r| r.value.clone()).unwrap_or_default();
-        self.editor_base = Some(record);
+        self.editor_base = EditorBase::Loaded(record);
         let field = |k: &str| {
             value
                 .get(k)
@@ -1031,9 +1037,9 @@ impl State {
     ) -> Result<()> {
         let avatar = avatar.map(read_avatar).transpose()?;
         let base = match self.editor_base.clone() {
-            Some(base) => base,
+            EditorBase::Loaded(base) => base,
             // The UI opens the editor before saving, so this is a fallback.
-            None => self.client()?.own_profile_record()?,
+            EditorBase::Unloaded => self.client()?.own_profile_record()?,
         };
         let edit = ProfileEdit {
             display_name,
@@ -1043,7 +1049,7 @@ impl State {
         self.client()?.update_profile(base.as_ref(), &edit)?;
         // The next edit starts from what was just written, which the editor
         // reads again when it opens.
-        self.editor_base = None;
+        self.editor_base = EditorBase::Unloaded;
         Ok(())
     }
 }
@@ -1083,7 +1089,7 @@ impl Worker {
                 .unwrap_or_else(PoisonError::into_inner)
                 .clone(),
             accounts: self.accounts.clone(),
-            editor_base: None,
+            editor_base: EditorBase::Unloaded,
         };
         move |cursor| match state.page(&feed, cursor) {
             Ok(MorePage::Posts(page)) => Ok((

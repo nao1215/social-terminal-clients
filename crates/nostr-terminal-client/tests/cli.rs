@@ -206,7 +206,7 @@ mod tests {
             ]),
         );
         let mut events = vec![
-            contact.clone(),
+            contact,
             event(&stranger, 1, 999, "must not appear", json!([])),
         ];
         for i in 0..230 {

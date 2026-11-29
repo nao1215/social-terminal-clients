@@ -218,7 +218,7 @@ mod tests {
                 requests: Mutex::new(vec![]),
                 clients: Mutex::new(vec![]),
             });
-            let handler = signer.clone();
+            let handler = Arc::clone(&signer);
             let remote = Relay::with_handler(vec![], Behavior::default(), move |message| {
                 handler.answer(message)
             });

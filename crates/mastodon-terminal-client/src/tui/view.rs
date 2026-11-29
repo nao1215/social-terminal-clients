@@ -167,7 +167,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
             );
         }
         Some(Overlay::AddColumn { selected, query }) => {
-            deck::picker(frame, area, *selected, query, &column_choices, &th)
+            deck::picker(frame, area, *selected, query.as_ref(), &column_choices, &th)
         }
         Some(Overlay::CloseColumn(_)) => {
             let inner = popup(frame, area, 64, 5, t("Close column?"), &th);
