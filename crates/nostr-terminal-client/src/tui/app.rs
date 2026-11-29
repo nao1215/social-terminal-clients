@@ -700,6 +700,9 @@ impl App {
                 let reset_selection = self.search.list.loading == Some(seq)
                     && std::mem::take(&mut self.search.reset_selection);
                 let notifications = self.lists[1].loading == Some(seq);
+                let search_hint = (self.search.list.loading == Some(seq)).then(|| {
+                    self.t("text search needs a NIP-50 relay in searchRelays; try a #hashtag")
+                });
                 let focal = self
                     .threads
                     .iter()
@@ -764,7 +767,13 @@ impl App {
                     Err(e) => {
                         self.answered = 0;
                         list.more = false;
-                        self.message = e.error;
+                        // The CLI hint names --relay, which the full screen
+                        // cannot take. The short hint replaces the relay
+                        // list, which the one-line status would cut anyway.
+                        self.message = match search_hint {
+                            Some(hint) if e.status == 5 && e.hint.is_some() => hint.into(),
+                            _ => e.error,
+                        };
                     }
                 }
             }

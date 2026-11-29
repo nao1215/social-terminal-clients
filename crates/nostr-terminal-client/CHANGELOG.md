@@ -11,6 +11,8 @@ Preserve keys typed during startup graphics detection on Unix, and stop waiting 
 
 Allow search, author, note, thread and download without an account. Use wss://relay.damus.io and wss://nos.lol by default, or repeat --relay to override saved or default relays for that command. Require secure WebSocket URLs except on localhost.
 
+When no relay accepts a text search, `nstr search` adds a hint to the error: pass a NIP-50 relay with `--relay URL` or search a #hashtag, and with a saved account, alternatively set `searchRelays`. The full-screen search shows a short translated version of that hint, naming `searchRelays` and #hashtags.
+
 Translate the help hint, picture capability description and mouse text-selection guidance in the full-screen client using the selected language.
 
 Add --cursor and stderr continuation hints to search, author and timeline, retaining --before and its exclusive RFC 3339 timestamps. Cursor tokens use until timestamps and retain event IDs at shared timestamp boundaries to avoid omissions or duplicates. Add repeatable --exclude-author for search and timeline, accepting npub and hex keys while counting only printed posts.

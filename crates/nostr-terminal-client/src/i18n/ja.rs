@@ -1,4 +1,8 @@
 pub(super) const TABLE: terminal_kit::i18n::Table = &[
+    (
+        "text search needs a NIP-50 relay in searchRelays; try a #hashtag",
+        "文字の検索には searchRelays に NIP-50 のリレーが要ります。#タグなら探せます",
+    ),
     ("Cannot restore terminal: {}", "端末を復元できません: {}"),
     (
         "Save an account configuration, prompting for missing values in a terminal.\nThe key stays in your file; nstr reads it only to sign and decrypt (and validates it at login).\nSave one nsec or 64-hex secret key in the file; login makes it private on Unix.\nUse a NIP-46 bunker URI instead of a key file for remote signing.\nConfigure 1 to 16 relays. Never paste a secret key into a prompt or flag.",

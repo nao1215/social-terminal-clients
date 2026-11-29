@@ -156,6 +156,43 @@ fn failures_keep_content_and_late_answers_cannot_replace_the_restored_timeline()
 }
 
 #[test]
+fn text_search_refused_by_every_relay_tells_how_to_search_in_both_languages() {
+    let (mut app, _) = fixture();
+    let refused = || {
+        let mut error = Error::unsupported(
+            "no relay completed the operation: wss://r/: unsupported: NIP-50 search is not advertised by this relay",
+        );
+        error.hint = Some(
+            "text search needs a relay that supports NIP-50; pass one with --relay URL".into(),
+        );
+        error
+    };
+    let seq = submit(&mut app, "words");
+    app.answer(Answer::Loaded(seq, Err(refused())));
+    assert_eq!(
+        app.message,
+        "text search needs a NIP-50 relay in searchRelays; try a #hashtag"
+    );
+    let shown = screen(&app);
+    assert!(
+        shown.contains("text search needs a NIP-50 relay in searchRelays; try a #hashtag"),
+        "{shown}"
+    );
+    app.language = "ja";
+    let seq = submit(&mut app, "words");
+    app.answer(Answer::Loaded(seq, Err(refused())));
+    assert_eq!(
+        app.message,
+        "文字の検索には searchRelays に NIP-50 のリレーが要ります。#タグなら探せます"
+    );
+    let shown = screen(&app);
+    assert!(shown.contains("#タグなら探せます"), "{shown}");
+    let seq = submit(&mut app, "words");
+    app.answer(Answer::Loaded(seq, Err(Error::network("search failed"))));
+    assert_eq!(app.message, "search failed");
+}
+
+#[test]
 fn successful_new_query_selects_first_result_but_failure_keeps_selection() {
     let (mut app, mut second) = fixture();
     second.id = "second".into();
