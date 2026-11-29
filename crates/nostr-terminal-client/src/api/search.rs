@@ -6,10 +6,6 @@ use super::{
 };
 use crate::error::{Error, Result};
 impl Client<'_> {
-    pub(crate) fn search(&self, text: &str, count: usize) -> Result<Outcome<Vec<Event>>> {
-        self.search_page(text, count, None)
-    }
-
     pub(crate) fn search_page(
         &self,
         text: &str,

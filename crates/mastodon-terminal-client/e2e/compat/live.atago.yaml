@@ -432,6 +432,7 @@ scenarios:
         MSTDN_CACHE_DIR: ${workdir}/cache
         MSTDN_DOWNLOAD_DIR: ${workdir}/download
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
       timeout: 60s
       session:
       - expect_screen:
@@ -494,6 +495,10 @@ scenarios:
         MSTDN_CACHE_DIR: ${workdir}/cache
         MSTDN_DOWNLOAD_DIR: ${workdir}/download
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
+        # Bulk navigation checks thumbnails; the viewer below checks playback.
+        # The mock inline-video suite separately verifies automatic playback.
+        MSTDN_INLINE_VIDEO: '0'
       timeout: 480s
       session:
       - {expect_screen: {contains: Home, timeout: 10s}}
@@ -702,7 +707,14 @@ scenarios:
       - {send: j}
       - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) video000 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
       - {send: ' '}
-      - {expect_screen: {contains: [Video 000, playing (no sound)], timeout: 10s, images: {min_count: 1}}}
+      # A short clip may finish before the runner observes its playing label.
+      - expect_screen:
+          contains: Video 000
+          matches: 'playing \(no sound\)|ended +r plays it again'
+          timeout: 10s
+          images:
+            min_count: 1
+            contains: [{min_width: 221}]
       - {send: q}
       - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) video000 ', timeout: 10s}}
       - {send: k}
@@ -911,12 +923,16 @@ scenarios:
   - pty:
       command: mstdn
       graphics: kitty
-      rows: 36
+      # Two complete twelve-row posts, plus header and status rows.
+      # Clipped pictures have their own shared layout contract; this traversal
+      # checks every attachment of all 100 selected posts in both directions.
+      rows: 27
       cols: 140
       env:
         MSTDN_CACHE_DIR: ${workdir}/cache
         MSTDN_DOWNLOAD_DIR: ${workdir}/download
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
       timeout: 480s
       session:
       - {expect_screen: {contains: Home, timeout: 10s}}
@@ -925,407 +941,407 @@ scenarios:
       - {send: '#compatpictures'}
       - {send: {key: enter}}
       - {expect_screen: {contains: '1 Home › Search: #compatpictures', timeout: 10s, not_contains: loading…, stable_for: 150ms}}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures099 ', timeout: 10s, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures099 ', timeout: 10s, images: &selected_four_pictures {min_count: 1, regions: [{after: '^▌ .*pictures[0-9]{3} #compatpictures', before: '^▌ .*☆', min_count: 4}]}}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures098 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures098 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures097 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures097 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures096 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures096 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures095 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures095 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures094 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures094 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures093 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures093 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures092 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures092 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures091 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures091 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures090 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures090 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures089 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures089 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures088 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures088 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures087 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures087 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures086 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures086 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures085 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures085 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures084 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures084 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures083 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures083 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures082 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures082 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures081 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures081 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures080 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures080 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures079 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures079 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures078 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures078 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures077 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures077 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures076 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures076 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures075 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures075 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures074 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures074 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures073 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures073 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures072 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures072 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures071 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures071 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures070 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures070 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures069 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures069 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures068 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures068 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures067 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures067 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures066 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures066 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures065 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures065 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures064 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures064 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures063 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures063 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures062 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures062 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures061 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures061 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures060 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures060 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures059 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures059 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures058 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures058 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures057 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures057 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures056 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures056 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures055 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures055 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures054 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures054 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures053 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures053 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures052 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures052 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures051 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures051 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures050 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures050 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures049 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures049 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures048 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures048 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures047 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures047 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures046 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures046 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures045 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures045 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures044 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures044 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures043 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures043 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures042 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures042 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures041 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures041 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures040 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures040 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures039 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures039 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures038 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures038 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures037 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures037 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures036 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures036 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures035 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures035 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures034 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures034 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures033 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures033 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures032 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures032 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures031 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures031 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures030 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures030 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures029 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures029 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures028 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures028 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures027 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures027 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures026 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures026 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures025 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures025 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures024 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures024 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures023 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures023 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures022 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures022 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures021 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures021 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures020 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures020 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures019 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures019 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures018 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures018 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures017 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures017 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures016 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures016 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures015 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures015 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures014 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures014 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures013 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures013 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures012 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures012 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures011 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures011 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures010 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures010 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures009 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures009 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures008 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures008 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures007 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures007 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures006 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures006 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures005 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures005 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures004 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures004 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures003 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures003 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures002 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures002 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures001 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures001 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: j}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures000 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures000 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: ' '}
       - {expect_screen: {contains: [Picture 000/0, '1/4 · image'], timeout: 10s, images: {min_count: 1}}}
       - {send: q}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures000 ', timeout: 10s}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures000 ', timeout: 10s, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures001 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures001 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures002 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures002 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures003 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures003 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures004 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures004 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures005 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures005 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures006 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures006 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures007 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures007 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures008 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures008 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures009 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures009 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures010 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures010 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures011 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures011 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures012 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures012 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures013 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures013 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures014 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures014 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures015 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures015 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures016 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures016 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures017 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures017 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures018 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures018 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures019 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures019 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures020 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures020 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures021 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures021 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures022 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures022 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures023 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures023 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures024 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures024 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures025 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures025 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures026 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures026 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures027 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures027 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures028 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures028 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures029 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures029 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures030 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures030 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures031 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures031 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures032 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures032 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures033 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures033 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures034 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures034 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures035 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures035 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures036 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures036 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures037 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures037 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures038 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures038 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures039 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures039 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures040 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures040 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures041 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures041 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures042 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures042 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures043 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures043 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures044 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures044 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures045 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures045 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures046 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures046 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures047 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures047 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures048 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures048 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures049 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures049 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures050 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures050 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures051 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures051 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures052 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures052 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures053 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures053 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures054 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures054 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures055 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures055 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures056 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures056 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures057 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures057 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures058 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures058 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures059 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures059 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures060 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures060 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures061 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures061 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures062 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures062 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures063 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures063 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures064 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures064 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures065 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures065 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures066 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures066 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures067 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures067 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures068 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures068 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures069 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures069 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures070 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures070 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures071 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures071 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures072 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures072 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures073 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures073 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures074 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures074 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures075 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures075 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures076 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures076 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures077 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures077 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures078 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures078 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures079 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures079 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures080 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures080 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures081 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures081 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures082 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures082 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures083 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures083 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures084 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures084 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures085 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures085 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures086 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures086 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures087 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures087 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures088 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures088 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures089 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures089 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures090 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures090 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures091 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures091 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures092 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures092 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures093 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures093 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures094 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures094 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures095 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures095 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures096 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures096 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures097 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures097 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures098 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures098 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: k}
-      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures099 ', timeout: 10s, stable_for: 50ms, images: {min_count: 1}}}
+      - {expect_screen: {matches: '(?m)^▌ (?: {4}|(?:\x{10EEEE}\p{M}*){4}) pictures099 ', timeout: 10s, stable_for: 50ms, images: *selected_four_pictures}}
       - {send: q}
   - assert:
       exit_code: 0
@@ -1340,6 +1356,7 @@ scenarios:
         MSTDN_CACHE_DIR: ${workdir}/cache
         MSTDN_DOWNLOAD_DIR: ${workdir}/download
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
       timeout: 60s
       session:
       - expect_screen:
@@ -1389,6 +1406,7 @@ scenarios:
         MSTDN_CACHE_DIR: ${workdir}/cache
         MSTDN_DOWNLOAD_DIR: ${workdir}/download
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
       timeout: 60s
       session:
       - expect_screen:
@@ -1440,6 +1458,7 @@ scenarios:
         MSTDN_CACHE_DIR: ${workdir}/cache
         MSTDN_DOWNLOAD_DIR: ${workdir}/download
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
       timeout: 60s
       session:
       - expect_screen:
@@ -1513,6 +1532,7 @@ scenarios:
         MSTDN_CACHE_DIR: ${workdir}/cache
         MSTDN_DOWNLOAD_DIR: ${workdir}/download
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
       timeout: 60s
       session:
       - expect_screen:
@@ -1564,6 +1584,7 @@ scenarios:
         MSTDN_CACHE_DIR: ${workdir}/cache
         MSTDN_DOWNLOAD_DIR: ${workdir}/download
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
       timeout: 60s
       session:
       - expect_screen:
@@ -1628,6 +1649,7 @@ scenarios:
         MSTDN_CACHE_DIR: ${workdir}/cache
         MSTDN_DOWNLOAD_DIR: ${workdir}/download
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
       timeout: 60s
       session:
       - expect_screen:
@@ -1740,6 +1762,7 @@ scenarios:
       env:
         MSTDN_CACHE_DIR: 'off'
         MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
       session:
       - expect_screen:
           contains: Home
@@ -1890,3 +1913,189 @@ scenarios:
       - expect_screen: {contains: posted, timeout: 10s}
       - send: q
   - assert: {exit_code: 0}
+
+- name: 'usable: JSON Lines IDs are unique ordered and complete across cursor pages'
+  steps:
+  - run:
+      command: mstdn search "#compatvideo" -n 100 --json
+      timeout: 60s
+  - assert:
+      exit_code: 0
+      stdout:
+        matches: (?m)^\{
+        count: 100
+  - store:
+      name: reference
+      from:
+        stdout:
+          trim: false
+  - run:
+      command: mstdn search "#compatvideo" -n 50 --json
+      timeout: 60s
+  - assert:
+      exit_code: 0
+      stdout:
+        matches: (?m)^\{
+        count: 50
+  - store:
+      name: page1
+      from:
+        stdout:
+          trim: false
+  # The last record's top-level ID precedes language/likeCount, unlike file and user IDs.
+  - store:
+      name: cursor
+      from:
+        stdout:
+          matches: (?m)^\{[^\n]*"id":"([^"\n]+)","(?:language|likeCount)"[^\n]*\}\n?\z
+  - run:
+      command: mstdn search "#compatvideo" -n 50 --json --max-id ${cursor}
+      timeout: 60s
+  - assert:
+      exit_code: 0
+      stdout:
+        matches: (?m)^\{
+        count: 50
+  - store:
+      name: page2
+      from:
+        stdout:
+          trim: false
+  - assert:
+      stdout:
+        json_lines:
+          from:
+          - ${page1}
+          - ${page2}
+          path: $.id
+          unique: true
+          ordered:
+            path: $.createdAt
+            direction: descending
+            type: time
+          set:
+            relation: equals
+            json_lines:
+            - ${reference}
+- name: 'heavy: each visible media post has its own thumbnails'
+  steps:
+  - pty:
+      command: mstdn
+      graphics: kitty
+      rows: 40
+      cols: 120
+      sandbox_home: true
+      env:
+        MSTDN_CACHE_DIR: ${workdir}/cache
+        MSTDN_DOWNLOAD_DIR: ${workdir}/download
+        MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
+      timeout: 120s
+      session:
+      - expect_screen:
+          contains: 1 Home
+          timeout: 10s
+          stable_for: 200ms
+      - send: /
+      - expect_screen:
+          contains: Search · Posts
+          timeout: 10s
+      - send: '#compatregions'
+      - send:
+          key: enter
+      - expect_screen:
+          contains:
+          - pictures099
+          - pictures098
+          images:
+            regions:
+            - after: 'pictures[0-9]{3} #compatpictures #compatregions *$'
+              before: '[☆★].*⟳.*↩'
+              min_count: 4
+          timeout: 30s
+          stable_for: 200ms
+      - expect_screen:
+          line: 40
+          contains: '? help'
+      - send: q
+  - assert:
+      exit_code: 0
+- name: 'heavy: wide graphemes occupy their cells without spilling'
+  steps:
+  - pty:
+      command: mstdn
+      graphics: kitty
+      rows: 40
+      cols: 120
+      sandbox_home: true
+      env:
+        MSTDN_CACHE_DIR: ${workdir}/cache
+        MSTDN_DOWNLOAD_DIR: ${workdir}/download
+        MSTDN_GRAPHICS: kitty
+        NO_COLOR: ''
+      timeout: 120s
+      session:
+      - expect_screen:
+          contains: 1 Home
+          timeout: 10s
+          stable_for: 200ms
+      - send: /
+      - expect_screen:
+          contains: Search · Posts
+          timeout: 10s
+      - send: '#compatunicode'
+      - send:
+          key: enter
+      - expect_screen:
+          contains: 👨‍👩‍👧 👍🏽 🇯🇵 ✈️ 漢字
+          geometry:
+          - left:
+              matches: 👨‍👩‍👧
+              occurrence: 1
+              measure: width
+            op: eq
+            right:
+              value: 2
+          - left:
+              matches: 👨‍👩‍👧 👍🏽
+              occurrence: 1
+              measure: width
+            op: eq
+            right:
+              value: 5
+          - left:
+              matches: 👨‍👩‍👧 👍🏽 🇯🇵
+              occurrence: 1
+              measure: width
+            op: eq
+            right:
+              value: 8
+          - left:
+              matches: 👨‍👩‍👧 👍🏽 🇯🇵 ✈️
+              occurrence: 1
+              measure: width
+            op: eq
+            right:
+              value: 11
+          - left:
+              matches: 👨‍👩‍👧 👍🏽 🇯🇵 ✈️ 漢字
+              occurrence: 1
+              measure: width
+            op: eq
+            right:
+              value: 16
+          - left:
+              matches: 👨‍👩‍👧 👍🏽 🇯🇵 ✈️ 漢字
+              occurrence: 1
+              measure: end_column
+            op: lte
+            right:
+              value: 121
+          timeout: 30s
+          stable_for: 200ms
+      - expect_screen:
+          line: 40
+          contains: '? help'
+      - send: q
+  - assert:
+      exit_code: 0

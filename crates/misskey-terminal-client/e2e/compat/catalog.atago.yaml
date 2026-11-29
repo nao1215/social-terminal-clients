@@ -4162,14 +4162,69 @@ scenarios:
       command: msky note ${env:MSKY_SEED_BLOCKED} --json
   - assert:
       exit_code: 4
-- name: 'usable: gap: JSON Lines unique ordered ID set across pages'
-  skip:
-    env: MSKY_SKIP_GAP
+- name: 'usable: JSON Lines IDs are unique ordered and complete across cursor pages'
   steps:
   - run:
-      command: msky whoami --json
+      command: msky search "#compatcatalog" -n 500 --json
+      timeout: 60s
   - assert:
       exit_code: 0
+      stdout:
+        matches: (?m)^\{
+        count: 500
+  - store:
+      name: reference
+      from:
+        stdout:
+          trim: false
+  - run:
+      command: msky search "#compatcatalog" -n 250 --json
+      timeout: 60s
+  - assert:
+      exit_code: 0
+      stdout:
+        matches: (?m)^\{
+        count: 250
+  - store:
+      name: page1
+      from:
+        stdout:
+          trim: false
+  # The last record's top-level ID precedes language/likeCount, unlike file and user IDs.
+  - store:
+      name: cursor
+      from:
+        stdout:
+          matches: (?m)^\{[^\n]*"id":"([^"\n]+)","(?:language|likeCount)"[^\n]*\}\n?\z
+  - run:
+      command: msky search "#compatcatalog" -n 250 --json --until-id ${cursor}
+      timeout: 60s
+  - assert:
+      exit_code: 0
+      stdout:
+        matches: (?m)^\{
+        count: 250
+  - store:
+      name: page2
+      from:
+        stdout:
+          trim: false
+  - assert:
+      stdout:
+        json_lines:
+          from:
+          - ${page1}
+          - ${page2}
+          path: $.id
+          unique: true
+          ordered:
+            path: $.createdAt
+            direction: descending
+            type: time
+          set:
+            relation: equals
+            json_lines:
+            - ${reference}
 - name: 'usable: specified notes reach only the chosen recipient'
   steps:
   - run:
@@ -4234,12 +4289,50 @@ scenarios:
       command: msky post private --to @compat_user --json
   - assert:
       exit_code: 1
-- name: 'heavy: gap: each visible media post has its own thumbnail'
-  skip:
-    env: MSKY_SKIP_GAP
+- name: 'heavy: each visible media post has its own thumbnails'
   steps:
-  - run:
-      command: msky whoami --json
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 40
+      cols: 120
+      sandbox_home: true
+      env:
+        NO_COLOR: ''
+        # The media account blocks the admin for the visibility scenarios.
+        MSKY_TOKEN: ${env:MSKY_THIRD_TOKEN}
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        MSKY_DOWNLOAD_DIR: ${workdir}/downloads
+      timeout: 120s
+      session:
+      - expect_screen:
+          contains: 1 Home
+          timeout: 10s
+          stable_for: 200ms
+      - send: /
+      - expect_screen:
+          contains: Search · Posts
+          timeout: 10s
+      - send: '#compatregions'
+      - send:
+          key: enter
+      - expect_screen:
+          contains:
+          - compat-picture-099
+          - compat-picture-098
+          images:
+            regions:
+            - after: 'compat-picture-[0-9]{3} #compatregions *$'
+              before: '[♡♥].*⟳.*↩'
+              min_count: 4
+          timeout: 30s
+          stable_for: 200ms
+      - expect_screen:
+          line: 40
+          contains: '? help'
+      - send: q
   - assert:
       exit_code: 0
 - name: 'heavy: selected MP4 plays inline and resumes after settings'
@@ -4302,12 +4395,78 @@ scenarios:
           contains:
           - similar_to: ${env:MSKY_SEED_VIDEO_LAST_FRAME}
             max_diff: 0.025
-- name: 'heavy: gap: grapheme cell spill detection needs screen geometry predicates'
-  skip:
-    env: MSKY_SKIP_GAP
+- name: 'heavy: wide graphemes occupy their cells without spilling'
   steps:
-  - run:
-      command: msky whoami --json
+  - pty:
+      command: msky
+      graphics: kitty
+      rows: 40
+      cols: 120
+      sandbox_home: true
+      env:
+        NO_COLOR: ''
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+        MSKY_CACHE_DIR: 'off'
+        MSKY_SERVERS_URL: 'off'
+        MSKY_DOWNLOAD_DIR: ${workdir}/downloads
+      timeout: 120s
+      session:
+      - expect_screen:
+          contains: 1 Home
+          timeout: 10s
+          stable_for: 200ms
+      - send: /
+      - expect_screen:
+          contains: Search · Posts
+          timeout: 10s
+      - send: compat-unicode
+      - send:
+          key: enter
+      - expect_screen:
+          contains: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵 ☀️ 漢字
+          geometry:
+          - left:
+              matches: compat-unicode 👨‍👩‍👧
+              measure: width
+            op: eq
+            right:
+              value: 17
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽
+              measure: width
+            op: eq
+            right:
+              value: 20
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵
+              measure: width
+            op: eq
+            right:
+              value: 23
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵 ☀️
+              measure: width
+            op: eq
+            right:
+              value: 26
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵 ☀️ 漢字
+              measure: width
+            op: eq
+            right:
+              value: 31
+          - left:
+              matches: compat-unicode 👨‍👩‍👧 👍🏽 🇯🇵 ☀️ 漢字
+              measure: end_column
+            op: lte
+            right:
+              value: 121
+          timeout: 30s
+          stable_for: 200ms
+      - expect_screen:
+          line: 40
+          contains: '? help'
+      - send: q
   - assert:
       exit_code: 0
 - name: 'speed: gap: per-expect latency and distinct video frame measurements'

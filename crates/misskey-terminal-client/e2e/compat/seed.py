@@ -93,7 +93,7 @@ def seed(host, accounts, work, meta):
     api(host, "notes/create", {"i": video_user["token"], "renoteId": texts[1]})
     for i in range(media_count):
         note(video_user, f"compat-video-{i:03}", fileIds=[film])
-        note(picture_user, f"compat-picture-{i:03}", fileIds=pics)
+        note(picture_user, f"compat-picture-{i:03}" + (" #compatregions" if i >= 98 else ""), fileIds=pics)
     data["video_first"] = api(host, "users/notes", {"i": token, "userId": video_user["id"], "limit": 1})[0]["id"]
     data["picture_first"] = api(host, "users/notes", {"i": token, "userId": picture_user["id"], "limit": 1})[0]["id"]
     data["deep_root"] = note(admin, "compat-deep-root")

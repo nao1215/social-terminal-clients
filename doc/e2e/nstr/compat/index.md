@@ -1,4 +1,4 @@
 # atago Behavior Specs: Index
-1 suite · 15 scenarios
+1 suite · 18 scenarios
 ## Documents
-- [nstr live relay catalog](relays.md): 15 scenarios
+- [nstr live relay catalog](relays.md): 18 scenarios

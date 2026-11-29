@@ -249,3 +249,180 @@ scenarios:
             - expect_screen: { images: { min_count: 1 }, timeout: 10s }
             - send: q
       - assert: { exit_code: 0, duration: { lt: 20s } }
+
+  - name: 'usable: JSON Lines IDs are unique ordered and complete across cursor pages'
+    steps:
+    - run:
+        command: nstr search "#text" -n 100 --json
+        timeout: 60s
+        env: &id001
+          NSTR_CONFIG_DIR: ${env:NSTR_COMPAT_CONFIG}
+          TZ: UTC
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: (?m)^\{
+          count: 100
+    - store:
+        name: reference
+        from:
+          stdout:
+            trim: false
+    - run:
+        command: nstr search "#text" -n 50 --json
+        timeout: 60s
+        env: *id001
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: (?m)^\{
+          count: 50
+    - store:
+        name: page1
+        from:
+          stdout:
+            trim: false
+    - store:
+        name: cursor
+        from:
+          stdout:
+            matches: (?m)^\{[^\n]*"createdAt":"([^"\n]+)"[^\n]*\}\n?\z
+    - run:
+        command: nstr search "#text" -n 50 --json --before ${cursor}
+        timeout: 60s
+        env: *id001
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: (?m)^\{
+          count: 50
+    - store:
+        name: page2
+        from:
+          stdout:
+            trim: false
+    - assert:
+        stdout:
+          json_lines:
+            from:
+            - ${page1}
+            - ${page2}
+            path: $.id
+            unique: true
+            ordered:
+              path: $.createdAt
+              direction: descending
+              type: time
+            set:
+              relation: equals
+              json_lines:
+              - ${reference}
+  - name: 'heavy: each visible media post has its own thumbnails'
+    steps:
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 40
+        cols: 120
+        sandbox_home: true
+        env:
+          NO_COLOR: ''
+          NSTR_CONFIG_DIR: ${env:NSTR_COMPAT_CONFIG}
+          LC_ALL: en_US.UTF-8
+        timeout: 120s
+        session:
+        - expect_screen:
+            contains: 1 Home
+            timeout: 10s
+            stable_for: 200ms
+        - send: /
+        - expect_screen:
+            contains: ╭ Search
+            timeout: 10s
+        - send: '#regions'
+        - send:
+            key: enter
+        - expect_screen:
+            contains:
+            - pictures 099
+            - pictures 098
+            images:
+              regions:
+              - after: 'pictures [0-9]{3} *$'
+                before: '[♡♥].*⟳'
+                min_count: 4
+            timeout: 30s
+            stable_for: 200ms
+        - expect_screen:
+            line: 40
+            contains: '? help'
+        - send: q
+    - assert:
+        exit_code: 0
+
+  - name: 'heavy: wide graphemes occupy their cells without spilling'
+    steps:
+    - pty:
+        command: nstr
+        graphics: kitty
+        rows: 40
+        cols: 120
+        sandbox_home: true
+        env:
+          NO_COLOR: ''
+          NSTR_CONFIG_DIR: ${env:NSTR_COMPAT_CONFIG}
+          LC_ALL: en_US.UTF-8
+        timeout: 120s
+        session:
+        - expect_screen:
+            contains: 1 Home
+            timeout: 10s
+            stable_for: 200ms
+        - send: /
+        - expect_screen:
+            contains: ╭ Search
+            timeout: 10s
+        - send: '#media-1'
+        - send:
+            key: enter
+        - expect_screen:
+            contains: text 000 CJK 日本語 👨‍👩‍👧 👍🏽 🇯🇵 ✈️
+            geometry:
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧
+                measure: width
+              op: eq
+              right:
+                value: 22
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧 👍🏽
+                measure: width
+              op: eq
+              right:
+                value: 25
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧 👍🏽 🇯🇵
+                measure: width
+              op: eq
+              right:
+                value: 28
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧 👍🏽 🇯🇵 ✈️
+                measure: width
+              op: eq
+              right:
+                value: 31
+            - left:
+                matches: text 000 CJK 日本語 👨‍👩‍👧 👍🏽 🇯🇵 ✈️
+                measure: end_column
+              op: lte
+              right:
+                value: 121
+            timeout: 30s
+            stable_for: 200ms
+        - expect_screen:
+            line: 40
+            contains: '? help'
+        - send: q
+    - assert:
+        exit_code: 0

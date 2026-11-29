@@ -144,6 +144,9 @@ pub(crate) enum Command {
     /// Notes that match QUERY, newest first.
     Search {
         query: String,
+        /// Continue with notes older than this note ID (exclusive).
+        #[arg(long)]
+        until_id: Option<String>,
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
     },
@@ -616,7 +619,11 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
         Command::Chat { actor, text, limit } => {
             more::chat(ctx, out, actor.as_deref(), text, limit, &mut io::stdin())
         }
-        Command::Search { query, limit } => search(ctx, out, &query, limit),
+        Command::Search {
+            query,
+            limit,
+            until_id,
+        } => search(ctx, out, &query, limit, until_id.as_deref()),
         Command::Download { note, output } => {
             download_note(ctx, out, &note, &download::download_dir(output)?)
         }
@@ -979,7 +986,13 @@ fn show_note(ctx: &Ctx, out: &mut dyn Write, note: &str) -> Result<()> {
     print_notes(ctx, out, client.origin(), std::slice::from_ref(&n))
 }
 
-fn search(ctx: &Ctx, out: &mut dyn Write, query: &str, limit: usize) -> Result<()> {
+fn search(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    query: &str,
+    limit: usize,
+    until_id: Option<&str>,
+) -> Result<()> {
     if query.trim().is_empty() {
         return Err(Error::usage("the search query is empty"));
     }
@@ -988,7 +1001,7 @@ fn search(ctx: &Ctx, out: &mut dyn Write, query: &str, limit: usize) -> Result<(
         limit,
         false,
         |_| true,
-        |n, until| client.search(query, n, until),
+        |n, until| client.search(query, n, until.or(until_id)),
     )?;
     print_notes(ctx, out, client.origin(), &notes)
 }
@@ -1707,6 +1720,29 @@ mod tests {
     }
 
     #[test]
+    fn search_cursor_starts_older_and_advances_on_later_requests() {
+        let (url, log) = serve(Arc::new(|_, body, _| {
+            let v: Value = serde_json::from_str(body).unwrap();
+            match v["untilId"].as_str() {
+                Some("n3") => reply(200, r#"[{"id":"n2","user":{"username":"alice"}}]"#),
+                Some("n2") => reply(200, r#"[{"id":"n1","user":{"username":"alice"}}]"#),
+                _ => reply(200, "[]"),
+            }
+        }));
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = ctx_of(&url, dir.path(), true);
+        let mut out = Vec::new();
+        search(&ctx, &mut out, "#catalog", 2, Some("n3")).unwrap();
+        let out = String::from_utf8(out).unwrap();
+        let ids: Vec<Value> = out
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap()["id"].clone())
+            .collect();
+        assert_eq!(ids, vec![json!("n2"), json!("n1")]);
+        assert_eq!(log.lock().unwrap().len(), 2);
+    }
+
+    #[test]
     fn an_empty_query_is_refused_before_anything_is_asked() {
         let ctx = Ctx {
             origin: "http://127.0.0.1:9".into(),
@@ -1715,7 +1751,7 @@ mod tests {
             accounts: Err(Error::io("no config directory")),
             env_token: None,
         };
-        let e = search(&ctx, &mut Vec::new(), "  ", 5).unwrap_err();
+        let e = search(&ctx, &mut Vec::new(), "  ", 5, None).unwrap_err();
         assert_eq!(e.kind(), crate::error::Kind::Usage);
     }
 

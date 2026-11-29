@@ -57,7 +57,7 @@ class Reports(unittest.TestCase):
             root = Path(temporary)
             run = {"client": "msky", "server": "misskey", "version": "2025.12.0",
                    "group": "core", "started_at": "2026-11-28T12:00:00Z", "exit_code": code,
-                   "revision": "abc123", "atago": "atago v0.28.0", "report": "atago.json"}
+                   "revision": "abc123", "atago": "atago v0.29.1", "report": "atago.json"}
             (root / "run.json").write_text(json.dumps(run))
             if report is not None:
                 (root / "atago.json").write_text(json.dumps(report))

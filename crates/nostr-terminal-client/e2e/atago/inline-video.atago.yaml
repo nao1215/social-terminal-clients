@@ -26,6 +26,9 @@ scenarios:
           contains: Selected inline clip
           images:
             min_count: 2
+            # The playing frame is wider than either cached thumbnail.
+            contains:
+            - min_width: 161
           stable_for: 1200ms
       - send: j
       - expect_screen:
@@ -95,6 +98,9 @@ scenarios:
           contains: Selected inline clip
           images:
             min_count: 2
+            # The playing frame is wider than either cached thumbnail.
+            contains:
+            - min_width: 161
           stable_for: 1200ms
       - send: s
       - expect_screen:

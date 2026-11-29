@@ -396,6 +396,26 @@ impl Images {
         }
     }
 
+    /// Install a decoded and encoded fixture without starting any workers.
+    #[cfg(any(test, feature = "test-support"))]
+    pub(crate) fn seed_picture(&mut self, url: &str, size: Size) {
+        let picture = DynamicImage::new_rgb8(
+            u32::from(size.width) * u32::from(self.cell.0),
+            u32::from(size.height) * u32::from(self.cell.1),
+        );
+        if let Ok(encoded) = self
+            .picker
+            .new_protocol(picture.clone(), size, Resize::Fit(None))
+        {
+            self.slots
+                .insert(url.into(), (Slot::Ready(Arc::new(picture)), 0));
+            self.protocols.insert(
+                (url.into(), size.width, size.height),
+                Encoded::Ready(Box::new(encoded)),
+            );
+        }
+    }
+
     /// For a terminal that cannot show pictures: every picture is left out.
     /// Nothing is ever loaded, so no thread is started for it.
     pub fn none() -> Self {

@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 15 scenarios
+1 suite · 18 scenarios
 ## Contents
-- [nstr live relay catalog](#nstr-live-relay-catalog): 15 scenarios
+- [nstr live relay catalog](#nstr-live-relay-catalog): 18 scenarios
   - [usable: generated identity and ordered contact timeline](#scenario-usable-generated-identity-and-ordered-contact-timeline)
   - [behavior: repeated multi-page reads are byte-identical](#scenario-behavior-repeated-multi-page-reads-are-byte-identical)
   - [heavy: 806 notifications including 802 mentions reach the end](#scenario-heavy-806-notifications-including-802-mentions-reach-the-end)
@@ -18,6 +18,9 @@
   - [speed: search 100 hashtag notes under 10s](#scenario-speed-search-100-hashtag-notes-under-10s)
   - [speed: publish a picture URL under 10s](#scenario-speed-publish-a-picture-url-under-10s)
   - [speed: first paint and first picture session](#scenario-speed-first-paint-and-first-picture-session)
+  - [usable: JSON Lines IDs are unique ordered and complete across cursor pages](#scenario-usable-json-lines-ids-are-unique-ordered-and-complete-across-cursor-pages)
+  - [heavy: each visible media post has its own thumbnails](#scenario-heavy-each-visible-media-post-has-its-own-thumbnails)
+  - [heavy: wide graphemes occupy their cells without spilling](#scenario-heavy-wide-graphemes-occupy-their-cells-without-spilling)
 
 ## nstr live relay catalog
 Source: `crates/nostr-terminal-client/e2e/compat/relays.atago.yaml`
@@ -315,3 +318,62 @@ nstr post "catalog picture ${env:NSTR_COMPAT_MEDIA}/picture-0.png" --json
 #### Then
 - exit code is `0`
 - completes in under 20s
+
+### Scenario: usable: JSON Lines IDs are unique ordered and complete across cursor pages
+#### Given
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+nstr search "#text" -n 100 --json
+# capture ${reference} from stdout
+nstr search "#text" -n 50 --json
+# capture ${page1} from stdout
+# capture ${cursor} from stdout
+nstr search "#text" -n 50 --json --before ${cursor}
+# capture ${page2} from stdout
+```
+
+#### Then
+- after `nstr search "#text" -n 100 --json`:
+  - exit code is `0`
+  - stdout matches `/(?m)^\{/` exactly 100 times
+- after `nstr search "#text" -n 50 --json`:
+  - exit code is `0`
+  - stdout matches `/(?m)^\{/` exactly 50 times
+- after `nstr search "#text" -n 50 --json --before ${cursor}`:
+  - exit code is `0`
+  - stdout matches `/(?m)^\{/` exactly 50 times
+  - stdout has valid JSON on every line across 2 captured streams with one value at "$.id" per line, all unique, ordered descending as time by $.createdAt, whose set equals the reference set
+
+### Scenario: heavy: each visible media post has its own thumbnails
+#### Given
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+# interactive (pty): nstr
+```
+
+#### Then
+- exit code is `0`
+
+### Scenario: heavy: wide graphemes occupy their cells without spilling
+#### Given
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+# interactive (pty): nstr
+```
+
+#### Then
+- exit code is `0`

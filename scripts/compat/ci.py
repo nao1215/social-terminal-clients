@@ -22,7 +22,8 @@ def main():
     # A failed retry must never inherit a previous run's successful report.
     for filename in ("run.json", "atago.json", "seed.json", "responses.json", server + ".json", server + "-server.json"):
         (directory / filename).unlink(missing_ok=True)
-    env = dict(os.environ, COMPAT_GROUP=group)
+    # Native Kitty placements need color IDs even when the caller disables color.
+    env = dict(os.environ, COMPAT_GROUP=group, NO_COLOR="")
     record = {"client": client, "server": server, "group": group,
               "started_at": datetime.now(timezone.utc).isoformat(),
               "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),

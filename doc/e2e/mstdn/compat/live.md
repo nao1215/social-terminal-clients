@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 42 scenarios
+1 suite · 45 scenarios
 ## Contents
-- [mstdn live catalog](#mstdn-live-catalog): 42 scenarios
+- [mstdn live catalog](#mstdn-live-catalog): 45 scenarios
   - [usable: token identity](#scenario-usable-token-identity)
   - [usable: home timeline newest page](#scenario-usable-home-timeline-newest-page)
   - [usable: local timeline newest page](#scenario-usable-local-timeline-newest-page)
@@ -45,6 +45,9 @@
   - [heavy: Unicode text name and alt text survive JSON](#scenario-heavy-unicode-text-name-and-alt-text-survive-json)
   - [heavy: published video byte limit and one over](#scenario-heavy-published-video-byte-limit-and-one-over)
   - [usable: unsupported quote policy preserves the draft and permits recovery](#scenario-usable-unsupported-quote-policy-preserves-the-draft-and-permits-recovery)
+  - [usable: JSON Lines IDs are unique ordered and complete across cursor pages](#scenario-usable-json-lines-ids-are-unique-ordered-and-complete-across-cursor-pages)
+  - [heavy: each visible media post has its own thumbnails](#scenario-heavy-each-visible-media-post-has-its-own-thumbnails)
+  - [heavy: wide graphemes occupy their cells without spilling](#scenario-heavy-wide-graphemes-occupy-their-cells-without-spilling)
 
 ## mstdn live catalog
 Source: `crates/mastodon-terminal-client/e2e/compat/live.atago.yaml`
@@ -675,6 +678,57 @@ mstdn --json post "over video bytes" --video "${env:MSTDN_COMPAT_SEED}/over-vide
 
 ### Scenario: usable: unsupported quote policy preserves the draft and permits recovery
 _only when env MSTDN_NO_QUOTE_POLICY is set_
+#### When
+
+```shell
+# interactive (pty): mstdn
+```
+
+#### Then
+- exit code is `0`
+
+### Scenario: usable: JSON Lines IDs are unique ordered and complete across cursor pages
+#### When
+
+```shell
+mstdn search "#compatvideo" -n 100 --json
+# capture ${reference} from stdout
+mstdn search "#compatvideo" -n 50 --json
+# capture ${page1} from stdout
+# capture ${cursor} from stdout
+mstdn search "#compatvideo" -n 50 --json --max-id ${cursor}
+# capture ${page2} from stdout
+```
+
+#### Then
+- after `mstdn search "#compatvideo" -n 100 --json`:
+  - exit code is `0`
+  - stdout matches `/(?m)^\{/` exactly 100 times
+- after `mstdn search "#compatvideo" -n 50 --json`:
+  - exit code is `0`
+  - stdout matches `/(?m)^\{/` exactly 50 times
+- after `mstdn search "#compatvideo" -n 50 --json --max-id ${cursor}`:
+  - exit code is `0`
+  - stdout matches `/(?m)^\{/` exactly 50 times
+  - stdout has valid JSON on every line across 2 captured streams with one value at "$.id" per line, all unique, ordered descending as time by $.createdAt, whose set equals the reference set
+
+### Scenario: heavy: each visible media post has its own thumbnails
+#### Given
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+# interactive (pty): mstdn
+```
+
+#### Then
+- exit code is `0`
+
+### Scenario: heavy: wide graphemes occupy their cells without spilling
+#### Given
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
 #### When
 
 ```shell

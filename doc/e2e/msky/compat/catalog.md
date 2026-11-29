@@ -42,11 +42,11 @@
   - [behavior: missing permission is not unsupported](#scenario-behavior-missing-permission-is-not-unsupported)
   - [behavior: deleted post](#scenario-behavior-deleted-post)
   - [behavior: blocked followers-only post is not exposed](#scenario-behavior-blocked-followers-only-post-is-not-exposed)
-  - [usable: gap: JSON Lines unique ordered ID set across pages](#scenario-usable-gap-json-lines-unique-ordered-id-set-across-pages)
+  - [usable: JSON Lines IDs are unique ordered and complete across cursor pages](#scenario-usable-json-lines-ids-are-unique-ordered-and-complete-across-cursor-pages)
   - [usable: specified notes reach only the chosen recipient](#scenario-usable-specified-notes-reach-only-the-chosen-recipient)
-  - [heavy: gap: each visible media post has its own thumbnail](#scenario-heavy-gap-each-visible-media-post-has-its-own-thumbnail)
+  - [heavy: each visible media post has its own thumbnails](#scenario-heavy-each-visible-media-post-has-its-own-thumbnails)
   - [heavy: selected MP4 plays inline and resumes after settings](#scenario-heavy-selected-mp4-plays-inline-and-resumes-after-settings)
-  - [heavy: gap: grapheme cell spill detection needs screen geometry predicates](#scenario-heavy-gap-grapheme-cell-spill-detection-needs-screen-geometry-predicates)
+  - [heavy: wide graphemes occupy their cells without spilling](#scenario-heavy-wide-graphemes-occupy-their-cells-without-spilling)
   - [speed: gap: per-expect latency and distinct video frame measurements](#scenario-speed-gap-per-expect-latency-and-distinct-video-frame-measurements)
   - [behavior: gap: real-server request tracing for writes sent exactly once](#scenario-behavior-gap-real-server-request-tracing-for-writes-sent-exactly-once)
   - [behavior: gap: federation requires more than one server](#scenario-behavior-gap-federation-requires-more-than-one-server)
@@ -704,19 +704,35 @@ msky note ${env:MSKY_SEED_BLOCKED} --json
 #### Then
 - exit code is `4`
 
-### Scenario: usable: gap: JSON Lines unique ordered ID set across pages
-_skipped when env MSKY_SKIP_GAP is set_
+### Scenario: usable: JSON Lines IDs are unique ordered and complete across cursor pages
 #### Given
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### When
 
 ```shell
-msky whoami --json
+msky search "#compatcatalog" -n 500 --json
+# capture ${reference} from stdout
+msky search "#compatcatalog" -n 250 --json
+# capture ${page1} from stdout
+# capture ${cursor} from stdout
+msky search "#compatcatalog" -n 250 --json --until-id ${cursor}
+# capture ${page2} from stdout
 ```
 
 #### Then
-- exit code is `0`
+- after `msky search "#compatcatalog" -n 500 --json`:
+  - exit code is `0`
+  - stdout matches `/(?m)^\{/` exactly 500 times
+- after `msky search "#compatcatalog" -n 250 --json`:
+  - exit code is `0`
+  - stdout matches `/(?m)^\{/` exactly 250 times
+- after `msky search "#compatcatalog" -n 250 --json --until-id ${cursor}`:
+  - exit code is `0`
+  - stdout matches `/(?m)^\{/` exactly 250 times
+  - stdout has valid JSON on every line across 2 captured streams with one value at "$.id" per line, all unique, ordered descending as time by $.createdAt, whose set equals the reference set
 
 ### Scenario: usable: specified notes reach only the chosen recipient
 #### Given
@@ -763,15 +779,14 @@ msky post private --to @compat_user --json
 - after `msky post private --to @compat_user --json`:
   - exit code is `1`
 
-### Scenario: heavy: gap: each visible media post has its own thumbnail
-_skipped when env MSKY_SKIP_GAP is set_
+### Scenario: heavy: each visible media post has its own thumbnails
 #### Given
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### When
 
 ```shell
-msky whoami --json
+# interactive (pty): msky
 ```
 
 #### Then
@@ -791,15 +806,14 @@ msky whoami --json
 - exit code is `0`
 - rendered screen shows an image like ${env:MSKY_SEED_VIDEO_LAST_FRAME}
 
-### Scenario: heavy: gap: grapheme cell spill detection needs screen geometry predicates
-_skipped when env MSKY_SKIP_GAP is set_
+### Scenario: heavy: wide graphemes occupy their cells without spilling
 #### Given
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### When
 
 ```shell
-msky whoami --json
+# interactive (pty): msky
 ```
 
 #### Then

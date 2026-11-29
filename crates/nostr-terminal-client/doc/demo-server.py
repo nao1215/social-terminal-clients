@@ -46,10 +46,7 @@ class Media(BaseHTTPRequestHandler):
 
     def do_GET(self):
         name = urlsplit(self.path).path.removeprefix("/media/")
-        avatars = {f"avatar-{i}.jpg": name for i, name in enumerate(("alice.jpg", "bob.jpg", "carol.jpg", "owl.jpg"))}
-        if name in avatars:
-            data = (DOC.parents[1] / "bluesky-terminal-client/doc/demo" / avatars[name]).read_bytes()
-        elif name in ("scene.jpg", "scene.mp4"):
+        if name in ("scene.jpg", "scene.mp4", *(f"avatar-{i}.jpg" for i in range(4))):
             data = (DOC / "demo" / name).read_bytes()
         else:
             self.send_error(404)
@@ -124,15 +121,14 @@ def main():
     server.daemon_threads = True
     address = f"ws://127.0.0.1:{server.server_address[1]}/"
     origin = f"http://127.0.0.1:{media.server_port}"
-    avatar_origin = None
-    if directory := os.environ.get("NSTR_DEMO_TLS_DIR"):
-        tls_spec = importlib.util.spec_from_file_location("avatar_tls", DOC.parent / "e2e/atago/testdata/avatar_tls.py")
-        tls = importlib.util.module_from_spec(tls_spec)
-        tls_spec.loader.exec_module(tls)
-        avatars = relay.LoopbackHTTPServer(("127.0.0.1", 0), Media)
-        tls.enable(avatars, directory)
-        threading.Thread(target=avatars.serve_forever, daemon=True).start()
-        avatar_origin = f"https://127.0.0.1:{avatars.server_port}"
+    directory = os.environ.get("NSTR_DEMO_TLS_DIR") or str(portfile.parent / "tls")
+    tls_spec = importlib.util.spec_from_file_location("avatar_tls", DOC.parent / "e2e/atago/testdata/avatar_tls.py")
+    tls = importlib.util.module_from_spec(tls_spec)
+    tls_spec.loader.exec_module(tls)
+    avatars = relay.LoopbackHTTPServer(("127.0.0.1", 0), Media)
+    tls.enable(avatars, directory)
+    threading.Thread(target=avatars.serve_forever, daemon=True).start()
+    avatar_origin = f"https://127.0.0.1:{avatars.server_port}"
     server.events, public = events(origin, address, avatar_origin)
     server.notice = False
     server.reject = "restricted: read-only demo"

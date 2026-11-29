@@ -65,6 +65,7 @@ repost
 repost [hidden alias renote]
 search
 search --limit (-n)
+search --until-id
 servers
 servers --limit (-n)
 thread

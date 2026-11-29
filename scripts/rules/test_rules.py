@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """Tests of the rule scripts: each catches what it is for and lets the rest through."""
 
+import contextlib
+import io
+import os
 import subprocess
 import sys
 import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import cli  # noqa: E402
 import docs  # noqa: E402
+import e2e_docs  # noqa: E402
 import trailers  # noqa: E402
 
 
@@ -143,6 +148,35 @@ class FastScript(unittest.TestCase):
         Path(f.name).unlink()
         self.assertEqual(out.returncode, 1)
         self.assertIn("Claude-Session", out.stderr)
+
+
+class RunnerVersion(unittest.TestCase):
+    def check(self, version, override=None):
+        environment = {} if override is None else {"STC_E2E_DOCS_ATAGO_VERSION": override}
+        with patch.dict(os.environ, environment, clear=True), \
+             patch("sys.argv", ["e2e_docs.py"]), \
+             patch.object(e2e_docs.subprocess, "check_output", return_value=version), \
+             patch.object(e2e_docs, "generate") as generate, \
+             patch.object(e2e_docs, "tree", return_value={}), \
+             contextlib.redirect_stdout(io.StringIO()), \
+             contextlib.redirect_stderr(io.StringIO()):
+            try:
+                result = e2e_docs.main()
+            except SystemExit as error:
+                result = error.code
+            return result, generate.called
+
+    def test_pinned_release(self):
+        self.assertEqual(self.check("atago v0.29.1"), (0, True))
+
+    def test_old_release_and_dev_require_opt_in(self):
+        for version in ["atago v0.29.0", "atago dev", "atago v0.29.0-dev"]:
+            with self.subTest(version=version):
+                self.assertEqual(self.check(version), (1, False))
+
+    def test_override_is_an_exact_version(self):
+        self.assertEqual(self.check("atago dev", "atago dev"), (0, True))
+        self.assertEqual(self.check("atago dev", "atago v0.29.0-dev"), (1, False))
 
 
 if __name__ == "__main__":

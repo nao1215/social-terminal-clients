@@ -374,7 +374,7 @@ fn out_of(f: impl FnOnce(&mut Vec<u8>) -> Result<()>) -> (Result<()>, String) {
 fn an_empty_query_is_refused_before_anything_is_asked() {
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx_of("http://127.0.0.1:9", dir.path(), false);
-    let e = search(&ctx, &mut Vec::new(), "  ", 5).unwrap_err();
+    let e = search(&ctx, &mut Vec::new(), "  ", 5, None).unwrap_err();
     assert_eq!(e.kind(), Kind::Usage);
 }
 
@@ -397,18 +397,18 @@ fn search_reads_a_hashtag_for_anyone_and_text_for_an_account() {
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx_of(&url, dir.path(), true);
     let host = api::authority(&url).to_string();
-    let e = search(&ctx, &mut Vec::new(), "猫 🐈", 5).unwrap_err();
+    let e = search(&ctx, &mut Vec::new(), "猫 🐈", 5, None).unwrap_err();
     assert_eq!(e.kind(), Kind::Usage);
     assert_eq!(
         e.message(),
         format!("{host} searches the text of posts only for an account that is logged in")
     );
     assert!(log.lock().unwrap().is_empty());
-    let (r, out) = out_of(|o| search(&ctx, o, "#rust", 1));
+    let (r, out) = out_of(|o| search(&ctx, o, "#rust", 1, None));
     r.unwrap();
     assert!(out.contains("\"id\":\"t1\""), "{out}");
     save(dir.path(), &url, "me");
-    let (r, out) = out_of(|o| search(&ctx, o, "猫", 5));
+    let (r, out) = out_of(|o| search(&ctx, o, "猫", 5, None));
     r.unwrap();
     assert_eq!(out.lines().count(), 3, "{out}");
     let log = log.lock().unwrap();
@@ -1018,4 +1018,26 @@ fn a_code_not_taken_saves_nothing(
     )
     .unwrap_err();
     assert_eq!(e.message(), "no code was given");
+}
+
+#[test]
+fn search_cursor_starts_older_and_advances_on_later_requests() {
+    let (url, log) = serve(Arc::new(|call, _| match call.query("max_id").as_deref() {
+        Some("s3") => reply(200, r#"[{"id":"s2"}]"#),
+        Some("s2") => reply(200, r#"[{"id":"s1"}]"#),
+        _ => reply(200, "[]"),
+    }));
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = ctx_of(&url, dir.path(), true);
+    let (r, out) = out_of(|o| search(&ctx, o, "#rust", 2, Some("s3")));
+    r.unwrap();
+    let ids: Vec<Value> = out
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap()["id"].clone())
+        .collect();
+    assert_eq!(ids, vec![json!("s2"), json!("s1")]);
+    assert_eq!(log.lock().unwrap().len(), 2);
+    let err = search(&ctx, &mut Vec::new(), "words", 2, Some("s3")).unwrap_err();
+    assert_eq!(err.kind(), Kind::Usage);
+    assert_eq!(log.lock().unwrap().len(), 2);
 }

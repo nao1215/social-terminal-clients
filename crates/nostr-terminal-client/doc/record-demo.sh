@@ -9,7 +9,7 @@ done
 : "${DISPLAY:?An X11 display is required}"
 [ "$#" -eq 0 ] || { echo "usage: $0" >&2; exit 2; }
 OUT=$(pwd)/doc/demo/demo.gif
-cargo build --release --locked -p nostr-terminal-client
+cargo build --release --locked -p nostr-terminal-client --features terminal-kit/test-support
 TARGET=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
 BIN=$TARGET/release/nstr
 WORK=$(mktemp -d)
@@ -37,7 +37,7 @@ done
 [ -s "$WORK/port" ] || { cat "$WORK/server.log" >&2; echo "Demo server timed out" >&2; exit 1; }
 # Drop inherited account, proxy and browser variables. Only X11 authorization
 # is passed through. Both kitty and the client get a disposable HOME.
-env -i PATH="$PATH" HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/config"   XDG_CACHE_HOME="$WORK/cache" XDG_DATA_HOME="$WORK/data"   DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"   LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC LIBGL_ALWAYS_SOFTWARE=1   NSTR_CONFIG_DIR="$WORK/cfg"   kitty --config NONE -o linux_display_server=x11 -o remember_window_size=no     -o initial_window_width=1120 -o initial_window_height=760     -o font_family="DejaVu Sans Mono" -o font_size=11     -o confirm_os_window_close=0 -o allow_remote_control=yes     -o cursor_blink_interval=0 -o window_padding_width=0     --listen-on "$SOCK" --class nstrdemo --title nstr     --directory "$WORK/home" "$BIN" &
+env -i PATH="$PATH" HOME="$WORK/home" XDG_CONFIG_HOME="$WORK/config"   XDG_CACHE_HOME="$WORK/cache" XDG_DATA_HOME="$WORK/data"   DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"   LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC LIBGL_ALWAYS_SOFTWARE=1   NSTR_CONFIG_DIR="$WORK/cfg" TERMINAL_KIT_TEST_CA="$WORK/tls/ca.pem"   kitty --config NONE -o linux_display_server=x11 -o remember_window_size=no     -o initial_window_width=1120 -o initial_window_height=760     -o font_family="DejaVu Sans Mono" -o font_size=11     -o confirm_os_window_close=0 -o allow_remote_control=yes     -o cursor_blink_interval=0 -o window_padding_width=0     --listen-on "$SOCK" --class nstrdemo --title nstr     --directory "$WORK/home" "$BIN" &
 KPID=$!
 W=""
 for _ in $(seq 1 100); do

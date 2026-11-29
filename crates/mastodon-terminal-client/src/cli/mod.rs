@@ -185,6 +185,9 @@ pub(crate) enum Command {
     /// and those of accounts that opted in).
     Search {
         query: String,
+        /// Continue a hashtag search with posts older than this ID (exclusive).
+        #[arg(long, conflicts_with = "accounts")]
+        max_id: Option<String>,
         /// Search accounts instead of posts.
         #[arg(long)]
         accounts: bool,
@@ -608,11 +611,12 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             query,
             limit,
             accounts,
+            max_id,
         } => {
             if accounts {
                 more::search_accounts(ctx, out, &query, limit)
             } else {
-                search(ctx, out, &query, limit)
+                search(ctx, out, &query, limit, max_id.as_deref())
             }
         }
         Command::Download { status, output } => {
@@ -1028,9 +1032,18 @@ pub(crate) fn hashtag(query: &str) -> Option<&str> {
     (!tag.is_empty() && tag.chars().all(|c| c.is_alphanumeric() || c == '_')).then_some(tag)
 }
 
-fn search(ctx: &Ctx, out: &mut dyn Write, query: &str, limit: usize) -> Result<()> {
+fn search(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    query: &str,
+    limit: usize,
+    start_id: Option<&str>,
+) -> Result<()> {
     if query.trim().is_empty() {
         return Err(Error::usage("the search query is empty"));
+    }
+    if start_id.is_some() && hashtag(query).is_none() {
+        return Err(Error::usage("--max-id requires a hashtag query"));
     }
     let client = ctx.client(None)?;
     if let Some(tag) = hashtag(query) {
@@ -1039,7 +1052,7 @@ fn search(ctx: &Ctx, out: &mut dyn Write, query: &str, limit: usize) -> Result<(
             limit,
             false,
             |_| true,
-            |n, max_id| client.timeline(&path, &[], n, max_id),
+            |n, max_id| client.timeline(&path, &[], n, max_id.or(start_id)),
         )?;
         return print_statuses(ctx, out, client.origin(), &statuses);
     }

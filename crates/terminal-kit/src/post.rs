@@ -4,6 +4,7 @@ use crate::{media::images::Images, theme::Theme};
 use ratatui::{
     Frame,
     layout::Rect,
+    style::{Modifier, Style},
     text::{Line, Span},
     widgets::Paragraph,
 };
@@ -225,7 +226,8 @@ impl Post {
         let content = text
             + self.picture_rows(width, cell)
             + u16::from(self.stats.is_some() || !self.counts.is_empty());
-        let avatar = if cell.is_some() && self.avatar.is_some() {
+        // An author without a picture still gets the gutter, for the placeholder.
+        let avatar = if cell.is_some() && (self.avatar.is_some() || self.author.is_some()) {
             self.context.len() as u16 + AVATAR.1
         } else {
             0
@@ -323,14 +325,30 @@ pub fn draw(
         );
     }
     let whole = height <= area.height;
-    if whole
-        && cell.is_some()
-        && let Some(avatar) = &post.avatar
+    // The avatar is drawn whenever its own cells are on screen, even when the
+    // rest of the post is cut off at the edge of the list.
+    let avatar_fits = p.avatar.width == AVATAR.0 && p.avatar.height == AVATAR.1;
+    if avatar_fits && cell.is_some() {
+        match (&post.avatar, &post.author) {
+            (Some(avatar), _) if avatar.https_only => {
+                images.draw_https(frame, p.avatar, &avatar.url);
+            }
+            (Some(avatar), _) => images.draw(frame, p.avatar, &avatar.url),
+            (None, Some(author)) => draw_initial(frame, p.avatar, author, theme),
+            (None, None) => {}
+        }
+    } else if cell.is_none()
+        && let Some(author) = &post.author
     {
-        if avatar.https_only {
-            images.draw_https(frame, p.avatar, &avatar.url);
-        } else {
-            images.draw(frame, p.avatar, &avatar.url);
+        let initial = Rect::new(
+            p.text.x.saturating_sub(2).max(area.x.saturating_add(1)),
+            p.avatar.y,
+            2,
+            1,
+        )
+        .intersection(area);
+        if !initial.is_empty() {
+            draw_initial(frame, initial, author, theme);
         }
     }
     let header = crate::view::truncate_line(post.header_line(theme), usize::from(p.text.width));
@@ -351,13 +369,22 @@ pub fn draw(
             .buffer_mut()
             .set_line(p.text.x, y, &line, p.text.width);
     }
-    if whole && let Some(first) = p.pictures.first() {
+    // A post cut off at the bottom of the list still shows its pictures,
+    // fitted into the rows left on screen, rather than a blank where they go.
+    // Fewer than two rows would be too small to recognize anything.
+    let picture_rows = p.pictures.first().map_or(0, |first| {
+        first.height.min(area.bottom().saturating_sub(first.y))
+    });
+    if let Some(first) = p.pictures.first()
+        && (whole || picture_rows >= 2)
+    {
         let urls: Vec<_> = post.previews().filter_map(|f| f.preview.clone()).collect();
         draw_media(
             frame,
             Rect {
                 x: p.text.x,
                 width: p.text.width,
+                height: picture_rows,
                 ..*first
             },
             &urls,
@@ -378,6 +405,52 @@ pub fn draw(
         );
     }
     crate::emoji::draw_emoji_cells(frame, p.text, &post.emoji, images);
+}
+
+/// Stand in for a missing avatar: the first letter of the name on a block, so
+/// an author without a picture does not look like a picture that failed. The
+/// color is picked from the theme by the handle, so it stays the same for a
+/// person across screens; a monochrome theme uses reverse video.
+fn draw_initial(frame: &mut Frame, area: Rect, author: &Author, theme: &Theme) {
+    use unicode_segmentation::UnicodeSegmentation;
+    let source = if author.name.trim().is_empty() {
+        author.handle.trim_start_matches('@')
+    } else {
+        author.name.trim()
+    };
+    let source = crate::text::drawable(source);
+    let source = source.trim();
+    let initial = source
+        .graphemes(true)
+        .find(|g| g.chars().any(char::is_alphanumeric))
+        .or_else(|| source.graphemes(true).find(|g| crate::text::cells(g) > 0))
+        .unwrap_or("?")
+        .to_uppercase();
+    let style = if theme.mono {
+        Style::new().add_modifier(Modifier::REVERSED | Modifier::BOLD)
+    } else {
+        let colors = [theme.accent, theme.ok, theme.like, theme.repost];
+        let hash = author
+            .handle
+            .bytes()
+            .fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(u32::from(b)));
+        Style::new()
+            .bg(colors[hash as usize % colors.len()])
+            .fg(theme.bg)
+            .add_modifier(Modifier::BOLD)
+    };
+    let buf = frame.buffer_mut();
+    for y in area.top()..area.bottom() {
+        for x in area.left()..area.right() {
+            if let Some(c) = buf.cell_mut((x, y)) {
+                c.set_symbol(" ");
+                c.set_style(style);
+            }
+        }
+    }
+    let width = unicode_width::UnicodeWidthStr::width(initial.as_str()) as u16;
+    let x = area.x + area.width.saturating_sub(width) / 2;
+    buf.set_stringn(x, area.y, &initial, usize::from(area.width), style);
 }
 
 /// Mutable list position, independent of any client's API collection.

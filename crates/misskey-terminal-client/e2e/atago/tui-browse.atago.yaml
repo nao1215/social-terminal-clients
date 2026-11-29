@@ -102,7 +102,7 @@ scenarios:
             # Escape restores the second timeline selection, without a refetch.
             - send: { key: esc }
             - expect_screen:
-                contains: ["タイムラインのノート", "▌      ボブ"]
+                contains: ["タイムラインのノート", "▌  ボ  ボブ"]
                 not_contains: "Search: rust"
             - send: { key: enter }
             - expect_screen:

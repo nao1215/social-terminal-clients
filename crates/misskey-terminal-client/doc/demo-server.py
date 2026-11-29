@@ -38,7 +38,7 @@ ME = user("river", "River", "carol.jpg")
 ALICE = user("alice", "Alice Chen", "alice.jpg")
 BOB = user("bob", "Bob Tanaka", "bob.jpg")
 MIKA = user("mika", "Mika :iruka:", "carol.jpg", host="mi.example")
-KEN = user("ken", "Ken", None)
+KEN = user("ken", "Ken", "ken.jpg")
 MIKA["emojis"] = {"iruka": img("emoji-iruka.png")}
 
 # The server's custom emoji, cut from the demo's own photos.

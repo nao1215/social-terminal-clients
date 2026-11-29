@@ -81,6 +81,9 @@ pub(crate) enum Command {
     /// Search #hashtags, or text on configured relays advertising NIP-50.
     Search {
         text: String,
+        /// Continue before this RFC 3339 timestamp (exclusive, whole seconds).
+        #[arg(long)]
+        before: Option<jiff::Timestamp>,
         #[command(flatten)]
         count: Limit,
     },
@@ -346,7 +349,19 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             Ok((vec![output::post(&out.value)?], out.warnings))
         }
         Command::Thread { id, count } => client.posts(client.thread(&id, count.limit.get())?),
-        Command::Search { text, count } => client.posts(client.search(&text, count.limit.get())?),
+        Command::Search {
+            text,
+            count,
+            before,
+        } => {
+            let until = before
+                .map(|time| {
+                    u64::try_from(time.as_second() - 1)
+                        .map_err(|_negative| Error::usage("--before must be after the Unix epoch"))
+                })
+                .transpose()?;
+            client.posts(client.search_page(&text, count.limit.get(), until)?)
+        }
         Command::Post(p) => {
             let text = input(p.text.clone())?;
             validate_post(&p, &text)?;

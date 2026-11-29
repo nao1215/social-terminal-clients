@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Changed
 
+- Posts cut off at the bottom of the timeline keep their avatar visible when it fits and fit pictures into the remaining space when at least two rows are available. Authors without an avatar show their initial in a block colored by their handle, or in reverse video with a monochrome theme.
+
 - Inline video lifetime and bounded, cancellable startup scheduling are shared through terminal-kit; HLS playlist and segment handling remain in bsky.
 
 ### Added

@@ -91,10 +91,117 @@ pub fn alignment(
                     check(text_x, y + 8, &first)?;
                     check(0, y + 9, "─")?;
                 }
-                for x in 1..width {
+                for x in (if cell.is_some() { 1 } else { 3 })..width {
                     if buf[(x, 0)].bg != theme.base().bg.unwrap_or_default() {
                         return Err(format!("selection tinted cell {x}"));
                     }
+                }
+            }
+        }
+    }
+    edges(&mut convert)
+}
+
+/// Exercise clipped media and missing avatars after each client's conversion.
+#[expect(deprecated, reason = "fixed test geometry without terminal queries")]
+fn edges(convert: &mut impl FnMut(u16, Option<(u16, u16)>) -> post::Post) -> Result<(), String> {
+    for width in [80, 120] {
+        for depth in [ColorDepth::TrueColor, ColorDepth::None] {
+            let theme = THEMES[0].for_depth(depth);
+            let model = convert(width - 7, Some((8, 16)));
+            let placed = post::placement(&model, Rect::new(0, 0, width, 40), Some((8, 16)));
+            let first = *placed.pictures.first().ok_or("missing pictures")?;
+            for remaining in 0..=3 {
+                let rows = first.y + remaining;
+                let mut picker = Picker::from_fontsize((8, 16).into());
+                picker.set_protocol_type(ProtocolType::Halfblocks);
+                let mut images = Images::idle(picker);
+                let avatar = model.avatar.as_ref().ok_or("missing avatar")?;
+                let key = if avatar.https_only {
+                    format!("https-only:{}", avatar.url)
+                } else {
+                    avatar.url.clone()
+                };
+                images.seed_picture(&key, (4, 2).into());
+                if remaining >= 2 {
+                    for file in &model.files {
+                        if let Some(url) = &file.preview {
+                            images.seed_picture(url, (first.width, remaining).into());
+                        }
+                    }
+                }
+                let mut term = Terminal::new(TestBackend::new(width, 40))
+                    .map_err(|never| -> String { match never {} })?;
+                term.draw(|f| {
+                    post::draw(
+                        f,
+                        Rect::new(0, 0, width, rows),
+                        &model,
+                        true,
+                        &mut images,
+                        &theme,
+                    )
+                })
+                .map_err(|never| -> String { match never {} })?;
+                let buf = term.backend().buffer();
+                if buf[(2, 0)].bg != ratatui::style::Color::Rgb(0, 0, 0) {
+                    return Err("clipped post lost its avatar".into());
+                }
+                for picture in &placed.pictures {
+                    let expected = if remaining >= 2 {
+                        ratatui::style::Color::Rgb(0, 0, 0)
+                    } else {
+                        ratatui::style::Color::Reset
+                    };
+                    if buf[(picture.x, picture.y)].bg != expected {
+                        return Err(format!("picture at {remaining} remaining rows"));
+                    }
+                    if remaining < 2 && buf[(picture.x, picture.y)].symbol() != " " {
+                        return Err("picture placeholder below the two-row limit".into());
+                    }
+                    if remaining >= 2
+                        && buf[(picture.right() - 1, rows - 1)].bg
+                            != ratatui::style::Color::Rgb(0, 0, 0)
+                    {
+                        return Err("picture did not fit the remaining rows".into());
+                    }
+                    if buf[(picture.x, rows)].symbol() != " " {
+                        return Err("picture escaped the viewport".into());
+                    }
+                }
+            }
+            for pictures in [false, true] {
+                let cell = pictures.then_some((8, 16));
+                let mut model = convert(width - if pictures { 7 } else { 3 }, cell);
+                model.avatar = None;
+                let mut images = if pictures {
+                    Images::idle(Picker::halfblocks())
+                } else {
+                    Images::none()
+                };
+                let mut term = Terminal::new(TestBackend::new(width, 40))
+                    .map_err(|never| -> String { match never {} })?;
+                term.draw(|f| post::draw(f, f.area(), &model, true, &mut images, &theme))
+                    .map_err(|never| -> String { match never {} })?;
+                let buf = term.backend().buffer();
+                let initial = &buf[(if pictures { 3 } else { 1 }, 0)];
+                if initial.symbol() != "A" {
+                    return Err("missing author's initial".into());
+                }
+                if theme.mono {
+                    if !initial
+                        .modifier
+                        .contains(ratatui::style::Modifier::REVERSED)
+                    {
+                        return Err("monochrome initial needs reverse video".into());
+                    }
+                } else if ![theme.accent, theme.ok, theme.like, theme.repost].contains(&initial.bg)
+                    || initial.fg != theme.bg
+                {
+                    return Err("initial must use the theme palette".into());
+                }
+                if buf[(if pictures { 7 } else { 3 }, 0)].symbol() != "A" {
+                    return Err("initial overwrote author text".into());
                 }
             }
         }
