@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+- Share post lists, avatar and media columns, composer frames and shortcuts, help, tabs and column headings through terminal-kit. Selected posts retain the normal background, including with NO_COLOR.
+
+- Give the full screen interface a shared header, separated posts, an accent bar for selection and a segmented status bar.
+- Keep complete key hints at narrow widths, prioritizing send, cancel and attach in the composer; keep help visible and show the picture protocol in help.
+
 First release of mstdn.
 
 ### Added

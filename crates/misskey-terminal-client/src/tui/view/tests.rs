@@ -115,7 +115,9 @@ fn the_timeline_draws_the_tabs_the_note_and_the_keys() {
     let screen = render_text(&mut app, 100, 12);
     let lines: Vec<&str> = screen.lines().collect();
     assert!(
-        lines[0].starts_with(" 1 Home   2 Local   3 Global   4 Notifications   5 Profile   6 Chat"),
+        lines[0].starts_with(
+            " msky   1 Home   2 Local   3 Global   4 Notifications   5 Profile   6 Chat"
+        ),
         "{screen}"
     );
     assert!(lines[0].ends_with("@me@misskey.test"), "{screen}");
@@ -130,12 +132,19 @@ fn the_timeline_draws_the_tabs_the_note_and_the_keys() {
         "{screen}"
     );
     assert!(
-        lines[9].starts_with(
-            " ? help  j k move  tab next tab  . actions  space open in browser  n note  R refresh  / search"
-        ),
+        lines[11]
+            .starts_with(" Home 1/1  j k move  tab next tab  . actions  space open in browser"),
         "{screen}"
     );
-    assert!(lines[11].ends_with("text"), "{screen}");
+    let wide = render_text(&mut app, 160, 12);
+    assert!(
+        wide.lines()
+            .last()
+            .unwrap()
+            .contains("n note  R refresh  / search"),
+        "{wide}"
+    );
+    assert!(lines[11].ends_with("? help"), "{screen}");
 }
 
 // A visitor sees why home is empty and how to log in, and the server it
@@ -162,7 +171,11 @@ fn a_visitor_is_told_how_to_log_in_on_home() {
         "{screen}"
     );
     assert!(
-        screen.contains("the Local and Global tabs show"),
+        screen
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("the Local and Global tabs show"),
         "{screen}"
     );
 }
@@ -235,7 +248,7 @@ fn a_sensitive_file_is_shown_with_a_mark() {
 }
 
 /// `n` laid out as the timeline lays it out at `width`, with pictures.
-fn laid_out(app: &App, n: &Note, width: u16) -> NoteLines {
+fn laid_out(app: &App, n: &Note, width: u16) -> RenderPost {
     let ctx = Ctx {
         opened: &app.opened,
         emojis: &app.emojis,
@@ -244,7 +257,7 @@ fn laid_out(app: &App, n: &Note, width: u16) -> NoteLines {
         fresh: &app.fresh,
         t: app.theme,
     };
-    NoteLines::new(n, width, Some((8, 16)), &ctx)
+    post_model(n, width, Some((8, 16)), &ctx)
 }
 
 // A video is drawn by the poster the server made of it (thumbnailUrl), in
@@ -268,7 +281,10 @@ fn a_video_is_drawn_by_its_thumbnail_among_the_pictures() {
     }));
     let nl = laid_out(&app, &mixed, 80);
     assert_eq!(
-        nl.images,
+        nl.files
+            .iter()
+            .filter_map(|f| f.preview.clone().map(|u| (u, f.aspect)))
+            .collect::<Vec<_>>(),
         vec![
             (format!("{NOWHERE}/a.webp"), Some((1920, 1080))),
             (format!("{NOWHERE}/b.webp"), None),
@@ -276,7 +292,11 @@ fn a_video_is_drawn_by_its_thumbnail_among_the_pictures() {
     );
     // Two boxes of 36 cells: the 16:9 poster needs 11 rows, the picture
     // without a shape the default 8; the taller decides.
-    assert_eq!(nl.image_rows, 11);
+    assert_eq!(
+        terminal_kit::post::placement(&nl, Rect::new(0, 0, 87, 40), Some((8, 16))).pictures[0]
+            .height,
+        11
+    );
     let body: Vec<String> = nl.body.iter().map(ToString::to_string).collect();
     assert!(
         body.contains(&"⚠ 1 sensitive file ▶ 2 videos".to_string()),
@@ -288,8 +308,7 @@ fn a_video_is_drawn_by_its_thumbnail_among_the_pictures() {
         "files": [{"id": "c", "type": "video/mp4", "url": format!("{NOWHERE}/c.mp4")}]
     }));
     let nl = laid_out(&app, &bare, 80);
-    assert!(nl.images.is_empty());
-    assert_eq!(nl.image_rows, 0);
+    assert!(nl.files.iter().all(|f| f.preview.is_none()));
 
     // Posters count among the four drawn, and the rest are counted.
     let mut files: Vec<Value> = (0..4)
@@ -302,7 +321,19 @@ fn a_video_is_drawn_by_its_thumbnail_among_the_pictures() {
     let five =
         note(json!({"id": "x", "createdAt": "t", "user": {"username": "vic"}, "files": files}));
     let nl = laid_out(&app, &five, 80);
-    let urls: Vec<&str> = nl.images.iter().map(|(u, _)| u.as_str()).collect();
+    assert_eq!(nl.files.len(), 5);
+    assert_eq!(
+        terminal_kit::post::placement(&nl, Rect::new(0, 0, 87, 40), Some((8, 16)))
+            .pictures
+            .len(),
+        4
+    );
+    let urls: Vec<&str> = nl
+        .files
+        .iter()
+        .filter_map(|f| f.preview.as_deref())
+        .take(4)
+        .collect();
     assert_eq!(
         urls,
         [
@@ -423,7 +454,11 @@ fn a_thread_draws_its_replies_indented() {
         },
     );
     let screen = render_text(&mut app, 60, 20);
-    assert!(screen.contains(" Thread   esc back"), "{screen}");
+    assert!(
+        screen.lines().next().unwrap().contains("Home › Thread")
+            && screen.lines().last().unwrap().contains("esc back"),
+        "{screen}"
+    );
     let line = |s: &str| screen.lines().find(|l| l.contains(s)).unwrap().to_string();
     assert!(line("jo @jo").starts_with("  │"), "{screen}");
     assert!(line("kay @kay").starts_with("  │ │"), "{screen}");
@@ -472,7 +507,7 @@ fn the_viewer_names_a_file_it_cannot_draw() {
     app.handle_key(key(' '));
     let screen = render(&mut app, 80, 20);
     assert!(
-        screen.contains("1/1  資料📄.pdf  application/pdf · 3.2 MB  ⚠ sensitive"),
+        screen.contains("╭ Pictures 1/1   資料📄.pdf  application/pdf · 3.2 MB  ⚠ sensitive"),
         "{screen}"
     );
     assert!(
@@ -496,7 +531,7 @@ fn the_viewer_plays_a_video_and_says_where_it_is() {
     let mut images = Images::new(Picker::halfblocks(), None).unwrap();
     let screen = rows(&mut app, &mut images, 120, 20).join("\n");
     assert!(
-        screen.contains("1/1  動画🎬.mp4  video/mp4 · 1 KB  "),
+        screen.contains("╭ Pictures 1/1   動画🎬.mp4  video/mp4 · 1 KB  "),
         "{screen}"
     );
     assert!(
@@ -570,7 +605,7 @@ fn an_error_is_a_box_the_next_key_closes() {
 fn the_login_form_lists_servers_then_shows_the_address() {
     let (mut app, _) = App::new(None, ORIGIN);
     app.open_login();
-    let screen = render(&mut app, 80, 24);
+    let screen = render(&mut app, 200, 24);
     assert!(screen.contains("Log in"), "{screen}");
     assert!(screen.contains("▶ misskey.io  Misskey.io"), "{screen}");
     assert!(screen.contains("takusuki.com  TRPGがすきー！"), "{screen}");
@@ -580,7 +615,7 @@ fn the_login_form_lists_servers_then_shows_the_address() {
         "{screen}"
     );
     app.handle_key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-    let screen = render(&mut app, 80, 24);
+    let screen = render(&mut app, 200, 24);
     assert!(screen.contains("signed in on misskey.io"), "{screen}");
     assert!(screen.contains("https://misskey.io/miauth/"), "{screen}");
     assert!(
@@ -706,7 +741,7 @@ fn the_composer_shows_the_reply_the_warning_and_the_visibility() {
         app.handle_key(key(c));
     }
     app.handle_key(ctrl('p'));
-    let screen = render(&mut app, 90, 30);
+    let screen = render(&mut app, 140, 30);
     assert!(screen.contains("Reply to @bob@x.test"), "{screen}");
     assert!(screen.contains("↩ @bob@x.test: 質問です"), "{screen}");
     assert!(screen.contains("CW: 注意"), "{screen}");
@@ -715,7 +750,7 @@ fn the_composer_shows_the_reply_the_warning_and_the_visibility() {
     assert!(screen.contains("9 characters  ·  home"), "{screen}");
     assert!(
         screen
-            .contains("ctrl+s send  ctrl+o attach  ctrl+w warning  ctrl+p visibility  esc cancel"),
+            .contains("ctrl+s send  esc cancel  ctrl+o attach  ctrl+w warning  ctrl+p visibility"),
         "{screen}"
     );
 }
@@ -752,7 +787,7 @@ fn profiles_and_search_results_draw_their_headers_and_lists() {
             vec![note(json!({"id": "n1", "createdAt": "t", "user": {"username": "me"}, "text": "自分のノート"}))],
         )))),
     );
-    let screen = render_text(&mut app, 90, 20);
+    let screen = render_text(&mut app, 140, 20);
     assert!(screen.contains("わたし 👩🏽‍💻\n"), "{screen}");
     assert!(
         screen.contains("4 followers  3 following  12 notes"),
@@ -767,7 +802,7 @@ fn profiles_and_search_results_draw_their_headers_and_lists() {
     assert!(screen.contains("自分のノート"), "{screen}");
     assert!(screen.contains("e edit profile  s settings"), "{screen}");
     crate::i18n::set(crate::i18n::Lang::Ja);
-    let ja = render_text(&mut app, 90, 20);
+    let ja = render_text(&mut app, 140, 20);
     crate::i18n::set(crate::i18n::Lang::En);
     assert!(ja.contains("4 フォロワー  3 フォロー  12 ノート"), "{ja}");
     assert!(ja.contains("[ e プロフィールを編集 ]"), "{ja}");
@@ -789,7 +824,7 @@ fn profiles_and_search_results_draw_their_headers_and_lists() {
             ]),
         },
     );
-    let screen = render_text(&mut app, 90, 20);
+    let screen = render_text(&mut app, 140, 20);
     assert!(screen.contains("Search: rust"), "{screen}");
     assert!(
         screen.contains("Ferris 🦀 @ferris@x.test  ✓ following"),
@@ -1269,10 +1304,10 @@ fn the_home_tab_shows_its_columns_side_by_side() {
     assert_eq!(app.tab, Tab::Columns);
     let screen = render_text(&mut app, 120, 20);
     let lines: Vec<&str> = screen.lines().collect();
-    assert!(lines[0].starts_with(" 1 Home "), "{screen}");
-    assert!(lines[1].contains(" Home"), "{screen}");
-    assert!(lines[1].contains(" 📡 ニュース 📰"), "{screen}");
-    assert!(lines[1].contains(" Search: 👨‍👩‍👧 🇯🇵"), "{screen}");
+    assert!(lines[0].starts_with(" msky   1 Home "), "{screen}");
+    assert!(lines[2].contains(" Home"), "{screen}");
+    assert!(lines[2].contains(" 📡 ニュース 📰"), "{screen}");
+    assert!(lines[2].contains(" Search: 👨‍👩‍👧 🇯🇵"), "{screen}");
     assert_eq!(screen.matches("家族 👨‍👩‍👧 🇯🇵 1️⃣ ❤️").count(), 3, "{screen}");
     assert!(screen.contains("← → column"), "{screen}");
     assert!(screen.contains("x remove"), "{screen}");
@@ -1297,20 +1332,20 @@ fn a_narrow_terminal_shows_fewer_columns_and_counts_the_rest() {
     let mut app = with_columns(&sources, "x");
     // 80 cells: two columns of at least 36.
     let screen = render_text(&mut app, 80, 20);
-    let head = screen.lines().nth(1).unwrap().to_string();
+    let head = screen.lines().nth(2).unwrap().to_string();
     assert!(head.contains(" Home"), "{head}");
     assert!(head.contains("Notifications 2›"), "{head}");
     app.handle_key(KeyEvent::new(KeyCode::Right, KeyModifiers::NONE));
     app.handle_key(KeyEvent::new(KeyCode::Right, KeyModifiers::NONE));
     app.handle_key(KeyEvent::new(KeyCode::Right, KeyModifiers::NONE));
     let screen = render_text(&mut app, 80, 20);
-    let head = screen.lines().nth(1).unwrap().to_string();
+    let head = screen.lines().nth(2).unwrap().to_string();
     assert!(head.contains("‹2 Search: 猫"), "{head}");
     assert!(head.contains("📡 長い名前"), "{head}");
     assert!(!head.contains("›"), "nothing off to the right: {head}");
     // 30 cells: one column, the focused one.
     let screen = render_text(&mut app, 30, 20);
-    let head = screen.lines().nth(1).unwrap().to_string();
+    let head = screen.lines().nth(2).unwrap().to_string();
     assert!(head.starts_with(" ‹3 📡"), "{head}");
 }
 
@@ -1372,12 +1407,12 @@ fn search_box_overlays_the_list_and_results_title_replaces_the_timeline_title() 
     let screen = render_text(&mut app, 100, 20);
     assert!(screen.contains("Search · Posts"), "{screen}");
     assert!(
-        screen.contains("Enter search · Ctrl+T posts/accounts · Esc cancel"),
+        screen.contains("Enter search  Ctrl+T posts/accounts  Esc cancel"),
         "{screen}"
     );
     assert_eq!(
         screen
-            .matches("Enter search · Ctrl+T posts/accounts · Esc cancel")
+            .matches("Enter search  Ctrl+T posts/accounts  Esc cancel")
             .count(),
         1,
         "{screen}"
@@ -1387,10 +1422,10 @@ fn search_box_overlays_the_list_and_results_title_replaces_the_timeline_title() 
             .lines()
             .rev()
             .take(3)
-            .any(|line| line.contains("Enter search · Ctrl+T posts/accounts · Esc cancel"))
+            .any(|line| line.contains("Enter search  Ctrl+T posts/accounts  Esc cancel"))
     );
     assert!(screen.contains('╭') && screen.contains('╯'), "{screen}");
-    assert!(screen.starts_with(" 1 Home"), "{screen}");
+    assert!(screen.starts_with(" msky   1 Home"), "{screen}");
     assert!(!screen.contains("5 Search"), "{screen}");
     crate::i18n::set(crate::i18n::Lang::Ja);
     let ja = render_text(&mut app, 100, 20);
@@ -1412,7 +1447,10 @@ fn search_box_overlays_the_list_and_results_title_replaces_the_timeline_title() 
         },
     );
     let screen = render_text(&mut app, 100, 20);
-    assert!(screen.starts_with(" 1 Search: rust"), "{screen}");
+    assert!(
+        screen.starts_with(" msky   1 Home › Search: rust"),
+        "{screen}"
+    );
     assert!(screen.contains("No results for \"rust\""), "{screen}");
     assert!(screen.contains("Esc back to timeline"), "{screen}");
     assert!(!screen.contains("Original timeline"), "{screen}");
@@ -1448,7 +1486,10 @@ fn account_box_title_and_empty_results_use_the_same_search_area() {
         },
     );
     let screen = render_text(&mut app, 100, 20);
-    assert!(screen.starts_with(" 1 Search: nobody"), "{screen}");
+    assert!(
+        screen.starts_with(" msky   1 Home › Search: nobody"),
+        "{screen}"
+    );
     assert!(screen.contains("No results for \"nobody\""), "{screen}");
 }
 
@@ -1502,14 +1543,68 @@ fn search_hints_share_labels_order_and_one_account_profile_entry() {
             let expected = terminal_kit::view::search_result_hints(accounts, lang);
             assert_eq!(crate::tui::keys::hints(&app), expected);
             let rendered = render_text(&mut app, 160, 24);
-            let hint = terminal_kit::view::hint_lines(&expected, 160, &app.theme)
-                .into_iter()
-                .map(|line| line.to_string())
-                .collect::<Vec<_>>();
-            for line in hint {
-                assert!(rendered.contains(line.trim_end()), "{rendered}");
+            for (key, word) in expected {
+                assert!(
+                    rendered.contains(format!("{key} {word}").trim()),
+                    "{rendered}"
+                );
             }
         }
     }
     crate::i18n::set(crate::i18n::Lang::En);
+}
+
+#[test]
+fn composer_status_keeps_complete_priority_hints_at_narrow_widths() {
+    let mut app = with_notes(vec![]);
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Char('n'),
+    ));
+    for width in [60, 80, 100] {
+        let rendered = render_text(&mut app, width, 24);
+        let row = rendered.lines().last().unwrap();
+        assert!(row.contains("ctrl+s send"), "{width}: {row}");
+        assert!(row.contains("esc cancel"), "{width}: {row}");
+        assert!(row.contains("? help"), "{width}: {row}");
+        if width >= 80 {
+            assert!(row.contains("ctrl+o attach"), "{row}");
+        }
+        let mut rest = row.to_owned();
+        for (key, word) in keys::hints(&app) {
+            rest = rest.replace(&format!("{key} {word}"), "");
+        }
+        assert!(!rest.contains("ctrl"), "{row}");
+        assert!(!rest.contains(" att"), "{row}");
+        assert!(!row.contains("kitty") && !row.contains("sixel") && !row.contains("iterm2"));
+    }
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Esc,
+    ));
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Char('?'),
+    ));
+    for width in [60, 80, 100] {
+        let rendered = render_text(&mut app, width, 24);
+        let row = rendered.lines().last().unwrap();
+        assert!(row.contains("? help"), "help panel covered status: {row}");
+    }
+}
+
+#[test]
+fn cross_client_post_alignment() {
+    use terminal_kit::test_support::post as sample;
+    let n = note(json!({"id":"sample","createdAt":"2026-11-29T00:00:00Z",
+        "user":{"id":"a","username":"alice","name":sample::NAME,"avatarUrl":sample::AVATAR},
+        "text":sample::BODY,"reactions":{"❤":3},"renoteCount":2,"repliesCount":1,
+        "files":sample::PICTURES.map(|url| json!({"id":url,"type":"image/png","url":url,"comment":"picture"}))}));
+    let app = with_notes(vec![]);
+    let ctx = Ctx {
+        opened: &app.opened,
+        emojis: &app.emojis,
+        me: None,
+        renoted: &app.renoted,
+        fresh: &app.fresh,
+        t: app.theme,
+    };
+    sample::alignment(|width, cell| post_model(&n, width, cell, &ctx)).unwrap();
 }

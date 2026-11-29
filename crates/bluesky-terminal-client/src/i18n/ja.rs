@@ -659,7 +659,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "tab next field  ctrl+o choose avatar  ctrl+s save  esc cancel",
         "tab 次の項目  ctrl+o アバター選択  ctrl+s 保存  esc 取消",
     ),
-    ("text", "テキスト"),
     (
         "the accounts, the one in use marked",
         "アカウント一覧 (使用中に印)",

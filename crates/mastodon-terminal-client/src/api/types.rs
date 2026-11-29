@@ -16,6 +16,7 @@ pub(crate) struct Account {
     /// one of another.
     pub acct: String,
     pub display_name: String,
+    pub avatar: String,
     pub emojis: Vec<Emoji>,
     /// The profile's address on its own server.
     pub url: Option<String>,

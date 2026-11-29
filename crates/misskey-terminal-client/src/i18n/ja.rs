@@ -1,6 +1,7 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Pictures", "画像"),
     ("posts/accounts", "投稿/アカウント"),
     ("open the search box", "検索ボックスを開く"),
     (
@@ -576,7 +577,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "take back the follow request",
         "フォローリクエストを取り消す",
     ),
-    ("text", "テキスト"),
     ("the start of the conversation", "会話の始まり"),
     ("this is you", "あなたです"),
     ("type a query and press enter", "検索語を入力して enter"),

@@ -428,7 +428,7 @@ scenarios:
       - expect_screen:
           timeout: 10s
           contains:
-          - Thread
+          - "Home › Thread"
           - compat-wide-
           stable_for: 200ms
       - send:
@@ -458,7 +458,7 @@ scenarios:
       - expect_screen:
           timeout: 15s
           stable_for: 200ms
-          contains: 1/1
+          contains: "╭ Pictures 1/1"
           images:
             min_count: 1
       - send:
@@ -517,7 +517,7 @@ scenarios:
       - send: n
       - expect_screen:
           timeout: 10s
-          contains: New note
+          contains: "╭ New note"
           stable_for: 200ms
       - send: compat-pty-write
       - send:

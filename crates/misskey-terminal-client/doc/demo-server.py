@@ -188,6 +188,9 @@ def find(nid):
 
 
 def children(nid):
+    if nid == "n2":
+        return [note("aqua-reply", MIKA, "The pup is growing so quickly! また見に行こう 🦭", "2026-11-27T09:45:00.000Z")]
+
     if nid == "n5":
         return [note("c1", BOB, "They would make good jam", "2026-11-27T09:30:00.000Z", replies=1),
                 note("c2", ALICE, "Grape season 🍇 so jealous", "2026-11-27T09:35:00.000Z")]

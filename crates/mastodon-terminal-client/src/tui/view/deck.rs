@@ -6,29 +6,19 @@ pub(super) fn draw(frame: &mut Frame, area: Rect, app: &mut App, images: &mut Im
     let visible = terminal_kit::columns::visible(area, app.deck.columns.len(), app.deck.focus, 36);
     let first = visible.first().map_or(0, |(i, _)| *i);
     let end = first + visible.len();
+    let count = app.deck.columns.len();
     for (id, area) in visible {
         let c = &mut app.deck.columns[id];
-        let [head, mut body] =
-            Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
-        let left = if id == first && first > 0 {
-            format!("‹{first} ")
-        } else {
-            String::new()
-        };
-        let title = format!(" {left}{}", c.source.title());
-        frame.render_widget(
-            Paragraph::new(truncate(&title, usize::from(head.width))).style(
-                if id == app.deck.focus {
-                    ctx.t.selected()
-                } else {
-                    ctx.t.dim()
-                },
-            ),
-            head,
+        let body = terminal_kit::columns::heading(
+            frame,
+            area,
+            id,
+            first..end,
+            count,
+            app.deck.focus,
+            &c.source.title(),
+            &ctx.t,
         );
-        if id + 1 < end {
-            body.width = body.width.saturating_sub(1);
-        }
         if c.source == Source::Notifications {
             draw_notifications(frame, body, &mut c.notifications, ctx, images);
         } else {

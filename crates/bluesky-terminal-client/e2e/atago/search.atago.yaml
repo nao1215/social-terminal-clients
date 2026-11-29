@@ -39,7 +39,7 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 40
-          cols: 100
+          cols: 140
           env: &env
             BSKY_CONFIG_DIR: ${workdir}/cfg
             BSKY_CACHE_DIR: ${workdir}/cache
@@ -51,11 +51,11 @@ scenarios:
             # "/" opens a bordered box over the current list.
             - send: "/"
             - expect_screen:
-                contains: ["╭ Search · Posts", "Enter search · Ctrl+T posts/accounts · Esc cancel"]
+                contains: ["╭ Search · Posts", "Enter search  Ctrl+T posts/accounts  Esc cancel"]
             - expect_screen:
-                matches: 'Enter search · Ctrl\+T posts/accounts · Esc cancel'
+                matches: 'Enter search  Ctrl\+T posts/accounts  Esc cancel'
                 count: 1
-                not_contains: ["? help", "q quit", ". actions"]
+                not_contains: ["q quit", ". actions"]
             - send: "snow mountains"
             - send: { key: enter }
             - expect_screen:
@@ -97,7 +97,7 @@ scenarios:
                 contains: "No posts from accounts you follow yet"
             - send: "/"
             - expect_screen:
-                contains: ["╭ Search · Posts", "Enter search · Ctrl+T posts/accounts · Esc cancel"]
+                contains: ["╭ Search · Posts", "Enter search  Ctrl+T posts/accounts  Esc cancel"]
             # Letters bound to commands on a result list go into the box.
             - send: "quit like"
             - send: { key: enter }
@@ -290,7 +290,7 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 30
-          cols: 100
+          cols: 140
           env: *env
           timeout: 20s
           session:
@@ -360,7 +360,7 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 30
-          cols: 100
+          cols: 140
           env: *env
           timeout: 20s
           session:
@@ -455,7 +455,7 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 30
-          cols: 100
+          cols: 140
           env: *env
           timeout: 20s
           session:
@@ -487,7 +487,7 @@ scenarios:
                 contains: ["Search: alps", "Esc back to timeline", "Carol @carol.test  ✓ following", "Dave @dave.test"]
                 not_contains: "Sunrise over the ridge"
             - expect_screen:
-                contains: ["? help  j k move  . actions  enter / v open profile  / search  q quit", "Esc back to timeline"]
+                contains: ["Esc back to timeline  j k move  . actions  enter / v open profile  / search  q quit  ? help", "Esc back to timeline"]
                 not_contains: ["/ edit query", "enter open profile"]
             - send: { key: esc }
             - expect_screen:
@@ -548,7 +548,7 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 40
-          cols: 100
+          cols: 140
           env: *env
           timeout: 20s
           session:
@@ -559,7 +559,8 @@ scenarios:
             - send: { key: enter }
             # Each author but you is marked; f is in the actions list.
             - expect_screen:
-                contains: ["Dave @dave.test not following", "Erin @erin.test ✓ following", ". actions"]
+                contains: ["Dave @dave.test", "Erin @erin.test", ". actions"]
+                matches: "Dave @dave.test · [^\n]+ not following"
                 not_contains: "Me @me.test not following"
             - send: "."
             - expect_screen:
@@ -569,7 +570,8 @@ scenarios:
                 not_contains: "Actions"
             - send: f
             - expect_screen:
-                contains: ["followed", "Dave @dave.test ✓ following"]
+                contains: ["followed", "Dave @dave.test"]
+                matches: "Dave @dave.test · [^\n]+ ✓ following"
             - send: q
       - assert:
           exit_code: 0
@@ -609,7 +611,7 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 40
-          cols: 100
+          cols: 140
           env: *env
           timeout: 20s
           session:
@@ -635,7 +637,7 @@ scenarios:
             # The account list, not the post whose author is also Dave: wait
             # for the description only an account row shows.
             - expect_screen:
-                contains: ["Climbs things", "? help  j k move  . actions  enter / v open profile  / search  q quit", "Esc back to timeline"]
+                contains: ["Climbs things", "Esc back to timeline  j k move  . actions  enter / v open profile  / search  q quit  ? help", "Esc back to timeline"]
             - send: j
             - expect_screen:
                 matches: "Climbs things"
@@ -698,7 +700,7 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 24
-          cols: 100
+          cols: 140
           env: *env
           timeout: 20s
           session:
@@ -710,11 +712,11 @@ scenarios:
                 contains: "▌      Timeline selected post"
             - send: "/"
             - expect_screen:
-                contains: ["╭ Search · Posts", "Enter search · Ctrl+T posts/accounts · Esc cancel"]
+                contains: ["╭ Search · Posts", "Enter search  Ctrl+T posts/accounts  Esc cancel"]
             - send: "unique"
             - send: { key: enter }
             - expect_screen:
-                contains: ["1 Search: unique", "Only in search results", "? help  j k move  . actions  space view  n post  / search  q quit", "Esc back to timeline"]
+                contains: ["1 Timeline › Search: unique", "Only in search results", "Esc back to timeline  j k move  . actions  space view  n post  / search  q quit  ? help", "Esc back to timeline"]
                 not_contains: ["Timeline first post", "Timeline selected post", "╭ Search"]
             - send: { key: esc }
             - expect_screen:
@@ -749,7 +751,7 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 24
-          cols: 100
+          cols: 140
           env: *env
           timeout: 20s
           session:
@@ -838,7 +840,7 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 40
-          cols: 100
+          cols: 140
           env: *env
           timeout: 20s
           session:
@@ -858,7 +860,7 @@ scenarios:
             - send: j
             - expect_screen:
                 contains: "▌      Search selected video"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
                 images:
                   contains: [{ width: 360, height: 203 }]
             - send: { key: esc }

@@ -163,6 +163,7 @@ pub fn draw_panel(
             }
         }
     }
+    let block = block.border_type(ratatui::widgets::BorderType::Rounded);
     let inner = block.inner(area);
     frame.render_widget(block, area);
     inner
@@ -194,7 +195,8 @@ pub fn search_result_hints(
     } else {
         hints.extend([("space", "view"), ("n", "post")]);
     }
-    hints.extend([("/", "search"), ("q", "quit"), ("", "Esc back to timeline")]);
+    hints.insert(1, ("", "Esc back to timeline"));
+    hints.extend([("/", "search"), ("q", "quit")]);
     for (_, text) in &mut hints {
         *text = SEARCH_CATALOG.t(lang, text);
     }
@@ -418,7 +420,7 @@ mod tests {
         let buffer = term.backend().buffer();
         assert_eq!(buffer[(0, 0)].symbol(), " ");
         assert_eq!(buffer[(0, 1)].symbol(), "x");
-        assert_eq!(buffer[(1, 0)].symbol(), "┌");
+        assert_eq!(buffer[(1, 0)].symbol(), "╭");
     }
 
     #[test]
@@ -447,25 +449,25 @@ mod search_tests {
             search_result_hints(false, Lang::En),
             vec![
                 ("?", "help"),
+                ("", "Esc back to timeline"),
                 ("j k", "move"),
                 (".", "actions"),
                 ("space", "view"),
                 ("n", "post"),
                 ("/", "search"),
                 ("q", "quit"),
-                ("", "Esc back to timeline"),
             ]
         );
         assert_eq!(
             search_result_hints(true, Lang::En),
             vec![
                 ("?", "help"),
+                ("", "Esc back to timeline"),
                 ("j k", "move"),
                 (".", "actions"),
                 ("enter / v", "open profile"),
                 ("/", "search"),
                 ("q", "quit"),
-                ("", "Esc back to timeline"),
             ]
         );
         for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {

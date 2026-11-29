@@ -97,7 +97,7 @@ pub(super) fn search_hints(app: &App) -> Option<Vec<(&'static str, &'static str)
 
 pub(super) fn hint(app: &App) -> &str {
     match app.overlay {
-        Some(Overlay::Compose { .. }) => app.t("ctrl+s send   esc cancel"),
+        Some(Overlay::Compose { .. }) => app.t("ctrl+s send   esc cancel   ctrl+o attach"),
         Some(Overlay::Themes { .. }) => app.t("j k preview   enter apply   esc cancel"),
         Some(Overlay::Settings(_)) => app.t("j k move   enter choose   x reset   esc close"),
         Some(Overlay::Languages(_)) => app.t("j k move   enter choose   esc close"),

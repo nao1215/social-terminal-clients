@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 MEDIA = Path(__file__).resolve().parent / "demo"
+AVATARS = Path(__file__).resolve().parents[2] / "bluesky-terminal-client/doc/demo"
 
 
 def account(uid, username, name, host):
@@ -84,6 +85,10 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         path, query = url.path, parse_qs(url.query)
         posts = timeline(self.server.base)
+        if path.startswith("/avatar/"):
+            name = path.removeprefix("/avatar/")
+            if name in ("alice.jpg", "bob.jpg", "carol.jpg"):
+                return self.send(200, (AVATARS / name).read_bytes(), "image/jpeg")
         if path.startswith("/media/"):
             name = path.removeprefix("/media/")
             if name in ("protocol.jpg", "protocol.mp4"):
@@ -95,7 +100,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, [] if "max_id" in query else posts)
         if path == "/api/v1/markers":
             return self.send(200, {"notifications": {"last_read_id": "0", "version": 1}})
-        if path in ("/api/v1/notifications", "/api/v1/lists", "/api/v1/followed_tags"):
+        if path == "/api/v1/notifications":
+            return self.send(200, [{"id": "200", "type": "favourite", "account": PEOPLE[1],
+                                    "created_at": "2026-11-28T10:00:00Z", "status": posts[0]},
+                                   {"id": "199", "type": "mention", "account": PEOPLE[3],
+                                    "created_at": "2026-11-28T09:55:00Z", "status": posts[-1]}])
+        if path in ("/api/v1/lists", "/api/v1/followed_tags"):
             return self.send(200, [])
         if path == "/api/v1/notifications/unread_count":
             return self.send(200, {"count": 0})
@@ -110,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
             sid = path.split("/")[4]
             post = next((p for p in posts if p["id"] == sid), None)
             if post:
-                return self.send(200, {"ancestors": [], "descendants": []} if path.endswith("/context") else post)
+                return self.send(200, {"ancestors": [], "descendants": [dict(posts[-1], in_reply_to_id=sid)]} if path.endswith("/context") else post)
         if path == "/api/v2/search":
             term = query.get("q", [""])[0].casefold().lstrip("#")
             return self.send(200, {"statuses": [p for p in posts if term in p["content"].casefold()],
@@ -118,11 +128,21 @@ class Handler(BaseHTTPRequestHandler):
         print(f"Unhandled GET {self.path}", file=sys.stderr)
         self.send(404, {"error": "Not found in the demo"})
 
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        if urlsplit(self.path).path == "/api/v1/markers":
+            marker = json.loads(body).get("notifications", {})
+            return self.send(200, {"notifications": {
+                "last_read_id": marker.get("last_read_id", "0"), "version": 2}})
+        self.send(404, {"error": "Not found in the demo"})
+
 
 def main():
     portfile = Path(sys.argv[1]).resolve()
     server = Server(("127.0.0.1", 0), Handler)
     server.base = f"http://127.0.0.1:{server.server_port}"
+    for person, picture in zip(PEOPLE, ("carol.jpg", "alice.jpg", "bob.jpg", "carol.jpg")):
+        person["avatar"] = f"{server.base}/avatar/{picture}"
     cfg = portfile.parent / "cfg"
     (cfg / "accounts").mkdir(parents=True, exist_ok=True)
     host = f"127.0.0.1:{server.server_port}"

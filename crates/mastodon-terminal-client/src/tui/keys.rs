@@ -214,6 +214,7 @@ pub(crate) fn help() -> Vec<(&'static str, Vec<Hint>)> {
 }
 
 /// The bindings worth showing under the current view, most useful first.
+/// Hints are ordered by importance within each screen; help is reserved by chrome.
 pub(crate) fn hints(app: &App) -> Vec<Hint> {
     if app.overlay.is_none() && app.search.editing {
         return terminal_kit::view::search_edit_hints(true, crate::i18n::current());
@@ -320,6 +321,7 @@ fn view_hints(app: &App) -> Vec<Hint> {
             }
             let mut v = vec![
                 ("ctrl+s", n!("send")),
+                ("esc", n!("cancel")),
                 ("ctrl+o", n!("attach")),
                 ("ctrl+x", n!("remove attachment")),
                 ("ctrl+w", n!("warning")),
@@ -329,7 +331,6 @@ fn view_hints(app: &App) -> Vec<Hint> {
             if c.warning.is_some() || !c.media.is_empty() {
                 v.push(("tab", n!("next field")));
             }
-            v.push(("esc", n!("cancel")));
             return v;
         }
         Some(Overlay::Settings { .. }) => {
@@ -370,9 +371,9 @@ fn view_hints(app: &App) -> Vec<Hint> {
     if !app.threads.is_empty() {
         return vec![
             ("?", n!("help")),
+            ("esc", n!("back")),
             ("j k", n!("move")),
             (".", n!("actions")),
-            ("esc", n!("back")),
         ];
     }
     let mut v: Vec<Hint> = match app.tab {

@@ -173,11 +173,11 @@ fn the_account_list_marks_the_one_in_use_and_the_tabs_name_it() {
         did: "did:plc:me".into(),
         handle: "me.test".into(),
     };
-    // One account: the tab bar names nobody.
+    // The header names the current account even with just one login.
     app.accounts = vec![me];
     let screen = render(&mut app, 100, 24);
     assert!(
-        !screen.lines().next().unwrap().contains("@me.test"),
+        screen.lines().next().unwrap().contains("@me.test"),
         "{screen}"
     );
     app.accounts.push(Account {
@@ -189,9 +189,12 @@ fn the_account_list_marks_the_one_in_use_and_the_tabs_name_it() {
         screen.lines().next().unwrap().ends_with("@me.test"),
         "{screen}"
     );
-    // Too narrow for the name whole: left out, not cut.
+    // A compact header keeps the active tab and the account.
     let narrow = render(&mut app, 60, 24);
-    assert!(!narrow.lines().next().unwrap().contains("@me"), "{narrow}");
+    assert!(
+        narrow.lines().next().unwrap().contains("@me.test"),
+        "{narrow}"
+    );
     app.handle_key(crossterm::event::KeyEvent::from(
         crossterm::event::KeyCode::Char('A'),
     ));
@@ -212,7 +215,7 @@ fn the_account_list_marks_the_one_in_use_and_the_tabs_name_it() {
 fn the_columns_fit_the_width_and_say_how_many_are_off_screen() {
     let mut app = column_app(4);
     let screen = render(&mut app, 110, 20);
-    let head = screen.lines().nth(1).unwrap();
+    let head = screen.lines().nth(2).unwrap();
     assert!(head.contains("Search: q0"), "{screen}");
     assert!(head.contains("Search: q2 1›"), "{screen}");
     assert!(!head.contains("q3"), "{screen}");
@@ -223,14 +226,14 @@ fn the_columns_fit_the_width_and_say_how_many_are_off_screen() {
         ));
     }
     let screen = render(&mut app, 110, 20);
-    let head = screen.lines().nth(1).unwrap();
+    let head = screen.lines().nth(2).unwrap();
     assert!(head.contains("‹1 Search: q1"), "{screen}");
     assert!(head.contains("Search: q3"), "{screen}");
     assert!(screen.contains("← → column"), "{screen}");
     // One column on a narrow screen.
     let narrow = render(&mut app, 40, 20);
     assert!(
-        narrow.lines().nth(1).unwrap().contains("‹3 Search: q3"),
+        narrow.lines().nth(2).unwrap().contains("‹3 Search: q3"),
         "{narrow}"
     );
     // None: the timeline alone, as it was before any.
@@ -249,7 +252,7 @@ fn a_long_column_title_keeps_the_count_of_columns_off_screen() {
         };
     }
     let screen = render(&mut app, 80, 12);
-    let head = screen.lines().nth(1).unwrap();
+    let head = screen.lines().nth(2).unwrap();
     assert!(head.contains("… 1›"), "{screen}");
     for _ in 0..2 {
         app.handle_key(crossterm::event::KeyEvent::from(
@@ -258,7 +261,7 @@ fn a_long_column_title_keeps_the_count_of_columns_off_screen() {
     }
     let narrow = render(&mut app, 30, 12);
     assert!(
-        narrow.lines().nth(1).unwrap().contains("‹2 Search: q2"),
+        narrow.lines().nth(2).unwrap().contains("‹2 Search: q2"),
         "{narrow}"
     );
 }
@@ -372,10 +375,10 @@ fn a_short_conversation_sits_above_the_input_line() {
     assert!(rows[input - 1].contains("see you at 7 🌤"), "{screen}");
     assert!(rows[input - 2].contains("Alice"), "{screen}");
     assert!(
-        rows[1].contains("Alice"),
+        rows[2].contains("Alice"),
         "the title stays on top: {screen}"
     );
-    assert!(rows[2].trim().is_empty(), "{screen}");
+    assert!(rows[3].trim().is_empty(), "{screen}");
 }
 
 /// Someone's profile says when you muted or blocked them, and the actions

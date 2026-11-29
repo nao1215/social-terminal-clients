@@ -216,6 +216,7 @@ pub(crate) fn help(pictures: bool) -> Vec<(&'static str, Vec<Hint>)> {
 }
 
 /// The bindings worth showing under the current view, most useful first.
+/// Hints are ordered by importance within each screen; help is reserved by chrome.
 pub(crate) fn hints(app: &App) -> Vec<Hint> {
     if matches!(app.overlay, Some(Overlay::Search)) {
         return terminal_kit::view::search_edit_hints(true, crate::i18n::current());
@@ -261,12 +262,15 @@ fn view_hints(app: &App) -> Vec<Hint> {
         Some(Overlay::Compose(c)) if c.browser.is_some() => return browser_hints(),
         Some(Overlay::EditProfile(e)) if e.browser.is_some() => return browser_hints(),
         Some(Overlay::Compose(c)) => {
-            let mut v = vec![("ctrl+s", n!("send")), ("ctrl+o", n!("attach"))];
+            let mut v = vec![
+                ("ctrl+s", n!("send")),
+                ("esc", n!("cancel")),
+                ("ctrl+o", n!("attach")),
+            ];
             if !c.media.is_empty() {
                 v.push(("tab", n!("alt text")));
                 v.push(("ctrl+x", n!("remove picture")));
             }
-            v.push(("esc", n!("cancel")));
             return v;
         }
         Some(Overlay::EditProfile(_)) => {
@@ -366,10 +370,10 @@ fn view_hints(app: &App) -> Vec<Hint> {
     if !app.threads.is_empty() {
         return vec![
             ("?", n!("help")),
+            ("esc", n!("back")),
             ("j k", n!("move")),
             (".", n!("actions")),
             ("space", n!("view")),
-            ("esc", n!("back")),
         ];
     }
     let mut v: Vec<Hint> = match app.tab {

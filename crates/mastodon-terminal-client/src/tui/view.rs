@@ -6,7 +6,6 @@
 //! [`terminal_kit::text::drawable`] (in [`wrap`], [`truncate`] and
 //! [`truncate_line`]), so an escape sequence in a post is drawn as text.
 
-use terminal_kit::view::hint_lines;
 use terminal_kit::view::scroll_offset;
 use terminal_kit::view::truncate_line;
 
@@ -35,11 +34,8 @@ const MARK_W: u16 = 2;
 /// How far in a reply is drawn per level of its thread.
 const INDENT: u16 = 2;
 /// The most rows the hints take.
-const MAX_HINT_ROWS: u16 = 2;
 const ERROR_W: u16 = 76;
 const LIST_W: u16 = 52;
-const HELP_W: u16 = 64;
-const COMPOSE_W: u16 = 72;
 /// The smallest terminal the client draws in.
 pub(crate) const MIN_W: u16 = 24;
 pub(crate) const MIN_H: u16 = 8;
@@ -58,16 +54,15 @@ pub(crate) fn draw_with_images(frame: &mut Frame, app: &mut App, images: &mut Im
         draw_too_small(frame, area, &th);
         return;
     }
-    let hint_lines = hint_lines(&keys::hints(app), area.width, &th);
-    let hint_h = (hint_lines.len() as u16).clamp(1, MAX_HINT_ROWS);
-    let [top, body, hint_row, status_row] = Layout::vertical([
+    let [top, rule, body, status_row] = Layout::vertical([
+        Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Min(1),
-        Constraint::Length(hint_h),
         Constraint::Length(1),
     ])
     .areas(area);
     draw_tabs(frame, top, app);
+    terminal_kit::chrome::rule(frame, rule, &th);
     let opened = app.opened.clone();
     let ctx = Ctx {
         opened: &opened,
@@ -107,8 +102,12 @@ pub(crate) fn draw_with_images(frame: &mut Frame, app: &mut App, images: &mut Im
             None => draw_notifications(frame, body, &mut app.notifications, &ctx, images),
         }
     }
-    frame.render_widget(Paragraph::new(hint_lines), hint_row);
     draw_status(frame, status_row, app, images);
+    // Tall overlays must not hide part of a complete key hint in the footer.
+    let area = Rect {
+        height: area.height.saturating_sub(1),
+        ..area
+    };
     let counted = match &app.overlay {
         Some(Overlay::Compose(c)) => Some(app.counted(c)),
         _ => None,
@@ -165,7 +164,7 @@ pub(crate) fn draw_with_images(frame: &mut Frame, app: &mut App, images: &mut Im
             );
         }
         Some(Overlay::Report(r)) => draw_report(frame, area, r, &th),
-        Some(Overlay::Help { scroll }) => draw_help(frame, area, scroll, &th),
+        Some(Overlay::Help { scroll }) => draw_help(frame, area, scroll, images, &th),
         Some(Overlay::Actions { selected }) => {
             draw_choices(frame, body, t("Actions"), &actions, *selected, &th);
         }
@@ -315,6 +314,11 @@ fn draw_error(frame: &mut Frame, area: Rect, text: &str, th: &Theme) {
 fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
     let th = app.theme;
     let mut spans = Vec::new();
+    let route = (app.tab == Tab::Profile)
+        .then_some(app.profile.back)
+        .flatten()
+        .map(|from| (t(from.title()), t("Profile")));
+    let child = (!app.threads.is_empty()).then(|| t("Thread"));
     for (i, &tab) in Tab::ALL.iter().enumerate() {
         let count = if tab == Tab::Notifications && app.unread > 0 {
             format!(" ({})", app.unread)
@@ -322,17 +326,17 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
             String::new()
         };
         let title = if app.search.back.is_some() && tab == app.search.tab {
-            tf("Search: {}", &[&app.search.query])
+            format!(
+                "{} › {}",
+                t(tab.title()),
+                tf("Search: {}", &[&app.search.query])
+            )
         } else {
             t(tab.title()).to_string()
         };
         let label = format!(" {} {}{} ", i + 1, drawable(&title), count);
-        let style = if tab == app.tab {
-            th.selected()
-        } else {
-            th.dim()
-        };
-        spans.push(Span::styled(label, style));
+        let active = tab == app.tab;
+        spans.push(terminal_kit::chrome::tab(label, active, child, route));
     }
     let name = match app.session.as_ref().filter(|s| !s.username.is_empty()) {
         Some(s) => format!("@{}@{} ", s.username, app.host()),
@@ -340,24 +344,16 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
         None => format!("{} ({}) ", app.host(), t("visitor")),
     };
     let name = drawable(&name).into_owned();
-    frame.render_widget(
-        terminal_kit::view::tab_line(spans, Some(Span::styled(name, th.accent())), area.width, 0),
-        area,
-    );
+    terminal_kit::chrome::header(frame, area, "mstdn", spans, &name, &th);
 }
 
 /// The last message on the left; activity on the right, as bsky's.
 fn draw_status(frame: &mut Frame, area: Rect, app: &App, images: &Images) {
     let th = app.theme;
-    let right = if app.pending() > 0 {
-        format!("{} ", t("loading…"))
-    } else if images.shows() {
-        format!(
-            "{} ",
-            terminal_kit::terminal::protocol_name(images.protocol_type())
-        )
+    let right = if app.pending() > 0 || images.loading() {
+        t("loading…").to_owned()
     } else {
-        format!("{} ", t("text"))
+        String::new()
     };
     let relationship = app
         .account_target()
@@ -374,7 +370,15 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &App, images: &Images) {
         (None, m) => m.map(str::to_owned),
     };
     let left = text.as_deref().map(|text| Span::styled(text, th.ok()));
-    terminal_kit::view::draw_status_line(frame, area, left, Span::styled(right, th.dim()));
+    terminal_kit::chrome::status(
+        frame,
+        area,
+        &view_position(app),
+        &keys::hints(app),
+        left,
+        &right,
+        &th,
+    );
 }
 
 /// `text` wrapped to `width` cells by the client's own rule.
@@ -517,10 +521,6 @@ fn files_summary(files: &[Media]) -> String {
 
 /// The lines a status is drawn in, at `width` cells: who boosted it, its
 /// header, its warning or its text, its files and its counts.
-fn status_lines(item: &Status, width: u16, ctx: &Ctx) -> Vec<Line<'static>> {
-    status_lines_nested(item, width, ctx, 0, false, &mut Vec::new())
-}
-
 fn status_lines_nested(
     item: &Status,
     width: u16,
@@ -605,9 +605,20 @@ fn status_lines_nested(
                 theme::warn(th),
             ));
         }
-        spans.push(Span::styled(files_summary(&s.media_attachments), th.dim()));
-        lines.push(truncate_line(Line::from(spans), width));
-        for m in &s.media_attachments {
+        let described: Vec<_> = s
+            .media_attachments
+            .iter()
+            .filter(|m| !pictures || m.kind != "image")
+            .cloned()
+            .collect();
+        let summary = files_summary(&described);
+        if !summary.is_empty() {
+            spans.push(Span::styled(summary, th.dim()));
+        }
+        if !spans.is_empty() {
+            lines.push(truncate_line(Line::from(spans), width));
+        }
+        for m in s.media_attachments.iter().filter(|_| !pictures) {
             if let Some(alt) = m.description.as_deref().filter(|d| !d.trim().is_empty()) {
                 lines.push(Line::styled(
                     truncate(&format!("  ALT {alt}"), width),
@@ -693,19 +704,7 @@ fn content_rect(area: Rect, indent: u16) -> Rect {
 }
 
 fn draw_marker(frame: &mut Frame, area: Rect, height: u16, selected: bool, th: &Theme) {
-    if !selected {
-        return;
-    }
-    let h = height.saturating_sub(1).min(area.height).max(1);
-    let bar = vec![Line::from("▌"); usize::from(h)];
-    frame.render_widget(
-        Paragraph::new(bar).style(th.accent()),
-        Rect {
-            width: 1,
-            height: h,
-            ..area
-        },
-    );
+    terminal_kit::chrome::post(frame, area, height, selected, th);
 }
 
 /// An item of a list of statuses: a timeline's status, or a thread's row,
@@ -738,6 +737,80 @@ impl StatusRow for Row {
     }
 }
 
+fn post_model(
+    item: &Status,
+    width: u16,
+    cell: Option<(u16, u16)>,
+    ctx: &Ctx,
+) -> terminal_kit::post::Post {
+    let mut emoji = Vec::new();
+    let mut lines = status_lines_nested(item, width, ctx, 0, cell.is_some(), &mut emoji);
+    let stats = lines.pop();
+    let context = if item.reblog.is_some() {
+        vec![lines.remove(0)]
+    } else {
+        vec![]
+    };
+    let header = lines.remove(0);
+    let shown = item.shown();
+    let files = browse::files(shown);
+    terminal_kit::post::Post {
+        warning: (!shown.spoiler_text.is_empty()).then(|| terminal_kit::post::Warning {
+            label: tf("⚠ CW: {}", &[&shown.spoiler_text]),
+            revealed: ctx.opened.contains(&shown.id),
+            hidden: lines.last().map(ToString::to_string).unwrap_or_default(),
+        }),
+        author: Some(terminal_kit::post::Author {
+            name: header
+                .spans
+                .first()
+                .map(|s| s.content.to_string())
+                .unwrap_or_default(),
+            handle: acct(&shown.account),
+            timestamp: format_time(&shown.created_at),
+            badges: header.spans.iter().skip(3).cloned().collect(),
+        }),
+        counts: vec![
+            terminal_kit::post::Count {
+                symbol: if shown.favourited == Some(true) {
+                    "★"
+                } else {
+                    "☆"
+                }
+                .into(),
+                value: Some(shown.favourites_count),
+                style: if shown.favourited == Some(true) {
+                    ctx.t.like()
+                } else {
+                    ctx.t.dim()
+                },
+            },
+            terminal_kit::post::Count {
+                symbol: "⟳".into(),
+                value: Some(shown.reblogs_count),
+                style: if shown.reblogged == Some(true) {
+                    ctx.t.repost()
+                } else {
+                    ctx.t.dim()
+                },
+            },
+            terminal_kit::post::Count {
+                symbol: "↩".into(),
+                value: Some(shown.replies_count),
+                style: ctx.t.dim(),
+            },
+        ],
+        context,
+        header,
+        body: lines,
+        stats,
+        emoji,
+        files,
+        avatar: (!shown.account.avatar.is_empty()).then(|| shown.account.avatar.clone().into()),
+        ..Default::default()
+    }
+}
+
 fn draw_statuses<T: StatusRow + Keyed>(
     frame: &mut Frame,
     area: Rect,
@@ -758,78 +831,24 @@ fn draw_statuses<T: StatusRow + Keyed>(
         empty_message(frame, area, list, empty, th);
         return;
     }
-    let mut emoji_urls = Vec::new();
-    let lines: Vec<Vec<Line<'static>>> = list
-        .items
-        .iter()
-        .map(|item| {
-            let w = content_rect(area, item.indent()).width;
-            let mut urls = Vec::new();
-            let lines = if images.shows() {
-                status_lines_nested(item.status(), w, ctx, 0, true, &mut urls)
-            } else {
-                status_lines(item.status(), w, ctx)
-            };
-            emoji_urls.push(urls);
-            lines
-        })
-        .collect();
-    let pictures: Vec<_> = list
-        .items
-        .iter()
-        .map(|item| browse::thumbnails(item.status().shown(), ctx, images.shows()))
-        .collect();
-    let height = |i: usize| {
-        lines.get(i).map_or(1, |l| {
-            l.len() as u16 + 1 + if pictures[i].is_empty() { 0 } else { 8 }
-        })
-    };
-    list.offset = scroll_offset(
-        list.selected,
-        list.offset,
+    let mut state = terminal_kit::post::ListState::new(list.selected, list.offset);
+    terminal_kit::post::draw_list(
+        frame,
+        area,
         list.items.len(),
-        area.height,
-        height,
+        &mut state,
+        images,
+        th,
+        |i| list.items[i].indent() / 2,
+        |i, width, cell| {
+            let item = &list.items[i];
+            let mut model = post_model(item.status(), width, cell, ctx);
+            model.depth = item.indent() / 2;
+            model.focus = item.focus();
+            model
+        },
     );
-    let mut y = area.y;
-    for (i, item) in list.items.iter().enumerate().skip(list.offset) {
-        if y >= area.bottom() {
-            break;
-        }
-        let h = height(i).min(area.bottom() - y);
-        let row = Rect {
-            y,
-            height: h,
-            ..area
-        };
-        draw_marker(frame, row, height(i), i == list.selected, th);
-        let content = content_rect(row, item.indent());
-        let mut drawn = lines[i].clone();
-        if item.focus() {
-            for l in &mut drawn {
-                l.style = l.style.patch(Style::new().bold());
-            }
-        }
-        let picture_line = lines[i].len().saturating_sub(1);
-        if !pictures[i].is_empty() {
-            drawn.splice(picture_line..picture_line, vec![Line::default(); 8]);
-        }
-        frame.render_widget(Paragraph::new(drawn), content);
-        terminal_kit::emoji::draw_emoji_cells(frame, content, &emoji_urls[i], images);
-        let pic_y = content.y.saturating_add(picture_line as u16);
-        if !pictures[i].is_empty() && pic_y + 8 <= area.bottom() {
-            let count = pictures[i].len() as u16;
-            let width = (content.width.saturating_sub(count.saturating_sub(1)) / count).min(36);
-            for (n, url) in pictures[i].iter().enumerate() {
-                images.draw(
-                    frame,
-                    Rect::new(content.x + n as u16 * (width + 1), pic_y, width, 8),
-                    url,
-                );
-            }
-        }
-        y += height(i);
-    }
+    list.offset = state.offset;
     if let Some(e) = &list.error {
         let r = Rect {
             y: area.bottom().saturating_sub(1),
@@ -851,16 +870,7 @@ fn draw_thread(
     ctx: &Ctx,
     images: &mut Images,
 ) {
-    let th = &ctx.t;
-    let [title, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(1)]).areas(area);
-    let mut head = vec![Span::styled(
-        format!(" {}", t("Thread")),
-        th.accent().bold(),
-    )];
-    if !rows.loaded {
-        head.push(Span::styled(format!("  {}", t("loading…")), th.dim()));
-    }
-    frame.render_widget(Line::from(head), title);
+    let body = area;
     draw_statuses(
         frame,
         body,
@@ -958,53 +968,33 @@ fn draw_notifications(
         empty_message(frame, area, list, n!("No notifications yet."), th);
         return;
     }
-    const H: u16 = 3;
-    list.offset = scroll_offset(
-        list.selected,
-        list.offset,
+    let mut state = terminal_kit::post::ListState::new(list.selected, list.offset);
+    terminal_kit::post::draw_list(
+        frame,
+        area,
         list.items.len(),
-        area.height,
-        |_| H,
+        &mut state,
+        images,
+        th,
+        |_| 0,
+        |i, width, cell| {
+            let item = &list.items[i];
+            let mut emoji = Vec::new();
+            let mut lines = notification_lines(item, width, ctx, cell.is_some(), &mut emoji);
+            terminal_kit::post::Post {
+                header: lines.remove(0),
+                body: lines,
+                emoji,
+                avatar: item
+                    .account
+                    .as_ref()
+                    .filter(|a| !a.avatar.is_empty())
+                    .map(|a| a.avatar.clone().into()),
+                ..Default::default()
+            }
+        },
     );
-    let content = content_rect(area, 0);
-    let mut y = area.y;
-    for (i, item) in list.items.iter().enumerate().skip(list.offset) {
-        if y + H > area.bottom() {
-            break;
-        }
-        let row = Rect {
-            y,
-            height: H,
-            ..area
-        };
-        draw_marker(frame, row, H, i == list.selected, th);
-        let mut urls = Vec::new();
-        frame.render_widget(
-            Paragraph::new(notification_lines(
-                item,
-                content.width,
-                ctx,
-                images.shows(),
-                &mut urls,
-            )),
-            Rect {
-                y,
-                height: 2,
-                ..content
-            },
-        );
-        terminal_kit::emoji::draw_emoji_cells(
-            frame,
-            Rect {
-                y,
-                height: 2,
-                ..content
-            },
-            &urls,
-            images,
-        );
-        y += H;
-    }
+    list.offset = state.offset;
 }
 
 /// A box of `w` x `h` centered in `area`, cleared, as bsky's.
@@ -1050,36 +1040,20 @@ fn draw_choices(
     frame.render_widget(Paragraph::new(lines), inner);
 }
 
-fn draw_help(frame: &mut Frame, area: Rect, scroll: &mut u16, th: &Theme) {
-    let mut lines: Vec<Line> = Vec::new();
-    for (title, keys) in keys::help() {
-        if !lines.is_empty() {
-            lines.push(Line::default());
-        }
-        lines.push(Line::styled(title, th.accent().bold()));
-        for (k, d) in keys {
-            lines.push(Line::from(vec![
-                Span::styled(format!("  {k:<14}"), th.accent()),
-                Span::raw(d),
-            ]));
-        }
-    }
-    let inner = popup(
+fn draw_help(frame: &mut Frame, area: Rect, scroll: &mut u16, images: &Images, th: &Theme) {
+    terminal_kit::help::draw(
         frame,
         area,
-        HELP_W,
-        area.height.saturating_sub(2),
-        t("Keys"),
+        scroll,
+        keys::help(),
+        &images.description(),
+        terminal_kit::help::Labels {
+            title: t("Keys"),
+            close: t("esc/q/? close"),
+            more: t("j/pgdn more"),
+        },
         th,
     );
-    let max = (lines.len() as u16).saturating_sub(inner.height);
-    *scroll = (*scroll).min(max);
-    let lines: Vec<Line> = lines
-        .into_iter()
-        .skip(usize::from(*scroll))
-        .map(|l| truncate_line(l, usize::from(inner.width)))
-        .collect();
-    frame.render_widget(Paragraph::new(lines), inner);
 }
 
 fn draw_compose(
@@ -1089,22 +1063,12 @@ fn draw_compose(
     (count, max): (usize, usize),
     th: &Theme,
 ) {
-    let w = COMPOSE_W.min(area.width);
-    let inner_w = usize::from(w.saturating_sub(2)).max(1);
-    let text = c.text.layout(inner_w);
-    let warning = c
-        .warning
-        .as_ref()
-        .map(|w| w.layout(inner_w.saturating_sub(4).max(1)));
-    let mut lines: Vec<Line> = Vec::new();
+    let mut context = Vec::new();
     if let Some((_, to)) = &c.reply {
-        lines.push(Line::styled(
-            truncate(&tf("replying to {}", &[to]), inner_w),
-            th.dim(),
-        ));
+        context.push(Line::raw(tf("replying to {}", &[to])));
     }
     if c.quote.is_some() {
-        lines.push(Line::styled(t("Quote post"), th.repost()));
+        context.push(Line::raw(t("Quote post")));
     }
     if let Some(policy) = &c.quote_policy {
         let label = match policy.as_str() {
@@ -1112,42 +1076,45 @@ fn draw_compose(
             "followers" => t("followers only"),
             _ => t("only me"),
         };
-        lines.push(Line::styled(tf("Quote approval: {}", &[label]), th.dim()));
+        context.push(Line::raw(tf("Quote approval: {}", &[label])));
     }
-    let mut cursor = None;
-    if let Some(l) = &warning {
-        let at = lines.len();
-        for (i, row) in l.lines.iter().enumerate() {
-            let head = if i == 0 { "CW: " } else { "    " };
-            lines.push(Line::from(vec![
-                Span::styled(head, theme::warn(th)),
-                Span::raw(row.clone()),
-            ]));
-        }
-        if c.focus == Field::Warning {
-            cursor = Some((at + l.cursor.0, l.cursor.1 + 4));
-        }
-    }
-    let at = lines.len();
-    lines.extend(text.lines.iter().map(|l| Line::raw(l.clone())));
-    if c.focus == Field::Text {
-        cursor = Some((at + text.cursor.0, text.cursor.1));
-    }
-    for (i, file) in c.media.iter().enumerate() {
-        lines.push(Line::styled(
-            truncate(&file.path.display().to_string(), inner_w),
-            th.accent(),
-        ));
-        let alt = file.alt.layout(inner_w.saturating_sub(5).max(1));
-        let at = lines.len();
-        for row in &alt.lines {
-            lines.push(Line::raw(format!("{}: {row}", t("Alt"))));
-        }
-        if c.focus == Field::Alt(i) {
-            cursor = Some((at + alt.cursor.0, alt.cursor.1 + cells(t("Alt")) + 2));
-        }
-    }
-    lines.push(Line::default());
+    let typing = c.sending.is_none() && c.browser.is_none();
+    let regions = terminal_kit::composer::draw(
+        frame,
+        area,
+        terminal_kit::composer::Composer {
+            title: if c.reply.is_some() {
+                t("Reply")
+            } else {
+                t("New post")
+            },
+            context,
+            warning: c.warning.as_ref(),
+            input: &c.text,
+            text_focus: typing && c.focus == Field::Text,
+            warning_focus: typing && c.focus == Field::Warning,
+            attachment_rows: (c.media.len() as u16).saturating_mul(2),
+        },
+        th,
+    );
+    let names: Vec<_> = c
+        .media
+        .iter()
+        .map(|m| m.path.display().to_string())
+        .collect();
+    terminal_kit::composer::alt_fields(
+        frame,
+        regions.attachments,
+        c.media.iter().enumerate().map(|(i, m)| {
+            (
+                names[i].as_str(),
+                &m.alt,
+                typing && c.focus == Field::Alt(i),
+            )
+        }),
+        t("Alt"),
+        th,
+    );
     let count_style = if count > max { th.error() } else { th.dim() };
     let mut foot = vec![
         Span::styled(format!("{count}/{max}"), count_style),
@@ -1159,32 +1126,7 @@ fn draw_compose(
     if c.sending.is_some() {
         foot.push(Span::styled(format!(" · {}", t("posting…")), th.ok()));
     }
-    lines.push(Line::from(foot));
-    let h = (lines.len() as u16 + 2).min(area.height);
-    let title = if c.reply.is_some() {
-        t("Reply")
-    } else {
-        t("New post")
-    };
-    let inner = popup(frame, area, w, h.max(6), title, th);
-    // The cursor's line is kept on screen.
-    let skip = cursor
-        .map(|(row, _)| (row + 1).saturating_sub(usize::from(inner.height.saturating_sub(2))))
-        .unwrap_or(0);
-    let shown: Vec<Line> = lines.into_iter().skip(skip).collect();
-    frame.render_widget(Paragraph::new(shown), inner);
-    if let Some((row, col)) = cursor
-        && c.sending.is_none()
-        && c.browser.is_none()
-    {
-        let row = row.saturating_sub(skip) as u16;
-        if row < inner.height {
-            frame.set_cursor_position((
-                inner.x + (col as u16).min(inner.width.saturating_sub(1)),
-                inner.y + row,
-            ));
-        }
-    }
+    frame.render_widget(Line::from(foot), regions.footer);
 }
 
 fn draw_report(frame: &mut Frame, area: Rect, report: &crate::tui::app::Report, th: &Theme) {
@@ -1238,3 +1180,49 @@ fn draw_report(frame: &mut Frame, area: Rect, report: &crate::tui::app::Report, 
 
 #[cfg(test)]
 mod tests;
+
+fn view_position(app: &App) -> String {
+    let pos = terminal_kit::chrome::position;
+    if let Some(thread) = app.threads.last() {
+        return pos(t("Thread"), thread.rows.selected, thread.rows.items.len());
+    }
+    if app.search_results() {
+        let (selected, len) = if app.search.result_accounts {
+            (app.search.users.selected, app.search.users.items.len())
+        } else {
+            (app.search.posts.selected, app.search.posts.items.len())
+        };
+        return pos(t("Search"), selected, len);
+    }
+    let (selected, len) = if app.in_deck() {
+        app.deck
+            .columns
+            .get(app.deck.focus)
+            .map(|c| {
+                if c.source == crate::tui::columns::Source::Notifications {
+                    (c.notifications.selected, c.notifications.items.len())
+                } else {
+                    (c.posts.selected, c.posts.items.len())
+                }
+            })
+            .unwrap_or_default()
+    } else {
+        match app.tab {
+            Tab::Home | Tab::Local | Tab::Federated => {
+                let l = app.timeline(match app.tab {
+                    Tab::Home => crate::cli::TimelineKind::Home,
+                    Tab::Local => crate::cli::TimelineKind::Local,
+                    _ => crate::cli::TimelineKind::Public,
+                });
+                (l.selected, l.items.len())
+            }
+            Tab::Notifications => (app.notifications.selected, app.notifications.items.len()),
+            Tab::Profile => (app.profile.posts.selected, app.profile.posts.items.len()),
+            Tab::Chat => (
+                app.chat.conversations.selected,
+                app.chat.conversations.items.len(),
+            ),
+        }
+    };
+    pos(t(app.tab.title()), selected, len)
+}

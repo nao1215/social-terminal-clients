@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+- Share post lists, avatar and media columns, composer frames and shortcuts, help, tabs and column headings through terminal-kit. Selected posts retain the normal background, including with NO_COLOR.
+
+- Give the full screen interface a shared header, separated posts, an accent bar for selection and a segmented status bar.
+- Keep complete key hints at narrow widths, prioritizing send, cancel and attach in the composer; keep help visible and show the picture protocol in help.
+
 ### Added
 
 - The selected post's video plays without sound in the timeline by default on terminals using kitty graphics, when pictures are on. The neighbouring videos' playlists and first segments are read ahead in a bounded cache, and leaving a video restores its thumbnail. Settings has Play videos in the timeline; changes apply immediately and are saved in `settings.json`. `BSKY_INLINE_VIDEO=0/1` overrides the setting.

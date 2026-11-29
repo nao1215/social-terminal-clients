@@ -138,6 +138,11 @@ def convos():
 
 
 def answer(path, query):
+    if path == "app.bsky.feed.getPostThread":
+        root = next((p for p in timeline() if p["uri"] == query.get("uri", [""])[0]), timeline()[0])
+        reply = post(BOB, "reply1", "Which trail was it? The view looks lovely. 山歩きもいいね。", "2026-09-23T10:00:00.000Z", 3)
+        return {"thread": {"$type": "app.bsky.feed.defs#threadViewPost", "post": root,
+                           "replies": [{"$type": "app.bsky.feed.defs#threadViewPost", "post": reply, "replies": []}]}}
     if path == "app.bsky.feed.getTimeline":
         return {"feed": [{"post": p} for p in timeline()]}
     if path == "app.bsky.feed.getFeed":

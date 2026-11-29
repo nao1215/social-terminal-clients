@@ -316,7 +316,7 @@ fn jumping_to_the_end_measures_only_what_fits() {
 /// no room for the thumbnails, and the names of the pictures that will
 /// be sent must take their rows rather than fall off the bottom.
 #[test]
-fn a_short_composer_still_lists_every_picture_it_would_send() {
+fn a_short_composer_counts_visible_and_remaining_pictures() {
     let dir = tempfile::tempdir().unwrap();
     let (mut app, _) = App::new(Some(session()), "x");
     app.handle_event(Event::Timeline(Ok(posts(1).into())));
@@ -335,12 +335,17 @@ fn a_short_composer_still_lists_every_picture_it_would_send() {
     // The cells a wide character covers are skipped, so the names read
     // as the terminal shows them.
     let screen = render_text_only(&mut app, MIN_W, MIN_H);
-    for i in 1..=4 {
+    for i in 1..=2 {
         assert!(
             screen.contains(&format!(" {i} 写真👨\u{200d}👩\u{200d}👧{}", i - 1)),
             "{i}: {screen}"
         );
     }
+    assert!(screen.contains("and 2 more"), "{screen}");
+    assert!(
+        screen.lines().last().unwrap().contains("? help"),
+        "{screen}"
+    );
 }
 
 // A list over the screen taller than the screen scrolls with its

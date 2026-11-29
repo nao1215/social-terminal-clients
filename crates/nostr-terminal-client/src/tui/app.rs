@@ -39,7 +39,7 @@ pub(super) struct List {
 }
 
 pub(super) enum Overlay {
-    Help(usize),
+    Help(std::cell::Cell<u16>),
     Compose {
         text: TextInput,
         target: Option<Event>,
@@ -235,7 +235,7 @@ impl App {
         let code = key.code;
         match code {
             KeyCode::Char('q') => self.quit = true,
-            KeyCode::Char('?') => self.overlay = Some(Overlay::Help(0)),
+            KeyCode::Char('?') => self.overlay = Some(Overlay::Help(std::cell::Cell::new(0))),
             KeyCode::Char('s') => self.overlay = Some(Overlay::Settings(0)),
             KeyCode::Char('T') => {
                 self.settings_return = false;
@@ -370,10 +370,11 @@ impl App {
                 sending,
             } => {
                 if sending.is_none() {
-                    if key.code == KeyCode::Esc {
+                    if terminal_kit::composer::action(key) == terminal_kit::composer::Action::Cancel
+                    {
                         keep = false;
-                    } else if key.code == KeyCode::Char('s')
-                        && key.modifiers.contains(KeyModifiers::CONTROL)
+                    } else if terminal_kit::composer::action(key)
+                        == terminal_kit::composer::Action::Send
                     {
                         if !text.text().trim().is_empty() || !self.extra.attachments.is_empty() {
                             let seq = self.seq();
@@ -408,7 +409,9 @@ impl App {
                 if matches!(key.code, KeyCode::Esc | KeyCode::Char('q' | '?')) {
                     keep = false;
                 } else {
-                    *scroll = moved(key.code, *scroll, super::view::HELP.len());
+                    scroll.set(
+                        moved(key.code, usize::from(scroll.get()), usize::from(u16::MAX)) as u16,
+                    );
                 }
             }
             Overlay::Settings(selected) => {

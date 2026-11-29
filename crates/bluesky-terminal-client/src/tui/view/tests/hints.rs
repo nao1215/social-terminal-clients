@@ -1,4 +1,5 @@
 use super::*;
+use terminal_kit::view::hint_lines;
 
 #[test]
 fn hints_wrap_whole_onto_more_rows_when_narrow() {
@@ -36,11 +37,8 @@ fn the_hint_row_is_one_line_and_starts_with_the_keys_that_lead_on() {
         let screen = render(&mut app, width, 24);
         let rows: Vec<&str> = screen.lines().filter(|l| l.contains("? help")).collect();
         assert_eq!(rows.len(), 1, "{width}:\n{screen}");
-        assert!(
-            rows[0].trim_start().starts_with("? help"),
-            "{width}: {rows:?}"
-        );
-        if width >= 40 {
+        assert!(rows[0].contains("? help"), "{width}: {rows:?}");
+        if width >= 80 {
             assert!(rows[0].contains(". actions"), "{width}: {rows:?}");
         }
     }
@@ -132,5 +130,41 @@ fn frame_time() {
     }
     for (median, max) in runs {
         println!("frame: median {median:?}, max {max:?}");
+    }
+}
+
+#[test]
+fn composer_status_keeps_complete_priority_hints_at_narrow_widths() {
+    let (mut app, _) = App::new(Some(session()), "x");
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Char('n'),
+    ));
+    for width in [60, 80, 100] {
+        let rendered = render(&mut app, width, 24);
+        let row = rendered.lines().last().unwrap();
+        assert!(row.contains("ctrl+s send"), "{width}: {row}");
+        assert!(row.contains("esc cancel"), "{width}: {row}");
+        assert!(row.contains("? help"), "{width}: {row}");
+        if width >= 80 {
+            assert!(row.contains("ctrl+o attach"), "{row}");
+        }
+        let mut rest = row.to_owned();
+        for (key, word) in keys::hints(&app) {
+            rest = rest.replace(&format!("{key} {word}"), "");
+        }
+        assert!(!rest.contains("ctrl"), "{row}");
+        assert!(!rest.contains(" att"), "{row}");
+        assert!(!row.contains("kitty") && !row.contains("sixel") && !row.contains("iterm2"));
+    }
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Esc,
+    ));
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Char('?'),
+    ));
+    for width in [60, 80, 100] {
+        let rendered = render(&mut app, width, 24);
+        let row = rendered.lines().last().unwrap();
+        assert!(row.contains("? help"), "help panel covered status: {row}");
     }
 }

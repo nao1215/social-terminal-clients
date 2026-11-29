@@ -13,12 +13,20 @@ pub(super) fn draw_viewer(
     images: &mut Images,
     t: &Theme,
 ) {
-    frame.render_widget(Clear, area);
-    frame.render_widget(Block::new().style(t.base()), area);
+    let outer = area;
+    let area = terminal_kit::view::draw_panel(
+        frame,
+        area,
+        Block::bordered()
+            .title(format!(" {} ", i18n::t("Pictures")))
+            .border_style(t.accent())
+            .style(t.base()),
+        None,
+    );
     let Some(item) = media.get(index) else {
         return;
     };
-    let [pic, caption] = Layout::vertical([Constraint::Min(1), Constraint::Length(2)]).areas(area);
+    let [pic, caption] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(area);
     let (url, alt, aspect) = match item {
         Media::Image {
             url, alt, aspect, ..
@@ -36,7 +44,7 @@ pub(super) fn draw_viewer(
         None => pic,
     };
     let mut head = vec![Span::styled(
-        format!(" {}/{}", index + 1, media.len()),
+        format!(" {} {}/{} ", i18n::t("Pictures"), index + 1, media.len()),
         t.accent().bold(),
     )];
     match item {
@@ -90,7 +98,14 @@ pub(super) fn draw_viewer(
             )
         ))
     };
-    frame.render_widget(Paragraph::new(vec![Line::from(head), alt]), caption);
+    frame.render_widget(
+        Block::bordered()
+            .border_type(BorderType::Rounded)
+            .border_style(t.accent())
+            .title(Line::from(head)),
+        outer,
+    );
+    frame.render_widget(Paragraph::new(alt), caption);
 }
 
 /// The list `.` opens: every key of this view that acts on the selected
@@ -575,29 +590,21 @@ pub(super) fn draw_help(
     frame: &mut Frame,
     area: Rect,
     scroll: &mut u16,
-    pictures: bool,
+    images: &Images,
     t: &Theme,
 ) {
-    let lines = terminal_kit::view::help_lines(
-        keys::help(pictures),
-        HELP_W.min(area.width).saturating_sub(2),
+    terminal_kit::help::draw(
+        frame,
+        area,
+        scroll,
+        keys::help(images.shows()),
+        &images.description(),
+        terminal_kit::help::Labels {
+            title: i18n::t("Keys"),
+            close: i18n::t("esc/q/? close"),
+            more: i18n::t("j/pgdn more"),
+        },
         t,
-    );
-    let inner = popup(frame, area, HELP_W, lines.len() as u16 + 3, n!("Keys"), t);
-    let [body, foot] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(inner);
-    // Clamp here, where the viewport is known, and write it back so scrolling
-    // up after overshooting starts at once.
-    let max = (lines.len() as u16).saturating_sub(body.height);
-    *scroll = (*scroll).min(max);
-    frame.render_widget(Paragraph::new(lines).scroll((*scroll, 0)), body);
-    let more = if *scroll < max {
-        format!("  {}", i18n::t("j/pgdn more"))
-    } else {
-        String::new()
-    };
-    frame.render_widget(
-        Paragraph::new(format!(" {}{more}", i18n::t("esc/q/? close"))).style(t.dim()),
-        foot,
     );
 }
 

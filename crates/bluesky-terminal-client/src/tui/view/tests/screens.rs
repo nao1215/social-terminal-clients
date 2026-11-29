@@ -110,7 +110,14 @@ fn without_pictures_a_post_says_what_it_carries() {
         screen.lines().any(|l| l.starts_with("▌  Alice")),
         "{screen}"
     );
-    assert!(screen.contains("space open in browser"), "{screen}");
+    let wide = render_text_only(&mut app, 200, 24);
+    assert!(
+        wide.lines()
+            .last()
+            .unwrap()
+            .contains("space open in browser"),
+        "{wide}"
+    );
     // A narrow screen cuts the line as one piece.
     let narrow = render_text_only(&mut app, 24, 24);
     assert!(narrow.contains("▣ 2 pictures: 家族👨‍👩‍👧…"), "{narrow}");

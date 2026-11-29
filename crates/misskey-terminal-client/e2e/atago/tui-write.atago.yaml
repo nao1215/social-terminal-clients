@@ -476,13 +476,13 @@ scenarios:
                 contains: ["Report", "@bob@127.0.0.1", "Spam", "Rude or harassing", "enter send: y confirms"]
             - send: { key: enter }
             - expect_screen:
-                contains: "press y to report"
+                contains: "y sends the report; any other key goes back"
             - send: n
             - expect_screen:
                 contains: "not reported"
             - send: { key: enter }
             - expect_screen:
-                contains: "press y to report"
+                contains: "y sends the report; any other key goes back"
             - send: y
             - expect_screen:
                 contains: "reported @bob@"

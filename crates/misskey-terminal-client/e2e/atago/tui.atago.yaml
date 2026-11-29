@@ -114,7 +114,8 @@ scenarios:
                   - "⚠ CW: ネタバレ"
                   - "w shows it (5 characters)"
                   - "❝ @erin@x.test: 引用元のノート"
-                  - "? help  j k move  tab next tab"
+                  - "j k move  tab next tab"
+                  - "? help"
                 not_contains: "犯人は執事"
             # The avatar and the picture, the sensitive one drawn as any
             # other, the picture at its own 4:3 shape.
@@ -137,7 +138,7 @@ scenarios:
             - send: k
             - send: " "
             - expect_screen:
-                contains: ["1/1  photo.png  image/png · 242 B  ⚠ sensitive", "山の写真", "d download"]
+                contains: ["╭ Pictures 1/1   photo.png  image/png · 242 B  ⚠ sensitive", "山の写真", "d download"]
             - send: d
             - expect_screen:
                 contains: "saved"

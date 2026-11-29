@@ -339,7 +339,8 @@ scenarios:
       - pty:
           command: bsky
           graphics: kitty
-          rows: 10
+          # Ten content rows plus the persistent help/status row.
+          rows: 11
           cols: 26
           env: *env
           timeout: 20s

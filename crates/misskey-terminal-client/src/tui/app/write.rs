@@ -251,7 +251,6 @@ impl App {
 
     /// A key in the composer.
     pub(super) fn compose_key(&mut self, key: KeyEvent) -> Jobs {
-        let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         let start = browse_start(&self.browse_from);
         let Some(Overlay::Compose(c)) = &mut self.overlay else {
             return Vec::new();
@@ -283,11 +282,15 @@ impl App {
             return Vec::new();
         }
         let fields = c.fields();
-        match key.code {
-            KeyCode::Esc => self.overlay = None,
-            KeyCode::Tab => c.focus = (c.focus + 1) % fields,
-            KeyCode::BackTab => c.focus = (c.focus + fields - 1) % fields,
-            KeyCode::Char('w') if ctrl => {
+        match terminal_kit::composer::action(key) {
+            terminal_kit::composer::Action::Cancel => self.overlay = None,
+            terminal_kit::composer::Action::Next => {
+                c.focus = terminal_kit::composer::next_field(c.focus, fields, false)
+            }
+            terminal_kit::composer::Action::Previous => {
+                c.focus = terminal_kit::composer::next_field(c.focus, fields, true)
+            }
+            terminal_kit::composer::Action::Warning => {
                 if c.cw.take().is_none() {
                     c.cw = Some(TextInput::single(""));
                     c.focus = 1;
@@ -295,8 +298,10 @@ impl App {
                     c.focus = 0;
                 }
             }
-            KeyCode::Char('p') if ctrl => c.visibility = next_visibility(c.visibility),
-            KeyCode::Char('o') if ctrl => {
+            terminal_kit::composer::Action::Visibility => {
+                c.visibility = next_visibility(c.visibility)
+            }
+            terminal_kit::composer::Action::Attach => {
                 let room = MAX_PICTURES.saturating_sub(c.media.len());
                 if c.media.iter().any(Attached::is_video) {
                     self.error("a note with a video can have nothing else attached");
@@ -307,12 +312,12 @@ impl App {
                 }
             }
             // The file whose alt text is being typed, or the last.
-            KeyCode::Char('x') if ctrl && !c.media.is_empty() => {
+            terminal_kit::composer::Action::Remove if !c.media.is_empty() => {
                 let i = c.focused_media().unwrap_or(c.media.len() - 1);
                 c.media.remove(i);
                 c.focus = c.focus.min(c.fields() - 1);
             }
-            KeyCode::Char('s') if ctrl => {
+            terminal_kit::composer::Action::Send => {
                 if let Some(why) = problem(c) {
                     self.error(why);
                     return Vec::new();

@@ -4,7 +4,6 @@
 use terminal_kit::view::draw_multi_input;
 use terminal_kit::view::draw_single_input;
 use terminal_kit::view::first_visible as first_shown;
-use terminal_kit::view::hint_lines;
 use terminal_kit::view::scroll_offset;
 
 use crate::tui::images::small_avatar;
@@ -13,14 +12,12 @@ use ratatui::layout::{Constraint, Layout, Rect, Size};
 use ratatui::style::Style;
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Paragraph};
-use std::collections::HashMap;
 
 use crate::api::types::{Embed, Media, Post, Profile, RefPost, ReplyContext};
 use crate::api::{MAX_POST_BYTES, MAX_POST_GRAPHEMES, grapheme_len, post_length_problem};
 use crate::config::ColumnSource;
 use crate::i18n::{self, n};
 use crate::media;
-use crate::terminal::protocol_name;
 use crate::tui::app::{
     App, Compose, EditProfile, List, LoginForm, Overlay, SearchMode, SettingEdit, SettingRow, Tab,
     ThreadView,
@@ -53,29 +50,25 @@ use tabs::*;
 
 /// Width of the selection marker column.
 const MARK_W: u16 = 2;
-/// Avatar size in the lists, in cells.
-const AVATAR: (u16, u16) = (4, 2);
 /// Rows for a post's embedded images when the AppView gives no aspect ratio.
+#[cfg(test)]
 const IMAGE_ROWS: u16 = 8;
 /// Bounds on the rows a post's embedded images take.
+#[cfg(test)]
 const IMAGE_ROWS_MIN: u16 = 3;
+#[cfg(test)]
 const IMAGE_ROWS_MAX: u16 = 12;
 /// Widest a single embedded image may be, in cells.
+#[cfg(test)]
 const IMAGE_MAX_W: u16 = 36;
 /// Avatar size on the profile tab, in cells.
 const BIG_AVATAR: (u16, u16) = (12, 6);
-/// Posts below the screen whose pictures are fetched and encoded ahead, so
-/// they are ready when scrolled to.
-const PREFETCH: usize = 4;
-/// Posts (or rows) further on whose pictures are only downloaded ahead.
-const WARM: usize = 20;
 
 /// The key hints are one row: the keys that act on a post are behind `.`,
 /// so the row stays short enough to read at a glance instead of becoming a
 /// wall of text that hides the posts. A language whose words are longer
 /// than English's may take a second row rather than lose a key such as
 /// `esc` or `q` off its end.
-const MAX_HINT_ROWS: u16 = 2;
 /// Themes the picker shows at once; the rest scroll.
 const THEME_ROWS: usize = 10;
 /// Widest the error box gets, in cells.
@@ -85,6 +78,7 @@ const ACTIONS_W: u16 = 44;
 /// Widest the settings screen gets, in cells: room for a long path.
 const SETTINGS_W: u16 = 72;
 /// Widest the help box gets, in cells, and the column its keys take.
+#[cfg(test)]
 const HELP_W: u16 = 64;
 #[cfg(test)]
 const HELP_KEYS: usize = terminal_kit::view::HELP_KEYS;
@@ -123,7 +117,6 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     }
     // The key hints wrap onto more rows on a narrow screen rather than
     // being cut off.
-    let hint_lines = hint_lines(&keys::hints(app), area.width, &t);
     // Read before the overlay is borrowed below: the list comes from the
     // whole app.
     let actions = keys::actions(app);
@@ -145,15 +138,15 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     } else {
         Vec::new()
     };
-    let hint_h = (hint_lines.len() as u16).clamp(1, MAX_HINT_ROWS);
-    let [top, body, hint_row, status_row] = Layout::vertical([
+    let [top, rule, body, status_row] = Layout::vertical([
+        Constraint::Length(1),
         Constraint::Length(1),
         Constraint::Min(1),
-        Constraint::Length(hint_h),
         Constraint::Length(1),
     ])
     .areas(area);
     draw_tabs(frame, top, app);
+    terminal_kit::chrome::rule(frame, rule, &t);
     let inline = app.inline_video() && app.overlay.is_none();
     if let Some(th) = app.threads.last_mut() {
         let me = app.session.as_ref().map(|s| s.did.as_str());
@@ -165,8 +158,12 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     } else {
         draw_tab(frame, body, app, images, &t);
     }
-    frame.render_widget(Paragraph::new(hint_lines), hint_row);
     draw_status(frame, status_row, app, images);
+    // Tall overlays must not hide part of a complete key hint in the footer.
+    let area = Rect {
+        height: area.height.saturating_sub(1),
+        ..area
+    };
     match &mut app.overlay {
         Some(Overlay::Search) => draw_search_box(frame, body, &app.search, &t),
         Some(Overlay::Compose(c)) => {
@@ -181,7 +178,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
                 draw_browser(frame, area, b, images, &t);
             }
         }
-        Some(Overlay::Help { scroll }) => draw_help(frame, area, scroll, app.pictures, &t),
+        Some(Overlay::Help { scroll }) => draw_help(frame, area, scroll, images, &t),
         Some(Overlay::Actions { selected, .. }) => {
             draw_actions(frame, area, &actions, *selected, &t)
         }
@@ -210,13 +207,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
             media,
             index,
             replay,
-        }) => {
-            let body = Rect {
-                height: area.height.saturating_sub(hint_h + 1),
-                ..area
-            };
-            draw_viewer(frame, body, media, *index, *replay, images, &t)
-        }
+        }) => draw_viewer(frame, area, media, *index, *replay, images, &t),
         None => {}
     }
     let viewer_video = matches!(
@@ -332,11 +323,19 @@ fn draw_tab(frame: &mut Frame, body: Rect, app: &mut App, images: &mut Images, t
 
 fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
     let t = &app.theme.clone();
-    // No name of the app: the tabs start at the edge, and the room is theirs.
     let mut spans = Vec::new();
+    let route = (app.tab == Tab::Profile)
+        .then_some(app.profile.came_from)
+        .flatten()
+        .map(|from| (i18n::t(from.title()), i18n::t("Profile")));
+    let child = (!app.threads.is_empty()).then(|| i18n::t("Thread"));
     for (i, tab) in Tab::ALL.iter().enumerate() {
         let title = if *tab == Tab::Timeline && app.search.active.is_some() {
-            i18n::tf("Search: {}", &[&drawable(app.search_query())])
+            format!(
+                "{} › {}",
+                i18n::t(tab.title()),
+                i18n::tf("Search: {}", &[&drawable(app.search_query())])
+            )
         } else {
             i18n::t(tab.title()).to_string()
         };
@@ -347,43 +346,39 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
             }
             _ => format!(" {} {title} ", i + 1),
         };
-        let style = if *tab == app.tab.shown_as() {
-            t.selected()
-        } else {
-            t.dim()
-        };
-        spans.push(Span::styled(label, style));
+        let active = *tab == app.tab.shown_as();
+        spans.push(terminal_kit::chrome::tab(label, active, child, route));
     }
-    let right = if app.accounts.len() > 1 {
-        app.session
-            .as_ref()
-            .map(|s| Span::styled(format!("@{} ", s.handle), t.accent()))
-    } else {
-        None
-    };
-    frame.render_widget(
-        terminal_kit::view::tab_line(spans, right, area.width, 1),
-        area,
-    );
+    let account = app
+        .session
+        .as_ref()
+        .map(|s| format!("@{}", s.handle))
+        .unwrap_or_default();
+    terminal_kit::chrome::header(frame, area, "bsky", spans, &account, t);
 }
 
-/// The last message on the left; activity or the image protocol on the right.
+/// Position, whole key hints, transient messages and live activity.
 fn draw_status(frame: &mut Frame, area: Rect, app: &App, images: &Images) {
     let t = &app.theme.clone();
     let right = if app.pending > 0 || images.loading() {
-        format!("{} ", i18n::t("loading…"))
+        i18n::t("loading…").to_owned()
     } else {
-        match images.shows() {
-            true => format!("{} ", protocol_name(images.protocol_type())),
-            false => format!("{} ", i18n::t("text")),
-        }
+        String::new()
     };
     let left = app
         .status
         .as_ref()
         .filter(|s| !s.error || !s.popup)
         .map(|s| Span::styled(i18n::t(&s.text), if s.error { t.error() } else { t.ok() }));
-    terminal_kit::view::draw_status_line(frame, area, left, Span::styled(right, t.dim()));
+    terminal_kit::chrome::status(
+        frame,
+        area,
+        &view_position(app),
+        &keys::hints(app),
+        left,
+        &right,
+        t,
+    );
 }
 
 /// `text` wrapped to `width` cells by the client's own rule. Ratatui's
@@ -430,3 +425,35 @@ fn human_bytes(n: u64) -> String {
 }
 
 use crate::tui::text::truncate_start;
+
+fn view_position(app: &App) -> String {
+    let pos = terminal_kit::chrome::position;
+    if let Some(thread) = app.threads.last() {
+        return pos(
+            i18n::t("Thread"),
+            thread.list.selected,
+            thread.list.items.len(),
+        );
+    }
+    if app.tab == Tab::Timeline
+        && let Some(mode) = app.search.active
+    {
+        let (selected, len) = match mode {
+            SearchMode::Posts => (app.search.posts.selected, app.search.posts.items.len()),
+            SearchMode::Accounts => (app.search.actors.selected, app.search.actors.items.len()),
+        };
+        return pos(i18n::t("Search"), selected, len);
+    }
+    let (selected, len) = match app.tab {
+        Tab::Timeline => (app.timeline.selected, app.timeline.items.len()),
+        Tab::Notifications => (app.notifications.selected, app.notifications.items.len()),
+        Tab::Profile => (app.profile.posts.selected, app.profile.posts.items.len()),
+        Tab::Chat => (app.chat.convos.selected, app.chat.convos.items.len()),
+        Tab::Columns => app
+            .columns
+            .focused()
+            .map(|c| crate::tui::columns::each_list!(&c.rows, |l| (l.selected, l.items.len())))
+            .unwrap_or_default(),
+    };
+    pos(i18n::t(app.tab.title()), selected, len)
+}

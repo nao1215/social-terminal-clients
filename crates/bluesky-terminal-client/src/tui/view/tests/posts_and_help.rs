@@ -299,3 +299,17 @@ fn the_cells_after_a_vs16_emoji_land_where_they_are_meant_to() {
         assert_eq!(actual.symbol(), expected.symbol());
     }
 }
+
+#[test]
+fn cross_client_post_alignment() {
+    use terminal_kit::test_support::post as sample;
+    let post: Post = serde_json::from_value(json!({
+        "uri":"at://p/sample", "cid":"c", "indexedAt":"2026-11-29T00:00:00Z",
+        "author":{"did":"did:plc:a", "handle":"alice", "displayName":sample::NAME, "avatar":sample::AVATAR},
+        "record":{"text":sample::BODY, "createdAt":"2026-11-29T00:00:00Z"},
+        "likeCount":3, "repostCount":2, "replyCount":1,
+        "embed":{"$type":"app.bsky.embed.images#view", "images":sample::PICTURES.map(|url| json!({"thumb":url,"fullsize":url,"alt":"picture"}))}
+    })).unwrap();
+    sample::alignment(|width, cell| posts::post_model(&post, width, cell, None, &THEMES[0]))
+        .unwrap();
+}

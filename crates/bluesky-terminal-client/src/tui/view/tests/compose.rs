@@ -19,8 +19,11 @@ fn a_composer_too_short_for_every_name_counts_the_rest() {
         ));
     }
     let screen = render(&mut app, MIN_W, MIN_H);
-    assert!(screen.contains(" 1 pic0.png"), "{screen}");
-    assert!(screen.contains("and 3 more"), "{screen}");
+    assert!(screen.contains("and 4 more"), "{screen}");
+    assert!(
+        screen.lines().last().unwrap().contains("? help"),
+        "{screen}"
+    );
 }
 
 #[test]

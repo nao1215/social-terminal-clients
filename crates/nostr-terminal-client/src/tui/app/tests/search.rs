@@ -289,14 +289,14 @@ fn view_has_bordered_box_bilingual_hints_result_title_and_empty_message() {
         (
             "en",
             "Search",
-            "Enter search · Esc cancel",
+            "Enter search  Esc cancel",
             "Esc back to timeline",
             r#"No results for "猫""#,
         ),
         (
             "ja",
             "検索",
-            "Enter 検索 · Esc キャンセル",
+            "Enter 検索  Esc キャンセル",
             "Esc タイムラインに戻る",
             "「猫」の検索結果はありません",
         ),
@@ -326,7 +326,7 @@ fn view_has_bordered_box_bilingual_hints_result_title_and_empty_message() {
         };
         app.answer(page(seq, vec![], false, false));
         let results = screen(&app);
-        assert!(results.contains(&format!("1 {title}: 猫")));
+        assert!(results.contains(&format!("{} › {title}: 猫", app.t("1 Home"))));
         assert!(results.contains(back));
         assert!(!results.contains(app.t("Unread")), "{results}");
         assert!(results.contains(empty), "{results}");
@@ -337,8 +337,11 @@ fn view_has_bordered_box_bilingual_hints_result_title_and_empty_message() {
         })
         .unwrap();
         let selected = term.backend().buffer()[(0, 0)].style();
-        assert_eq!(selected.fg, app.theme.selected().fg);
-        assert_eq!(selected.add_modifier, app.theme.selected().add_modifier);
+        assert_eq!(selected.fg, terminal_kit::chrome::pill(&app.theme).fg);
+        assert_eq!(
+            selected.add_modifier,
+            terminal_kit::chrome::pill(&app.theme).add_modifier
+        );
     }
 }
 
@@ -352,7 +355,7 @@ fn search_box_clears_the_selected_row_at_both_edges() {
     })
     .unwrap();
     let buf = term.backend().buffer();
-    for y in 2..=4 {
+    for y in 3..=5 {
         for x in [0, 11, 88, 99] {
             let cell = &buf[(x, y)];
             assert_eq!(cell.symbol(), " ");

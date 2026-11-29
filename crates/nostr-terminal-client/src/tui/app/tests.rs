@@ -578,3 +578,83 @@ fn accepted_reply_invalidates_read_ahead_and_late_prefetch_cannot_restore_it() {
 }
 
 mod search;
+
+#[test]
+fn composer_status_keeps_complete_hints_at_narrow_widths() {
+    let (mut app, _) = fixture();
+    ch(&mut app, 'n');
+    for width in [60, 80, 100] {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, 24)).unwrap();
+        terminal
+            .draw(|f| {
+                crate::tui::view::draw(f, &app, &mut terminal_kit::media::images::Images::none())
+            })
+            .unwrap();
+        let row: String = (0..width)
+            .map(|x| terminal.backend().buffer()[(x, 23)].symbol())
+            .collect();
+        assert!(
+            row.contains("ctrl+s send") && row.contains("esc cancel") && row.contains("? help"),
+            "{row}"
+        );
+        if width >= 80 {
+            assert!(row.contains("ctrl+o attach"), "{row}");
+        }
+        let rest = row.replace("ctrl+s send", "").replace("ctrl+o attach", "");
+        assert!(!rest.contains("ctrl"), "{row}");
+    }
+}
+
+#[test]
+fn avatars_keep_text_geometry_and_selection_in_every_note_list() {
+    use ratatui::{Terminal, backend::TestBackend};
+    use ratatui_image::picker::Picker;
+    use terminal_kit::media::images::Images;
+    for tab in [Tab::Home, Tab::Notifications, Tab::Profile] {
+        for thread in [false, true] {
+            let (mut app, event) = fixture();
+            app.tab = tab;
+            for list in &mut app.lists {
+                list.notes = vec![event.clone()];
+            }
+            if thread {
+                app.threads.push((event.clone(), app.lists[0].clone()));
+            }
+            let mut images = Images::new(Picker::halfblocks(), None).unwrap();
+            let mut terminal = Terminal::new(TestBackend::new(80, 30)).unwrap();
+            terminal
+                .draw(|f| crate::tui::view::draw(f, &app, &mut images))
+                .unwrap();
+            let absent = terminal.backend().buffer().clone();
+            app.extra.metadata.insert(
+                event.pubkey.clone(),
+                serde_json::json!({
+                    "picture": "https://127.0.0.1:9/avatar.png"
+                })
+                .to_string(),
+            );
+            terminal
+                .draw(|f| crate::tui::view::draw(f, &app, &mut images))
+                .unwrap();
+            let loading = terminal.backend().buffer();
+            for y in 0..30 {
+                for x in [0, 1].into_iter().chain(6..80) {
+                    assert_eq!(
+                        absent[(x, y)],
+                        loading[(x, y)],
+                        "avatar shifted text/selection at {x},{y}"
+                    );
+                }
+            }
+            let text_y = (0..30)
+                .find(|&y| loading[(7, y)].symbol() == "h" && loading[(8, y)].symbol() == "e")
+                .unwrap();
+            assert_eq!(loading[(0, text_y)].symbol(), "▌");
+            assert_eq!(
+                loading[(7, text_y)].bg,
+                terminal_kit::chrome::surface(&app.theme, 10)
+            );
+        }
+    }
+}

@@ -46,12 +46,12 @@ fn box_title_results_title_and_empty_message_are_translated(
     assert_eq!(format!("{:?}", app.timeline), before);
     if lang == crate::i18n::Lang::En {
         assert!(
-            screen.contains("Enter search · Ctrl+T posts/accounts · Esc cancel"),
+            screen.contains("Enter search  Ctrl+T posts/accounts  Esc cancel"),
             "{screen}"
         );
         assert_eq!(
             screen
-                .matches("Enter search · Ctrl+T posts/accounts · Esc cancel")
+                .matches("Enter search  Ctrl+T posts/accounts  Esc cancel")
                 .count(),
             1,
             "{screen}"
@@ -61,7 +61,7 @@ fn box_title_results_title_and_empty_message_are_translated(
                 .lines()
                 .rev()
                 .take(3)
-                .any(|line| line.contains("Enter search · Ctrl+T posts/accounts · Esc cancel"))
+                .any(|line| line.contains("Enter search  Ctrl+T posts/accounts  Esc cancel"))
         );
     }
     app.handle_paste("cats");
@@ -76,7 +76,7 @@ fn box_title_results_title_and_empty_message_are_translated(
             .lines()
             .next()
             .unwrap()
-            .contains(&format!("1 {results}")),
+            .contains(&format!("1 {} › {results}", i18n::t("Timeline"))),
         "{screen}"
     );
     assert!(screen.contains(empty), "{screen}");
@@ -155,12 +155,11 @@ fn search_hints_share_labels_order_and_one_account_profile_entry() {
             let expected = terminal_kit::view::search_result_hints(accounts, lang);
             assert_eq!(crate::tui::keys::hints(&app), expected);
             let rendered = render_text_only(&mut app, 160, 24);
-            let hint = terminal_kit::view::hint_lines(&expected, 160, &app.theme)
-                .into_iter()
-                .map(|line| line.to_string())
-                .collect::<Vec<_>>();
-            for line in hint {
-                assert!(rendered.contains(line.trim_end()), "{rendered}");
+            for (key, word) in expected {
+                assert!(
+                    rendered.contains(format!("{key} {word}").trim()),
+                    "{rendered}"
+                );
             }
         }
     }

@@ -13,28 +13,35 @@ pub(super) fn search_box(frame: &mut Frame, area: Rect, app: &App, th: &Theme) {
     );
 }
 
-pub(super) fn thumbnails<'a>(s: &'a Status, ctx: &Ctx, pictures: bool) -> Vec<&'a str> {
-    if !pictures || (!s.spoiler_text.is_empty() && !ctx.opened.contains(&s.id)) {
-        return Vec::new();
-    }
+pub(super) fn files(s: &Status) -> Vec<terminal_kit::post::File> {
     s.media_attachments
         .iter()
-        .filter_map(|m| match m.kind.as_str() {
-            "image" => m
-                .preview_url
-                .as_deref()
-                .filter(|u| !u.is_empty())
-                .or(m.source()),
-            "video" | "gifv" => m.preview_url.as_deref().filter(|u| !u.is_empty()),
-            _ => None,
+        .map(|m| terminal_kit::post::File {
+            preview: match m.kind.as_str() {
+                "image" => m
+                    .preview_url
+                    .as_deref()
+                    .filter(|u| !u.is_empty())
+                    .or(m.source()),
+                "video" | "gifv" => m.preview_url.as_deref().filter(|u| !u.is_empty()),
+                _ => None,
+            }
+            .map(str::to_owned),
+            alt: m.description.clone().unwrap_or_default(),
+            kind: m.kind.clone(),
+            aspect: None,
         })
         .chain(
             s.card
                 .as_ref()
                 .and_then(|c| c.image.as_deref())
-                .filter(|u| !u.is_empty()),
+                .filter(|u| !u.is_empty())
+                .map(|url| terminal_kit::post::File {
+                    preview: Some(url.to_owned()),
+                    kind: "card".into(),
+                    ..Default::default()
+                }),
         )
-        .take(4)
         .collect()
 }
 
@@ -177,8 +184,15 @@ pub(super) fn draw_viewer(
     images: &mut Images,
     th: &Theme,
 ) {
-    frame.render_widget(Clear, area);
-    frame.render_widget(Block::new().style(th.base()), area);
+    let area = terminal_kit::view::draw_panel(
+        frame,
+        area,
+        Block::bordered()
+            .title(format!(" {} ", t("Pictures")))
+            .border_style(th.accent())
+            .style(th.base()),
+        None,
+    );
     let Some(file) = files.get(index) else {
         return;
     };

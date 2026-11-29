@@ -1,6 +1,7 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Pictures", "画像"),
     ("open search box", "検索ボックスを開く"),
     ("posts/accounts", "投稿/アカウント"),
     (
@@ -176,7 +177,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("sending report…", "通報を送信中…"),
     ("Report", "通報"),
-    ("Alt", "代替文"),
     (
         "y confirms; any other key cancels",
         "y で確定、それ以外のキーで取消",
@@ -241,6 +241,9 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Federated", "連合"),
     ("General", "全体"),
     ("Home", "ホーム"),
+    ("esc/q/? close", "esc/q/? 閉じる"),
+    ("j/pgdn more", "j/pgdn 続き"),
+    ("Alt", "代替文"),
     ("Keys", "キー"),
     ("Lists", "一覧"),
     ("Local", "ローカル"),
@@ -374,7 +377,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("signed up", "が登録しました"),
     ("take back your boost", "ブーストを取り消す"),
     ("take back your favourite", "お気に入りを取り消す"),
-    ("text", "テキスト"),
     ("the tabs, in the order shown", "タブ (表示順)"),
     (
         "the theme is used until mstdn ends: there is no config directory to keep it in",

@@ -92,7 +92,8 @@ fn the_home_timeline_draws_its_tabs_status_and_keys() {
         "アリス 👩🏽‍💻 @alice · 2026-11-26",
         "おはよう 👨‍👩‍👧 🇯🇵",
         "☆ 5   ⟳ 1   ↩ 0",
-        "? help  / search  j k move  tab next tab",
+        "? help",
+        "/ search  j k move  tab next tab",
     ] {
         assert!(s.contains(want), "{want:?} not in\n{s}");
     }
@@ -335,10 +336,10 @@ fn search_scrolls_long_input_and_places_the_cursor_at_the_edit_position() {
     let mut term = Terminal::new(TestBackend::new(24, 12)).unwrap();
     term.draw(|f| draw(f, &mut app)).unwrap();
     // The common popup has an 18-cell input; the last segment holds six characters.
-    assert_eq!(term.get_cursor_position().unwrap(), (9, 3).into());
+    assert_eq!(term.get_cursor_position().unwrap(), (9, 4).into());
     app.handle_key(KeyEvent::from(KeyCode::Home));
     term.draw(|f| draw(f, &mut app)).unwrap();
-    assert_eq!(term.get_cursor_position().unwrap(), (3, 3).into());
+    assert_eq!(term.get_cursor_position().unwrap(), (3, 4).into());
 }
 
 #[test]
@@ -499,16 +500,16 @@ fn search_box_results_title_empty_message_and_cancel_in_both_languages() {
         (
             Lang::En,
             "Search · Posts",
-            "Enter search · Ctrl+T posts/accounts · Esc cancel",
-            "1 Search: rust",
+            "Enter search  Ctrl+T posts/accounts  Esc cancel",
+            "1 Home › Search: rust",
             "Esc back to timeline",
             "No results for \"rust\"",
         ),
         (
             Lang::Ja,
             "検索 · 投稿",
-            "Enter で検索 · Ctrl+T 投稿/アカウント · Esc キャンセル",
-            "1 検索: rust",
+            "Enter で検索  Ctrl+T 投稿/アカウント  Esc キャンセル",
+            "1 ホーム › 検索: rust",
             "Esc タイムラインに戻る",
             "「rust」の検索結果はありません",
         ),
@@ -548,8 +549,11 @@ fn search_box_results_title_empty_message_and_cancel_in_both_languages() {
         let mut term = Terminal::new(TestBackend::new(120, 30)).unwrap();
         term.draw(|f| draw(f, &mut app)).unwrap();
         let cell = &term.backend().buffer()[(1, 0)];
-        assert_eq!(cell.fg, app.theme.selected().fg.unwrap());
-        assert!(cell.modifier.contains(app.theme.selected().add_modifier));
+        assert_eq!(cell.fg, terminal_kit::chrome::pill(&app.theme).fg.unwrap());
+        assert!(
+            cell.modifier
+                .contains(terminal_kit::chrome::pill(&app.theme).add_modifier)
+        );
         app.handle_key(KeyEvent::from(KeyCode::Esc));
         assert_eq!(screen(&mut app, 120, 30), before);
     }
@@ -585,14 +589,102 @@ fn search_hints_share_labels_order_and_one_account_profile_entry() {
             let expected = terminal_kit::view::search_result_hints(accounts, lang);
             assert_eq!(crate::tui::keys::hints(&app), expected);
             let rendered = screen(&mut app, 160, 24);
-            let hint = terminal_kit::view::hint_lines(&expected, 160, &app.theme)
-                .into_iter()
-                .map(|line| line.to_string())
-                .collect::<Vec<_>>();
-            for line in hint {
-                assert!(rendered.contains(line.trim_end()), "{rendered}");
+            for (key, word) in expected {
+                assert!(
+                    rendered.contains(format!("{key} {word}").trim()),
+                    "{rendered}"
+                );
             }
         }
     }
     crate::i18n::set(crate::i18n::Lang::En);
+}
+
+#[test]
+fn composer_status_keeps_complete_priority_hints_at_narrow_widths() {
+    let mut app = app_with(vec![]);
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Char('n'),
+    ));
+    for width in [60, 80, 100] {
+        let rendered = screen(&mut app, width, 24);
+        let row = rendered.lines().last().unwrap();
+        assert!(row.contains("ctrl+s send"), "{width}: {row}");
+        assert!(row.contains("esc cancel"), "{width}: {row}");
+        assert!(row.contains("? help"), "{width}: {row}");
+        if width >= 80 {
+            assert!(row.contains("ctrl+o attach"), "{row}");
+        }
+        let mut rest = row.to_owned();
+        for (key, word) in keys::hints(&app) {
+            rest = rest.replace(&format!("{key} {word}"), "");
+        }
+        assert!(!rest.contains("ctrl"), "{row}");
+        assert!(!rest.contains(" att"), "{row}");
+        assert!(!row.contains("kitty") && !row.contains("sixel") && !row.contains("iterm2"));
+    }
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Esc,
+    ));
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Char('?'),
+    ));
+    for width in [60, 80, 100] {
+        let rendered = screen(&mut app, width, 24);
+        let row = rendered.lines().last().unwrap();
+        assert!(row.contains("? help"), "help panel covered status: {row}");
+    }
+}
+
+#[test]
+fn cross_client_post_alignment() {
+    use terminal_kit::test_support::post as sample;
+    let mut s = status("sample", sample::BODY);
+    s.account.display_name = sample::NAME.into();
+    s.account.avatar = sample::AVATAR.into();
+    s.media_attachments = sample::PICTURES
+        .map(|url| crate::api::types::Media {
+            kind: "image".into(),
+            url: Some(url.into()),
+            description: Some("picture".into()),
+            ..Default::default()
+        })
+        .to_vec();
+    let app = app_with(vec![]);
+    let ctx = Ctx {
+        opened: &app.opened,
+        t: app.theme,
+    };
+    sample::alignment(|width, cell| post_model(&s, width, cell, &ctx)).unwrap();
+}
+
+#[test]
+fn post_model_retains_nonvisual_files_and_shared_renderer_limits_previews() {
+    use crate::api::types::Media;
+    let mut s = status("files", "attachments");
+    s.media_attachments = (0..5)
+        .map(|i| Media {
+            kind: "image".into(),
+            url: Some(format!("http://127.0.0.1:9/{i}.png")),
+            description: Some(format!("picture {i}")),
+            ..Default::default()
+        })
+        .collect();
+    s.media_attachments.push(Media {
+        kind: "audio".into(),
+        description: Some("spoken description".into()),
+        ..Default::default()
+    });
+    let app = app_with(vec![]);
+    let ctx = Ctx {
+        opened: &app.opened,
+        t: app.theme,
+    };
+    let model = post_model(&s, 73, Some((8, 16)), &ctx);
+    assert_eq!(model.files.len(), 6);
+    assert_eq!(model.files[5].kind, "audio");
+    assert_eq!(model.files[5].alt, "spoken description");
+    assert!(model.files[5].preview.is_none());
+    let placed = terminal_kit::post::placement(&model, Rect::new(0, 0, 80, 40), Some((8, 16)));
+    assert_eq!(placed.pictures.len(), 4);
 }

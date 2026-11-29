@@ -1,4 +1,9 @@
 pub(super) const TABLE: terminal_kit::i18n::Table = &[
+    ("Home", "ホーム"),
+    ("Notifications", "通知"),
+    ("Profile", "プロフィール"),
+    ("Chat", "チャット"),
+    ("back", "戻る"),
     (" · Loading…", " · 読み込み中…"),
     ("1 Home", "1 ホーム"),
     ("2 Notifications", "2 通知"),
@@ -95,7 +100,6 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
         "設定ファイルを読めないため変更は保存されません",
     ),
     ("Themes", "テーマ"),
-    ("Unread", "未読"),
     ("actions / accounts", "操作一覧 / アカウント"),
     (
         "attach / alt text (shift+tab previous) / remove attachment",
@@ -113,7 +117,10 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
         "copy nostr:nevent identifier",
         "nostr:nevent 識別子をコピー",
     ),
-    ("ctrl+s send   esc cancel", "ctrl+s 送信   esc 中止"),
+    (
+        "ctrl+s send   esc cancel   ctrl+o attach",
+        "ctrl+s 送信   esc 中止   ctrl+o 添付",
+    ),
     (
         "delete / follow / mute / public report (confirm)",
         "削除 / フォロー / ミュート / 公開通報（確認あり）",

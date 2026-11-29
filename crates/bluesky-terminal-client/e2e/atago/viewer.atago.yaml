@@ -231,14 +231,14 @@ scenarios:
             # its picture box, and the viewer never opens.
             - expect_screen:
                 contains: "Watch this"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
                 images: { min_count: 2 }
                 # The first thumbnail arrives after the video's first frame.
                 stable_for: 3s
             - send: j
             - expect_screen:
                 contains: ["Watch this", "Second video"]
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
                 # The square thumbnail must actually be transmitted on
                 # leaving the first post. Video frames are 16:9.
                 images:
@@ -503,7 +503,7 @@ scenarios:
             - send: { key: esc }
             - expect_screen:
                 contains: "Watch this"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0
@@ -563,7 +563,7 @@ scenarios:
             - send: j
             - expect_screen:
                 contains: "Watch this 🎬"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
                 # The 16:9 video, not its 4:3 thumbnail.
                 images:
                   contains: [{ width: 360, height: 203 }]
@@ -709,7 +709,7 @@ scenarios:
             - send: { key: esc }
             - expect_screen:
                 contains: "Odd playlist"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0
@@ -1129,7 +1129,7 @@ scenarios:
             - send: { key: esc }
             - expect_screen:
                 contains: "One photo"
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0
@@ -1226,7 +1226,7 @@ scenarios:
                 contains: "saved "
             - send: { key: esc }
             - expect_screen:
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0
@@ -1335,7 +1335,7 @@ scenarios:
                 contains: "saved "
             - send: { key: esc }
             - expect_screen:
-                not_contains: "1/1"
+                not_contains: "╭ Pictures"
             - send: q
       - assert:
           exit_code: 0

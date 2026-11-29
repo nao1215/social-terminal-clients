@@ -73,6 +73,8 @@ fn file_key(path: &Path) -> String {
 #[derive(Debug, Clone)]
 enum Source {
     Remote(String),
+    /// Metadata avatars: HTTPS only, with no redirects.
+    Https(String),
     Local(PathBuf),
     /// Open a connection to this server and keep it for the pictures to
     /// come; nothing is loaded.
@@ -228,6 +230,32 @@ pub struct Images {
     shows: bool,
 }
 
+// No redirects, including same-host HTTPS-to-HTTP downgrades.
+fn avatar_agent() -> ureq::Agent {
+    let config = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(30)))
+        .timeout_connect(Some(Duration::from_secs(10)))
+        .https_only(true)
+        .max_redirects(0);
+    // E2E builds alone can trust a disposable loopback fixture certificate.
+    // The variable and file access do not exist in normal/release builds.
+    #[cfg(feature = "test-support")]
+    let config = if let Some(cert) = std::env::var("TERMINAL_KIT_TEST_CA")
+        .ok()
+        .and_then(|path| fs::read(path).ok())
+        .and_then(|pem| ureq::tls::Certificate::from_pem(&pem).ok())
+    {
+        config.tls_config(
+            ureq::tls::TlsConfig::builder()
+                .root_certs(ureq::tls::RootCerts::new_with_certs(&[cert]))
+                .build(),
+        )
+    } else {
+        config
+    };
+    config.build().into()
+}
+
 impl Images {
     /// Start the loader and encoder threads. Downloads are kept in `cache`
     /// when there is one. Fails when the system cannot start a thread; the
@@ -262,6 +290,7 @@ impl Images {
             let cache = cache.clone();
             super::spawn("terminal-picture-load", move || {
                 let agent = crate::media::agent();
+                let strict = avatar_agent();
                 loop {
                     let Some((key, source)) = fetch.pop() else {
                         return;
@@ -276,7 +305,15 @@ impl Images {
                         let _: Result<_, ureq::Error> = agent.head(url).call();
                         continue;
                     }
-                    let result = load_with(&agent, cache.as_deref(), &source, local);
+                    let result = match &source {
+                        Source::Https(url) => load_with(
+                            &strict,
+                            cache.as_deref(),
+                            &Source::Remote(url.clone()),
+                            local,
+                        ),
+                        _ => load_with(&agent, cache.as_deref(), &source, local),
+                    };
                     if img_tx.send((key, result)).is_err() {
                         return;
                     }
@@ -327,7 +364,7 @@ impl Images {
     /// starts from, and, never given any, what [`Images::none`] is. Dropped
     /// before the threads start, it closes the queues, and the ones started
     /// return.
-    fn idle(picker: Picker) -> Self {
+    pub(crate) fn idle(picker: Picker) -> Self {
         let f = picker.font_size();
         Self {
             protocol_type: picker.protocol_type(),
@@ -368,6 +405,29 @@ impl Images {
     /// Whether pictures and video are shown at all.
     pub fn shows(&self) -> bool {
         self.shows
+    }
+
+    /// One-line image capability for the help screen.
+    pub fn description(&self) -> String {
+        if self.shows() {
+            format!(
+                "Pictures: {} graphics",
+                crate::terminal::protocol_name(self.protocol_type())
+            )
+        } else {
+            "Pictures: none (text only)".into()
+        }
+    }
+
+    /// Draw a metadata avatar through the bounded cache, using only HTTPS
+    /// and never following redirects. Failed pictures retain their box.
+    pub fn draw_https(&mut self, frame: &mut Frame, area: Rect, url: &str) {
+        if !url.starts_with("https://") {
+            return;
+        }
+        // Separate decoded slots prevent a less restrictive request for the
+        // same URL from supplying a redirected image to this call.
+        self.draw(frame, area, &format!("https-only:{url}"));
     }
 
     /// The protocol images are drawn with.
@@ -658,7 +718,10 @@ impl Images {
         let frame_no = self.frame;
         let source = match self.local.get(url) {
             Some(path) => Source::Local(path.clone()),
-            None => Source::Remote(url.to_string()),
+            None => match url.strip_prefix("https-only:") {
+                Some(url) => Source::Https(url.to_string()),
+                None => Source::Remote(url.to_string()),
+            },
         };
         let fetch = &self.fetch;
         let job = (url.to_string(), source);
@@ -732,6 +795,7 @@ fn load_with(
 ) -> Result<DynamicImage, String> {
     let img = match source {
         Source::Local(path) => local(path).map(shrink)?,
+        Source::Https(_) => return Err("HTTPS source requires the restricted agent".into()),
         Source::Connect(url) => return Err(format!("{url} is a connection, not a picture")),
         Source::Remote(url) => {
             if !(url.starts_with("https://") || url.starts_with("http://")) {
@@ -1556,6 +1620,98 @@ mod latency {
             println!(
                 "{:>5} KB {w}x{h}: fetch {t_fetch:?} decode {t_decode:?} encode {t_encode:?}",
                 bytes.len() / 1024
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod avatar_tests {
+    use super::*;
+    use ratatui::{Terminal, backend::TestBackend};
+    use ratatui_image::picker::ProtocolType;
+
+    #[test]
+    fn avatar_download_policy_rejects_http_and_all_redirects() {
+        let agent = avatar_agent();
+        assert!(agent.config().https_only());
+        assert_eq!(agent.config().max_redirects(), 0);
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        assert!(
+            fetch(
+                &agent,
+                &format!("http://{}/picture.png", listener.local_addr().unwrap())
+            )
+            .is_err()
+        );
+        assert!(
+            listener.accept().is_err(),
+            "HTTP must be rejected before connecting"
+        );
+    }
+
+    #[test]
+    fn avatars_share_image_limits_and_keep_geometry_for_every_protocol() {
+        for protocol in [
+            ProtocolType::Kitty,
+            ProtocolType::Sixel,
+            ProtocolType::Iterm2,
+        ] {
+            let mut picker = Picker::halfblocks();
+            picker.set_protocol_type(protocol);
+            let mut images = Images::idle(picker.clone());
+            let url = "https://127.0.0.1:9/avatar.png";
+            let key = format!("https-only:{url}");
+            let picture = Rect::new(2, 2, 4, 2);
+            images.slots.insert(
+                key.clone(),
+                (Slot::Ready(Arc::new(DynamicImage::new_rgb8(40, 40))), 0),
+            );
+            let encoded = picker
+                .new_protocol(
+                    DynamicImage::new_rgb8(40, 40),
+                    picture.as_size(),
+                    Resize::Fit(None),
+                )
+                .unwrap();
+            images
+                .protocols
+                .insert((key.clone(), 4, 2), Encoded::Ready(Box::new(encoded)));
+            let mut terminal = Terminal::new(TestBackend::new(40, 10)).unwrap();
+            terminal
+                .draw(|f| {
+                    crate::chrome::post(
+                        f,
+                        Rect::new(0, 2, 40, 5),
+                        5,
+                        true,
+                        &crate::theme::THEMES[0],
+                    );
+                    images.draw_https(f, picture, url);
+                })
+                .unwrap();
+            let buf = terminal.backend().buffer();
+            assert_eq!(buf[(0, 2)].symbol(), "▌");
+            assert_eq!(buf[(0, 6)].symbol(), "─");
+            assert_eq!(buf[(7, 2)].bg, ratatui::style::Color::Reset);
+            assert!(
+                buf[(2, 2)].symbol() != " " || buf[(2, 2)].diff_option != buf[(7, 2)].diff_option
+            );
+            assert_eq!(images.protocols.len(), 1);
+            assert_eq!(
+                shrink(DynamicImage::new_rgb8(3200, 100)).width(),
+                SHRUNK_SIDE
+            );
+            images.protocols.clear();
+            images.slots.insert(key, (Slot::Failed(Instant::now()), 0));
+            terminal
+                .draw(|f| images.draw_https(f, picture, url))
+                .unwrap();
+            assert_eq!(terminal.backend().buffer()[(2, 2)].symbol(), "×");
+            assert!(
+                images.fetch.lock().urgent.is_empty(),
+                "failed avatars use the retry interval"
             );
         }
     }

@@ -11,8 +11,6 @@ use ratatui_image::picker::{Picker, ProtocolType};
 
 use crate::error::{Error, Kind, Result};
 
-pub(crate) use terminal_kit::terminal::protocol_name;
-
 /// Environment variable that forces a graphics protocol, for terminals that
 /// support one but do not answer the detection query (some multiplexers).
 pub(crate) const GRAPHICS_ENV: &str = "BSKY_GRAPHICS";

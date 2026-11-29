@@ -161,7 +161,7 @@ scenarios:
           session:
             - expect_screen: { contains: "compat reply", images: { min_count: 1 }, timeout: 10s }
             - send: v
-            - expect_screen: { contains: ["Thread", "compat reply"], not_contains: "Loading…", timeout: 10s }
+            - expect_screen: { contains: ["Home › Thread", "esc back", "compat reply"], not_contains: "Loading…", timeout: 10s }
             - send: k
             - expect_screen: { contains: "Content warning", not_contains: "compat own note", timeout: 2s }
             - send: w
@@ -178,14 +178,14 @@ scenarios:
             - send: { key: ctrl-s }
             - expect_screen: { contains: "Sent", not_contains: "ctrl+s send", timeout: 10s }
             - send: v
-            - expect_screen: { contains: ["Thread", "catalog live reply"], not_contains: "Loading…", timeout: 10s }
+            - expect_screen: { contains: ["Home › Thread", "esc back", "catalog live reply"], not_contains: "Loading…", timeout: 10s }
             - send: { key: esc }
             - expect_screen: { not_contains: "Thread", stable_for: 300ms, timeout: 2s }
             - send: n
-            - expect_screen: { contains: "New note", timeout: 2s }
+            - expect_screen: { contains: "╭ New note", timeout: 2s }
             - send: "catalog live composition"
             - send: { key: ctrl-s }
-            - expect_screen: { contains: "Sent", not_contains: "New note", timeout: 10s }
+            - expect_screen: { contains: "Sent", not_contains: "╭ New note", timeout: 10s }
             - send: q
       - assert: { exit_code: 0 }
       - run: { command: nstr timeline -n 10 --json, env: *env }

@@ -1,12 +1,68 @@
 pub mod terminal_kit
 pub mod terminal_kit::browser
 pub fn terminal_kit::browser::open(&str, &str, core::option::Option<&str>) -> bool
+pub mod terminal_kit::chrome
+pub fn terminal_kit::chrome::header(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, alloc::vec::Vec<(alloc::string::String, bool)>, &str, &terminal_kit::theme::Theme)
+pub fn terminal_kit::chrome::pill(&terminal_kit::theme::Theme) -> ratatui_core::style::Style
+pub fn terminal_kit::chrome::position(&str, usize, usize) -> alloc::string::String
+pub fn terminal_kit::chrome::post(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, u16, bool, &terminal_kit::theme::Theme)
+pub fn terminal_kit::chrome::rule(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::theme::Theme)
+pub fn terminal_kit::chrome::status(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, &[(&str, &str)], core::option::Option<ratatui_core::text::span::Span<'_>>, &str, &terminal_kit::theme::Theme)
+pub fn terminal_kit::chrome::surface(&terminal_kit::theme::Theme, u16) -> ratatui_core::style::color::Color
+pub fn terminal_kit::chrome::tab(alloc::string::String, bool, core::option::Option<&str>, core::option::Option<(&str, &str)>) -> (alloc::string::String, bool)
 pub mod terminal_kit::clipboard
 pub fn terminal_kit::clipboard::osc52(&str) -> alloc::string::String
 pub mod terminal_kit::clock
 pub fn terminal_kit::clock::local_time(&str) -> alloc::string::String
 pub mod terminal_kit::columns
+pub fn terminal_kit::columns::heading(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, usize, core::ops::range::Range<usize>, usize, usize, &str, &terminal_kit::theme::Theme) -> ratatui_core::layout::rect::Rect
 pub fn terminal_kit::columns::visible(ratatui_core::layout::rect::Rect, usize, usize, u16) -> alloc::vec::Vec<(usize, ratatui_core::layout::rect::Rect)>
+pub mod terminal_kit::composer
+pub enum terminal_kit::composer::Action
+pub terminal_kit::composer::Action::Attach
+pub terminal_kit::composer::Action::Cancel
+pub terminal_kit::composer::Action::Edit
+pub terminal_kit::composer::Action::Next
+pub terminal_kit::composer::Action::Previous
+pub terminal_kit::composer::Action::QuotePolicy
+pub terminal_kit::composer::Action::Remove
+pub terminal_kit::composer::Action::Send
+pub terminal_kit::composer::Action::Visibility
+pub terminal_kit::composer::Action::Warning
+impl core::clone::Clone for terminal_kit::composer::Action
+pub fn terminal_kit::composer::Action::clone(&self) -> Self
+impl core::cmp::Eq for terminal_kit::composer::Action
+impl core::cmp::PartialEq for terminal_kit::composer::Action
+pub fn terminal_kit::composer::Action::eq(&self, &Self) -> bool
+impl core::fmt::Debug for terminal_kit::composer::Action
+pub fn terminal_kit::composer::Action::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for terminal_kit::composer::Action
+impl core::marker::StructuralPartialEq for terminal_kit::composer::Action
+pub enum terminal_kit::composer::Preview<'a>
+pub terminal_kit::composer::Preview::Image(&'a std::path::Path)
+pub terminal_kit::composer::Preview::Video(alloc::vec::Vec<ratatui_core::text::line::Line<'static>>)
+pub struct terminal_kit::composer::Attachment<'a>
+pub terminal_kit::composer::Attachment::alt: &'a terminal_kit::input::TextInput
+pub terminal_kit::composer::Attachment::detail: alloc::string::String
+pub terminal_kit::composer::Attachment::focused: bool
+pub terminal_kit::composer::Attachment::name: alloc::string::String
+pub terminal_kit::composer::Attachment::preview: terminal_kit::composer::Preview<'a>
+pub struct terminal_kit::composer::Composer<'a>
+pub terminal_kit::composer::Composer::attachment_rows: u16
+pub terminal_kit::composer::Composer::context: alloc::vec::Vec<ratatui_core::text::line::Line<'static>>
+pub terminal_kit::composer::Composer::input: &'a terminal_kit::input::TextInput
+pub terminal_kit::composer::Composer::text_focus: bool
+pub terminal_kit::composer::Composer::title: &'a str
+pub terminal_kit::composer::Composer::warning: core::option::Option<&'a terminal_kit::input::TextInput>
+pub terminal_kit::composer::Composer::warning_focus: bool
+pub struct terminal_kit::composer::Regions
+pub terminal_kit::composer::Regions::attachments: ratatui_core::layout::rect::Rect
+pub terminal_kit::composer::Regions::footer: ratatui_core::layout::rect::Rect
+pub fn terminal_kit::composer::action(crossterm::event::KeyEvent) -> terminal_kit::composer::Action
+pub fn terminal_kit::composer::alt_fields<'a>(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, impl core::iter::traits::collect::IntoIterator<Item = (&'a str, &'a terminal_kit::input::TextInput, bool)>, &str, &terminal_kit::theme::Theme)
+pub fn terminal_kit::composer::attachments(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &[terminal_kit::composer::Attachment<'_>], bool, (&str, &str), impl core::ops::function::Fn(usize) -> alloc::string::String, &mut terminal_kit::media::images::Images, &terminal_kit::theme::Theme)
+pub fn terminal_kit::composer::draw(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, terminal_kit::composer::Composer<'_>, &terminal_kit::theme::Theme) -> terminal_kit::composer::Regions
+pub fn terminal_kit::composer::next_field(usize, usize, bool) -> usize
 pub mod terminal_kit::confirm
 pub fn terminal_kit::confirm::ask(&mut dyn alloc::io::buf_read::BufRead, &mut dyn core::io::write::Write, &str) -> core::io::error::Result<bool>
 pub mod terminal_kit::dwell
@@ -102,6 +158,12 @@ impl core::marker::StructuralPartialEq for terminal_kit::files::Browser
 pub fn terminal_kit::files::expand_home(&str) -> std::path::PathBuf
 pub fn terminal_kit::files::is_picture_name(&str) -> bool
 pub fn terminal_kit::files::is_video_name(&str) -> bool
+pub mod terminal_kit::help
+pub struct terminal_kit::help::Labels<'a>
+pub terminal_kit::help::Labels::close: &'a str
+pub terminal_kit::help::Labels::more: &'a str
+pub terminal_kit::help::Labels::title: &'a str
+pub fn terminal_kit::help::draw(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &mut u16, alloc::vec::Vec<(&str, alloc::vec::Vec<(&str, &str)>)>, &str, terminal_kit::help::Labels<'_>, &terminal_kit::theme::Theme)
 pub mod terminal_kit::i18n
 pub macro terminal_kit::i18n::n!
 pub enum terminal_kit::i18n::Lang
@@ -197,10 +259,12 @@ pub fn terminal_kit::media::images::Images::begin_frame(&mut self, ratatui_core:
 pub fn terminal_kit::media::images::Images::cell_size(&self) -> (u16, u16)
 pub fn terminal_kit::media::images::Images::connect(&self, &str)
 pub fn terminal_kit::media::images::Images::delete_all(&mut self) -> core::option::Option<&'static str>
+pub fn terminal_kit::media::images::Images::description(&self) -> alloc::string::String
 pub fn terminal_kit::media::images::Images::dims(&self, &str) -> core::option::Option<(u32, u32)>
 pub fn terminal_kit::media::images::Images::draw(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str)
 pub fn terminal_kit::media::images::Images::draw_file(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &std::path::Path)
 pub fn terminal_kit::media::images::Images::draw_first(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &[&str])
+pub fn terminal_kit::media::images::Images::draw_https(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str)
 pub fn terminal_kit::media::images::Images::draw_video(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, u32) -> terminal_kit::media::player::State
 pub fn terminal_kit::media::images::Images::loading(&self) -> bool
 pub fn terminal_kit::media::images::Images::new(ratatui_image::picker::Picker, core::option::Option<terminal_kit::media::images::DiskCache>) -> core::io::error::Result<Self>
@@ -280,6 +344,108 @@ pub mod terminal_kit::paths
 pub fn terminal_kit::paths::resolve_app_dir(core::option::Option<&std::ffi::os_str::OsStr>, core::option::Option<&std::path::Path>, &str) -> core::option::Option<std::path::PathBuf>
 pub fn terminal_kit::paths::resolve_cache_dir(core::option::Option<&std::ffi::os_str::OsStr>, core::option::Option<&std::path::Path>, &str) -> core::option::Option<std::path::PathBuf>
 pub fn terminal_kit::paths::write_private(&std::path::Path, &[u8]) -> core::io::error::Result<()>
+pub mod terminal_kit::post
+pub struct terminal_kit::post::Author
+pub terminal_kit::post::Author::badges: alloc::vec::Vec<ratatui_core::text::span::Span<'static>>
+pub terminal_kit::post::Author::handle: alloc::string::String
+pub terminal_kit::post::Author::name: alloc::string::String
+pub terminal_kit::post::Author::timestamp: alloc::string::String
+impl core::clone::Clone for terminal_kit::post::Author
+pub fn terminal_kit::post::Author::clone(&self) -> Self
+impl core::default::Default for terminal_kit::post::Author
+pub fn terminal_kit::post::Author::default() -> Self
+impl core::fmt::Debug for terminal_kit::post::Author
+pub fn terminal_kit::post::Author::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::post::Avatar
+pub terminal_kit::post::Avatar::https_only: bool
+pub terminal_kit::post::Avatar::url: alloc::string::String
+impl core::clone::Clone for terminal_kit::post::Avatar
+pub fn terminal_kit::post::Avatar::clone(&self) -> Self
+impl core::convert::From<alloc::string::String> for terminal_kit::post::Avatar
+pub fn terminal_kit::post::Avatar::from(alloc::string::String) -> Self
+impl core::fmt::Debug for terminal_kit::post::Avatar
+pub fn terminal_kit::post::Avatar::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::post::Count
+pub terminal_kit::post::Count::style: ratatui_core::style::Style
+pub terminal_kit::post::Count::symbol: alloc::string::String
+pub terminal_kit::post::Count::value: core::option::Option<u64>
+impl core::clone::Clone for terminal_kit::post::Count
+pub fn terminal_kit::post::Count::clone(&self) -> Self
+impl core::fmt::Debug for terminal_kit::post::Count
+pub fn terminal_kit::post::Count::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::post::File
+pub terminal_kit::post::File::alt: alloc::string::String
+pub terminal_kit::post::File::aspect: core::option::Option<(u32, u32)>
+pub terminal_kit::post::File::kind: alloc::string::String
+pub terminal_kit::post::File::preview: core::option::Option<alloc::string::String>
+impl core::clone::Clone for terminal_kit::post::File
+pub fn terminal_kit::post::File::clone(&self) -> Self
+impl core::default::Default for terminal_kit::post::File
+pub fn terminal_kit::post::File::default() -> Self
+impl core::fmt::Debug for terminal_kit::post::File
+pub fn terminal_kit::post::File::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::post::ListState
+pub terminal_kit::post::ListState::offset: usize
+pub terminal_kit::post::ListState::selected: usize
+impl terminal_kit::post::ListState
+pub fn terminal_kit::post::ListState::new(usize, usize) -> Self
+impl core::default::Default for terminal_kit::post::ListState
+pub fn terminal_kit::post::ListState::default() -> Self
+impl core::fmt::Debug for terminal_kit::post::ListState
+pub fn terminal_kit::post::ListState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::post::Placement
+pub terminal_kit::post::Placement::avatar: ratatui_core::layout::rect::Rect
+pub terminal_kit::post::Placement::counts: ratatui_core::layout::rect::Rect
+pub terminal_kit::post::Placement::pictures: alloc::vec::Vec<ratatui_core::layout::rect::Rect>
+pub terminal_kit::post::Placement::selection: ratatui_core::layout::rect::Rect
+pub terminal_kit::post::Placement::text: ratatui_core::layout::rect::Rect
+impl core::clone::Clone for terminal_kit::post::Placement
+pub fn terminal_kit::post::Placement::clone(&self) -> Self
+impl core::fmt::Debug for terminal_kit::post::Placement
+pub fn terminal_kit::post::Placement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::post::Post
+pub terminal_kit::post::Post::author: core::option::Option<terminal_kit::post::Author>
+pub terminal_kit::post::Post::avatar: core::option::Option<terminal_kit::post::Avatar>
+pub terminal_kit::post::Post::body: alloc::vec::Vec<ratatui_core::text::line::Line<'static>>
+pub terminal_kit::post::Post::context: alloc::vec::Vec<ratatui_core::text::line::Line<'static>>
+pub terminal_kit::post::Post::counts: alloc::vec::Vec<terminal_kit::post::Count>
+pub terminal_kit::post::Post::depth: u16
+pub terminal_kit::post::Post::emoji: alloc::vec::Vec<alloc::string::String>
+pub terminal_kit::post::Post::files: alloc::vec::Vec<terminal_kit::post::File>
+pub terminal_kit::post::Post::focus: bool
+pub terminal_kit::post::Post::header: ratatui_core::text::line::Line<'static>
+pub terminal_kit::post::Post::reactions: alloc::vec::Vec<ratatui_core::text::span::Span<'static>>
+pub terminal_kit::post::Post::stats: core::option::Option<ratatui_core::text::line::Line<'static>>
+pub terminal_kit::post::Post::video: core::option::Option<alloc::string::String>
+pub terminal_kit::post::Post::warning: core::option::Option<terminal_kit::post::Warning>
+impl terminal_kit::post::Post
+pub fn terminal_kit::post::Post::header_line(&self, &terminal_kit::theme::Theme) -> ratatui_core::text::line::Line<'static>
+pub fn terminal_kit::post::Post::height(&self, u16, core::option::Option<(u16, u16)>) -> u16
+pub fn terminal_kit::post::Post::stats_line(&self) -> core::option::Option<ratatui_core::text::line::Line<'static>>
+impl core::clone::Clone for terminal_kit::post::Post
+pub fn terminal_kit::post::Post::clone(&self) -> Self
+impl core::default::Default for terminal_kit::post::Post
+pub fn terminal_kit::post::Post::default() -> Self
+impl core::fmt::Debug for terminal_kit::post::Post
+pub fn terminal_kit::post::Post::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::post::Warning
+pub terminal_kit::post::Warning::hidden: alloc::string::String
+pub terminal_kit::post::Warning::label: alloc::string::String
+pub terminal_kit::post::Warning::revealed: bool
+impl core::clone::Clone for terminal_kit::post::Warning
+pub fn terminal_kit::post::Warning::clone(&self) -> Self
+impl core::fmt::Debug for terminal_kit::post::Warning
+pub fn terminal_kit::post::Warning::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub const terminal_kit::post::AVATAR: (u16, u16)
+pub const terminal_kit::post::INLINE_REPLAY: u32
+pub fn terminal_kit::post::content_rect(ratatui_core::layout::rect::Rect, bool) -> ratatui_core::layout::rect::Rect
+pub fn terminal_kit::post::draw(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::post::Post, bool, &mut terminal_kit::media::images::Images, &terminal_kit::theme::Theme)
+pub fn terminal_kit::post::draw_list(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, usize, &mut terminal_kit::post::ListState, &mut terminal_kit::media::images::Images, &terminal_kit::theme::Theme, impl core::ops::function::Fn(usize) -> u16, impl core::ops::function::FnMut(usize, u16, core::option::Option<(u16, u16)>) -> terminal_kit::post::Post)
+pub fn terminal_kit::post::draw_media(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &[alloc::string::String], core::option::Option<&str>, &mut terminal_kit::media::images::Images)
+pub fn terminal_kit::post::image_box_width(u16, u16) -> u16
+pub fn terminal_kit::post::image_rows(core::option::Option<(u32, u32)>, u16, (u16, u16)) -> u16
+pub fn terminal_kit::post::placement(&terminal_kit::post::Post, ratatui_core::layout::rect::Rect, core::option::Option<(u16, u16)>) -> terminal_kit::post::Placement
+pub fn terminal_kit::post::ready(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, bool, usize, core::option::Option<&str>, (&str, &str, &str), &terminal_kit::theme::Theme) -> bool
 pub mod terminal_kit::scale
 pub fn terminal_kit::scale::pad_to_cells(image::images::dynimage::DynamicImage, ratatui_core::layout::size::Size, (u16, u16)) -> image::images::dynimage::DynamicImage
 pub fn terminal_kit::scale::thumbnail(&image::images::dynimage::DynamicImage, u32, u32) -> image::images::dynimage::DynamicImage
@@ -347,6 +513,12 @@ pub terminal_kit::test_support::i18n::SourceRoot::marks: &'a [&'a str]
 pub terminal_kit::test_support::i18n::SourceRoot::path: &'a str
 pub fn terminal_kit::test_support::i18n::marked_strings(&std::path::Path, &[terminal_kit::test_support::i18n::SourceRoot<'_>], &[&str]) -> core::io::error::Result<alloc::collections::btree::set::BTreeSet<alloc::string::String>>
 pub fn terminal_kit::test_support::i18n::validate_catalog(&alloc::collections::btree::set::BTreeSet<alloc::string::String>, &terminal_kit::i18n::Catalog, &[terminal_kit::i18n::Lang], usize) -> alloc::vec::Vec<alloc::string::String>
+pub mod terminal_kit::test_support::post
+pub const terminal_kit::test_support::post::AVATAR: &str
+pub const terminal_kit::test_support::post::BODY: &str
+pub const terminal_kit::test_support::post::NAME: &str
+pub const terminal_kit::test_support::post::PICTURES: [&str; 2]
+pub fn terminal_kit::test_support::post::alignment(impl core::ops::function::FnMut(u16, core::option::Option<(u16, u16)>) -> terminal_kit::post::Post) -> core::result::Result<(), alloc::string::String>
 pub mod terminal_kit::test_support::screen
 pub fn terminal_kit::test_support::screen::render_diff(&ratatui_core::buffer::buffer::Buffer, &ratatui_core::buffer::buffer::Buffer) -> core::io::error::Result<ratatui_core::buffer::buffer::Buffer>
 pub mod terminal_kit::text
