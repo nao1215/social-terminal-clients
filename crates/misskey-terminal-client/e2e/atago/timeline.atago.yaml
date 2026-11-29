@@ -27,6 +27,8 @@ scenarios:
                 repliesCount: 3
               - { id: 9b, createdAt: "2026-11-26T09:00:00.000Z", user: { username: carol }, cw: "ネタバレ", text: "結末" }
     steps:
+      # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
+      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture: &account
           file: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
