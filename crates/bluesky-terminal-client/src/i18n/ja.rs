@@ -585,7 +585,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "`bsky logout --all` を実行して破棄し、もう一度ログインしてください",
     ),
     ("save it in the download folder", "ダウンロード先に保存"),
-    ("saved {}", "{} を保存しました"),
+    ("saved {} in {}", "{} を {} に保存しました"),
     ("saving…", "保存中…"),
     ("search posts or accounts", "投稿やアカウントを検索"),
     (

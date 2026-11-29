@@ -971,12 +971,22 @@ impl App {
                 }
             }
             Event::Downloaded(Ok((path, notice))) => {
-                let mut message = tf("saved {}", &[&path.display().to_string()]);
-                if let Some(notice) = notice {
-                    message.push_str("; ");
-                    message.push_str(&notice);
-                }
-                self.info(message);
+                // The folder last: a long one is cut at the edge of the
+                // screen, and the lower quality and the name are what say
+                // what was written.
+                let name = path.file_name().map_or_else(
+                    || path.display().to_string(),
+                    |n| n.to_string_lossy().into_owned(),
+                );
+                let folder = path
+                    .parent()
+                    .map(|d| d.display().to_string())
+                    .unwrap_or_default();
+                let saved = tf("saved {} in {}", &[&name, &folder]);
+                self.info(match notice {
+                    Some(notice) => format!("{notice}; {saved}"),
+                    None => saved,
+                });
             }
             Event::Opened {
                 url,

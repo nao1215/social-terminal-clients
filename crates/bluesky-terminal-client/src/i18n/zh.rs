@@ -528,7 +528,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "请运行 `bsky logout --all` 将其丢弃并重新登录",
     ),
     ("save it in the download folder", "保存到下载文件夹"),
-    ("saved {}", "已保存 {}"),
+    ("saved {} in {}", "已保存 {}（{}）"),
     ("saving…", "正在保存…"),
     ("search posts or accounts", "搜索帖子或账户"),
     (

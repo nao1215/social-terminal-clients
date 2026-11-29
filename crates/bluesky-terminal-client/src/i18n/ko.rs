@@ -585,7 +585,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "`bsky logout --all`을 실행해 폐기하고 다시 로그인하세요",
     ),
     ("save it in the download folder", "다운로드 폴더에 저장"),
-    ("saved {}", "{} 저장됨"),
+    ("saved {} in {}", "{} 저장됨 ({})"),
     ("saving…", "저장하는 중…"),
     ("search posts or accounts", "게시물 또는 계정 검색"),
     (

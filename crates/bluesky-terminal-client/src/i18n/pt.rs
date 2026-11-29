@@ -621,7 +621,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "save it in the download folder",
         "salvar na pasta de downloads",
     ),
-    ("saved {}", "salvo {}"),
+    ("saved {} in {}", "salvo {} em {}"),
     ("saving…", "salvando…"),
     ("search posts or accounts", "buscar posts ou contas"),
     (
