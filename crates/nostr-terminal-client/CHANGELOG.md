@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Keeps relay subscriptions open after the first page and reconnects with backoff. New posts appear as a count in the header and stay out of the list until R loads them and selects the newest. The buffer holds 200 entries and refetches the first page after overflow. Check for new posts can be turned off in settings.
+
 Use shared footer hints and media viewer chrome from terminal-kit. Search results show the back key and post actions. Keep the timeline visible behind the composer and attachment browser.
 
 ### Added

@@ -667,6 +667,7 @@ impl App {
                         self.extra.chat_selected.min(m.len().saturating_sub(1));
                 }
                 if v["relation"].is_object() {
+                    self.new_posts.retain(&[]);
                     self.extra.relationship_seq = seq;
                 }
                 if let Some((author, follow, mute)) = &mut self.extra.relationship

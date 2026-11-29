@@ -502,7 +502,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "显示时每 15 秒重新读取",
     ),
     ("read further back / forward", "向前 / 向后阅读"),
-    ("refresh the current view", "刷新当前视图"),
     ("refreshing…", "正在刷新…"),
     ("remove picture", "移除图片"),
     ("remove the attachment", "移除附件"),
@@ -761,7 +760,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "已标记 {} 项；无法再添加",
     ),
     ("{} needed, now {}", "需要 {}，当前 {}"),
-    ("{} new", "{} 条新消息"),
     ("{} pictures", "{} 张图片"),
     (
         "{} runs {}; videos can be at most {}",

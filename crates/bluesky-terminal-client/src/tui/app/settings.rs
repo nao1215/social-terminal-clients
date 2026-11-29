@@ -331,6 +331,18 @@ impl App {
                 editable: inline_from != Source::Env,
                 resettable: false,
             },
+            SettingRow {
+                name: n!("Check for new posts"),
+                value: crate::i18n::t(if self.settings.check_new_posts != Some(false) {
+                    "on"
+                } else {
+                    "off"
+                })
+                .into(),
+                note: String::new(),
+                editable: true,
+                resettable: false,
+            },
         ]
     }
 
@@ -415,6 +427,11 @@ impl App {
                 let at = self.current_account_index().unwrap_or(0);
                 self.overlay = Some(Overlay::Accounts { selected: at });
                 self.settings_return = Some(selected);
+                return;
+            }
+            "Check for new posts" => {
+                self.settings.check_new_posts = Some(self.settings.check_new_posts == Some(false));
+                self.save_settings(crate::i18n::t("Check for new posts").into());
                 return;
             }
             "Pictures" => {

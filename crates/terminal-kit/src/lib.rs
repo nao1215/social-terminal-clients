@@ -72,3 +72,5 @@ pub mod paths;
 
 /// Private storage for multiple accounts on the same server.
 pub mod accounts;
+
+pub mod new_posts;

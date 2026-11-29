@@ -99,7 +99,14 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         .or_else(|| metadata["name"].as_str())
         .map(|s| format!("@{s}"))
         .unwrap_or_else(|| app.public.clone());
-    terminal_kit::chrome::header(frame, tabs, "nstr", labels, &account, &app.theme);
+    let rest = terminal_kit::chrome::new_posts(
+        frame,
+        tabs,
+        app.new_posts_count(),
+        app.t("{} new"),
+        &app.theme,
+    );
+    terminal_kit::chrome::header(frame, rest, "nstr", labels, &account, &app.theme);
     terminal_kit::chrome::rule(frame, rule, &app.theme);
     let list = app.list();
     let view = if !app.threads.is_empty() {
@@ -115,7 +122,14 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         }
     };
     let position = terminal_kit::chrome::position(view, list.selected, list.notes.len());
-    let hints = super::keys::hints(app);
+    let mut hints = super::keys::hints(app);
+    if app.overlay.is_none() && app.new_posts_count().0 > 0 {
+        hints.insert(0, ("R", app.t("load new posts")));
+    }
+    let paused = app
+        .new_posts_reason()
+        .filter(|_| app.overlay.is_none())
+        .map(|why| app.tf("new posts paused: {}", &[&why]));
     let right = format!(
         "{} {}/{}{}",
         app.t("relays"),
@@ -132,7 +146,9 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         status,
         &position,
         &hints,
-        (!app.message.is_empty()).then(|| Span::styled(app.message.as_str(), app.theme.ok())),
+        (!app.message.is_empty())
+            .then(|| Span::styled(app.message.as_str(), app.theme.ok()))
+            .or_else(|| paused.as_deref().map(|s| Span::styled(s, app.theme.dim()))),
         &right,
         &app.theme,
     );
@@ -609,6 +625,15 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
                     } else {
                         ""
                     }
+                ),
+                &format!(
+                    "{}: {}",
+                    app.t("Check for new posts"),
+                    app.t(if app.settings.check_new_posts != Some(false) {
+                        "on"
+                    } else {
+                        "off"
+                    })
                 ),
             ],
             *selected,

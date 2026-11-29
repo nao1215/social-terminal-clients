@@ -553,7 +553,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "表示中は 15 秒ごとに再読み込み",
     ),
     ("read further back / forward", "さらに前 / 後を読む"),
-    ("refresh the current view", "今の画面を更新"),
     ("refreshing…", "更新中…"),
     ("remove picture", "画像を削除"),
     ("remove the attachment", "添付を削除"),
@@ -860,7 +859,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} 件に印。これ以上は追加できません",
     ),
     ("{} needed, now {}", "{} 必要、現在 {}"),
-    ("{} new", "{} 件の新着"),
     ("{} pictures", "画像 {} 枚"),
     (
         "{} runs {}; videos can be at most {}",

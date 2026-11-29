@@ -598,7 +598,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "se vuelve a leer cada 15 s si está visible",
     ),
     ("read further back / forward", "leer más atrás / adelante"),
-    ("refresh the current view", "actualizar la vista actual"),
     ("refreshing…", "actualizando…"),
     ("remove picture", "quitar imagen"),
     ("remove the attachment", "quitar el adjunto"),
@@ -929,7 +928,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} marcadas; no caben más",
     ),
     ("{} needed, now {}", "se necesita {}, ahora {}"),
-    ("{} new", "{} nuevos"),
     ("{} pictures", "{} imágenes"),
     (
         "{} runs {}; videos can be at most {}",

@@ -6,6 +6,8 @@ use std::{fs, path::Path};
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Settings {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub check_new_posts: Option<bool>,
     pub inline_video: Option<bool>,
     pub theme: Option<String>,
     pub language: Option<String>,

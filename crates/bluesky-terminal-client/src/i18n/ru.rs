@@ -577,7 +577,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "обновляется каждые 15 с",
     ),
     ("read further back / forward", "листать назад / вперёд"),
-    ("refresh the current view", "обновить текущий экран"),
     ("refreshing…", "обновление…"),
     ("remove picture", "убрать изображение"),
     ("remove the attachment", "убрать вложение"),
@@ -866,7 +865,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "отмечено: {}; больше нельзя",
     ),
     ("{} needed, now {}", "нужно {}, сейчас {}"),
-    ("{} new", "новых: {}"),
     ("{} pictures", "изображений: {}"),
     (
         "{} runs {}; videos can be at most {}",

@@ -74,6 +74,9 @@ impl App {
     }
 
     pub(super) fn refresh(&mut self) -> Vec<Job> {
+        if self.load_new_posts() {
+            return Vec::new();
+        }
         if let Some(th) = self.threads.last_mut() {
             th.list.loaded = false;
             th.error = None;

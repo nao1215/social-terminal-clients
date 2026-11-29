@@ -30,6 +30,8 @@ const SETTINGS_FILE: &str = "settings.json";
 /// User preferences.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Settings {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub check_new_posts: Option<bool>,
     /// Name of the color theme.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,

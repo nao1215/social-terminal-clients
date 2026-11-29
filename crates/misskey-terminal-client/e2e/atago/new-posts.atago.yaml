@@ -1,0 +1,34 @@
+# Atago v0.29.1 has HTTP mocks but no WebSocket mock routes. The existing
+# loopback account server serves a changing page through the polling test path.
+version: "1"
+suite:
+  name: msky background arrivals
+scenarios:
+  - name: new arrivals stay held until R selects the newest entry
+    services:
+      - name: api
+        command: python3 "${specdir}/../../../../scripts/e2e/account_server.py" --arrivals msky
+        ready: { file: ready.txt, store: api, timeout: 10s }
+    steps:
+      - pty:
+          command: msky
+          graphics: kitty
+          rows: 30
+          cols: 120
+          timeout: 15s
+          env:
+            MSKY_CONFIG_DIR: ${workdir}/cfg
+            MSKY_CACHE_DIR: "off"
+            MSKY_SERVERS_URL: "off"
+            STC_TEST_NEW_POSTS_MS: "600"
+            LC_ALL: C.UTF-8
+          session:
+            - expect_screen: { contains: "Original timeline entry", not_contains: "Arrival held until R" }
+            - send: j
+            - expect_screen: { contains: "2/2" }
+            - exec: { command: 'python3 -c "from pathlib import Path; Path(''release-arrival'').touch()"' }
+            - expect_screen: { contains: ["1 new", "Original timeline entry", "2/2"], not_contains: "Arrival held until R" }
+            - send: R
+            - expect_screen: { contains: ["Arrival held until R", "Original timeline entry", "1/3"], not_contains: "1 new" }
+            - send: q
+      - assert: { exit_code: 0 }

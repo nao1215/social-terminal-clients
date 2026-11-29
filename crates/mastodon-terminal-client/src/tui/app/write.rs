@@ -125,6 +125,10 @@ impl App {
         let before = self.relation_before.remove(&id);
         match result {
             Ok(r) => {
+                if r.muting || r.blocking {
+                    self.new_posts
+                        .retain_items(|s| s.account.id != id && s.shown().account.id != id);
+                }
                 let state = Self::relationship_label(&r);
                 self.relationships.insert(id, r);
                 self.say(state);

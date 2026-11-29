@@ -18,11 +18,18 @@ Secrets declared: `e2e-fake-token-0301`.
 ### Scenario: n posts a note with a content warning, seen by home only
 #### Given
 - Stub HTTP server `api` serves 9 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/settings.json` is created.
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### Inputs
+_Fixture `cfg/settings.json`:_
+
+```text
+{"checkNewPosts":false}
+```
+
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
 
 ```text

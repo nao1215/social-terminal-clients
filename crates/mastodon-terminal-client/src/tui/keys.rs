@@ -60,7 +60,7 @@ pub(crate) const HELP: &[Section] = &[
             ("g G home end", n!("first / last item")),
             ("pgdn pgup", n!("move five items")),
             ("", n!("more loads by itself near the end")),
-            ("R F5", n!("refresh the current view")),
+            ("R F5", n!("load new posts or refresh the current view")),
         ],
     },
     Section {

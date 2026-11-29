@@ -149,6 +149,7 @@ scenarios:
           stable_for: 1200ms
       - send: s
       - send: k
+      - send: k
       - expect_screen:
           contains: MSKY_INLINE_VIDEO
       - send:

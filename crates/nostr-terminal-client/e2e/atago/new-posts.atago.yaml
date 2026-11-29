@@ -1,0 +1,29 @@
+version: "1"
+suite:
+  name: nstr background arrivals
+scenarios:
+  - name: an event after EOSE stays held until R selects it
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --arrivals --no-key
+        ready: { file: ready.txt, store: relay, timeout: 30s }
+    steps:
+      - pty:
+          command: nstr
+          graphics: kitty
+          rows: 30
+          cols: 120
+          timeout: 20s
+          env:
+            NSTR_CONFIG_DIR: ${workdir}/cfg
+            LC_ALL: C.UTF-8
+          session:
+            - expect_screen: { contains: "返信です", not_contains: "Arrival held until R" }
+            - send: j
+            - expect_screen: { contains: "Home 2/" }
+            - exec: { command: 'python3 -c "from pathlib import Path; Path(''release-arrival'').touch()"' }
+            - expect_screen: { contains: ["1 new", "Home 2/"], not_contains: "Arrival held until R" }
+            - send: R
+            - expect_screen: { contains: "Arrival held until R", not_contains: "1 new" }
+            - send: q
+      - assert: { exit_code: 0 }

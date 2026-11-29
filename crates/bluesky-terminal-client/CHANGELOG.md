@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Polls open timelines and feeds every 60 seconds. New posts appear as a count in the header and stay out of the list until R loads them and selects the newest. The buffer holds 200 entries and refetches the first page after overflow. Check for new posts can be turned off in settings.
+
 Use shared footer hints and media viewer chrome from terminal-kit. Search results show the back key and the actions for posts or accounts.
 
 ### Changed

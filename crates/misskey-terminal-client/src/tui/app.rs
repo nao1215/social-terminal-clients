@@ -2,6 +2,7 @@
 //! the network, as in bsky: keys and finished jobs go in, numbered
 //! [`Job`]s come out.
 
+mod arrivals;
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
@@ -432,6 +433,8 @@ pub(crate) type Jobs = Vec<(u64, Job)>;
 /// All UI state.
 #[derive(Debug, Clone)]
 pub(crate) struct App {
+    pub new_posts: terminal_kit::new_posts::Updates<Note>,
+
     /// The account in use; `None` reads the server as a visitor.
     pub session: Option<Session>,
     /// The server, `https://misskey.io`.
@@ -551,6 +554,7 @@ impl App {
     /// local and global timelines are a key away.
     pub(crate) fn new(session: Option<Session>, origin: &str) -> (Self, Jobs) {
         let mut app = Self {
+            new_posts: Default::default(),
             session,
             origin: origin.to_string(),
             tab: TABS[0],
@@ -1561,6 +1565,9 @@ impl App {
 
     /// R: the view on screen, loaded again.
     fn refresh(&mut self) -> Jobs {
+        if self.load_new_posts() {
+            return Vec::new();
+        }
         if let Some(th) = self.threads.last() {
             let id = th.id.clone();
             let (seq, job) = self.stamp(Job::Thread { id });

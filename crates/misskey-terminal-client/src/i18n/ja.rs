@@ -287,7 +287,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("read further back / forward", "さらに前 / 後を読む"),
     ("reason", "理由"),
-    ("refresh the current view", "表示中の画面を更新"),
     ("remove file", "ファイルを外す"),
     ("remove the attachment", "添付を外す"),
     ("renote / take back your renote", "リノート / 取り消す"),

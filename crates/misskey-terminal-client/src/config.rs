@@ -99,6 +99,8 @@ pub(crate) fn config_dir() -> Result<PathBuf> {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Settings {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub check_new_posts: Option<bool>,
     /// Silent playback of the selected timeline video on kitty.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inline_video: Option<bool>,

@@ -1,0 +1,22 @@
+# atago Behavior Specs
+## Summary
+1 suite · 1 scenario
+## Contents
+- [mstdn background arrivals](#mstdn-background-arrivals): 1 scenario
+  - [new arrivals stay held until R selects the newest entry](#scenario-new-arrivals-stay-held-until-r-selects-the-newest-entry)
+
+## mstdn background arrivals
+Source: `crates/mastodon-terminal-client/e2e/atago/new-posts.atago.yaml`
+### Scenario: new arrivals stay held until R selects the newest entry
+#### Given
+- Background service `api` is started: `python3 "${specdir}/../../../../scripts/e2e/account_server.py" --arrivals mstdn`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+# interactive (pty): mstdn
+```
+
+#### Then
+- exit code is `0`

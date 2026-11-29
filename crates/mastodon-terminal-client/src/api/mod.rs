@@ -945,6 +945,14 @@ fn wait_and_say(wait: Duration, host: &str) {
     std::thread::sleep(wait);
 }
 
+impl Client {
+    /// Streaming may use a separate host from the REST API.
+    pub(crate) fn streaming_origin(&self) -> Option<String> {
+        let value: Value = self.get_one("v1/instance", &[]).ok()?;
+        value["urls"]["streaming_api"].as_str().map(str::to_owned)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

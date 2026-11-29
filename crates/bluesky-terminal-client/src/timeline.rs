@@ -16,6 +16,12 @@ pub(crate) fn feed_posts(feed: Vec<FeedItem>) -> Vec<Post> {
         .filter(|item| seen.insert(item.post.uri.clone()))
         .map(|item| {
             let mut post = item.post;
+            post.feed_indexed_at = item
+                .reason
+                .as_ref()
+                .and_then(|r| r.get("indexedAt"))
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned);
             post.context = item.reply.map(|r| Box::new(ReplyContext::from_reply(r)));
             post
         })

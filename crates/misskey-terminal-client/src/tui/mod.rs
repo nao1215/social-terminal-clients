@@ -218,6 +218,7 @@ fn event_loop(
     let mut input = events::Input::new().map_err(io_err)?;
     let mut dirty = true;
     while !app.quit {
+        dirty |= app.check_new_posts(worker);
         if dirty {
             if let Some(delete) = images.viewer_closed(app.viewer_open()) {
                 write_now(delete).map_err(io_err)?;

@@ -10,7 +10,10 @@ pub(super) const HELP: &[(&str, &str)] = &[
         "pgdn pgup",
         terminal_kit::n!("move five notes; more loads near the end"),
     ),
-    ("R F5", terminal_kit::n!("refresh")),
+    (
+        "R F5",
+        terminal_kit::n!("load new posts or refresh the current view"),
+    ),
     (
         "v / V / esc",
         terminal_kit::n!("open thread / quoted note / back"),

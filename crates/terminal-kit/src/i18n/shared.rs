@@ -2,6 +2,14 @@
 use super::{Lang, Table};
 
 const JA: Table = &[
+    ("{} new", "新着 {} 件"),
+    ("load new posts", "新着を読み込む"),
+    (
+        "load new posts or refresh the current view",
+        "新着を読み込む・現在の画面を更新",
+    ),
+    ("Check for new posts", "新着を確認"),
+    ("new posts paused: {}", "新着の確認を一時停止: {}"),
     ("Accounts", "アカウント"),
     ("Posts", "投稿"),
     ("help", "ヘルプ"),
@@ -60,6 +68,14 @@ const JA: Table = &[
 ];
 
 const ZH: Table = &[
+    ("{} new", "{} 条新消息"),
+    ("load new posts", "加载新帖子"),
+    (
+        "load new posts or refresh the current view",
+        "加载新帖子或刷新当前视图",
+    ),
+    ("Check for new posts", "检查新帖子"),
+    ("new posts paused: {}", "新帖子检查已暂停：{}"),
     ("Accounts", "账户"),
     ("Posts", "帖子"),
     ("help", "帮助"),
@@ -115,6 +131,14 @@ const ZH: Table = &[
 ];
 
 const KO: Table = &[
+    ("{} new", "새 항목 {}개"),
+    ("load new posts", "새 게시물 불러오기"),
+    (
+        "load new posts or refresh the current view",
+        "새 게시물을 불러오거나 현재 화면 새로고침",
+    ),
+    ("Check for new posts", "새 게시물 확인"),
+    ("new posts paused: {}", "새 게시물 확인 일시 중지: {}"),
     ("Accounts", "계정"),
     ("Posts", "게시물"),
     ("help", "도움말"),
@@ -173,6 +197,17 @@ const KO: Table = &[
 ];
 
 const RU: Table = &[
+    ("{} new", "новых: {}"),
+    ("load new posts", "загрузить новые записи"),
+    (
+        "load new posts or refresh the current view",
+        "новые записи / обновить",
+    ),
+    ("Check for new posts", "Проверять новые записи"),
+    (
+        "new posts paused: {}",
+        "проверка новых записей приостановлена: {}",
+    ),
     ("Accounts", "Аккаунты"),
     ("Posts", "Посты"),
     ("help", "справка"),
@@ -231,6 +266,17 @@ const RU: Table = &[
 ];
 
 const ES: Table = &[
+    ("{} new", "{} nuevos"),
+    ("load new posts", "cargar publicaciones nuevas"),
+    (
+        "load new posts or refresh the current view",
+        "nuevas publicaciones / actualizar",
+    ),
+    ("Check for new posts", "Buscar publicaciones nuevas"),
+    (
+        "new posts paused: {}",
+        "búsqueda de publicaciones en pausa: {}",
+    ),
     ("Accounts", "Cuentas"),
     ("Posts", "Publicaciones"),
     ("help", "ayuda"),
@@ -292,6 +338,17 @@ const ES: Table = &[
 ];
 
 const FR: Table = &[
+    ("{} new", "{} non lu(s)"),
+    ("load new posts", "charger les nouvelles publications"),
+    (
+        "load new posts or refresh the current view",
+        "nouvelles publications / actualiser",
+    ),
+    ("Check for new posts", "Vérifier les nouvelles publications"),
+    (
+        "new posts paused: {}",
+        "vérification des publications en pause : {}",
+    ),
     ("Accounts", "Comptes"),
     ("Posts", "Posts"),
     ("help", "aide"),
@@ -353,6 +410,17 @@ const FR: Table = &[
 ];
 
 const DE: Table = &[
+    ("{} new", "{} neu"),
+    ("load new posts", "neue Beiträge laden"),
+    (
+        "load new posts or refresh the current view",
+        "neue Beiträge / aktualisieren",
+    ),
+    ("Check for new posts", "Nach neuen Beiträgen suchen"),
+    (
+        "new posts paused: {}",
+        "Prüfung neuer Beiträge pausiert: {}",
+    ),
     ("Accounts", "Konten"),
     ("Posts", "Beiträge"),
     ("help", "Hilfe"),
@@ -411,6 +479,17 @@ const DE: Table = &[
 ];
 
 const PT: Table = &[
+    ("{} new", "{} novas"),
+    ("load new posts", "carregar novas publicações"),
+    (
+        "load new posts or refresh the current view",
+        "novas publicações / atualizar",
+    ),
+    ("Check for new posts", "Verificar novas publicações"),
+    (
+        "new posts paused: {}",
+        "verificação de publicações pausada: {}",
+    ),
     ("Accounts", "Contas"),
     ("Posts", "Posts"),
     ("help", "ajuda"),

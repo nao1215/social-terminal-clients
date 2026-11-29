@@ -1,6 +1,7 @@
 //! UI state and what every key does. Nothing here touches the terminal or
 //! the network: keys and finished jobs go in, [`Job`]s come out.
 
+mod arrivals;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
@@ -669,6 +670,8 @@ pub(crate) const ERROR_TTL: Duration = Duration::from_secs(10);
 /// All UI state.
 #[derive(Debug, Clone)]
 pub(crate) struct App {
+    pub new_posts: terminal_kit::new_posts::Updates<Post>,
+
     pub session: Option<Session>,
     pub login: Option<LoginForm>,
     pub tab: Tab,
@@ -908,6 +911,7 @@ impl App {
     pub(crate) fn new(session: Option<Session>, service: &str) -> (Self, Vec<Job>) {
         let login = session.is_none().then(|| LoginForm::new(service));
         let mut app = Self {
+            new_posts: Default::default(),
             session,
             login,
             tab: Tab::Timeline,

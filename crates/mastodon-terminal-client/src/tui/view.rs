@@ -364,7 +364,9 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
         None => format!("{} ({}) ", app.host(), t("visitor")),
     };
     let name = drawable(&name).into_owned();
-    terminal_kit::chrome::header(frame, area, "mstdn", spans, &name, &th);
+    let rest =
+        terminal_kit::chrome::new_posts(frame, area, app.new_posts_count(), t("{} new"), &th);
+    terminal_kit::chrome::header(frame, rest, "mstdn", spans, &name, &th);
 }
 
 /// The last message on the left; activity on the right, as bsky's.
@@ -390,11 +392,20 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &App, images: &Images) {
         (None, m) => m.map(str::to_owned),
     };
     let left = text.as_deref().map(|text| Span::styled(text, th.ok()));
+    let paused = app
+        .new_posts_reason()
+        .filter(|_| app.overlay.is_none())
+        .map(|why| t("new posts paused: {}").replace("{}", &why));
+    let left = left.or_else(|| paused.as_deref().map(|s| Span::styled(s, th.dim())));
     terminal_kit::chrome::status(
         frame,
         area,
         &view_position(app),
-        &keys::hints(app),
+        &terminal_kit::hints::new_posts(
+            keys::hints(app),
+            app.overlay.is_none() && app.new_posts_count().0 > 0,
+            t,
+        ),
         left,
         &right,
         &th,

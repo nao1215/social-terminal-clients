@@ -23,6 +23,7 @@ pub mod terminal_kit::browser
 pub fn terminal_kit::browser::open(&str, &str, core::option::Option<&str>) -> bool
 pub mod terminal_kit::chrome
 pub fn terminal_kit::chrome::header(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, alloc::vec::Vec<(alloc::string::String, bool)>, &str, &terminal_kit::theme::Theme)
+pub fn terminal_kit::chrome::new_posts(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, (usize, bool), &str, &terminal_kit::theme::Theme) -> ratatui_core::layout::rect::Rect
 pub fn terminal_kit::chrome::pill(&terminal_kit::theme::Theme) -> ratatui_core::style::Style
 pub fn terminal_kit::chrome::position(&str, usize, usize) -> alloc::string::String
 pub fn terminal_kit::chrome::post(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, u16, bool, &terminal_kit::theme::Theme)
@@ -191,6 +192,7 @@ pub fn terminal_kit::hints::chat(bool, bool) -> alloc::vec::Vec<terminal_kit::hi
 pub fn terminal_kit::hints::draw_attachments(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::theme::Theme, fn(&str) -> &str)
 pub fn terminal_kit::hints::list(bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
 pub fn terminal_kit::hints::menu(&'static str, &'static str) -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::new_posts(alloc::vec::Vec<terminal_kit::hints::Hint>, bool, fn(&str) -> &str) -> alloc::vec::Vec<terminal_kit::hints::Hint>
 pub fn terminal_kit::hints::search_results(bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
 pub fn terminal_kit::hints::settings(bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
 pub fn terminal_kit::hints::thread() -> alloc::vec::Vec<terminal_kit::hints::Hint>
@@ -395,6 +397,52 @@ pub type terminal_kit::media::player::VideoJob = fn(&ratatui_image::picker::Pick
 pub mod terminal_kit::media::transfer
 pub fn terminal_kit::media::transfer::get(&str, u64) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
 pub fn terminal_kit::media::transfer::put(&str, &str, &str, &[u8], core::time::Duration) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
+pub mod terminal_kit::new_posts
+pub struct terminal_kit::new_posts::Buffer<T>
+impl<T> terminal_kit::new_posts::Buffer<T>
+pub fn terminal_kit::new_posts::Buffer<T>::clear(&mut self)
+pub fn terminal_kit::new_posts::Buffer<T>::count(&self) -> (usize, bool)
+pub fn terminal_kit::new_posts::Buffer<T>::load(&mut self, &mut alloc::vec::Vec<T>, &mut usize, &mut usize, fn(&T) -> alloc::string::String) -> bool
+pub fn terminal_kit::new_posts::Buffer<T>::offer(&mut self, alloc::string::String, alloc::string::String, T, &std::collections::hash::set::HashSet<alloc::string::String>)
+impl<T: core::clone::Clone> core::clone::Clone for terminal_kit::new_posts::Buffer<T>
+pub fn terminal_kit::new_posts::Buffer<T>::clone(&self) -> Self
+impl<T: core::cmp::PartialEq> core::cmp::PartialEq for terminal_kit::new_posts::Buffer<T>
+pub fn terminal_kit::new_posts::Buffer<T>::eq(&self, &Self) -> bool
+impl<T: core::cmp::PartialEq> core::marker::StructuralPartialEq for terminal_kit::new_posts::Buffer<T>
+impl<T: core::fmt::Debug> core::fmt::Debug for terminal_kit::new_posts::Buffer<T>
+pub fn terminal_kit::new_posts::Buffer<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T> core::default::Default for terminal_kit::new_posts::Buffer<T>
+pub fn terminal_kit::new_posts::Buffer<T>::default() -> Self
+pub struct terminal_kit::new_posts::Sink<T>(_)
+impl<T> terminal_kit::new_posts::Sink<T>
+pub fn terminal_kit::new_posts::Sink<T>::active(&self) -> bool
+pub fn terminal_kit::new_posts::Sink<T>::offer(&self, alloc::vec::Vec<T>, fn(&T) -> alloc::string::String, fn(&T) -> alloc::string::String)
+pub fn terminal_kit::new_posts::Sink<T>::paused(&self, &str)
+pub fn terminal_kit::new_posts::Sink<T>::retain(&self, impl core::ops::function::Fn(&T) -> bool)
+pub fn terminal_kit::new_posts::Sink<T>::wait(&self, core::time::Duration) -> bool
+impl<T> core::clone::Clone for terminal_kit::new_posts::Sink<T>
+pub fn terminal_kit::new_posts::Sink<T>::clone(&self) -> Self
+pub struct terminal_kit::new_posts::Updates<T>
+impl<T: core::marker::Send + 'static> terminal_kit::new_posts::Updates<T>
+pub fn terminal_kit::new_posts::Updates<T>::changed(&mut self) -> bool
+pub fn terminal_kit::new_posts::Updates<T>::count(&self, &str) -> (usize, bool)
+pub fn terminal_kit::new_posts::Updates<T>::ensure(&mut self, alloc::string::String, &[T], fn(&T) -> alloc::string::String, fn(&T) -> alloc::string::String, impl core::ops::function::FnOnce(terminal_kit::new_posts::Sink<T>) + core::marker::Send + 'static)
+pub fn terminal_kit::new_posts::Updates<T>::reason(&self, &str) -> core::option::Option<alloc::string::String>
+pub fn terminal_kit::new_posts::Updates<T>::retain(&mut self, &[alloc::string::String])
+pub fn terminal_kit::new_posts::Updates<T>::retain_items(&self, impl core::ops::function::Fn(&T) -> bool)
+pub fn terminal_kit::new_posts::Updates<T>::take(&mut self, &str) -> terminal_kit::new_posts::Buffer<T>
+impl<T> core::clone::Clone for terminal_kit::new_posts::Updates<T>
+pub fn terminal_kit::new_posts::Updates<T>::clone(&self) -> Self
+impl<T> core::default::Default for terminal_kit::new_posts::Updates<T>
+pub fn terminal_kit::new_posts::Updates<T>::default() -> Self
+impl<T> core::fmt::Debug for terminal_kit::new_posts::Updates<T>
+pub fn terminal_kit::new_posts::Updates<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub const terminal_kit::new_posts::CAP: usize
+pub fn terminal_kit::new_posts::catch_up<T>(&terminal_kit::new_posts::Sink<T>, impl core::ops::function::FnMut(core::option::Option<&str>) -> core::result::Result<(alloc::vec::Vec<T>, core::option::Option<alloc::string::String>), alloc::string::String>, fn(&T) -> alloc::string::String, fn(&T) -> alloc::string::String) -> core::result::Result<alloc::vec::Vec<T>, alloc::string::String>
+pub fn terminal_kit::new_posts::interval(&str) -> core::time::Duration
+pub fn terminal_kit::new_posts::poll<T: core::marker::Send + 'static>(terminal_kit::new_posts::Sink<T>, core::time::Duration, impl core::ops::function::FnMut() -> core::result::Result<alloc::vec::Vec<T>, alloc::string::String>, fn(&T) -> alloc::string::String, fn(&T) -> alloc::string::String)
+pub fn terminal_kit::new_posts::stream_url(&str, &str, &[(&str, &str)]) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub fn terminal_kit::new_posts::websocket<T>(&terminal_kit::new_posts::Sink<T>, &str, core::option::Option<&str>, &[alloc::string::String], impl core::ops::function::FnOnce() -> core::result::Result<(), alloc::string::String>, impl core::ops::function::FnMut(&str) -> core::result::Result<(), alloc::string::String>) -> core::result::Result<(), alloc::string::String>
 pub mod terminal_kit::output
 pub fn terminal_kit::output::error_json(&str, core::option::Option<&str>, u8) -> alloc::string::String
 pub fn terminal_kit::output::file_lines<'a>(impl core::iter::traits::collect::IntoIterator<Item = &'a str>) -> alloc::string::String

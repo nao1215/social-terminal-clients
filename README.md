@@ -140,6 +140,7 @@ The same keys open the same screens on every client: `space` shows a post's pict
 | `1` … | `1` to `4`: Timeline, Chat, Notifications, Profile | `1` to `6`: Home, Local, Global, Notifications, Profile, Chat | `1` to `6`: Home, Local, Federated, Notifications, Profile, Chat | `1` to `4`: Home, Notifications, Profile, Chat |
 | `+` `x` | Add a column, remove one | Add a column, remove one | Add a column, remove one | Add a column, remove one |
 | `j` `k` | Move | Move | Move | Move |
+| `R` `F5` | Load new posts or refresh | Load new posts or refresh | Load new posts or refresh | Load new posts or refresh |
 | `n` `r` `Q` | Post, reply, quote | Note, reply, quote | Post, reply, quote (Mastodon 4.5+) | Note, reply, quote |
 | `l` | Like | React ❤ | Favourite | React `+` |
 | `e` | Edit your profile (on it) | Choose a reaction; edit your profile (on it) | Edit your profile (on it) | Choose a reaction; edit your profile (on it) |
@@ -340,7 +341,7 @@ From their READMEs and source, November 2026. "Not stated" means their documents
 | Written in | Rust | Rust | Go |
 | Interface | Full screen, and commands | Full screen | Commands |
 | Pictures and videos | Drawn in the terminal | Links to the browser | Not shown |
-| Timeline refreshes by itself | No | Yes | `stream` command |
+| Timeline refreshes by itself | Shows a count of new posts | Yes | `stream` command |
 | Notifications | Yes | No | Yes |
 | Direct messages | Yes | No | Yes |
 | Several accounts | Yes | Yes | Yes |
@@ -352,7 +353,7 @@ From their READMEs and source, November 2026. "Not stated" means their documents
 | Written in | Rust | Go | Go |
 | Interface | Full screen, and commands | Commands | Full screen |
 | Pictures and videos | Drawn in the terminal | Marked as attached | Not shown |
-| Timeline refreshes by itself | No | Yes, by streaming | Not stated |
+| Timeline refreshes by itself | Shows a count of new posts | Yes, by streaming | Not stated |
 | Notifications | Yes | No | No |
 | Direct messages | On servers with the chat API | No | No |
 | Several accounts | Yes | Yes | No |
@@ -364,7 +365,7 @@ From their READMEs and source, November 2026. "Not stated" means their documents
 | Written in | Rust | Python | Python |
 | Interface | Full screen, and commands | Commands | Full screen |
 | Pictures and videos | Drawn in the terminal | In an external viewer | Pictures drawn in the terminal |
-| Timeline refreshes by itself | No | Not stated | Yes |
+| Timeline refreshes by itself | Shows a count of new posts | Not stated | Yes |
 | Notifications | Yes | Yes | Mentions |
 | Direct messages | Yes | Yes | Yes |
 | Several accounts | Yes | Yes | Yes |
@@ -376,7 +377,7 @@ From their READMEs and source, November 2026. "Not stated" means their documents
 | Written in | Rust | Go | Rust |
 | Interface | Full screen, and commands | Commands | Full screen |
 | Pictures and videos | Drawn in the terminal | Not stated | Not stated |
-| Timeline refreshes by itself | No | `stream` command | Yes |
+| Timeline refreshes by itself | Shows a count of new posts | `stream` command | Yes |
 | Notifications | Yes | Not stated | Mentions |
 | Direct messages | Yes (NIP-17) | Yes (NIP-17 and NIP-04) | Not stated |
 | Several accounts | Yes | Yes | Not stated |
