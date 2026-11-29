@@ -6,6 +6,7 @@ mod commands;
 mod config;
 mod error;
 mod i18n;
+mod login;
 mod output;
 mod read_state;
 mod tui;

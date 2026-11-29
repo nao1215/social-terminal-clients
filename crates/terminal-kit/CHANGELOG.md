@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+Add Browser::open_file for choosing one regular file of any type, with hidden entries visible, no multi-selection and no image preview; media attachment browsing keeps its existing behavior.
+
 - Add `download` for collision-safe file creation, bounded streaming copies, syncing and partial-file cleanup with structured errors. On Windows a name a folder holds counts as taken, where the clients used to stop with "Access is denied".
 
 - Remove `view::hint_lines`, `view::search_result_hints`, `view::tab_line`, `view::draw_status_line` and `events::Input::drain`, which no client calls, and keep 26 functions and methods no client calls inside the crate (`accounts::check_path`, `accounts::private_dir`, `i18n::fill`, `post::draw`, `scale::thumbnail`, `theme::palette`, `view::help_lines` and others listed in `public-api.txt`).

@@ -65,7 +65,7 @@ scenarios:
           env: { NSTR_CONFIG_DIR: "${workdir}/empty", LC_ALL: ja_JP.UTF-8 }
           timeout: 10s
           session:
-            - expect_screen: { contains: "アカウント設定 JSON" }
+            - expect_screen: { contains: ["Nostr にログイン", "アカウント名", "ctrl+s 保存"] }
             - send: { key: esc }
       - assert: { exit_code: 0, file: { path: empty/config.json, exists: false } }
   - name: profile form and private message writes reach only local services

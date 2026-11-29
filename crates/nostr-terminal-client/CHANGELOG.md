@@ -6,8 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Login explains keys, remote signers and relays in English and Japanese, makes owned regular key files private on Unix, and offers ctrl+o to browse for a key file with hidden folders visible. Validation errors and permission notices follow the selected language.
+
+### Added
+
+- `nstr login` in a terminal asks for what its options leave out: an account name (main by default), the key file or a NIP-46 bunker URI, the bunker's public key, and 1 to 16 relays. The key file's public key is derived from it and shown as an npub, `~/` is expanded, and the saved account becomes the one in use. Without a terminal the options are still required.
+
+### Changed
+
+- An empty key file in `nstr login` or the form logs in to read only with the npub you type. The name prompt and form offer an unused name (`main`, then `main-2`) and refuse a saved one before the other questions. The introduction says how to get the nsec from the Nostr app you use and where to copy relays from, and a bunker asks for your account's npub rather than the bunker's key.
+
+- The first start and `a` in Accounts open a login form with the same fields in place of the JSON editor. A pasted secret key is refused, and the account's npub is shown in the header when the profile has no name.
+
+- Login checks the key file as posting does (a regular file, mode 600 on Unix, one nsec or hex key matching the public key), so a wrong file is reported then rather than at the first post. `nstr login --help` explains each option.
+
 ### Fixed
 
+- `nstr login` without a terminal makes the first saved account the one in use, as it does in a terminal. `nstr accounts` marks the account in use with `*`, and `--json` gives each account `current`.
+- A command run with no saved account says to run `nstr login`, and one run with saved accounts but none in use says to choose one with `nstr accounts --use NAME`, in place of only naming the missing config.json.
 - Quitting waits for writes started before an account switch, and panicking jobs return an error and release their write counter.
 - Settings and the read state are written through a synced, private temporary file named per process, as the other clients write theirs. Two running copies no longer share one `settings.json.tmp`, and a failed write no longer leaves the temporary file behind.
 

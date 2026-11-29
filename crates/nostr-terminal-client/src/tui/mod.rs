@@ -40,9 +40,16 @@ pub(crate) fn run(account: Option<&str>) -> Result<()> {
     if !terminal::is_interactive() {
         return Err(terminal_error("nstr needs an interactive terminal"));
     }
-    if !crate::accounts::path(account)?.exists() && !login::configure(account)? {
-        return Ok(());
-    }
+    let configured = if !crate::accounts::path(account)?.exists() {
+        let Some(name) = login::configure(account)? else {
+            return Ok(());
+        };
+        crate::accounts::select(&name)?;
+        Some(name)
+    } else {
+        None
+    };
+    let account = configured.as_deref().or(account);
     let config = Config::load_account(account)?;
     let path = config_dir()?.join("settings.json");
     let preferences = settings::Settings::load(&path);

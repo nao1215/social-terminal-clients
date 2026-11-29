@@ -120,7 +120,7 @@ nstr post x
 _expected stderr:_
 
 ```text
-error: key file must be accessible only to its owner; run chmod 600 on it
+error: key file must be accessible only to its owner; nstr login fixes it
 ```
 
 ### Scenario: dry run prints the draft without config or attachments on disk

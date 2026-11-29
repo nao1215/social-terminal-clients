@@ -100,7 +100,13 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         .as_str()
         .or_else(|| metadata["name"].as_str())
         .map(|s| format!("@{s}"))
-        .unwrap_or_else(|| app.public.clone());
+        // npub is how people know a key; the hex is what events carry.
+        .unwrap_or_else(|| {
+            crate::output::user(&app.public)
+                .ok()
+                .and_then(|u| u["username"].as_str().map(str::to_owned))
+                .unwrap_or_else(|| app.public.clone())
+        });
     let rest = terminal_kit::chrome::new_posts(
         frame,
         tabs,
@@ -713,6 +719,10 @@ fn draw_dialog(frame: &mut Frame, area: Rect, app: &App, dialog: &super::extras:
         return;
     }
     let (title, text) = match dialog {
+        Dialog::Login(form) => {
+            form.draw(frame, area, app.language, &app.theme);
+            return;
+        }
         Dialog::Profile(editor) => (
             app.t("Edit profile · tab field · ctrl+o picture · ctrl+s save"),
             format!(
@@ -738,7 +748,6 @@ fn draw_dialog(frame: &mut Frame, area: Rect, app: &App, dialog: &super::extras:
         ),
         Dialog::Input { purpose, text } => {
             let title = match purpose {
-                Purpose::AddAccount => app.t("Add account: name JSON · enter"),
                 Purpose::Search => app.t("Search"),
                 Purpose::ChatPeer => app.t("Recipient public key · enter"),
                 Purpose::ChatMessage => {

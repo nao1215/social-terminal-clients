@@ -184,6 +184,7 @@ pub fn terminal_kit::files::Browser::draw(&mut self, &mut ratatui_core::terminal
 impl terminal_kit::files::Browser
 pub fn terminal_kit::files::Browser::key(&mut self, crossterm::event::KeyEvent) -> terminal_kit::files::Action
 pub fn terminal_kit::files::Browser::open(&std::path::Path, usize, bool) -> Self
+pub fn terminal_kit::files::Browser::open_file(&std::path::Path) -> Self
 impl core::clone::Clone for terminal_kit::files::Browser
 pub fn terminal_kit::files::Browser::clone(&self) -> Self
 impl core::cmp::PartialEq for terminal_kit::files::Browser

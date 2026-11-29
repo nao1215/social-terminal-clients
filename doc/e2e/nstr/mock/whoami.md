@@ -50,6 +50,9 @@ Alice 🐈‍⬛
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 - Environment variables are set: NSTR_CONFIG_DIR.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Fixture file `unselected/accounts/reader.json` is created.
+- Environment variables are set: NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 - Fixture file `bad/config.json` is created.
 - Environment variables are set: NSTR_CONFIG_DIR.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
@@ -58,6 +61,12 @@ Alice 🐈‍⬛
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### Inputs
+_Fixture `unselected/accounts/reader.json`:_
+
+```text
+{"publicKey": "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", "relays": ["ws://127.0.0.1:1/"]}
+```
+
 _Fixture `bad/config.json`:_
 
 ```text
@@ -78,6 +87,7 @@ nstr timeline -n 0
 nstr notifications -n x --json
 nstr post "  "
 nstr whoami --json
+nstr search "#nostr"
 nstr timeline
 nstr notifications
 ```
@@ -98,8 +108,11 @@ nstr notifications
   - stderr equals an exact value
 - after `nstr whoami --json`:
   - exit code is `3`
-  - stdout at `$.status` equals `3`; at `$.hint` equals `null`
+  - stdout at `$.status` equals `3`; at `$.hint` equals `` no account is saved; run `nstr login` first ``
   - stderr contains `error: cannot open config `
+- after `nstr search "#nostr"`:
+  - exit code is `3`
+  - stderr contains `` hint: choose an account with `nstr accounts --use NAME` ``
 - after `nstr timeline`:
   - exit code is `3`
   - stderr equals an exact value
