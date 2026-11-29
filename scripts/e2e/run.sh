@@ -31,6 +31,10 @@ export LANG=C.UTF-8 LC_ALL=C.UTF-8
 # on Windows an inherited empty NO_COLOR wins over the value a spec sets.
 unset NO_COLOR
 unset LC_MESSAGES
+# bsky looks up a post author's PDS in the PLC directory before it saves an
+# original. Specs that test this serve a mock and set BSKY_PLC_DIRECTORY;
+# every other spec gets a closed local port, so no run reaches plc.directory.
+export BSKY_PLC_DIRECTORY="${BSKY_PLC_DIRECTORY:-http://127.0.0.1:9}"
 
 echo "e2e: $("$BINARY" --version)"
 echo "e2e: $(atago --version)"
