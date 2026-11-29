@@ -1,6 +1,7 @@
 //! Translations into Spanish, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Content warning", "Aviso de contenido"),
     (
         "save all media of the post",
         "guardar los archivos del post",

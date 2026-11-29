@@ -29,6 +29,12 @@ pub(super) fn post_model(
         }
         _ => {}
     }
+    if post.content_warning().is_some() {
+        badges.push(Span::styled(
+            format!(" ⚠ {}", i18n::t("Content warning")),
+            t.error(),
+        ));
+    }
     if record.reply.is_some() {
         badges.push(Span::styled(format!(" ↩ {}", i18n::t("reply")), t.dim()));
     }

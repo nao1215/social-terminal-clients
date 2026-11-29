@@ -172,7 +172,7 @@ impl App {
     pub(super) fn tf(&self, template: &str, args: &[&str]) -> String {
         crate::i18n::CATALOG.tf(self.lang(), template, args)
     }
-    fn lang(&self) -> terminal_kit::i18n::Lang {
+    pub(super) fn lang(&self) -> terminal_kit::i18n::Lang {
         if self.language == "ja" {
             terminal_kit::i18n::Lang::Ja
         } else {

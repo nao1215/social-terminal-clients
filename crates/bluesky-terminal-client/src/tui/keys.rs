@@ -229,7 +229,7 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
         }
         match &app.overlay {
             Some(Overlay::Search) => {
-                return terminal_kit::view::search_edit_hints(true, terminal_kit::i18n::Lang::En);
+                return terminal_kit::view::search_edit_hints(true, app.language());
             }
             Some(Overlay::Compose(c)) if c.browser.is_some() => return browser_hints(),
             Some(Overlay::EditProfile(e)) if e.browser.is_some() => return browser_hints(),
@@ -329,7 +329,11 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
         }
         terminal_kit::hints::list(false)
     };
-    terminal_kit::hints::translated(hints(), t)
+    let mut hints = hints();
+    if !hints.iter().any(|(key, _)| *key == "?") {
+        hints.push(("?", n!("help")));
+    }
+    terminal_kit::hints::translated(hints, t)
 }
 
 /// What `.` offers on the selected post or account: the keys of this view

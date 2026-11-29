@@ -43,7 +43,12 @@ fn post_indented(p: &Post, pad: &str) -> String {
         .as_deref()
         .filter(|t| !t.is_empty())
         .unwrap_or(&p.indexed_at);
-    let mut out = format!("{pad}{} · {}\n", who(&p.author), time(when));
+    let labels = p
+        .label_values()
+        .into_iter()
+        .map(|label| format!(" [{}]", one_line(label)))
+        .collect::<String>();
+    let mut out = format!("{pad}{} · {}{labels}\n", who(&p.author), time(when));
     for line in plain(&record.text).lines() {
         out.push_str(&format!("{pad}{line}\n"));
     }
@@ -69,6 +74,9 @@ fn post_indented(p: &Post, pad: &str) -> String {
                 .unwrap_or_else(|| "[quotes a post]".to_string());
             out.push_str(&format!("{pad}{quoted}\n"));
         }
+    }
+    if let Some(link) = p.link() {
+        out.push_str(&format!("{pad}{}\n", one_line(&link.title)));
     }
     for link in p.links().into_iter().take(1) {
         out.push_str(&format!("{pad}{}\n", one_line(&link)));

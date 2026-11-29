@@ -2,6 +2,8 @@
 
 mod shared;
 
+pub(crate) static SHARED: Catalog = Catalog::new(&[]);
+
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -205,6 +207,20 @@ mod tests {
         assert_eq!(catalog.t(Lang::En, "Search"), "Search");
         assert_eq!(catalog.t(Lang::Ja, "unknown {}"), "unknown {}");
         assert_eq!(catalog.tf(Lang::Ja, "Search: {}", &["猫"]), "検索: 猫");
+    }
+
+    #[test]
+    fn shared_help_vocabulary_is_translated_in_every_language() {
+        let catalog = Catalog::new(&[]);
+        for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {
+            for text in [
+                "Pictures: none (text only)",
+                "Pictures: {} graphics",
+                "Hold Shift to select text in most terminals while Mouse is on.",
+            ] {
+                assert_ne!(catalog.t(lang, text), text, "{lang:?}: {text}");
+            }
+        }
     }
 
     #[test]

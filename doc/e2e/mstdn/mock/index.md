@@ -1,10 +1,11 @@
 # atago Behavior Specs: Index
-27 suites · 139 scenarios
+28 suites · 140 scenarios
 ## Documents
 - [mstdn narrow screen chrome](chrome.md): 1 scenario
 - [mstdn continuation](continuation.md): 1 scenario
 - [mstdn download](download.md): 3 scenarios
 - [mstdn server filters](filters.md): 1 scenario
+- [mstdn Japanese shared help](help-i18n.md): 1 scenario
 - [mstdn inline video](inline-video.md): 1 scenario
 - [mstdn login](login.md): 6 scenarios
 - [mstdn mouse](mouse.md): 1 scenario

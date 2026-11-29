@@ -115,7 +115,10 @@ fn post_with(p: &Post, counts: Option<(u64, u64, u64)>) -> Value {
         "createdAt": created,
         "user": user(&p.author),
         "text": record.text,
-        "cw": null,
+        "cw": p.content_warning(),
+        "labels": p.label_values(),
+        "authorLabels": p.author.label_values(),
+        "link": p.link().map(|link| json!({"title":link.title, "description":link.description, "uri":link.uri})),
         "likeCount": counts.map(|c| c.0),
         "repostCount": counts.map(|c| c.1),
         "repliesCount": counts.map(|c| c.2),
@@ -180,6 +183,13 @@ pub(super) fn notification(n: &Notification, raw: &Value) -> Value {
             author: n.author.clone(),
             raw_record: raw.get("record").cloned().unwrap_or(Value::Null),
             indexed_at: n.indexed_at.clone(),
+            labels: raw
+                .get("labels")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|label| serde_json::from_value(label.clone()).ok())
+                .collect(),
             ..Post::default()
         };
         post_with(&p, None)
@@ -265,6 +275,65 @@ mod tests {
 
     fn a_post(v: Value) -> Post {
         serde_json::from_value(v).unwrap()
+    }
+
+    #[test]
+    fn moderation_labels_preserve_origin_order_and_content_warnings() {
+        let p = a_post(json!({
+            "labels": [
+                {"src":"did:plc:l", "val":"sexual", "cts":"2026-01-01"},
+                {"src":"did:plc:l", "val":"nudity", "neg":true},
+                {"src":"did:plc:l", "val":"sexual"},
+                {"val":"graphic-media"}, {"val":"custom"}
+            ],
+            "author": {"labels":[{"val":"porn"}, {"val":"custom"}, {"val":"spam", "neg":true}]}
+        }));
+        assert_eq!(p.labels[0].src, "did:plc:l");
+        assert_eq!(p.labels[0].cts, "2026-01-01");
+        assert!(p.labels[1].neg);
+        let v = post(&p);
+        assert_eq!(
+            v["labels"],
+            json!(["sexual", "graphic-media", "custom", "porn"])
+        );
+        assert_eq!(v["authorLabels"], json!(["porn", "custom"]));
+        assert_eq!(v["cw"], "sexual, graphic-media, porn");
+        let all = a_post(
+            json!({"labels":[{"val":"nudity"}, {"val":"porn"}, {"val":"sexual"}, {"val":"graphic-media"}]}),
+        );
+        assert_eq!(post(&all)["cw"], "nudity, porn, sexual, graphic-media");
+        for labels in [
+            json!([]),
+            json!(null),
+            json!([null, 3, {}, {"val":"spam"}, {"val":"porn", "neg":true}]),
+        ] {
+            let p = a_post(json!({"labels":labels}));
+            assert_eq!(post(&p)["cw"], Value::Null);
+        }
+    }
+
+    #[test]
+    fn link_card_preserves_empty_record_text_and_card_metadata() {
+        let external = json!({"$type":"app.bsky.embed.external#view", "external":{
+            "title":"Card title", "description":"Card description", "uri":"https://example.invalid/card"
+        }});
+        for embed in [
+            external.clone(),
+            json!({"$type":"app.bsky.embed.recordWithMedia#view", "record":{}, "media":external}),
+        ] {
+            let p = a_post(json!({"record":{"text":""}, "embed":embed}));
+            let v = post(&p);
+            assert_eq!(v["text"], "");
+            assert_eq!(
+                v["link"],
+                json!({"title":"Card title", "description":"Card description", "uri":"https://example.invalid/card"})
+            );
+            let text = crate::cli::format::post(&p);
+            assert!(
+                text.contains("Card title\nhttps://example.invalid/card"),
+                "{text}"
+            );
+        }
     }
 
     // The post of every command has the keys msky and mstdn print; a

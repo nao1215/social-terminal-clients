@@ -27,7 +27,7 @@ Every key is camelCase. Times are the server's own ISO 8601 strings; nstr conver
 
 More keys:
 
-- bsky: `cid`, `quoteCount`, `langs`.
+- bsky: `cid`, `quoteCount`, `langs`, `labels`, `authorLabels`, `link`. `labels` contains active post labels followed by active author labels, deduplicated in API order; `authorLabels` identifies the author values. Negated and empty labels are omitted. `cw` joins only `sexual`, `nudity`, `porn` and `graphic-media` with `, `, or is null when none apply. `link` holds an external card's `title`, `description` and `uri`, or is null without a card. A card-only post keeps its empty record `text`. These fields also apply to the original post inside `repostOf`.
 - msky: `reactions` (each reaction with how many gave it), `visibility`.
 - nstr: `kind`, `tags`, `sig`, `note`, `nevent`; `id` is the hex event ID, `uri` is `nostr:note...`, `url` and unqueried counts are `null`, and `files` contains recognized media (see the Nostr shapes below). Embedded users have the hex public key as `id`, npub as `username`, `null` for `host` and a fetched display name when available.
 - mstdn: `content` (the HTML), `sensitive`, `visibility`, `language`, `mentions`, `tags`, `poll`, `filtered` (the titles of matching Mastodon filters, an empty array when none match). Hidden posts are omitted unless `--show-filtered` is given. Warned posts keep their text in JSON.

@@ -476,14 +476,17 @@ impl Images {
     }
 
     /// One-line image capability for the help screen.
-    pub fn description(&self) -> String {
+    pub fn description(&self, lang: crate::i18n::Lang) -> String {
         if self.shows() {
-            format!(
+            crate::i18n::SHARED.tf(
+                lang,
                 "Pictures: {} graphics",
-                crate::terminal::protocol_name(self.protocol_type())
+                &[crate::terminal::protocol_name(self.protocol_type())],
             )
         } else {
-            "Pictures: none (text only)".into()
+            crate::i18n::SHARED
+                .t(lang, "Pictures: none (text only)")
+                .into()
         }
     }
 

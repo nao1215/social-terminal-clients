@@ -113,7 +113,10 @@ fn a_setting_is_typed_on_its_own_line_and_a_folder_chosen_in_the_browser() {
     }
     app.handle_paste("🏔️👨\u{200d}👩\u{200d}👧");
     let hints = crate::tui::keys::hints(&app);
-    assert_eq!(hints, [("enter", "make it"), ("esc", "cancel")]);
+    assert_eq!(
+        hints,
+        [("enter", "make it"), ("esc", "cancel"), ("?", "help")]
+    );
     let screen = render_text_only(&mut app, 100, 30);
     assert!(
         screen.contains("New folder: 新しい 🏔️👨\u{200d}👩\u{200d}👧"),

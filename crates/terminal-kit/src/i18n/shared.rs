@@ -2,6 +2,12 @@
 use super::{Lang, Table};
 
 const JA: Table = &[
+    ("Pictures: none (text only)", "画像: なし (テキストのみ)"),
+    ("Pictures: {} graphics", "画像: {} グラフィックス"),
+    (
+        "Hold Shift to select text in most terminals while Mouse is on.",
+        "マウス操作が有効な場合、多くの端末では Shift を押しながらテキストを選択できます。",
+    ),
     ("{} new", "新着 {} 件"),
     ("load new posts", "新着を読み込む"),
     (
@@ -69,6 +75,12 @@ const JA: Table = &[
 ];
 
 const ZH: Table = &[
+    ("Pictures: none (text only)", "图片：无（仅文本）"),
+    ("Pictures: {} graphics", "图片：{} 图形"),
+    (
+        "Hold Shift to select text in most terminals while Mouse is on.",
+        "启用鼠标时，在大多数终端中按住 Shift 可选择文本。",
+    ),
     ("{} new", "{} 条新消息"),
     ("load new posts", "加载新帖子"),
     (
@@ -133,6 +145,12 @@ const ZH: Table = &[
 ];
 
 const KO: Table = &[
+    ("Pictures: none (text only)", "사진: 없음 (텍스트만)"),
+    ("Pictures: {} graphics", "사진: {} 그래픽"),
+    (
+        "Hold Shift to select text in most terminals while Mouse is on.",
+        "마우스가 켜져 있을 때 대부분의 터미널에서 Shift를 누른 채 텍스트를 선택할 수 있습니다.",
+    ),
     ("{} new", "새 항목 {}개"),
     ("load new posts", "새 게시물 불러오기"),
     (
@@ -200,6 +218,15 @@ const KO: Table = &[
 ];
 
 const RU: Table = &[
+    (
+        "Pictures: none (text only)",
+        "Изображения: нет (только текст)",
+    ),
+    ("Pictures: {} graphics", "Изображения: графика {}"),
+    (
+        "Hold Shift to select text in most terminals while Mouse is on.",
+        "При включённой мыши в большинстве терминалов удерживайте Shift для выделения текста.",
+    ),
     ("{} new", "новых: {}"),
     ("load new posts", "загрузить новые записи"),
     (
@@ -270,6 +297,15 @@ const RU: Table = &[
 ];
 
 const ES: Table = &[
+    (
+        "Pictures: none (text only)",
+        "Imágenes: ninguna (solo texto)",
+    ),
+    ("Pictures: {} graphics", "Imágenes: gráficos {}"),
+    (
+        "Hold Shift to select text in most terminals while Mouse is on.",
+        "Con el ratón activado, mantén Shift para seleccionar texto en la mayoría de terminales.",
+    ),
     ("{} new", "{} nuevos"),
     ("load new posts", "cargar publicaciones nuevas"),
     (
@@ -343,6 +379,12 @@ const ES: Table = &[
 ];
 
 const FR: Table = &[
+    ("Pictures: none (text only)", "Images : aucune (texte seul)"),
+    ("Pictures: {} graphics", "Images : graphismes {}"),
+    (
+        "Hold Shift to select text in most terminals while Mouse is on.",
+        "Avec la souris activée, maintenez Shift pour sélectionner du texte dans la plupart des terminaux.",
+    ),
     ("{} new", "{} non lu(s)"),
     ("load new posts", "charger les nouvelles publications"),
     (
@@ -416,6 +458,12 @@ const FR: Table = &[
 ];
 
 const DE: Table = &[
+    ("Pictures: none (text only)", "Bilder: keine (nur Text)"),
+    ("Pictures: {} graphics", "Bilder: {}-Grafik"),
+    (
+        "Hold Shift to select text in most terminals while Mouse is on.",
+        "Bei aktiver Maus in den meisten Terminals Shift gedrückt halten, um Text auszuwählen.",
+    ),
     ("{} new", "{} neu"),
     ("load new posts", "neue Beiträge laden"),
     (
@@ -486,6 +534,12 @@ const DE: Table = &[
 ];
 
 const PT: Table = &[
+    ("Pictures: none (text only)", "Imagens: nenhuma (só texto)"),
+    ("Pictures: {} graphics", "Imagens: gráficos {}"),
+    (
+        "Hold Shift to select text in most terminals while Mouse is on.",
+        "Com o rato ativo, mantenha Shift premido para selecionar texto na maioria dos terminais.",
+    ),
     ("{} new", "{} novas"),
     ("load new posts", "carregar novas publicações"),
     (

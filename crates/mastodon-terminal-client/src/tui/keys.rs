@@ -218,7 +218,7 @@ pub(crate) fn help() -> Vec<(&'static str, Vec<Hint>)> {
 pub(crate) fn hints(app: &App) -> Vec<Hint> {
     let hints = || {
         if app.overlay.is_none() && app.search.editing {
-            return terminal_kit::view::search_edit_hints(true, terminal_kit::i18n::Lang::En);
+            return terminal_kit::view::search_edit_hints(true, crate::i18n::current());
         }
 
         match &app.overlay {
@@ -340,7 +340,11 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
         }
         terminal_kit::hints::list(false)
     };
-    terminal_kit::hints::translated(hints(), t)
+    let mut hints = hints();
+    if !hints.iter().any(|(key, _)| *key == "?") {
+        hints.push(("?", n!("help")));
+    }
+    terminal_kit::hints::translated(hints, t)
 }
 
 /// What `.` offers on the selected status: the keys that act on it, each

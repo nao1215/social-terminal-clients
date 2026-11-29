@@ -205,6 +205,7 @@ pub fn terminal_kit::files::is_video_name(&str) -> bool
 pub mod terminal_kit::help
 pub struct terminal_kit::help::Labels<'a>
 pub terminal_kit::help::Labels::close: &'a str
+pub terminal_kit::help::Labels::lang: terminal_kit::i18n::Lang
 pub terminal_kit::help::Labels::more: &'a str
 pub terminal_kit::help::Labels::title: &'a str
 pub fn terminal_kit::help::draw(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &mut u16, alloc::vec::Vec<(&str, alloc::vec::Vec<(&str, &str)>)>, &str, terminal_kit::help::Labels<'_>, &terminal_kit::theme::Theme)
@@ -333,7 +334,7 @@ pub fn terminal_kit::media::images::Images::begin_frame(&mut self, ratatui_core:
 pub fn terminal_kit::media::images::Images::cell_size(&self) -> (u16, u16)
 pub fn terminal_kit::media::images::Images::connect(&self, &str)
 pub fn terminal_kit::media::images::Images::delete_all(&mut self) -> core::option::Option<&'static str>
-pub fn terminal_kit::media::images::Images::description(&self) -> alloc::string::String
+pub fn terminal_kit::media::images::Images::description(&self, terminal_kit::i18n::Lang) -> alloc::string::String
 pub fn terminal_kit::media::images::Images::dims(&self, &str) -> core::option::Option<(u32, u32)>
 pub fn terminal_kit::media::images::Images::draw(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str)
 pub fn terminal_kit::media::images::Images::draw_file(&mut self, &mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &std::path::Path)

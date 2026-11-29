@@ -9,6 +9,8 @@ use ratatui::{
 
 /// Translated labels around a help table.
 pub struct Labels<'a> {
+    /// Client language for the shared mouse-selection guidance.
+    pub lang: crate::i18n::Lang,
     /// Panel title.
     pub title: &'a str,
     /// How to close the panel.
@@ -31,7 +33,10 @@ pub fn draw(
     let mut lines = view::help_lines(sections, width.saturating_sub(2), theme);
     lines.insert(0, Line::raw(graphics.to_owned()));
     let mouse = crate::text::wrap(
-        "Hold Shift to select text in most terminals while Mouse is on.",
+        crate::i18n::SHARED.t(
+            labels.lang,
+            "Hold Shift to select text in most terminals while Mouse is on.",
+        ),
         usize::from(width.saturating_sub(2)),
     );
     lines.splice(1..1, mouse.into_iter().map(Line::raw));

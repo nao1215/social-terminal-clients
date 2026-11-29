@@ -1,0 +1,226 @@
+version: '1'
+suite:
+  name: bsky moderation and link cards
+scenarios:
+- name: moderation and cards labels JSON
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/app.bsky.feed.getTimeline
+      json:
+        feed:
+        - post: &id001
+            uri: at://did:plc:a/app.bsky.feed.post/p1
+            cid: c
+            author:
+              did: did:plc:a
+              handle: a.test
+              labels:
+              - src: did:plc:l
+                val: porn
+                cts: '2026-01-01'
+              - val: spam
+                neg: true
+              viewer:
+                following: at://did:plc:me/app.bsky.graph.follow/f
+            record:
+              text: Visible labeled post
+            labels:
+            - src: did:plc:l
+              val: sexual
+              cts: '2026-01-01'
+            - val: sexual
+            - val: nudity
+              neg: true
+            - val: graphic-media
+  steps:
+  - fixture:
+      file: cfg/accounts/did_plc_me.json
+      content: '{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"test","refreshJwt":"test"}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"did:plc:me"}'
+  - run:
+      command: bsky tl -n 1 --json
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_CACHE_DIR: 'off'
+        LC_ALL: ja_JP.UTF-8
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+        - path: $.labels
+          equals:
+          - sexual
+          - graphic-media
+          - porn
+        - path: $.authorLabels
+          equals:
+          - porn
+        - path: $.cw
+          equals: sexual, graphic-media, porn
+- name: moderation and cards labels text
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/app.bsky.feed.getTimeline
+      json:
+        feed:
+        - post: *id001
+  steps:
+  - fixture:
+      file: cfg/accounts/did_plc_me.json
+      content: '{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"test","refreshJwt":"test"}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"did:plc:me"}'
+  - run:
+      command: bsky tl -n 1
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_CACHE_DIR: 'off'
+        LC_ALL: ja_JP.UTF-8
+  - assert:
+      exit_code: 0
+      stdout:
+        matches: (?m)^@a\.test[^\n]*\[sexual\] \[graphic-media\] \[porn\]$
+        not_contains: '[nudity]'
+- name: moderation and cards labels full screen
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/app.bsky.feed.getTimeline
+      json:
+        feed:
+        - post: *id001
+    - method: GET
+      path: /xrpc/app.bsky.feed.getPostThread
+      json:
+        thread:
+          $type: app.bsky.feed.defs#threadViewPost
+          post: *id001
+          replies: []
+  steps:
+  - fixture:
+      file: cfg/accounts/did_plc_me.json
+      content: '{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"test","refreshJwt":"test"}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"did:plc:me"}'
+  - pty:
+      command: bsky
+      rows: 30
+      cols: 120
+      clear_env: true
+      pass_env:
+      - PATH
+      - HOME
+      - USERPROFILE
+      - APPDATA
+      - LOCALAPPDATA
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_CACHE_DIR: 'off'
+        LC_ALL: ja_JP.UTF-8
+      timeout: 15s
+      session:
+      - expect_screen:
+          contains:
+          - 内容の警告
+          - Visible labeled post
+          not_contains: '[nudity]'
+      - send: v
+      - expect_screen:
+          contains:
+          - 内容の警告
+          - Visible labeled post
+          - スレッド
+      - send:
+          key: esc
+      - expect_screen:
+          not_contains: スレッド
+          contains: Visible labeled post
+      - send: q
+      graphics: kitty
+  - assert:
+      exit_code: 0
+- name: moderation and cards link card JSON
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/app.bsky.feed.getTimeline
+      json:
+        feed:
+        - post: &id002
+            uri: at://did:plc:a/app.bsky.feed.post/p2
+            cid: c2
+            author:
+              handle: a.test
+              viewer:
+                following: at://did:plc:me/app.bsky.graph.follow/f
+            record:
+              text: ''
+            embed:
+              $type: app.bsky.embed.external#view
+              external:
+                title: Card title
+                description: Card description
+                uri: https://example.invalid/card
+  steps:
+  - fixture:
+      file: cfg/accounts/did_plc_me.json
+      content: '{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"test","refreshJwt":"test"}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"did:plc:me"}'
+  - run:
+      command: bsky tl -n 1 --json
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_CACHE_DIR: 'off'
+        LC_ALL: ja_JP.UTF-8
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+        - path: $.text
+          equals: ''
+        - path: $.link.title
+          equals: Card title
+        - path: $.link.description
+          equals: Card description
+        - path: $.link.uri
+          equals: https://example.invalid/card
+- name: moderation and cards link card text
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/app.bsky.feed.getTimeline
+      json:
+        feed:
+        - post: *id002
+  steps:
+  - fixture:
+      file: cfg/accounts/did_plc_me.json
+      content: '{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"test","refreshJwt":"test"}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"did:plc:me"}'
+  - run:
+      command: bsky tl -n 1
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_CACHE_DIR: 'off'
+        LC_ALL: ja_JP.UTF-8
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: 'Card title
+
+          https://example.invalid/card'

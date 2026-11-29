@@ -1,0 +1,56 @@
+version: '1'
+suite:
+  name: bsky Japanese shared help
+scenarios:
+- name: Japanese shared help text
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/app.bsky.feed.getTimeline
+      json:
+        feed: []
+  steps:
+  - fixture:
+      file: cfg/accounts/did_plc_me.json
+      content: '{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"test","refreshJwt":"test"}'
+  - fixture:
+      file: cfg/accounts.json
+      content: '{"current":"did:plc:me"}'
+  - pty:
+      command: bsky
+      rows: 32
+      cols: 100
+      clear_env: true
+      pass_env:
+      - PATH
+      - HOME
+      - USERPROFILE
+      - APPDATA
+      - LOCALAPPDATA
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_CACHE_DIR: 'off'
+        LC_ALL: ja_JP.UTF-8
+      timeout: 15s
+      session:
+      - expect_screen:
+          contains: '?'
+          stable_for: 300ms
+      - send: '?'
+      - expect_screen:
+          contains:
+          - '? ヘルプ'
+          - '画像: なし (テキストのみ)'
+          - Shift
+          not_contains:
+          - '? help'
+          - 'Pictures:'
+          - Hold Shift
+      - send:
+          key: esc
+      - expect_screen:
+          not_contains: Shift
+      - send: q
+  - assert:
+      exit_code: 0
