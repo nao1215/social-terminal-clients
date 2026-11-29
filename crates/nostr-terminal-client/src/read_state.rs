@@ -26,9 +26,13 @@ impl ReadState {
     }
     pub(crate) fn save(&self, public: &str) -> Result<()> {
         let path = Self::path(public)?;
-        let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
-        std::fs::write(&tmp, serde_json::to_vec(self).map_err(Error::file)?)
-            .map_err(Error::file)?;
-        std::fs::rename(tmp, path).map_err(Error::file)
+        let bytes = serde_json::to_vec(self).map_err(Error::file)?;
+        // A worker reading messages and the screen can both save; the shared
+        // writer's temporary name is per process, so one write at a time.
+        static WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _one = WRITE
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        terminal_kit::paths::write_private(&path, &bytes).map_err(Error::file)
     }
 }

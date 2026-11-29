@@ -453,6 +453,34 @@ fn an_empty_or_too_long_post_is_not_sent() {
     );
 }
 
+// The warning counts as Mastodon counts it, as written: an address in it
+// is not shortened as one in the body is, so the composer and `mstdn post`
+// take the same drafts.
+#[test]
+fn an_address_in_the_warning_counts_at_its_length() {
+    let mut app = with_home(&[]);
+    app.limits.max_characters = 500;
+    app.limits.characters_reserved_per_url = 23;
+    press(&mut app, KeyCode::Char('n'));
+    let Some(Overlay::Compose(c)) = &mut app.overlay else {
+        panic!("no composer")
+    };
+    c.text = TextInput::multi(&format!(
+        "{} https://example.com/long/path",
+        "a".repeat(464)
+    ));
+    c.warning = Some(TextInput::single("https://a.co"));
+    let Some(Overlay::Compose(c)) = &app.overlay else {
+        unreachable!()
+    };
+    // 464 + a space + 23 for the body's address, and 12 for the warning.
+    assert_eq!(app.counted(c), (500, 500));
+    assert_eq!(
+        app.counted(c).0,
+        crate::cli::draft_length(&c.text.text(), Some("https://a.co"), 23)
+    );
+}
+
 // r answers the selected status: its author and those it mentions, not
 // yourself, its warning and who may see it.
 #[test]
