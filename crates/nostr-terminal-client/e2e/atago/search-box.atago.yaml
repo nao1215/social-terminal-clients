@@ -82,7 +82,7 @@ scenarios:
             - expect_screen: { contains: "╭ Search" }
             - send: words
             - send: { key: enter }
-            - expect_screen: { contains: ["unsupported: NIP-50 search", "返信です"], not_contains: "╭ Search", stable_for: 300ms }
+            - expect_screen: { contains: ["NIP-50", "searchRelays", "返信です"], not_contains: "╭ Search", stable_for: 300ms }
             - send: { key: esc }
             - expect_screen: { contains: ["1 Home", "返信です"], not_contains: "1 Home › Search:" }
             - send: q
