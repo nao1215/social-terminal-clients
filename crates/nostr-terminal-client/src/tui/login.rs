@@ -24,7 +24,13 @@ pub(super) struct Form {
     message: String,
     repaired: Option<std::path::PathBuf>,
     browser: Option<terminal_kit::files::Browser>,
+    /// Characters arriving until then belong to a refused secret. Consoles
+    /// without bracketed paste (Windows) deliver a paste one key at a time.
+    swallow_until: Option<std::time::Instant>,
 }
+/// Longer than the gap between keys of one paste, shorter than a person's pause.
+const SWALLOW: Duration = Duration::from_millis(300);
+
 pub(super) enum Action {
     None,
     Cancel,
@@ -44,6 +50,7 @@ impl Form {
             message: String::new(),
             repaired: None,
             browser: None,
+            swallow_until: None,
         }
     }
     fn bunker(&self) -> bool {
@@ -207,6 +214,16 @@ impl Form {
             }
             self.message.clear();
         } else {
+            if let KeyCode::Char(_) = key.code
+                && !key.modifiers.contains(KeyModifiers::CONTROL)
+                && self
+                    .swallow_until
+                    .is_some_and(|until| std::time::Instant::now() < until)
+            {
+                self.swallow_until = Some(std::time::Instant::now() + SWALLOW);
+                return Action::None;
+            }
+            self.swallow_until = None;
             self.fields[self.focus].handle_key(key);
             if self.focus == 1 {
                 self.fields[2] = TextInput::single("");
@@ -216,6 +233,7 @@ impl Form {
             {
                 self.fields[self.focus] = TextInput::single("");
                 self.message = e.error;
+                self.swallow_until = Some(std::time::Instant::now() + SWALLOW);
             } else {
                 self.message.clear();
             }
@@ -582,6 +600,20 @@ mod tests {
             form.key(KeyEvent::from(KeyCode::Esc)),
             Action::Cancel
         ));
+    }
+
+    #[test]
+    fn a_secret_typed_key_by_key_is_refused_without_keeping_its_rest() {
+        let mut form = Form::new(Some("main"));
+        next(&mut form);
+        for c in "nsec1do-not-display-this-secret".chars() {
+            form.key(KeyEvent::from(KeyCode::Char(c)));
+        }
+        assert!(form.fields[1].is_empty(), "{}", form.fields[1].text());
+        assert!(form.message.contains("Save the secret key"));
+        form.swallow_until = None;
+        form.key(KeyEvent::from(KeyCode::Char('k')));
+        assert_eq!(form.fields[1].text(), "k");
     }
 
     #[test]

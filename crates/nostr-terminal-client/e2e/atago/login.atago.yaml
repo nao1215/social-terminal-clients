@@ -84,7 +84,9 @@ scenarios:
             - send: { paste: "nsec1do-not-display-this-secret" }
             - expect_screen:
                 contains: "Save the secret key in a file"
-                not_contains: "nsec1do-not-display-this-secret"
+                not_contains: ["nsec1do-not-display-this-secret", "1do-not-display"]
+            # Windows types a paste key by key; ctrl+u ends the refused input.
+            - send: { key: ctrl-u }
             - send: cfg/missing
             - send: { key: enter }
             - expect_screen: { contains: "Cannot inspect key file" }
