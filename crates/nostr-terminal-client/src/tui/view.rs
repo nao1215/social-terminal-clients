@@ -776,6 +776,8 @@ mod tests {
             crate::tui::settings::Settings::default(),
             terminal_kit::theme::ColorDepth::TrueColor,
         );
+        // The hints are checked in English whatever the host's locale is.
+        app.language = "en";
         app.message = "fixture relay warning; ".repeat(20);
         app.overlay = Some(Overlay::Compose {
             text: Default::default(),

@@ -25,9 +25,11 @@ cargo build --profile e2e --locked -p "$PACKAGE" ${build_features[@]+"${build_fe
 
 export PATH="$WORKSPACE_ROOT/target/e2e:$PATH"
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
-# Kitty placeholders encode image IDs in foreground colors. Individual specs
-# still set NO_COLOR=1 when testing text-only rendering.
-export NO_COLOR=
+# Kitty placeholders encode image IDs in foreground colors, so a NO_COLOR
+# from the caller's shell must not reach the clients. Individual specs still
+# set NO_COLOR=1 when testing text-only rendering. Unset rather than empty:
+# on Windows an inherited empty NO_COLOR wins over the value a spec sets.
+unset NO_COLOR
 unset LC_MESSAGES
 
 echo "e2e: $("$BINARY" --version)"
