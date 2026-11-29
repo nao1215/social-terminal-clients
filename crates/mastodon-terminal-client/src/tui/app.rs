@@ -1356,13 +1356,14 @@ impl App {
     }
 
     /// How long the composer's text is as the server counts it, and the
-    /// most it takes. The warning counts too.
+    /// most it takes. The warning counts too, as the CLI counts it.
     pub(crate) fn counted(&self, c: &Compose) -> (usize, usize) {
-        let per_url = self.limits.characters_reserved_per_url;
-        let mut n = crate::cli::counted(&c.text.text(), per_url);
-        if let Some(w) = &c.warning {
-            n += crate::cli::counted(&w.text(), per_url);
-        }
+        let warning = c.warning.as_ref().map(TextInput::text);
+        let n = crate::cli::draft_length(
+            &c.text.text(),
+            warning.as_deref(),
+            self.limits.characters_reserved_per_url,
+        );
         (n, self.limits.max_characters)
     }
 
