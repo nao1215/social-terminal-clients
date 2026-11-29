@@ -1,0 +1,51 @@
+version: '1'
+suite:
+  name: mstdn continuation
+scenarios:
+- name: continuation and read filters preserve the next unread post
+  services:
+  - name: api
+    command: python3 "${specdir}/../../../../scripts/e2e/continuation_server.py" mstdn
+    ready:
+      file: ready.txt
+      store: server_url
+      timeout: 10s
+  steps:
+  - run:
+      command: mstdn timeline public --host ${server_url} -n 2
+      env: &id001
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: entry 1
+        not_contains: entry 3
+      stderr:
+        equals: 'next: --cursor 2
+
+          '
+  - run:
+      command: mstdn timeline public --host ${server_url} --cursor 2 -n 2 --json
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: entry 3
+        not_contains:
+        - entry 0
+        - entry 1
+      stderr:
+        empty: true
+  - run:
+      command: mstdn timeline public --host ${server_url} --exclude-author @bot -n
+        1
+      env: *id001
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: entry 1
+        not_contains: entry 0
+      stderr:
+        equals: 'next: --cursor 2
+
+          '

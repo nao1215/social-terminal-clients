@@ -609,7 +609,7 @@ mstdn list 9 -n 1 --host ${api.url} --json
 #### Then
 - exit code is `0`
 - stderr is empty
-- mock `api` received `GET /api/v1/timelines/list/9` exactly 1 time(s)
+- mock `api` received `GET /api/v1/timelines/list/9` exactly 2 time(s)
 
 ### Scenario: search bob --accounts reads its matching API and common JSON
 #### Given

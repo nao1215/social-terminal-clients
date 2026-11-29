@@ -376,7 +376,7 @@ fn out_of(f: impl FnOnce(&mut Vec<u8>) -> Result<()>) -> (Result<()>, String) {
 fn an_empty_query_is_refused_before_anything_is_asked() {
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx_of("http://127.0.0.1:9", dir.path(), false);
-    let e = search(&ctx, &mut Vec::new(), "  ", 5, None).unwrap_err();
+    let e = search(&ctx, &mut Vec::new(), "  ", 5, None, &ReadFilter::default()).unwrap_err();
     assert_eq!(e.kind(), Kind::Usage);
 }
 
@@ -399,28 +399,36 @@ fn search_reads_a_hashtag_for_anyone_and_text_for_an_account() {
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx_of(&url, dir.path(), true);
     let host = api::authority(&url).to_string();
-    let e = search(&ctx, &mut Vec::new(), "猫 🐈", 5, None).unwrap_err();
+    let e = search(
+        &ctx,
+        &mut Vec::new(),
+        "猫 🐈",
+        5,
+        None,
+        &ReadFilter::default(),
+    )
+    .unwrap_err();
     assert_eq!(e.kind(), Kind::Usage);
     assert_eq!(
         e.message(),
         format!("{host} searches the text of posts only for an account that is logged in")
     );
     assert!(log.lock().unwrap().is_empty());
-    let (r, out) = out_of(|o| search(&ctx, o, "#rust", 1, None));
+    let (r, out) = out_of(|o| search(&ctx, o, "#rust", 1, None, &ReadFilter::default()));
     r.unwrap();
     assert!(out.contains("\"id\":\"t1\""), "{out}");
     save(dir.path(), &url, "me");
-    let (r, out) = out_of(|o| search(&ctx, o, "猫", 5, None));
+    let (r, out) = out_of(|o| search(&ctx, o, "猫", 5, None, &ReadFilter::default()));
     r.unwrap();
     assert_eq!(out.lines().count(), 3, "{out}");
     let log = log.lock().unwrap();
     assert_eq!(log[0].path(), "/api/v1/timelines/tag/rust");
     assert_eq!(log[0].auth, None);
-    assert_eq!(log[1].query("type").as_deref(), Some("statuses"));
-    assert_eq!(log[1].query("q").as_deref(), Some("猫"));
-    assert_eq!(log[2].query("offset").as_deref(), Some("2"));
+    assert_eq!(log[2].query("type").as_deref(), Some("statuses"));
+    assert_eq!(log[2].query("q").as_deref(), Some("猫"));
+    assert_eq!(log[3].query("offset").as_deref(), Some("2"));
     assert_eq!(
-        log[1].auth.as_deref(),
+        log[2].auth.as_deref(),
         Some(format!("Bearer {FAKE}-me").as_str())
     );
 }
@@ -462,8 +470,17 @@ fn the_commands_of_an_account_need_one_and_the_others_do_not() {
     let ctx = ctx_of(&url, dir.path(), false);
     let host = api::authority(&url).to_string();
     for e in [
-        timeline(&ctx, &mut Vec::new(), TimelineKind::Home, 5, false).unwrap_err(),
-        notifications(&ctx, &mut Vec::new(), 5, false).unwrap_err(),
+        timeline(
+            &ctx,
+            &mut Vec::new(),
+            TimelineKind::Home,
+            5,
+            false,
+            None,
+            &ReadFilter::default(),
+        )
+        .unwrap_err(),
+        notifications(&ctx, &mut Vec::new(), 5, false, None).unwrap_err(),
         whoami(&ctx, &mut Vec::new()).unwrap_err(),
     ] {
         assert_eq!(e.kind(), Kind::Usage);
@@ -474,8 +491,26 @@ fn the_commands_of_an_account_need_one_and_the_others_do_not() {
         );
     }
     assert!(log.lock().unwrap().is_empty());
-    timeline(&ctx, &mut Vec::new(), TimelineKind::Local, 5, true).unwrap();
-    timeline(&ctx, &mut Vec::new(), TimelineKind::Public, 5, false).unwrap();
+    timeline(
+        &ctx,
+        &mut Vec::new(),
+        TimelineKind::Local,
+        5,
+        true,
+        None,
+        &ReadFilter::default(),
+    )
+    .unwrap();
+    timeline(
+        &ctx,
+        &mut Vec::new(),
+        TimelineKind::Public,
+        5,
+        false,
+        None,
+        &ReadFilter::default(),
+    )
+    .unwrap();
     let log = log.lock().unwrap();
     assert_eq!(log[0].path(), "/api/v1/timelines/public");
     assert_eq!(log[0].query("local").as_deref(), Some("true"));
@@ -502,7 +537,17 @@ fn boosts_are_kept_only_with_reposts() {
     save(dir.path(), &url, "me");
     let ctx = ctx_of(&url, dir.path(), true);
     let ids = |reposts| {
-        let (r, out) = out_of(|o| timeline(&ctx, o, TimelineKind::Home, 5, reposts));
+        let (r, out) = out_of(|o| {
+            timeline(
+                &ctx,
+                o,
+                TimelineKind::Home,
+                5,
+                reposts,
+                None,
+                &ReadFilter::default(),
+            )
+        });
         r.unwrap();
         out.lines()
             .map(|l| {
@@ -538,14 +583,24 @@ fn author_looks_the_account_up_and_pages_its_statuses() {
     }));
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx_of(&url, dir.path(), false);
-    let (r, out) = out_of(|o| author(&ctx, o, "@alice", 3, AuthorFilter::NoReplies, false, None));
+    let (r, out) = out_of(|o| {
+        author(
+            &ctx,
+            o,
+            "@alice",
+            (3, None),
+            AuthorFilter::NoReplies,
+            false,
+            None,
+        )
+    });
     r.unwrap();
     assert!(out.contains("hello 🐈\n♡ 0  ⟳ 0  ↩ 0\n"), "{out}");
     let e = author(
         &ctx,
         &mut Vec::new(),
         "bob@far.test",
-        3,
+        (3, None),
         AuthorFilter::WithReplies,
         false,
         None,
@@ -562,7 +617,7 @@ fn author_looks_the_account_up_and_pages_its_statuses() {
         &ctx,
         &mut Vec::new(),
         "bob@far.test",
-        3,
+        (3, None),
         AuthorFilter::WithReplies,
         true,
         None,
@@ -1031,17 +1086,25 @@ fn search_cursor_starts_older_and_advances_on_later_requests() {
     }));
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx_of(&url, dir.path(), true);
-    let (r, out) = out_of(|o| search(&ctx, o, "#rust", 2, Some("s3")));
+    let (r, out) = out_of(|o| search(&ctx, o, "#rust", 2, Some("s3"), &ReadFilter::default()));
     r.unwrap();
     let ids: Vec<Value> = out
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).unwrap()["id"].clone())
         .collect();
     assert_eq!(ids, vec![json!("s2"), json!("s1")]);
-    assert_eq!(log.lock().unwrap().len(), 2);
-    let err = search(&ctx, &mut Vec::new(), "words", 2, Some("s3")).unwrap_err();
+    assert_eq!(log.lock().unwrap().len(), 3);
+    let err = search(
+        &ctx,
+        &mut Vec::new(),
+        "words",
+        2,
+        Some("s3"),
+        &ReadFilter::default(),
+    )
+    .unwrap_err();
     assert_eq!(err.kind(), Kind::Usage);
-    assert_eq!(log.lock().unwrap().len(), 2);
+    assert_eq!(log.lock().unwrap().len(), 3);
 }
 
 #[test]
@@ -1087,4 +1150,85 @@ fn filter_actions_parse_recursively_and_control_cli_output() {
     }
     let missing: Status = serde_json::from_value(json!({"id":"1"})).unwrap();
     assert!(missing.filtered.is_empty() && !missing.hidden());
+}
+
+#[test]
+fn continuation_flags_parse() {
+    use clap::Parser;
+    for args in [
+        vec![
+            "mstdn",
+            "timeline",
+            "--cursor",
+            "42",
+            "--exclude-author",
+            "@bot",
+        ],
+        vec!["mstdn", "author", "alice", "--cursor", "42"],
+    ] {
+        assert!(crate::Cli::try_parse_from(args).is_ok());
+    }
+}
+
+#[test]
+fn excluded_accts_match_local_domains_but_not_remote_namesakes() {
+    let filter = ReadFilter {
+        exclude_author: vec!["@alice@local.test".into(), "bob".into()],
+    };
+    let status = |acct: &str| {
+        serde_json::from_value::<Status>(json!({"id":"1","account":{"acct":acct}})).unwrap()
+    };
+    for acct in ["alice", "alice@local.test", "bob"] {
+        assert!(!filter.keeps(&status(acct), "https://local.test"));
+    }
+    assert!(filter.keeps(&status("alice@remote.test"), "https://local.test"));
+}
+
+#[test]
+fn filtered_page_cursor_stops_at_the_last_printed_status() {
+    let (items, next) = continued_pages(
+        1,
+        true,
+        None,
+        |s: &Status| s.id != "9",
+        |_, cursor| {
+            assert!(cursor.is_none());
+            Ok(Page {
+                items: ["9", "8", "7"]
+                    .into_iter()
+                    .map(|id| serde_json::from_value(json!({"id":id})).unwrap())
+                    .collect(),
+                next: Next::End,
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(items[0].id, "8");
+    assert_eq!(next.as_deref(), Some("8"));
+}
+
+#[test]
+fn missing_link_header_needs_evidence_before_advertising_more() {
+    let calls = std::cell::Cell::new(0);
+    let (items, next) = continued_pages(
+        1,
+        false,
+        None,
+        |_| true,
+        |_, cursor| {
+            calls.set(calls.get() + 1);
+            Ok(Page {
+                items: if cursor.is_none() {
+                    vec![serde_json::from_value::<Status>(json!({"id":"8"})).unwrap()]
+                } else {
+                    vec![]
+                },
+                next: Next::Unsaid,
+            })
+        },
+    )
+    .unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(next, None);
+    assert_eq!(calls.get(), 2);
 }

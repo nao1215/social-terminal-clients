@@ -513,6 +513,7 @@ pub fn terminal_kit::output::error_json(&str, core::option::Option<&str>, u8) ->
 pub fn terminal_kit::output::file_lines<'a>(impl core::iter::traits::collect::IntoIterator<Item = &'a str>) -> alloc::string::String
 pub fn terminal_kit::output::first_paragraph(&str) -> alloc::string::String
 pub fn terminal_kit::output::write_json_line(&mut dyn core::io::write::Write, &str) -> core::io::error::Result<()>
+pub fn terminal_kit::output::write_next_cursor(&mut dyn core::io::write::Write, &str) -> core::io::error::Result<()>
 pub fn terminal_kit::output::write_text(&mut dyn core::io::write::Write, &str) -> core::io::error::Result<()>
 pub mod terminal_kit::paths
 pub fn terminal_kit::paths::resolve_app_dir(core::option::Option<&std::ffi::os_str::OsStr>, core::option::Option<&std::path::Path>, &str) -> core::option::Option<std::path::PathBuf>

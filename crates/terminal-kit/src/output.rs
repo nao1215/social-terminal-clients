@@ -12,6 +12,18 @@ pub fn write_json_line(out: &mut dyn Write, json: &str) -> io::Result<()> {
     writeln!(out, "{json}")
 }
 
+/// Write the continuation hint to the caller's diagnostic stream.
+/// Empty tokens and whitespace/control characters are rejected to keep one line.
+pub fn write_next_cursor(out: &mut dyn Write, cursor: &str) -> io::Result<()> {
+    if cursor.is_empty() || cursor.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "invalid cursor",
+        ));
+    }
+    writeln!(out, "next: --cursor {cursor}")
+}
+
 /// Summarize normalized file types in picture, video, sound, then file order.
 /// Each item is `image`, `video`, or `audio`; any other type counts as a file.
 /// Empty categories are omitted, and every emitted line ends in a newline.
@@ -67,6 +79,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn continuation_is_one_line_and_propagates_write_errors() {
+        let mut out = Vec::new();
+        write_next_cursor(&mut out, "abc:123").unwrap();
+        assert_eq!(out, b"next: --cursor abc:123\n");
+        assert!(write_next_cursor(&mut out, "bad\nline").is_err());
+        assert!(write_next_cursor(&mut out, "").is_err());
+    }
+
+    #[test]
     fn media_summaries_omit_empty_categories_and_group_in_display_order() {
         assert_eq!(file_lines([]), "");
         assert_eq!(
@@ -108,6 +129,10 @@ mod tests {
                 Ok(())
             }
         }
+        assert_eq!(
+            write_next_cursor(&mut Closed, "token").unwrap_err().kind(),
+            io::ErrorKind::BrokenPipe
+        );
         assert_eq!(
             write_text(&mut Closed, "text").unwrap_err().kind(),
             io::ErrorKind::BrokenPipe

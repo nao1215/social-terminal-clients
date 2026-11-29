@@ -43,7 +43,7 @@ scenarios:
       - assert:
           exit_code: 0
           stderr:
-            empty: true
+            equals: "next: --cursor 101\n"
           stdout:
             equals: |
               家族👨‍👩‍👧 アリス @alice · 2026-09-20 10:00
@@ -182,7 +182,7 @@ scenarios:
           stdout:
             json: { path: "$.text", equals: 公開 }
       - assert:
-          mock: { name: api, path: /api/v1/timelines/public, count: 1, query: { name: local, equals: "true" } }
+          mock: { name: api, path: /api/v1/timelines/public, count: 2, query: { name: local, equals: "true" } }
       - run:
           command: mstdn tl federated -n 1 --host ${api.url}
       - assert:
@@ -196,7 +196,7 @@ scenarios:
               error: not logged in on 127.0.0.1:${api.port}
               hint: run `mstdn login --host 127.0.0.1:${api.port}`
       - assert:
-          mock: { name: api, path: /api/v1/timelines/public, count: 2 }
+          mock: { name: api, path: /api/v1/timelines/public, count: 4 }
 
   # Mastodon answers a visitor's full-text search with no posts at all, so
   # mstdn says so before it asks; a hashtag is read from its timeline.
@@ -260,6 +260,7 @@ scenarios:
             path: /api/v1/notifications
             count: 1
             header: { name: Authorization, equals: "Bearer e2e-fake-token-0001" }
+            where: { query: { name: limit, equals: "2" } }
             query: { name: limit, equals: "2" }
       - run:
           command: mstdn notif -n 1

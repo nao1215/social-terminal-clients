@@ -112,16 +112,6 @@ impl Client<'_> {
             warnings: found.warnings,
         })
     }
-    pub(crate) fn author(&self, author: &str, count: usize) -> Result<Outcome<Vec<Event>>> {
-        self.relays().query(
-            Filter {
-                kinds: vec![1, 6, 16],
-                authors: vec![public(author)?],
-                ..Filter::default()
-            },
-            count,
-        )
-    }
     pub(crate) fn thread(&self, value: &str, count: usize) -> Result<Outcome<Vec<Event>>> {
         let focal = self.note(value)?;
         let mut notes = vec![focal.value];

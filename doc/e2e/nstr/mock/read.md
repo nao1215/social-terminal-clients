@@ -36,7 +36,7 @@ nstr timeline -n 1 --json
 - after `nstr timeline -n 2`:
   - exit code is `0`
   - stdout equals an exact value
-  - stderr is empty
+  - stderr matches `/^next: --cursor 1767225900:[0-9a-f]{64}\n$/`
   - file `requests.jsonl` contains `{"authors": ["27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589", "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742"], "kinds": [1], "limit": 2}`
   - file `requests.jsonl` does not contain `not-a-key`
 - after `nstr timeline --json`:

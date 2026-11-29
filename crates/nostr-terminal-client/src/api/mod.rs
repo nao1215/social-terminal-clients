@@ -85,13 +85,6 @@ impl Client<'_> {
         })
     }
 
-    pub(crate) fn timeline(&self, limit: usize) -> Result<Outcome<Vec<Event>>> {
-        let filter = self.home_filter()?;
-        let mut notes = self.relays().query(filter.value, limit)?;
-        notes.warnings.extend(filter.warnings);
-        Ok(self.visible(notes))
-    }
-
     pub(crate) fn notifications(&self, limit: usize) -> Result<Outcome<Vec<Event>>> {
         let notes = self.relays().query(
             Filter {

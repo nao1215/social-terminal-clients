@@ -38,9 +38,9 @@ scenarios:
               nostr:note1hn0f0axwprt4m0a8zazmgz47up8mr5kfpej7tx0cs4nftjrz8ztseakpkp
 
           stderr:
-            empty: true
+            matches: '^next: --cursor 1767225900:[0-9a-f]{64}\n$'
       # The notes are asked of the authors of the contact list and alice;
-      # the p tag that is not a key is left out.
+      # the p tag that is not a key is left out. A full page gives where to continue.
       - assert:
           file:
             path: requests.jsonl

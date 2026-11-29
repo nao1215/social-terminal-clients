@@ -20,6 +20,53 @@ pub(crate) struct Limit {
     #[arg(short = 'n', long, default_value = "20")]
     limit: NonZeroUsize,
 }
+#[derive(Args, Default)]
+pub(crate) struct ReadFilter {
+    /// Omit posts by this npub or hex key (repeatable); keep reading to --limit.
+    #[arg(long)]
+    exclude_author: Vec<String>,
+}
+
+#[derive(Args, Default)]
+pub(crate) struct Continuation {
+    /// Resume with the next token (until timestamp); --before also accepts an exclusive RFC 3339 time.
+    #[arg(long, visible_alias = "before", value_name = "TOKEN", value_parser = parse_cursor)]
+    cursor: Option<Cursor>,
+}
+
+#[derive(Clone, Debug)]
+struct Cursor {
+    until: u64,
+    seen: Vec<String>,
+}
+
+fn parse_cursor(value: &str) -> std::result::Result<Cursor, String> {
+    if let Ok(time) = value.parse::<jiff::Timestamp>() {
+        return u64::try_from(time.as_second() - 1)
+            .map(|until| Cursor {
+                until,
+                seen: vec![],
+            })
+            .map_err(|_invalid| "--before must be after the Unix epoch".into());
+    }
+    let (time, ids) = value.split_once(':').unwrap_or((value, ""));
+    let until = time.parse::<u64>().map_err(|_invalid| {
+        "expected an until timestamp, next cursor token, or RFC 3339 datetime".to_string()
+    })?;
+    let seen: Vec<_> = ids
+        .split(',')
+        .filter(|id| !id.is_empty())
+        .map(str::to_string)
+        .collect();
+    if seen
+        .iter()
+        .any(|id| crate::api::event::bytes::<32>(id).is_err())
+    {
+        return Err("invalid event ID in cursor".into());
+    }
+    Ok(Cursor { until, seen })
+}
+
 #[derive(Args)]
 pub(crate) struct Post {
     /// Public text; - reads standard input.
@@ -52,7 +99,14 @@ pub(crate) enum Command {
     Whoami,
     /// Read your own and followed authors' notes.
     #[command(alias = "tl")]
-    Timeline(Limit),
+    Timeline {
+        #[command(flatten)]
+        count: Limit,
+        #[command(flatten)]
+        continuation: Continuation,
+        #[command(flatten)]
+        read_filter: ReadFilter,
+    },
     /// Read mentions, replies, quotes, reactions and reposts.
     #[command(alias = "notif")]
     Notifications {
@@ -69,6 +123,8 @@ pub(crate) enum Command {
         actor: String,
         #[command(flatten)]
         count: Limit,
+        #[command(flatten)]
+        continuation: Continuation,
     },
     /// Read one event by ID, note or nevent.
     Note { id: String },
@@ -81,9 +137,10 @@ pub(crate) enum Command {
     /// Search #hashtags, or text on configured relays advertising NIP-50.
     Search {
         text: String,
-        /// Continue before this RFC 3339 timestamp (exclusive, whole seconds).
-        #[arg(long)]
-        before: Option<jiff::Timestamp>,
+        #[command(flatten)]
+        continuation: Continuation,
+        #[command(flatten)]
+        read_filter: ReadFilter,
         #[command(flatten)]
         count: Limit,
     },
@@ -360,7 +417,27 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
                 out.warnings,
             ))
         }
-        Command::Timeline(c) => client.posts(client.timeline(c.limit.get())?),
+        Command::Timeline {
+            count,
+            continuation,
+            read_filter,
+        } => {
+            let home = client.home_filter()?;
+            let mut result = continued_posts(
+                &client,
+                count.limit.get(),
+                &continuation,
+                &read_filter,
+                true,
+                |n, until| {
+                    let mut filter = home.value.clone();
+                    filter.until = until;
+                    client.relays().query(filter, n)
+                },
+            )?;
+            result.1.extend(home.warnings);
+            Ok(result)
+        }
         Command::Notifications { count, seen } => {
             let out = client.notifications(count.limit.get())?;
             let mut state = crate::read_state::ReadState::load(&config.public)?;
@@ -381,7 +458,31 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             client.enrich(&mut values, &mut warnings);
             Ok((values, warnings))
         }
-        Command::Author { actor, count } => client.posts(client.author(&actor, count.limit.get())?),
+        Command::Author {
+            actor,
+            count,
+            continuation,
+        } => {
+            let author = actions::public(&actor)?;
+            continued_posts(
+                &client,
+                count.limit.get(),
+                &continuation,
+                &ReadFilter::default(),
+                false,
+                |n, until| {
+                    client.relays().query(
+                        Filter {
+                            kinds: vec![1, 6, 16],
+                            authors: vec![author.clone()],
+                            until,
+                            ..Filter::default()
+                        },
+                        n,
+                    )
+                },
+            )
+        }
         Command::Note { id } => {
             let out = client.note(&id)?;
             Ok((vec![output::post(&out.value)?], out.warnings))
@@ -390,16 +491,16 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
         Command::Search {
             text,
             count,
-            before,
-        } => {
-            let until = before
-                .map(|time| {
-                    u64::try_from(time.as_second() - 1)
-                        .map_err(|_negative| Error::usage("--before must be after the Unix epoch"))
-                })
-                .transpose()?;
-            client.posts(client.search_page(&text, count.limit.get(), until)?)
-        }
+            continuation,
+            read_filter,
+        } => continued_posts(
+            &client,
+            count.limit.get(),
+            &continuation,
+            &read_filter,
+            false,
+            |n, until| client.search_page(&text, n, until),
+        ),
         Command::Post(p) => {
             let text = input(p.text.clone())?;
             validate_post(&p, &text)?;
@@ -599,4 +700,102 @@ fn validate_post(p: &Post, text: &str) -> Result<()> {
         return Err(Error::usage("more alt texts than attachments"));
     }
     Ok(())
+}
+
+fn continued_posts(
+    client: &Client,
+    limit: usize,
+    continuation: &Continuation,
+    read: &ReadFilter,
+    apply_mutes: bool,
+    fetch: impl Fn(
+        usize,
+        Option<u64>,
+    ) -> Result<crate::api::relay::Outcome<Vec<crate::api::event::Event>>>,
+) -> Result<(Vec<Value>, Vec<String>)> {
+    let excluded = read
+        .exclude_author
+        .iter()
+        .map(|a| actions::public(a))
+        .collect::<Result<Vec<_>>>()?;
+    let start = continuation.cursor.as_ref();
+    // Ask for exactly the page: one more event would keep the relay reader
+    // from stopping at the count it wanted and wait for the end of the
+    // stored events, which doubled the time of a 100-post read. A full page
+    // therefore prints a next token, which may lead to an empty page. The
+    // token is the last printed second and the printed IDs of that second:
+    // `until` includes that second, and the IDs keep its printed events out.
+    let mut wanted = limit;
+    loop {
+        let mut result = fetch(wanted, start.map(|c| c.until))?;
+        let exhausted = result.value.len() < wanted;
+        if apply_mutes {
+            result = client.visible(result);
+        }
+        result.value.retain(|e| {
+            !excluded.contains(&e.pubkey) && !start.is_some_and(|c| c.seen.contains(&e.id))
+        });
+        if result.value.len() >= limit || exhausted {
+            result.value.truncate(limit);
+            let next = match result.value.last() {
+                Some(last) if !exhausted => {
+                    let mut ids = start
+                        .filter(|c| c.until == last.created_at)
+                        .map(|c| c.seen.clone())
+                        .unwrap_or_default();
+                    ids.extend(
+                        result
+                            .value
+                            .iter()
+                            .filter(|e| e.created_at == last.created_at)
+                            .map(|e| e.id.clone()),
+                    );
+                    Some(format!("{}:{}", last.created_at, ids.join(",")))
+                }
+                _ => None,
+            };
+            let posts = client.posts(result)?;
+            if let Some(next) = next {
+                terminal_kit::output::write_next_cursor(&mut io::stderr().lock(), &next)
+                    .map_err(|e| Error::file(e.to_string()))?;
+            }
+            return Ok(posts);
+        }
+        wanted = wanted
+            .checked_mul(2)
+            .ok_or_else(|| Error::network("too many excluded events to continue"))?;
+    }
+}
+
+#[cfg(test)]
+mod continuation_tests {
+    #[test]
+    fn cursor_accepts_native_until_and_preserves_legacy_before() {
+        use super::parse_cursor;
+        assert_eq!(parse_cursor("123").unwrap().until, 123);
+        assert_eq!(parse_cursor("1970-01-01T00:02:04Z").unwrap().until, 123);
+        assert!(parse_cursor("1970-01-01T00:00:00Z").is_err());
+        assert!(parse_cursor("invalid").is_err());
+        assert!(parse_cursor("123:not-an-id").is_err());
+        let token = format!("123:{}", "a".repeat(64));
+        assert_eq!(parse_cursor(&token).unwrap().seen, ["a".repeat(64)]);
+    }
+
+    #[test]
+    fn continuation_flags_parse() {
+        use clap::Parser;
+        for args in [
+            vec![
+                "nstr",
+                "timeline",
+                "--cursor",
+                "123",
+                "--exclude-author",
+                "abc",
+            ],
+            vec!["nstr", "author", "abc", "--cursor", "123"],
+        ] {
+            assert!(crate::Cli::try_parse_from(args).is_ok());
+        }
+    }
 }

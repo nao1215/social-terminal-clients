@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Add search sort, date, language, author and repeatable hashtag options, plus picture/video filters that continue fetching until the printed limit. Add --cursor and stderr continuation hints to search, author, timeline, feed, notifications, followers and follows. Add repeatable --exclude-author to search, timeline and feed; keep cursors aligned with consumed pages, including the timeline page cap. Clarify search help and remove the repeated author filter default.
+
 Save original image and video blobs from the author PDS, with CDN/HLS fallback. Name downloads by handle, post key and attachment number, reuse identical files, number different content with `-2`, and report `existing` in JSON. Accept multiple posts and stdin in `download`, add optional `--info` sidecars and `author -o`, and include blob MIME types in post JSON. List-view `d` saves all media and appears in the translated action list and post help.
 
 Retry transient HLS playlist and segment failures at most three times, then try lower variants when a variant fails or exceeds the file limit. Report the saved resolution on stderr and in JSON, and show fallback notices in the full-screen client. Download errors identify the post, attachment, variant and segment without exposing signed URLs. Add `--max-size MB` to `download` and `author --download` (1–4096 MB, default 200), applying it to original blobs, individual responses and joined segments. Oversized original blobs fall through to HLS; size errors explain the CLI override. Translate the new messages into all nine supported languages.

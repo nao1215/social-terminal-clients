@@ -248,16 +248,25 @@ pub(super) fn lists(ctx: &Ctx, out: &mut dyn Write, limit: usize) -> Result<()> 
     Ok(())
 }
 
-pub(super) fn list(ctx: &Ctx, out: &mut dyn Write, id: &str, limit: usize) -> Result<()> {
+pub(super) fn list(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    id: &str,
+    limit: usize,
+    cursor: Option<&str>,
+    read: &ReadFilter,
+) -> Result<()> {
     let client = ctx.account_client()?;
     let path = format!("v1/timelines/list/{}", api::percent_encode(id));
-    let all = pages(
+    let (all, next) = continued_pages(
         limit,
         false,
-        |_| true,
+        cursor,
+        |s: &Status| read.keeps(s, client.origin()) && (ctx.show_filtered || !s.hidden()),
         |n, cursor| client.timeline(&path, &[], n, cursor),
     )?;
-    print_statuses(ctx, out, client.origin(), &all)
+    print_statuses(ctx, out, client.origin(), &all)?;
+    next_cursor(next.as_deref())
 }
 
 #[derive(Debug, Clone, Copy, clap::ValueEnum)]

@@ -8,6 +8,24 @@
 # use is known.
 
 [bsky]
+"author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"feed --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"feed --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"followers --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"follows --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"notifications --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"search --author" = { usecase = "Readers restrict search to a handle or DID", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"search --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"search --lang" = { usecase = "Readers restrict search to a language", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --media" = { usecase = "Readers collect posts containing pictures across fetched pages", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --since" = { usecase = "Readers choose the inclusive start date or datetime", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --sort" = { usecase = "Readers choose latest or top search order", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --tag" = { usecase = "Readers require one or more hashtags", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --until" = { usecase = "Readers choose the exclusive end date or datetime", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --video" = { usecase = "Readers collect posts containing video across fetched pages", without = "Search uses server defaults or requires manual filtering after fetching" }
+"timeline --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"timeline --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
 "download --max-size" = { usecase = "Save a video larger than the default 200 MB limit or choose a smaller budget", without = "Large videos fail or require a lower HLS quality with no size override" }
 "author --max-size" = { usecase = "Set a per-file size limit while archiving an author feed", without = "Author downloads always use the default 200 MB limit" }
 "download --info" = { usecase = "Keep author, source and text beside saved media", without = "Downloaded files have no post metadata sidecar" }
@@ -172,11 +190,18 @@
 "whoami" = { usecase = "debimate's scripts/msky_announce.py reads its own account to look for notes it already posted", without = "the script could not tell whose notes to check, and would post an article twice" }
 
 [mstdn]
+"author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"list --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"list --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"notifications --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"search --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"search --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"timeline --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"timeline --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
 "download --info" = { usecase = "Keep author, source and text beside saved media", without = "Downloaded files have no post metadata sidecar" }
 "author --info" = { usecase = "Archive post metadata while downloading an author feed", without = "Author downloads save media only" }
 "--show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "--account (-a)" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
-"search --max-id" = { usecase = "resume a bounded JSON Lines export from the last result and verify page boundaries in the live compatibility catalog", without = "separate runs repeat the newest page, so consumers cannot continue the export or check overlap and omissions across runs" }
 "--host" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
 "--json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
 "accounts" = { usecase = "inspect saved logins before switching a working session", without = "the user must inspect credential files to identify saved accounts" }
@@ -267,8 +292,12 @@
 "whoami" = { usecase = "check which account the selected credentials belong to", without = "scripts cannot verify the posting identity before acting" }
 
 [nstr]
+"author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"search --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"search --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"timeline --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"timeline --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
 "download --info" = { usecase = "Keep author, source and text beside saved media", without = "Downloaded files have no post metadata sidecar" }
-"search --before" = { usecase = "resume a bounded JSON Lines export from the last result and verify page boundaries in the live compatibility catalog", without = "separate runs repeat the newest page, so consumers cannot continue the export or check overlap and omissions across runs" }
 "search" = { usecase = "find hashtagged notes on normal relays and search text on explicitly configured relays advertising NIP-50", without = "relay capability differences cannot be reported to a caller searching for notes" }
 "search --limit (-n)" = { usecase = "bound search results and page through the local relay catalog", without = "search cannot request the seeded catalog count or a bounded result set" }
 "--json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
