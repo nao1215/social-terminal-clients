@@ -8,7 +8,7 @@ scenarios:
     services:
       - name: api
         command: python3 "${specdir}/../../../../scripts/e2e/account_server.py" --arrivals mstdn
-        ready: { file: ready.txt, store: api, timeout: 10s }
+        ready: { file: ready.txt, store: api, timeout: 30s }
     steps:
       - pty:
           command: mstdn
