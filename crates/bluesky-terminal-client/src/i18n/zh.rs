@@ -1,6 +1,7 @@
 //! Translations into Simplified Chinese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Content warning", "内容警告"),
     ("save all media of the post", "保存所选帖子的所有媒体"),
     ("open the search box", "打开搜索框"),
     ("Play videos in the timeline", "在时间线中播放视频"),

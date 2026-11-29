@@ -1,6 +1,7 @@
 //! Translations into French, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Content warning", "Avertissement"),
     (
         "save all media of the post",
         "enregistrer les médias du post",

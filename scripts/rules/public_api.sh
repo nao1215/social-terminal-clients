@@ -13,6 +13,10 @@
 # Continuation exposes only output::write_next_cursor; token semantics,
 # filtering and paging remain private to each protocol client.
 #
+# Shared help accepts the client language through help::Labels and
+# Images::description; the shared translation catalog remains crate-private.
+# Chrome callers supply the translated help hint through the existing hint list.
+#
 # The clients are binaries: `unreachable_pub` keeps their items private to
 # the crate, so they have no list.
 #

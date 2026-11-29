@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Translate the help hint, picture capability description and mouse text-selection guidance in the full-screen client using the selected language.
+
 Add --cursor and stderr continuation hints to search, author and timeline, retaining --before and its exclusive RFC 3339 timestamps. Cursor tokens use until timestamps and retain event IDs at shared timestamp boundaries to avoid omissions or duplicates. Add repeatable --exclude-author for search and timeline, accepting npub and hex keys while counting only printed posts.
 
 Login explains keys, remote signers and relays in English and Japanese, makes owned regular key files private on Unix, and offers ctrl+o to browse for a key file with hidden folders visible. Validation errors and permission notices follow the selected language.

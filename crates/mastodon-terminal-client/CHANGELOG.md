@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Translate the help hint, picture capability description and mouse text-selection guidance in the full-screen client using the selected language. Use the app language for search-edit hints.
+
 Add --cursor and stderr continuation hints to author, timeline, hashtag search, notifications and list reads, retaining --max-id as an alias. Add repeatable --exclude-author to search, timeline and list reads; exclusions count toward neither the printed limit nor skipped continuation results.
 
 Name downloads by account, status ID and attachment number, reuse identical files, number different content with `-2`, and report `existing` in JSON. Add `--info` metadata sidecars to `download` and `author --download`. Apply the same names in the full-screen client and derive JSON file MIME types from attachment kind and URL extension.

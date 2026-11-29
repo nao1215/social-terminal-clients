@@ -1,0 +1,50 @@
+version: '1'
+suite:
+  name: nstr Japanese shared help
+scenarios:
+- name: Japanese shared help text
+  services:
+  - name: relay
+    command: python3 "${specdir}/testdata/relay.py" --parity
+    ready:
+      file: ready.txt
+      timeout: 60s
+  steps:
+  - pty:
+      command: nstr
+      rows: 32
+      cols: 100
+      clear_env: true
+      pass_env:
+      - PATH
+      - HOME
+      - USERPROFILE
+      - APPDATA
+      - LOCALAPPDATA
+      env:
+        NSTR_CONFIG_DIR: ${workdir}/cfg
+        NSTR_CACHE_DIR: 'off'
+        NSTR_GRAPHICS: none
+        LC_ALL: ja_JP.UTF-8
+      timeout: 15s
+      session:
+      - expect_screen:
+          contains: '?'
+          stable_for: 300ms
+      - send: '?'
+      - expect_screen:
+          contains:
+          - '? ヘルプ'
+          - '画像: なし (テキストのみ)'
+          - Shift
+          not_contains:
+          - '? help'
+          - 'Pictures:'
+          - Hold Shift
+      - send:
+          key: esc
+      - expect_screen:
+          not_contains: Shift
+      - send: q
+  - assert:
+      exit_code: 0

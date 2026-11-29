@@ -72,6 +72,10 @@ struct Cli {
     /// Print JSON, one object per line in the shape msky and mstdn print:
     /// each post, account or notification, what a write did, and errors as
     /// {"error": ...} on stdout too.
+    ///
+    /// Posts include active labels and authorLabels, content labels as cw,
+    /// and external card title, description and uri in link. Card-only posts
+    /// retain their empty record text.
     #[arg(long, global = true)]
     json: bool,
 

@@ -1,6 +1,7 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Content warning", "内容の警告"),
     (
         "save all media of the post",
         "選択した投稿のメディアをすべて保存",

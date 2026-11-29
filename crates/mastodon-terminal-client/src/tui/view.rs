@@ -1116,8 +1116,9 @@ fn draw_help(frame: &mut Frame, area: Rect, scroll: &mut u16, images: &Images, t
         area,
         scroll,
         keys::help(),
-        &images.description(),
+        &images.description(crate::i18n::current()),
         terminal_kit::help::Labels {
+            lang: crate::i18n::current(),
             title: t("Keys"),
             close: t("esc/q/? close"),
             more: t("j/pgdn more"),

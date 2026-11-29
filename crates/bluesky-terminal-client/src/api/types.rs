@@ -109,6 +109,31 @@ pub(crate) struct ListBasic {
     pub name: String,
 }
 
+/// A moderation label attached by the AppView to a post or its author.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub(crate) struct Label {
+    #[serde(deserialize_with = "any_string")]
+    pub src: String,
+    #[serde(deserialize_with = "any_string")]
+    pub val: String,
+    #[serde(deserialize_with = "any_bool")]
+    pub neg: bool,
+    #[serde(deserialize_with = "any_string")]
+    pub cts: String,
+}
+
+/// Active values, once each in API order. Negated and empty labels are omitted.
+fn label_values<'a>(labels: impl Iterator<Item = &'a Label>) -> Vec<&'a str> {
+    let mut values = Vec::new();
+    for label in labels.filter(|l| !l.neg && !l.val.is_empty()) {
+        if !values.contains(&label.val.as_str()) {
+            values.push(label.val.as_str());
+        }
+    }
+    values
+}
+
 /// `app.bsky.actor.defs#profileView` and its basic/detailed variants.
 ///
 /// The three lexicon shapes differ only in which optional fields are present,
@@ -116,6 +141,8 @@ pub(crate) struct ListBasic {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct Profile {
+    #[serde(deserialize_with = "readable_items")]
+    pub labels: Vec<Label>,
     #[serde(deserialize_with = "any_string")]
     pub did: String,
     #[serde(deserialize_with = "any_string")]
@@ -139,6 +166,10 @@ pub(crate) struct Profile {
 }
 
 impl Profile {
+    pub(crate) fn label_values(&self) -> Vec<&str> {
+        label_values(self.labels.iter())
+    }
+
     /// Display name when set and non-blank, otherwise the handle.
     pub(crate) fn name(&self) -> &str {
         match self.display_name.as_deref().map(str::trim) {
@@ -458,6 +489,8 @@ impl Embed {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct Post {
+    #[serde(deserialize_with = "readable_items")]
+    pub labels: Vec<Label>,
     #[serde(deserialize_with = "any_string")]
     pub uri: String,
     #[serde(deserialize_with = "any_string")]
@@ -622,6 +655,34 @@ where
 }
 
 impl Post {
+    /// Post labels followed by author labels, with each value kept once.
+    pub(crate) fn label_values(&self) -> Vec<&str> {
+        label_values(self.labels.iter().chain(&self.author.labels))
+    }
+
+    /// Content labels explain why a reader might choose to hide a post.
+    /// Displaying them never hides the post or any of its attachments.
+    pub(crate) fn content_warning(&self) -> Option<String> {
+        let labels: Vec<_> = self
+            .label_values()
+            .into_iter()
+            .filter(|v| matches!(*v, "sexual" | "nudity" | "porn" | "graphic-media"))
+            .collect();
+        (!labels.is_empty()).then(|| labels.join(", "))
+    }
+
+    /// The post's own link card, including a card beside a quote.
+    pub(crate) fn link(&self) -> Option<&ExternalView> {
+        match self.embed.as_ref()? {
+            Embed::External { external } => Some(external),
+            Embed::RecordWithMedia { media, .. } => match media.as_ref() {
+                Embed::External { external } => Some(external),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// The record decoded into the fields bsky shows.
     ///
     /// Each field is read on its own: any client writes records and the
@@ -656,14 +717,7 @@ impl Post {
                 out.push(u.to_string());
             }
         };
-        let card = match &self.embed {
-            Some(Embed::External { external }) => Some(&external.uri),
-            Some(Embed::RecordWithMedia { media, .. }) => match media.as_ref() {
-                Embed::External { external } => Some(&external.uri),
-                _ => None,
-            },
-            _ => None,
-        };
+        let card = self.link().map(|external| &external.uri);
         if let Some(uri) = card {
             add(uri);
         }

@@ -568,8 +568,9 @@ pub(super) fn draw_help(
         area,
         scroll,
         keys::help(images.shows()),
-        &images.description(),
+        &images.description(i18n::current()),
         terminal_kit::help::Labels {
+            lang: i18n::current(),
             title: i18n::t("Keys"),
             close: i18n::t("esc/q/? close"),
             more: i18n::t("j/pgdn more"),

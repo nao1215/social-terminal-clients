@@ -171,3 +171,33 @@ fn the_theme_picker_keeps_its_keys_whole_in_every_language() {
         assert!(foot(&narrow).contains(leave), "{}:\n{narrow}", lang.code());
     }
 }
+
+#[test]
+fn japanese_help_and_search_use_the_app_language() {
+    let _english = English;
+    let (mut app, _) = App::new(Some(session()), "x");
+    app.apply_settings(
+        crate::config::Settings {
+            language: Some("ja".into()),
+            ..Default::default()
+        },
+        crate::tui::theme::ColorDepth::TrueColor,
+        None,
+    );
+    press(&mut app, '?');
+    let screen = cells(&mut app, 100, 40)
+        .into_iter()
+        .map(|r| r.concat())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(screen.contains("? ヘルプ"), "{screen}");
+    assert!(!screen.contains("Hold Shift"), "{screen}");
+    app.handle_key(KeyEvent::from(KeyCode::Esc));
+    press(&mut app, '/');
+    let screen = cells(&mut app, 100, 30)
+        .into_iter()
+        .map(|r| r.concat())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(!screen.contains("Enter search"), "{screen}");
+}

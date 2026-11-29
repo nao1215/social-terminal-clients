@@ -131,6 +131,9 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
     };
     let position = terminal_kit::chrome::position(view, list.selected, list.notes.len());
     let mut hints = super::keys::hints(app);
+    if !hints.iter().any(|(key, _)| *key == "?") {
+        hints.push(("?", app.t("help")));
+    }
     if app.overlay.is_none() && app.new_posts_count().0 > 0 {
         hints.insert(0, ("R", app.t("load new posts")));
     }
@@ -558,8 +561,9 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
                 app.t("Help"),
                 HELP.iter().map(|(k, v)| (*k, app.t(v))).collect(),
             )],
-            &images.description(),
+            &images.description(app.lang()),
             terminal_kit::help::Labels {
+                lang: app.lang(),
                 title: app.t("Help"),
                 close: "esc/q/?",
                 more: "j/pgdn",

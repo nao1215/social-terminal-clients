@@ -117,6 +117,10 @@ Bluesky tries the original blob first, then HLS variants in descending bandwidth
 
 The default Bluesky download limit is 200 MB per file (1 MB = 1,048,576 bytes), including the original blob and joined HLS segments. `bsky download POST --max-size 500` and `bsky author ACTOR --download --max-size 500` change it for that command; values must be integers from 1 to 4096. The full-screen `d` uses 200 MB and suggests `bsky download --max-size MB` when a larger file cannot be saved.
 
+Bluesky shows active post and author moderation labels as `[label]` in text output and as a deduplicated `labels` list plus `authorLabels` in JSON. Content labels (`sexual`, `nudity`, `porn`, `graphic-media`) populate `cw`; the full-screen list and thread show a translated warning badge while keeping posts and media visible. Link cards retain their title, description and URI in JSON `link`, including when `text` is empty; text output prints the title and URL.
+
+Bluesky, Mastodon and Nostr translate the footer help hint, picture capability description and Shift-selection guidance into the selected screen language.
+
 The four clients share command names and options: `-n` sets how many to print (20 by default), `--json` prints one JSON object per line, and `--help` lists the rest. These outputs come from each client's `doc/demo-server.py`, which serves made-up posts on 127.0.0.1.
 
 ```console

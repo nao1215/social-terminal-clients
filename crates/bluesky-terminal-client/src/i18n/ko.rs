@@ -1,6 +1,7 @@
 //! Translations into Korean, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("Content warning", "콘텐츠 경고"),
     (
         "save all media of the post",
         "선택한 게시물의 모든 미디어 저장",

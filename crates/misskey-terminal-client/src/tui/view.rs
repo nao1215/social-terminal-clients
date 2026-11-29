@@ -1541,8 +1541,9 @@ fn draw_help(frame: &mut Frame, area: Rect, scroll: &mut u16, images: &Images, t
         area,
         scroll,
         keys::help(images.shows()),
-        &images.description(),
+        &images.description(terminal_kit::i18n::Lang::En),
         terminal_kit::help::Labels {
+            lang: terminal_kit::i18n::Lang::En,
             title: i18n::t("Keys"),
             close: i18n::t("esc/q/? close"),
             more: i18n::t("j/pgdn more"),
