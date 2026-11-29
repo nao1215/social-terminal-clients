@@ -41,12 +41,14 @@ def timeline(base):
 
     def media(kind, filename, alt):
         return {"id": filename, "type": kind, "url": f"{base}/media/{filename}",
-                "preview_url": f"{base}/media/protocol.jpg", "description": alt}
+                "preview_url": f"{base}/media/{filename if kind == 'image' else 'protocol.jpg'}", "description": alt}
 
     original = status(100, PEOPLE[3], "Our small instance now has a tested restore procedure. A backup only counts after a restore. #SelfHosting #Fediverse")
     return [
         status(106, PEOPLE[1], "Inspecting an ISO 8583 message in the terminal. Bitmap fields are easier to review side by side. #CLI #Protocols",
-               media_attachments=[media("image", "protocol.jpg", "ISO 8583 message fields in iso8583tool")]),
+               replies_count=1,
+               media_attachments=[media("image", "protocol.jpg", "ISO 8583 message fields in iso8583tool"),
+                                  media("image", "protocol-detail.jpg", "Another view of the decoded protocol fields")]),
         status(105, PEOPLE[1], "A short iso8583tool walkthrough: decode the message before debugging the transport. #ISO8583",
                media_attachments=[media("video", "protocol.mp4", "iso8583tool decodes a payment protocol message")]),
         status(104, PEOPLE[2], "The staging certificate expired during a queue replay. We restored delivery after rotating it; no production traffic was involved. #SRE",
@@ -91,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, (AVATARS / name).read_bytes(), "image/jpeg")
         if path.startswith("/media/"):
             name = path.removeprefix("/media/")
-            if name in ("protocol.jpg", "protocol.mp4"):
+            if name in ("protocol.jpg", "protocol-detail.jpg", "protocol.mp4"):
                 mime = "image/jpeg" if name.endswith(".jpg") else "video/mp4"
                 return self.send(200, (MEDIA / name).read_bytes(), mime)
         if path == "/api/v1/accounts/verify_credentials":
@@ -151,7 +153,7 @@ def main():
                                  "token": "demo-only", "scopes": ["read"]}))
     login.chmod(0o600)
     (cfg / "accounts.json").write_text(json.dumps({"current": host}))
-    (cfg / "settings.json").write_text(json.dumps({"theme": "nord", "language": "en"}))
+    (cfg / "settings.json").write_text(json.dumps({"theme": "nord", "language": "en", "inline_video": False}))
     ready = portfile.with_suffix(".tmp")
     ready.write_text(str(server.server_port))
     ready.replace(portfile)

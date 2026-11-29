@@ -290,14 +290,14 @@ fn view_has_bordered_box_bilingual_hints_result_title_and_empty_message() {
             "en",
             "Search",
             "Enter search  Esc cancel",
-            "Esc back to timeline",
+            "/ search",
             r#"No results for "猫""#,
         ),
         (
             "ja",
             "検索",
             "Enter 検索  Esc キャンセル",
-            "Esc タイムラインに戻る",
+            "/ 検索",
             "「猫」の検索結果はありません",
         ),
     ] {
@@ -366,10 +366,7 @@ fn search_box_clears_the_selected_row_at_both_edges() {
     let seq = submit(&mut app, "cats");
     app.answer(page(seq, vec![], false, false));
     assert_eq!(
-        crate::tui::keys::search_hints(&app),
-        Some(terminal_kit::view::search_result_hints(
-            false,
-            terminal_kit::i18n::Lang::En
-        ))
+        crate::tui::keys::hints(&app),
+        terminal_kit::hints::list(false)
     );
 }

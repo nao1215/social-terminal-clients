@@ -197,7 +197,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
             files,
             index,
             generation,
-        }) => browse::draw_viewer(frame, body, files, *index, *generation, images, &th),
+        }) => browse::draw_viewer(frame, area, files, *index, *generation, images, &th),
         Some(Overlay::SettingText { row, input }) => {
             let inner = popup(
                 frame,

@@ -14,7 +14,10 @@ fn your_own_profile_shows_the_edit_and_settings_buttons() {
         screen.contains("this is you  [ e Edit profile ]  [ s Settings ]"),
         "{screen}"
     );
-    assert!(screen.contains("s settings"), "{screen}");
+    assert!(
+        screen.contains("j k move  . actions  space view  n post"),
+        "{screen}"
+    );
     // Still there with the screen open over it.
     app.handle_key(crossterm::event::KeyEvent::from(
         crossterm::event::KeyCode::Char('s'),
@@ -229,7 +232,10 @@ fn the_columns_fit_the_width_and_say_how_many_are_off_screen() {
     let head = screen.lines().nth(2).unwrap();
     assert!(head.contains("‹1 Search: q1"), "{screen}");
     assert!(head.contains("Search: q3"), "{screen}");
-    assert!(screen.contains("← → column"), "{screen}");
+    assert!(
+        screen.contains("j k move  . actions  space view  n post"),
+        "{screen}"
+    );
     // One column on a narrow screen.
     let narrow = render(&mut app, 40, 20);
     assert!(

@@ -404,7 +404,7 @@ scenarios:
                 contains: "5 Profile"
             - send: "5"
             - expect_screen:
-                contains: ["e edit profile", "猫"]
+                contains: ["[ e Edit profile ]", "猫"]
             - send: e
             - expect_screen:
                 contains: ["Edit profile", "Name", "説明 🇯🇵", "ctrl+s save"]

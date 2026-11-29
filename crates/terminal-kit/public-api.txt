@@ -164,6 +164,18 @@ pub terminal_kit::help::Labels::close: &'a str
 pub terminal_kit::help::Labels::more: &'a str
 pub terminal_kit::help::Labels::title: &'a str
 pub fn terminal_kit::help::draw(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &mut u16, alloc::vec::Vec<(&str, alloc::vec::Vec<(&str, &str)>)>, &str, terminal_kit::help::Labels<'_>, &terminal_kit::theme::Theme)
+pub mod terminal_kit::hints
+pub fn terminal_kit::hints::add_column(bool, &'static str) -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::attachments() -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::chat(bool, bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::draw_attachments(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::theme::Theme, fn(&str) -> &str)
+pub fn terminal_kit::hints::list(bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::menu(&'static str, &'static str) -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::settings(bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::thread() -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::translated(alloc::vec::Vec<terminal_kit::hints::Hint>, fn(&str) -> &str) -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::viewer(bool, bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub type terminal_kit::hints::Hint = (&'static str, &'static str)
 pub mod terminal_kit::i18n
 pub macro terminal_kit::i18n::n!
 pub enum terminal_kit::i18n::Lang
@@ -631,4 +643,8 @@ pub fn terminal_kit::view::search_edit_hints(bool, terminal_kit::i18n::Lang) -> 
 pub fn terminal_kit::view::search_result_hints(bool, terminal_kit::i18n::Lang) -> alloc::vec::Vec<(&'static str, &'static str)>
 pub fn terminal_kit::view::tab_line(alloc::vec::Vec<ratatui_core::text::span::Span<'static>>, core::option::Option<ratatui_core::text::span::Span<'static>>, u16, usize) -> ratatui_core::text::line::Line<'static>
 pub fn terminal_kit::view::truncate_line(ratatui_core::text::line::Line<'static>, usize) -> ratatui_core::text::line::Line<'static>
+pub mod terminal_kit::viewer
+pub fn terminal_kit::viewer::caption(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, core::option::Option<terminal_kit::media::player::State>, &terminal_kit::theme::Theme, fn(&str) -> &str)
+pub fn terminal_kit::viewer::fit(ratatui_core::layout::rect::Rect, (u32, u32), (u16, u16)) -> ratatui_core::layout::rect::Rect
+pub fn terminal_kit::viewer::panel(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, usize, usize, bool, &str, &terminal_kit::theme::Theme) -> [ratatui_core::layout::rect::Rect; 2]
 pub macro terminal_kit::n!

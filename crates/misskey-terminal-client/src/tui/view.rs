@@ -1401,28 +1401,11 @@ fn draw_login(frame: &mut Frame, area: Rect, f: &LoginForm, t: &Theme) {
     frame.render_widget(Paragraph::new(lines), inner);
 }
 
-/// The largest box of cells a `w` x `h` picture fits in within `area`, at
-/// its own shape, centered, as bsky's.
-fn fit(area: Rect, (w, h): (u32, u32), (cw, ch): (u16, u16)) -> Rect {
-    let (cw, ch) = (f64::from(cw.max(1)), f64::from(ch.max(1)));
-    let (aw, ah) = (f64::from(area.width) * cw, f64::from(area.height) * ch);
-    let scale = (aw / f64::from(w.max(1))).min(ah / f64::from(h.max(1)));
-    let width = ((f64::from(w) * scale / cw).floor() as u16).clamp(area.width.min(1), area.width);
-    let height =
-        ((f64::from(h) * scale / ch).floor() as u16).clamp(area.height.min(1), area.height);
-    Rect {
-        x: area.x + (area.width - width) / 2,
-        y: area.y + (area.height - height) / 2,
-        width,
-        height,
-    }
-}
-
-use terminal_kit::text::human_bytes;
+use terminal_kit::viewer::fit;
 
 /// A note's files full screen, the one at `index` shown at its own shape,
-/// centered, with its number, name and alt text under it. A file that is
-/// not a picture is named, with the keys that save or open it.
+/// centered, with shared chrome and its alt text under it. Unsupported files
+/// retain their fallback message and the keys that save or open them.
 fn draw_viewer(
     frame: &mut Frame,
     area: Rect,
@@ -1432,36 +1415,19 @@ fn draw_viewer(
     images: &mut Images,
     t: &Theme,
 ) {
-    let outer = area;
-    let area = terminal_kit::view::draw_panel(
-        frame,
-        area,
-        Block::bordered()
-            .title(format!(" {} ", i18n::t("Pictures")))
-            .border_style(t.accent())
-            .style(t.base()),
-        None,
-    );
     let Some((_, _, f)) = files.get(index) else {
         return;
     };
-    let [pic, caption] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(area);
-    let mut head = vec![Span::styled(
-        format!(" {} {}/{} ", i18n::t("Pictures"), index + 1, files.len()),
-        t.accent().bold(),
-    )];
-    head.push(Span::raw(format!(
-        "  {}  {} · {}",
-        crate::tui::text::one_line(&drawable(&f.name)),
-        crate::tui::text::one_line(&drawable(&f.mime)),
-        human_bytes(f.size)
-    )));
-    if f.is_sensitive {
-        head.push(Span::styled(
-            format!("  ⚠ {}", i18n::t("sensitive")),
-            t.warn(),
-        ));
-    }
+    let [pic, caption] = terminal_kit::viewer::panel(
+        frame,
+        area,
+        index,
+        files.len(),
+        f.mime.starts_with("video/"),
+        i18n::t("Pictures"),
+        t,
+    );
+    let mut playback = None;
     let url = f.url.as_deref().unwrap_or("");
     if f.is_picture() && !url.is_empty() {
         let shape = images.dims(url).or(f.aspect());
@@ -1483,23 +1449,7 @@ fn draw_viewer(
         {
             images.draw(frame, r, thumb);
         }
-        use crate::tui::player::State;
-        let (text, style) = match state {
-            State::Loading => (format!("  {}", i18n::t("loading the video…")), t.dim()),
-            State::Playing => (format!("  ▶ {}", i18n::t("playing (no sound)")), t.accent()),
-            State::Ended => (
-                format!("  ■ {}", i18n::t("ended  r plays it again")),
-                t.dim(),
-            ),
-            State::Warning(why) => (
-                format!(
-                    "  ⚠ {}",
-                    i18n::tf("{}; d saves it, o opens it", &[i18n::t(&why)])
-                ),
-                t.error(),
-            ),
-        };
-        head.push(Span::styled(text, style));
+        playback = Some(state);
     } else {
         let what = if f.mime.starts_with("video/") {
             format!(
@@ -1519,24 +1469,14 @@ fn draw_viewer(
             },
         );
     }
-    let alt = match f.comment.as_deref().filter(|c| !c.trim().is_empty()) {
-        Some(c) => Line::from(format!(
-            " {}",
-            truncate(
-                &crate::tui::text::one_line(&drawable(c)),
-                usize::from(caption.width.saturating_sub(2))
-            )
-        )),
-        None => Line::styled(format!(" {}", i18n::t("(no alt text)")), t.dim()),
-    };
-    frame.render_widget(
-        Block::bordered()
-            .border_type(BorderType::Rounded)
-            .border_style(t.accent())
-            .title(truncate_line(Line::from(head), usize::from(area.width))),
-        outer,
+    terminal_kit::viewer::caption(
+        frame,
+        caption,
+        f.comment.as_deref().unwrap_or(""),
+        playback,
+        t,
+        i18n::t,
     );
-    frame.render_widget(Paragraph::new(alt), caption);
 }
 
 fn draw_help(frame: &mut Frame, area: Rect, scroll: &mut u16, images: &Images, t: &Theme) {

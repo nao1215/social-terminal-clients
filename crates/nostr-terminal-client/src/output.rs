@@ -284,7 +284,11 @@ pub(crate) fn emit(out: &mut dyn Write, value: &Value, json: bool, first: bool) 
     } else {
         let raw = text(value);
         let drawn = terminal_kit::text::drawable(&raw);
-        let text = if first { drawn.into_owned() } else { format!("\n{drawn}") };
+        let text = if first {
+            drawn.into_owned()
+        } else {
+            format!("\n{drawn}")
+        };
         terminal_kit::output::write_text(out, &text)
     };
     match written {

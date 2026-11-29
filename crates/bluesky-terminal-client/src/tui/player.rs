@@ -42,7 +42,8 @@ pub(crate) use ahead::{AheadSession, read_ahead};
 /// Largest segment or playlist read.
 const MAX_BYTES: u64 = 32 * 1024 * 1024;
 
-pub(crate) use terminal_kit::media::player::State;
+#[cfg(test)]
+use terminal_kit::media::player::State;
 /// Play HLS using the common frame queue and lifetime.
 pub(crate) fn start(
     picker: Picker,

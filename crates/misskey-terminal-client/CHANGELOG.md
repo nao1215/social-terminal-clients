@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Use shared footer hints and media viewer chrome from terminal-kit. Record README demos with the tokyo-night theme.
+
 ### Added
 
 - `post --visibility specified --to @user` accepts repeated recipients for notes, replies and quotes, validates before requests, resolves before uploads, and reports recipients in previews and JSON. The composer also supports specified recipients.

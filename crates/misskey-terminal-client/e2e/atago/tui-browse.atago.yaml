@@ -80,10 +80,10 @@ scenarios:
             - send: "rust"
             - send: { key: enter }
             - expect_screen:
-                contains: ["Search: rust", "cat @cat", "Rust の話 🦀", "Esc back to timeline"]
+                contains: ["Search: rust", "cat @cat", "Rust の話 🦀", "/ search"]
                 not_contains: ["$[x2", "タイムラインのノート", "Search · Posts"]
             - expect_screen:
-                contains: ["Esc back to timeline  j k move  . actions  space view  n post  / search  q quit  ? help", "Esc back to timeline"]
+                contains: ["j k move  . actions  space view  n note  / search  ? help", "/ search"]
                 not_contains: ["/ edit query", "enter open profile"]
             - send: /
             - send: { key: ctrl-t }
@@ -91,8 +91,8 @@ scenarios:
                 contains: "Search · Accounts"
             - send: { key: enter }
             - expect_screen:
-                contains: ["Search: rust", "Ferris 🦀 @ferris@x.test", "crab", "Esc back to timeline  j k move  . actions  enter / v open profile  / search  q quit  ? help", "Esc back to timeline"]
-                not_contains: ["enter open profile", "space view", "n post"]
+                contains: ["Search: rust", "Ferris 🦀 @ferris@x.test", "crab", "j k move  . actions  space view  n note  / search  ? help", "/ search"]
+                not_contains: ["enter open profile", "q quit"]
             - send: v
             - expect_screen:
                 contains: "Go と Rust"
@@ -198,7 +198,7 @@ scenarios:
                 contains: ["タイムラインのノート", "6 Chat"]
             - send: { key: enter }
             - expect_screen:
-                contains: ["ボブ 🇯🇵", "@bob@x.test", "5 followers  2 following  9 notes", "✓ following  · follows you  · muted  (f to toggle)", "esc back to timeline"]
+                contains: ["ボブ 🇯🇵", "@bob@x.test", "5 followers  2 following  9 notes", "✓ following  · follows you  · muted  (f to toggle)", "j k move  . actions"]
                 not_contains: "this is you"
             - send: "."
             - expect_screen:
@@ -273,7 +273,7 @@ scenarios:
             - send: j
             - send: { key: enter }
             - expect_screen:
-                contains: [" Home", " 📡 ニュース 📰", "ホームのノート 👩🏽‍💻", "アンテナに来たノート 🇯🇵", "← → column", "2 columns"]
+                contains: [" Home", " 📡 ニュース 📰", "ホームのノート 👩🏽‍💻", "アンテナに来たノート 🇯🇵", "j k move  . actions", "2 columns"]
             # The keys act on the focused column: the antenna's note, then
             # the home one.
             - send: "."

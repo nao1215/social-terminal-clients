@@ -9,7 +9,7 @@
   - [usable: public timeline newest page](#scenario-usable-public-timeline-newest-page)
   - [usable: three pages of video posts and end count](#scenario-usable-three-pages-of-video-posts-and-end-count)
   - [usable: post reply and thread](#scenario-usable-post-reply-and-thread)
-  - [usable: picture upload alt text and download](#scenario-usable-picture-upload-alt-text-and-download)
+  - [usable: picture upload alt text and save](#scenario-usable-picture-upload-alt-text-and-save)
   - [usable: video upload](#scenario-usable-video-upload)
   - [usable: content warning and public visibility](#scenario-usable-content-warning-and-public-visibility)
   - [usable: content warning and unlisted visibility](#scenario-usable-content-warning-and-unlisted-visibility)
@@ -128,7 +128,7 @@ mstdn --json thread ${root}
   - stdout matches `/^(?:\{[^\n]+\}\n){2}$/`
   - stdout contains `"id":"${root}"`, `"id":"${reply}"`, `"replyId":"${root}"`
 
-### Scenario: usable: picture upload alt text and download
+### Scenario: usable: picture upload alt text and save
 #### When
 
 ```shell

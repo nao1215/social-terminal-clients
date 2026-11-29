@@ -4,6 +4,7 @@ use ratatui_image::protocol::Protocol;
 use std::cell::RefCell;
 use std::sync::{Mutex, mpsc};
 use std::time::{Duration, Instant};
+use terminal_kit::media::player::State;
 use terminal_kit::media::player::{Pacer, Video};
 
 thread_local! {

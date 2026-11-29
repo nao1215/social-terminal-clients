@@ -11,14 +11,14 @@ fn press(app: &mut App, key: KeyCode) {
     "Search",
     "Search: cats",
     "No results for \"cats\"",
-    "Esc back to timeline"
+    "/ search"
 )]
 #[case(
     crate::i18n::Lang::Ja,
     "検索",
     "検索: cats",
     "「cats」の検索結果はありません",
-    "Esc タイムラインに戻る"
+    "/ 検索"
 )]
 fn box_title_results_title_and_empty_message_are_translated(
     #[case] lang: crate::i18n::Lang,
@@ -142,7 +142,7 @@ fn search_failure_stays_in_status_without_covering_the_previous_list() {
 }
 
 #[test]
-fn search_hints_share_labels_order_and_one_account_profile_entry() {
+fn search_results_use_the_common_list_hints() {
     for lang in [crate::i18n::Lang::En, crate::i18n::Lang::Ja] {
         crate::i18n::set(lang);
         for accounts in [false, true] {
@@ -152,7 +152,10 @@ fn search_hints_share_labels_order_and_one_account_profile_entry() {
             } else {
                 SearchMode::Posts
             });
-            let expected = terminal_kit::view::search_result_hints(accounts, lang);
+            let expected: Vec<_> = terminal_kit::hints::list(false)
+                .into_iter()
+                .map(|(k, v)| (k, crate::i18n::t(v)))
+                .collect();
             assert_eq!(crate::tui::keys::hints(&app), expected);
             let rendered = render_text_only(&mut app, 160, 24);
             for (key, word) in expected {

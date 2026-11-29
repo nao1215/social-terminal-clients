@@ -13,20 +13,18 @@ pub(super) fn draw_viewer(
     images: &mut Images,
     t: &Theme,
 ) {
-    let outer = area;
-    let area = terminal_kit::view::draw_panel(
-        frame,
-        area,
-        Block::bordered()
-            .title(format!(" {} ", i18n::t("Pictures")))
-            .border_style(t.accent())
-            .style(t.base()),
-        None,
-    );
     let Some(item) = media.get(index) else {
         return;
     };
-    let [pic, caption] = Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(area);
+    let [pic, caption] = terminal_kit::viewer::panel(
+        frame,
+        area,
+        index,
+        media.len(),
+        matches!(item, Media::Video { .. }),
+        i18n::t("Pictures"),
+        t,
+    );
     let (url, alt, aspect) = match item {
         Media::Image {
             url, alt, aspect, ..
@@ -43,10 +41,7 @@ pub(super) fn draw_viewer(
         Some(d) => fit(pic, d, images.cell_size()),
         None => pic,
     };
-    let mut head = vec![Span::styled(
-        format!(" {} {}/{} ", i18n::t("Pictures"), index + 1, media.len()),
-        t.accent().bold(),
-    )];
+    let mut playback = None;
     match item {
         Media::Video { playlist, .. } => {
             // The thumbnail until the first picture arrives, and if the
@@ -57,55 +52,14 @@ pub(super) fn draw_viewer(
             {
                 images.draw(frame, r, url);
             }
-            let (text, style) = match state {
-                State::Loading => (format!("  {}", i18n::t("loading the video…")), t.dim()),
-                State::Playing => (format!("  ▶ {}", i18n::t("playing (no sound)")), t.accent()),
-                State::Ended => (
-                    format!("  ■ {}", i18n::t("ended  r plays it again")),
-                    t.dim(),
-                ),
-                State::Warning(why) => (
-                    format!(
-                        "  ⚠ {}",
-                        i18n::tf(
-                            "{}; showing its thumbnail",
-                            &[match why.as_str() {
-                                "this terminal cannot show video" =>
-                                    i18n::t("this terminal cannot show video"),
-                                "the player stopped" => i18n::t("the player stopped"),
-                                other => i18n::t(other),
-                            }]
-                        )
-                    ),
-                    t.error(),
-                ),
-            };
-            head.push(Span::styled(text, style));
+            playback = Some(state);
         }
         Media::Image { url, thumb, .. } => {
             // The thumbnail at once, the full size as soon as it is here.
             images.draw_first(frame, r, &[url.as_str(), thumb.as_str()]);
         }
     }
-    let alt = if alt.is_empty() {
-        Line::styled(format!(" {}", i18n::t("(no alt text)")), t.dim())
-    } else {
-        Line::from(format!(
-            " {}",
-            truncate(
-                &crate::tui::text::one_line(alt),
-                usize::from(caption.width.saturating_sub(2))
-            )
-        ))
-    };
-    frame.render_widget(
-        Block::bordered()
-            .border_type(BorderType::Rounded)
-            .border_style(t.accent())
-            .title(Line::from(head)),
-        outer,
-    );
-    frame.render_widget(Paragraph::new(alt), caption);
+    terminal_kit::viewer::caption(frame, caption, alt, playback, t, i18n::t);
 }
 
 /// The list `.` opens: every key of this view that acts on the selected

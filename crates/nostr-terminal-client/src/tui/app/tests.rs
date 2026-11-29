@@ -674,3 +674,76 @@ fn inline_playback_setting_survives_serialization_and_reset() {
     ch(&mut app, 'x');
     assert_eq!(app.settings.inline_video, None);
 }
+
+#[test]
+fn composer_and_browser_keep_the_timeline_and_browser_owns_both_hint_rows() {
+    use ratatui::{Terminal, backend::TestBackend};
+    use terminal_kit::media::images::Images;
+    let (mut app, _) = fixture();
+    ch(&mut app, 'n');
+    let folder = tempfile::tempdir().unwrap();
+    for browser in [false, true] {
+        if browser {
+            app.extra.browser = Some(terminal_kit::files::Browser::open(folder.path(), 8, true));
+        }
+        let mut term = Terminal::new(TestBackend::new(140, 50)).unwrap();
+        term.draw(|f| crate::tui::view::draw(f, &app, &mut Images::none()))
+            .unwrap();
+        let rows: Vec<String> = term
+            .backend()
+            .buffer()
+            .content
+            .chunks(140)
+            .map(|r| r.iter().map(|c| c.symbol()).collect())
+            .collect();
+        let screen = rows.join("\n");
+        assert!(
+            screen.contains("hello 猫"),
+            "timeline missing behind overlay: {screen}"
+        );
+        if browser {
+            let hints = "enter open / choose  space mark  h up  . hidden  esc cancel  ? help";
+            assert_eq!(screen.matches(hints).count(), 2, "{screen}");
+            assert!(rows.last().unwrap().contains(hints));
+            assert!(!rows.last().unwrap().contains("ctrl+s"));
+        }
+    }
+}
+
+#[test]
+fn viewer_uses_metadata_captions_and_only_video_has_a_replay_hint() {
+    use ratatui::{Terminal, backend::TestBackend};
+    use terminal_kit::media::images::Images;
+    let (mut app, _) = fixture();
+    for mime in ["image/png", "video/mp4"] {
+        let url = "http://127.0.0.1:9/media";
+        app.lists[0].notes[0].tags = vec![vec![
+            "imeta".into(),
+            format!("url {url}"),
+            format!("m {mime}"),
+            "alt A mountain view".into(),
+        ]];
+        app.overlay = Some(Overlay::Pictures {
+            urls: vec![url.into()],
+            selected: 0,
+        });
+        let mut term = Terminal::new(TestBackend::new(120, 30)).unwrap();
+        term.draw(|f| crate::tui::view::draw(f, &app, &mut Images::none()))
+            .unwrap();
+        let rows: Vec<String> = term
+            .backend()
+            .buffer()
+            .content
+            .chunks(120)
+            .map(|r| r.iter().map(|c| c.symbol()).collect())
+            .collect();
+        assert!(rows[0].starts_with("╭ Pictures 1/1 "));
+        let screen = rows.join("\n");
+        assert!(screen.contains("A mountain view"));
+        assert!(!screen.contains(url));
+        let footer = rows.last().unwrap();
+        assert_eq!(footer.contains("r replay"), mime.starts_with("video/"));
+        assert!(footer.contains("d save  esc back  ? help"));
+        assert!(!footer.contains("o open"));
+    }
+}

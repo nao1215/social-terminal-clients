@@ -184,24 +184,25 @@ pub(super) fn draw_viewer(
     images: &mut Images,
     th: &Theme,
 ) {
-    let area = terminal_kit::view::draw_panel(
-        frame,
-        area,
-        Block::bordered()
-            .title(format!(" {} ", t("Pictures")))
-            .border_style(th.accent())
-            .style(th.base()),
-        None,
-    );
     let Some(file) = files.get(index) else {
         return;
     };
-    let [picture, caption] =
-        Layout::vertical([Constraint::Min(1), Constraint::Length(3)]).areas(area);
-    let mut state = String::new();
+    let [picture, caption] = terminal_kit::viewer::panel(
+        frame,
+        area,
+        index,
+        files.len(),
+        file.kind != "image" || !images.shows() || file.source().is_none(),
+        t("Pictures"),
+        th,
+    );
+    let mut state = None;
+    use terminal_kit::media::player::State;
     if !images.shows() {
-        state = t("this terminal cannot show pictures or video; d saves files, o opens the post")
-            .into();
+        state = Some(State::Warning(
+            t("this terminal cannot show pictures or video; d saves files, o opens the post")
+                .into(),
+        ));
     } else if let Some(url) = file.source() {
         if file.kind == "image" {
             images.stop_video();
@@ -211,17 +212,7 @@ pub(super) fn draw_viewer(
                 &[url, file.preview_url.as_deref().unwrap_or("")],
             );
         } else {
-            use terminal_kit::media::player::State;
-            state = match images.draw_video(frame, picture, url, generation) {
-                State::Loading => t("loading the video…").into(),
-                State::Playing => t("playing (no sound)").into(),
-                State::Ended => t("ended  r plays it again").into(),
-                State::Warning(why) => format!(
-                    "{}: {}",
-                    t("cannot play this video; d saves it, o opens it"),
-                    drawable(&why)
-                ),
-            };
+            state = Some(images.draw_video(frame, picture, url, generation));
             if !images.video_shown()
                 && let Some(url) = &file.preview_url
             {
@@ -229,15 +220,14 @@ pub(super) fn draw_viewer(
             }
         }
     } else {
-        state = t("the file has no address").into();
+        state = Some(State::Warning(t("the file has no address").into()));
     }
-    let text = format!(
-        "{}/{} · {}\n{}\n{}",
-        index + 1,
-        files.len(),
-        file.kind,
-        file.description.as_deref().unwrap_or(t("(no alt text)")),
-        state
+    terminal_kit::viewer::caption(
+        frame,
+        caption,
+        file.description.as_deref().unwrap_or(""),
+        state,
+        th,
+        t,
     );
-    frame.render_widget(wrapped(&text, caption.width), caption);
 }

@@ -2748,7 +2748,10 @@ fn a_profile_opened_from_a_column_goes_back_to_the_columns() {
     );
     app.handle_key(code(KeyCode::Enter));
     assert_eq!(app.tab, Tab::Profile);
-    assert!(crate::tui::keys::hints(&app).contains(&("esc", "back to timeline")));
+    assert_eq!(
+        crate::tui::keys::hints(&app),
+        terminal_kit::hints::list(true)
+    );
     app.handle_key(code(KeyCode::Esc));
     assert_eq!(app.tab, Tab::Columns);
 }

@@ -11,7 +11,6 @@ pub(crate) mod columns;
 pub(crate) use terminal_kit::files;
 pub(crate) mod images;
 pub(crate) mod keys;
-pub(crate) mod player;
 pub(crate) mod theme;
 pub(crate) mod view;
 pub(crate) mod worker;

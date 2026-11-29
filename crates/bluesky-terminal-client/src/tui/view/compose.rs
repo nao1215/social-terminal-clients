@@ -204,6 +204,14 @@ pub(super) fn draw_browser(
         (false, 1) => i18n::t("Choose a picture").to_string(),
         (false, n) => i18n::tf("Attach pictures (up to {})", &[&n.to_string()]),
     };
+    let title = if b.marked.is_empty() {
+        title
+    } else {
+        format!(
+            "{} · {title}",
+            i18n::tf("{} marked", &[&b.marked.len().to_string()])
+        )
+    };
     let w = area.width.saturating_sub(4).min(110);
     let h = area.height.saturating_sub(2).min(34);
     let inner = popup(frame, area, w, h, &title, t);
@@ -382,27 +390,8 @@ pub(super) fn draw_browser(
             t.dim(),
         ),
         None => {
-            let marked = if b.marked.is_empty() {
-                String::new()
-            } else {
-                format!(
-                    "{}  ",
-                    i18n::tf("{} marked", &[&b.marked.len().to_string()])
-                )
-            };
-            let room = usize::from(foot.width).saturating_sub(1 + crate::tui::text::cells(&marked));
-            Line::styled(
-                format!(
-                    " {marked}{}",
-                    crate::tui::text::fit_hints(
-                        i18n::t(
-                            "enter open/choose  space mark  h up  . hidden  ~ home  esc cancel"
-                        ),
-                        room
-                    )
-                ),
-                t.dim(),
-            )
+            terminal_kit::hints::draw_attachments(frame, foot, t, i18n::t);
+            return;
         }
     };
     frame.render_widget(truncate_line(foot_line, usize::from(foot.width)), foot);

@@ -112,10 +112,7 @@ fn without_pictures_a_post_says_what_it_carries() {
     );
     let wide = render_text_only(&mut app, 200, 24);
     assert!(
-        wide.lines()
-            .last()
-            .unwrap()
-            .contains("space open in browser"),
+        wide.lines().last().unwrap().contains("space view"),
         "{wide}"
     );
     // A narrow screen cuts the line as one piece.

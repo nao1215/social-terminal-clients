@@ -85,14 +85,39 @@ pub(super) fn search_hints(app: &App) -> Option<Vec<(&'static str, &'static str)
     ) {
         return Some(terminal_kit::view::search_edit_hints(false, lang));
     }
-    if app.searching()
-        && app.threads.is_empty()
-        && app.overlay.is_none()
-        && app.extra.dialog.is_none()
-    {
-        return Some(terminal_kit::view::search_result_hints(false, lang));
-    }
+
     None
+}
+
+pub(super) fn hints(app: &App) -> Vec<(&str, &str)> {
+    let hints = if app.extra.browser.is_some() {
+        terminal_kit::hints::attachments()
+    } else if let Some(hints) = search_hints(app) {
+        return hints;
+    } else if let Some(Overlay::Pictures { urls, selected }) = &app.overlay {
+        terminal_kit::hints::viewer(viewer_video(app, &urls[*selected]), false)
+    } else if app.overlay.is_none() {
+        if app.threads.is_empty() {
+            terminal_kit::hints::list(false)
+        } else {
+            terminal_kit::hints::thread()
+        }
+    } else {
+        return hint(app)
+            .split("   ")
+            .map(|s| s.split_once(' ').unwrap_or((s, "")))
+            .collect();
+    };
+    hints.into_iter().map(|(k, v)| (k, app.t(v))).collect()
+}
+
+pub(super) fn viewer_video(app: &App, url: &str) -> bool {
+    super::note::video(url)
+        || app.selected().is_some_and(|e| {
+            crate::api::media::files(e)
+                .iter()
+                .any(|f| f["url"] == url && f["type"] == "video")
+        })
 }
 
 pub(super) fn hint(app: &App) -> &str {
@@ -101,9 +126,9 @@ pub(super) fn hint(app: &App) -> &str {
         Some(Overlay::Themes { .. }) => app.t("j k preview   enter apply   esc cancel"),
         Some(Overlay::Settings(_)) => app.t("j k move   enter choose   x reset   esc close"),
         Some(Overlay::Languages(_)) => app.t("j k move   enter choose   esc close"),
-        Some(Overlay::Pictures { .. }) => app.t("h l previous / next   d save   r replay   esc close"),
+        Some(Overlay::Pictures { .. }) => "",
         Some(Overlay::Help(_)) => app.t("j k scroll   esc close"),
-        None => app.t("? help   / search   1–4 tabs   j k move   tab next tab   n post   r reply   l like   b repost   v thread   c copy   s settings   T themes   q quit"),
+        None => "",
     }
 }
 

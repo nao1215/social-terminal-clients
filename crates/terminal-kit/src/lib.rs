@@ -36,6 +36,7 @@ pub mod dwell;
 pub mod emoji;
 pub mod events;
 pub mod help;
+pub mod hints;
 pub mod inflight;
 pub mod input;
 pub mod post;
@@ -44,6 +45,7 @@ pub mod screen;
 pub mod terminal;
 pub mod text;
 pub mod theme;
+pub mod viewer;
 
 pub mod media;
 

@@ -23,16 +23,16 @@ Unofficial [Bluesky](https://bsky.app), [Misskey](https://misskey-hub.net), [Mas
     <th width="50%">msky (Misskey)</th>
   </tr>
   <tr>
-    <td><img src="crates/bluesky-terminal-client/doc/img/demo.gif" width="100%" alt="bsky: the timeline scrolled, then a search"></td>
-    <td><img src="crates/misskey-terminal-client/doc/img/demo.gif" width="100%" alt="msky: the timeline, a note's pictures and video, a thread, a profile and the notifications"></td>
+    <td><img src="crates/bluesky-terminal-client/doc/img/demo.gif" width="100%" alt="bsky: the timeline scrolled, a picture full screen, then a thread"></td>
+    <td><img src="crates/misskey-terminal-client/doc/img/demo.gif" width="100%" alt="msky: the timeline scrolled, a picture full screen, then a thread"></td>
   </tr>
   <tr>
     <th width="50%">mstdn (Mastodon)</th>
     <th width="50%">nstr (Nostr)</th>
   </tr>
   <tr>
-    <td><img src="crates/mastodon-terminal-client/doc/demo/demo.gif" width="100%" alt="mstdn: posts from other servers with a content warning and a poll, then a video in the viewer"></td>
-    <td><img src="crates/nostr-terminal-client/doc/demo/demo.gif" width="100%" alt="nstr: a relay timeline with NIP-05 names and a long note, then a picture and a video in the viewer"></td>
+    <td><img src="crates/mastodon-terminal-client/doc/demo/demo.gif" width="100%" alt="mstdn: the timeline scrolled, a picture full screen, then a thread"></td>
+    <td><img src="crates/nostr-terminal-client/doc/demo/demo.gif" width="100%" alt="nstr: the timeline scrolled, a picture full screen, then a thread"></td>
   </tr>
 </table>
 
@@ -119,34 +119,19 @@ All four have the same 42 themes, columns, notifications and direct messages, an
 
 ## Screens
 
-| bsky `space`: pictures and videos | msky `n` `ctrl+o`: attach pictures or a video |
-|:--:|:--:|
-| ![bsky: a picture and a video, full screen](crates/bluesky-terminal-client/doc/img/viewer.gif) | ![msky: the picture browser of the composer](crates/misskey-terminal-client/doc/img/compose.png) |
-| msky `v`: thread | bsky `/`: search box |
-| ![msky: a thread](crates/misskey-terminal-client/doc/img/thread.png) | ![bsky: posts found from the search box](crates/bluesky-terminal-client/doc/img/search.png) |
-| bsky `.`: actions | msky `e`: edit your profile |
-| ![bsky: the list of what the keys do to a post](crates/bluesky-terminal-client/doc/img/actions.png) | ![msky: the profile editor](crates/misskey-terminal-client/doc/img/editor.png) |
-| msky `6`: chat | bsky `A`: accounts |
-| ![msky: a conversation](crates/misskey-terminal-client/doc/img/chat.png) | ![bsky: the account list](crates/bluesky-terminal-client/doc/img/accounts.png) |
-| bsky `s`: settings | bsky without pictures |
-| ![bsky: the settings screen](crates/bluesky-terminal-client/doc/img/settings.png) | ![bsky: the timeline as text](crates/bluesky-terminal-client/doc/img/text.png) |
+The same keys open the same screens on every client: `space` shows a post's pictures and video, `v` its thread, and `n` the composer, where `ctrl+o` browses pictures to attach. Every screen shows made-up posts from each client's `doc/demo-server.py`.
 
-bsky: only the selected post's video plays in the timeline, and its thumbnail comes back when the selection moves on
+| | bsky | msky |
+|---|:--:|:--:|
+| `space` | ![bsky: two pictures, then a video, full screen](crates/bluesky-terminal-client/doc/img/viewer.gif) | ![msky: four pictures, then a video, full screen](crates/misskey-terminal-client/doc/img/viewer.gif) |
+| `v` | ![bsky: a post and its replies](crates/bluesky-terminal-client/doc/img/thread.png) | ![msky: a note and its reply](crates/misskey-terminal-client/doc/img/thread.png) |
+| `n` `ctrl+o` | ![bsky: the picture browser of the composer](crates/bluesky-terminal-client/doc/img/compose.png) | ![msky: the picture browser of the composer](crates/misskey-terminal-client/doc/img/compose.png) |
 
-![bsky: two video posts in the timeline, each playing while selected](crates/bluesky-terminal-client/doc/img/timeline-video.gif)
-
-msky `+`: an antenna, then the notifications, beside the home timeline
-
-![msky: an antenna and the notifications added beside the home timeline, then scrolled](crates/misskey-terminal-client/doc/img/columns.gif)
-
-`T`: 42 themes
-
-| | | |
-|:--:|:--:|:--:|
-| ![bluesky-light](crates/bluesky-terminal-client/doc/img/theme-bluesky-light.png) | ![nord](crates/bluesky-terminal-client/doc/img/theme-nord.png) | ![catppuccin-latte](crates/bluesky-terminal-client/doc/img/theme-catppuccin-latte.png) |
-| ![gruvbox](crates/misskey-terminal-client/doc/img/theme-gruvbox.png) | ![tokyo-night](crates/misskey-terminal-client/doc/img/theme-tokyo-night.png) | ![solarized-light](crates/misskey-terminal-client/doc/img/theme-solarized-light.png) |
-
-msky's screens and bsky's chat and accounts show made-up data served by each client's `doc/demo-server.py`; the composers browse the author's photos in `doc/demo`.
+| | mstdn | nstr |
+|---|:--:|:--:|
+| `space` | ![mstdn: two pictures, then a video, full screen](crates/mastodon-terminal-client/doc/demo/viewer.gif) | ![nstr: two pictures, then a video, full screen](crates/nostr-terminal-client/doc/demo/viewer.gif) |
+| `v` | ![mstdn: a post and its reply](crates/mastodon-terminal-client/doc/demo/thread.png) | ![nstr: a note and its reply](crates/nostr-terminal-client/doc/demo/thread.png) |
+| `n` `ctrl+o` | ![mstdn: the picture browser of the composer](crates/mastodon-terminal-client/doc/demo/compose.png) | ![nstr: the picture browser of the composer](crates/nostr-terminal-client/doc/demo/compose.png) |
 
 ## Keys
 

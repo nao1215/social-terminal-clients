@@ -82,13 +82,12 @@ fn without_pictures_space_opens_the_post_in_the_browser() {
 }
 
 #[test]
-fn without_pictures_the_keys_say_what_space_does() {
+fn without_pictures_the_footer_stays_consistent_and_help_explains_space() {
     let mut app = logged_in();
     assert!(crate::tui::keys::hints(&app).contains(&("space", "view")));
     app.without_pictures();
     let hints = crate::tui::keys::hints(&app);
-    assert!(hints.contains(&("space", "open in browser")), "{hints:?}");
-    assert!(!hints.contains(&("space", "view")));
+    assert!(hints.contains(&("space", "view")), "{hints:?}");
     let help = crate::tui::keys::help(false);
     assert!(help.iter().all(|(title, _)| *title != "Viewer"));
     let posts = &help.iter().find(|(t, _)| *t == "Posts").unwrap().1;

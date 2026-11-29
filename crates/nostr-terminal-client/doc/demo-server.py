@@ -46,7 +46,7 @@ class Media(BaseHTTPRequestHandler):
 
     def do_GET(self):
         name = urlsplit(self.path).path.removeprefix("/media/")
-        if name in ("scene.jpg", "scene.mp4", *(f"avatar-{i}.jpg" for i in range(4))):
+        if name in ("scene.jpg", "scene-detail.jpg", "scene.mp4", *(f"avatar-{i}.jpg" for i in range(4))):
             data = (DOC / "demo" / name).read_bytes()
         else:
             self.send_error(404)
@@ -93,7 +93,8 @@ def events(origin, address, avatar_origin=None):
 
     result += [
         note(1, 60, "An animated scene for the people who collect small animations.\nNIP-05: yuna@atelier.example\nThanks for the 21 and 100 sat zaps on the previous sketch.",
-             [attachment("scene.jpg", "image/jpeg", "A frame from the author's succubus animation")]),
+             [attachment("scene.jpg", "image/jpeg", "A frame from the author's succubus animation"),
+              attachment("scene-detail.jpg", "image/jpeg", "A later frame from the same animation")]),
         note(1, 59, "The animation loop, shared under the same public key on every relay.\nAn independent artist can keep an audience when a relay closes.",
              [attachment("scene.mp4", "video/mp4", "Succubus Live animated scene")]),
         note(2, 58, "Relay notebook\nI keep the signing key offline and carry its npub between clients.\n" + npub(public[2]) +
@@ -137,7 +138,7 @@ def main():
     cfg.mkdir(parents=True, exist_ok=True)
     (cfg / "config.json").write_text(json.dumps({"publicKey": npub(public), "relays": [address],
                                                 "searchRelays": [address], "timeoutSeconds": 5}))
-    (cfg / "settings.json").write_text(json.dumps({"theme": "gruvbox", "language": "en"}))
+    (cfg / "settings.json").write_text(json.dumps({"theme": "gruvbox", "language": "en", "inlineVideo": False}))
     threading.Thread(target=media.serve_forever, daemon=True).start()
     ready = portfile.with_suffix(".tmp")
     ready.write_text(str(server.server_address[1]))

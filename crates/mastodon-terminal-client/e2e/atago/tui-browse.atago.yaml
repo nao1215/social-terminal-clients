@@ -43,7 +43,7 @@ scenarios:
             - expect_screen: { contains: ["Search · Posts", "Enter search  Ctrl+T posts/accounts  Esc cancel"] }
             - send: rust
             - send: { key: enter }
-            - expect_screen: { contains: ["Rust search result", "1 Home › Search: rust", "Esc back to timeline"], not_contains: "Home post" }
+            - expect_screen: { contains: ["Rust search result", "1 Home › Search: rust", "/ search"], not_contains: "Home post" }
             - send: /
             - send: { key: ctrl-t }
             - send: { key: enter }

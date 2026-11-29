@@ -115,15 +115,7 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         }
     };
     let position = terminal_kit::chrome::position(view, list.selected, list.notes.len());
-    let hint = super::keys::hint(app);
-    let mut hints = super::keys::search_hints(app).unwrap_or_else(|| {
-        hint.split("   ")
-            .map(|s| s.split_once(' ').unwrap_or((s, "")))
-            .collect()
-    });
-    if !app.threads.is_empty() {
-        hints.insert(0, ("esc", app.t("back")));
-    }
+    let hints = super::keys::hints(app);
     let right = format!(
         "{} {}/{}{}",
         app.t("relays"),
@@ -144,10 +136,15 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         &right,
         &app.theme,
     );
+    let overlay_area = Rect {
+        height: area.height.saturating_sub(1),
+        ..area
+    };
     if let Some(browser) = &app.extra.browser {
+        draw_lists(frame, body, app, images);
         browser.clone().draw(
             frame,
-            body,
+            overlay_area,
             images,
             &app.theme,
             if app.language == "ja" {
@@ -202,7 +199,16 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
             body,
         );
     } else if let Some(overlay) = &app.overlay {
-        draw_overlay(frame, body, app, overlay, images);
+        if matches!(overlay, Overlay::Compose { .. }) {
+            draw_lists(frame, body, app, images);
+        }
+        let overlay_area = if matches!(overlay, Overlay::Compose { .. } | Overlay::Pictures { .. })
+        {
+            overlay_area
+        } else {
+            body
+        };
+        draw_overlay(frame, overlay_area, app, overlay, images);
     } else {
         draw_lists(frame, body, app, images);
     }
@@ -526,6 +532,47 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
         scroll.set(offset);
         return;
     }
+    if let Overlay::Pictures { urls, selected } = overlay {
+        let url = &urls[*selected];
+        let video = super::keys::viewer_video(app, url);
+        let [picture, caption] = terminal_kit::viewer::panel(
+            frame,
+            area,
+            *selected,
+            urls.len(),
+            video,
+            app.t("Pictures"),
+            &app.theme,
+        );
+        let state = if video {
+            Some(images.draw_video(frame, picture, url, app.extra.replay))
+        } else {
+            images.draw(frame, picture, url);
+            None
+        };
+        let files = app
+            .selected()
+            .map(crate::api::media::files)
+            .unwrap_or_default();
+        let alt = files
+            .iter()
+            .find(|f| f["url"] == *url)
+            .and_then(|f| f["description"].as_str())
+            .unwrap_or("");
+        terminal_kit::viewer::caption(
+            frame,
+            caption,
+            alt,
+            state,
+            &app.theme,
+            if app.language == "ja" {
+                super::keys::browser_ja
+            } else {
+                |s| s
+            },
+        );
+        return;
+    }
     let title = match overlay {
         Overlay::Help(_) => app.t("Help"),
         Overlay::Compose {
@@ -574,33 +621,7 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
             *selected,
         ),
         Overlay::Languages(selected) => menu(frame, inner, app, &["English", "日本語"], *selected),
-        Overlay::Pictures { urls, selected } => {
-            let url = &urls[*selected];
-            frame.render_widget(
-                Paragraph::new(drawable(url)),
-                Rect {
-                    height: 1.min(inner.height),
-                    ..inner
-                },
-            );
-            if inner.height > 1 {
-                let area = Rect::new(inner.x, inner.y + 1, inner.width, inner.height - 1);
-                if super::note::video(url)
-                    || app.selected().is_some_and(|e| {
-                        crate::api::media::files(e)
-                            .iter()
-                            .any(|f| f["url"] == *url && f["type"] == "video")
-                    })
-                {
-                    let state = images.draw_video(frame, area, url, app.extra.replay);
-                    if let terminal_kit::media::player::State::Warning(w) = state {
-                        frame.render_widget(Paragraph::new(drawable(&w)), area);
-                    }
-                } else {
-                    images.draw(frame, area, url);
-                }
-            }
-        }
+        Overlay::Pictures { .. } => {}
     }
 }
 

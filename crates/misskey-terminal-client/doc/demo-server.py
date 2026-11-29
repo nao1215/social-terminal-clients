@@ -7,11 +7,13 @@ doc/demo-server.py does for Bluesky.
 
 Serves on 127.0.0.1 at a free port, writes the port to PORTFILE, and answers
 the API calls msky's client makes with fixed data. Every name here is made
-up; the pictures are those of doc/demo: photos and a game video by
+up. Writes a fictional login and English tokyo-night settings in PORTFILE's
+sibling cfg directory before readiness. The pictures are those of doc/demo: photos and a game video by
 msky's author, and custom emoji cut from them.
 """
 
 import json
+import socketserver
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -204,6 +206,13 @@ def children(nid):
 USERS = {u["username"]: u for u in (ME, ALICE, BOB, MIKA, KEN)}
 
 
+class Server(ThreadingHTTPServer):
+    def server_bind(self):
+        # Do not perform a reverse DNS lookup, even at fixture startup.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -293,9 +302,21 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     global BASE
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = Server(("127.0.0.1", 0), Handler)
     BASE = f"http://127.0.0.1:{server.server_address[1]}"
-    Path(sys.argv[1]).write_text(str(server.server_address[1]))
+    portfile = Path(sys.argv[1]).resolve()
+    cfg = portfile.parent / "cfg"
+    (cfg / "accounts").mkdir(parents=True, exist_ok=True)
+    host = f"127.0.0.1:{server.server_port}"
+    login = cfg / "accounts" / f"127.0.0.1_{server.server_port}.json"
+    login.write_text(json.dumps({"service": BASE, "userId": ME["id"], "username": ME["username"],
+                                 "token": "demo", "permissions": ["read:account", "read:notifications", "write:notes", "write:drive"]}))
+    login.chmod(0o600)
+    (cfg / "accounts.json").write_text(json.dumps({"current": host}))
+    (cfg / "settings.json").write_text(json.dumps({"theme": "tokyo-night", "language": "en", "inlineVideo": False}))
+    ready = portfile.with_suffix(".tmp")
+    ready.write_text(str(server.server_port))
+    ready.replace(portfile)
     server.serve_forever()
 
 

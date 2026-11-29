@@ -106,7 +106,7 @@ scenarios:
         - '"id":"${root}"'
         - '"id":"${reply}"'
         - '"replyId":"${root}"'
-- name: 'usable: picture upload alt text and download'
+- name: 'usable: picture upload alt text and save'
   steps:
   - run:
       command: mstdn --json post "compatibility live picture" --image "${env:MSTDN_COMPAT_SEED}/picture.png" --alt "Round trip alt 👩🏽‍💻"

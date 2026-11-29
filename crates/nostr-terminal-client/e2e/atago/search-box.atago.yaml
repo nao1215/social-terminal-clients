@@ -37,9 +37,9 @@ scenarios:
             - expect_screen: { contains: "╭ Search" }
             - send: carol
             - send: { key: enter }
-            - expect_screen: { contains: ["1 Home › Search: carol", "carol is not followed", "Esc back to timeline"], not_contains: ["╭ Search", "bob の二つ目", "Loading…"], stable_for: 300ms }
+            - expect_screen: { contains: ["1 Home › Search: carol", "carol is not followed", "/ search"], not_contains: ["╭ Search", "bob の二つ目", "Loading…"], stable_for: 300ms }
             - expect_screen:
-                contains: ["Esc back to timeline  j k move  . actions  space view  n post  / search  q quit  ? help", "Esc back to timeline"]
+                contains: ["j k move  . actions  space view  n post  / search  ? help", "/ search"]
                 not_contains: ["Unread:", "Ctrl+T"]
             - send: "."
             - expect_screen: { contains: "Actions" }

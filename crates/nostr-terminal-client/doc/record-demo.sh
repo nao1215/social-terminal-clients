@@ -1,13 +1,19 @@
 #!/bin/sh
 # Record fictional data only. Run from any directory on an X11 desktop.
 set -eu
+# DISPLAY=:99 doc/record-demo.sh readme records demo.gif, viewer.gif,
+# thread.png and compose.png from the local fixture with disposable config.
+# Dispatch before any legacy mode can inspect the user's settings.
+if [ "${1:-}" = readme ]; then
+  exec sh "$(dirname "$0")/../../../scripts/record-readme.sh" nstr
+fi
 umask 077
 cd "$(dirname "$0")/.."
 for tool in cargo python3 kitty xdotool xwininfo ffmpeg; do
   command -v "$tool" >/dev/null || { echo "Missing command: $tool" >&2; exit 1; }
 done
 : "${DISPLAY:?An X11 display is required}"
-[ "$#" -eq 0 ] || { echo "usage: $0" >&2; exit 2; }
+[ "$#" -eq 0 ] || { echo "usage: $0 [readme]" >&2; exit 2; }
 OUT=$(pwd)/doc/demo/demo.gif
 cargo build --release --locked -p nostr-terminal-client --features terminal-kit/test-support
 TARGET=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')

@@ -184,23 +184,15 @@ pub fn search_edit_hints(
 
 static SEARCH_CATALOG: crate::i18n::Catalog = crate::i18n::Catalog::new(&[]);
 
-/// The usual list keys, followed by the route back to the preserved timeline.
+/// The common post-list keys for search results.
 pub fn search_result_hints(
-    accounts: bool,
+    _accounts: bool,
     lang: crate::i18n::Lang,
 ) -> Vec<(&'static str, &'static str)> {
-    let mut hints = vec![("?", "help"), ("j k", "move"), (".", "actions")];
-    if accounts {
-        hints.push(("enter / v", "open profile"));
-    } else {
-        hints.extend([("space", "view"), ("n", "post")]);
-    }
-    hints.insert(1, ("", "Esc back to timeline"));
-    hints.extend([("/", "search"), ("q", "quit")]);
-    for (_, text) in &mut hints {
-        *text = SEARCH_CATALOG.t(lang, text);
-    }
-    hints
+    crate::hints::list(false)
+        .into_iter()
+        .map(|(k, v)| (k, SEARCH_CATALOG.t(lang, v)))
+        .collect()
 }
 
 /// Draw the same search box in every client. Instructions belong in the bottom hints.
@@ -444,32 +436,13 @@ mod search_tests {
     use ratatui::{Terminal, backend::TestBackend};
 
     #[test]
-    fn results_use_one_order_and_one_profile_entry() {
-        assert_eq!(
-            search_result_hints(false, Lang::En),
-            vec![
-                ("?", "help"),
-                ("", "Esc back to timeline"),
-                ("j k", "move"),
-                (".", "actions"),
-                ("space", "view"),
-                ("n", "post"),
-                ("/", "search"),
-                ("q", "quit"),
-            ]
-        );
-        assert_eq!(
-            search_result_hints(true, Lang::En),
-            vec![
-                ("?", "help"),
-                ("", "Esc back to timeline"),
-                ("j k", "move"),
-                (".", "actions"),
-                ("enter / v", "open profile"),
-                ("/", "search"),
-                ("q", "quit"),
-            ]
-        );
+    fn results_use_the_common_list_order() {
+        for accounts in [false, true] {
+            assert_eq!(
+                search_result_hints(accounts, Lang::En),
+                crate::hints::list(false)
+            );
+        }
         for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {
             for accounts in [false, true] {
                 for ((key, en), (translated_key, text)) in search_result_hints(accounts, Lang::En)

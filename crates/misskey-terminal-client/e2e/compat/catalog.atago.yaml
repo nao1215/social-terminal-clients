@@ -3924,7 +3924,7 @@ scenarios:
           timeout: 15s
           contains:
           - which this player cannot decode
-          - d download
+          - d save
           stable_for: 200ms
       - send:
           key: esc

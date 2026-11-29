@@ -263,7 +263,12 @@ pub fn status(
     let rw = cells(&right)
         .min(width / 3)
         .min(width.saturating_sub(reserved));
-    let left = format!(" {view} ");
+    // A bar without a view name (the hints inside a popup) draws no pill.
+    let left = if view.trim().is_empty() {
+        String::new()
+    } else {
+        format!(" {view} ")
+    };
     let lw = cells(&left)
         .min(width.saturating_sub(rw + reserved))
         .min(width / 3);
@@ -395,6 +400,18 @@ mod tests {
                 assert!(row.contains(text), "{text:?} missing from {row:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_bar_without_a_view_name_starts_with_its_hints() {
+        let t = crate::theme::EDITOR_THEMES[0];
+        let mut terminal = Terminal::new(TestBackend::new(60, 1)).unwrap();
+        terminal
+            .draw(|f| status(f, f.area(), "", &[("enter", "choose")], None, "", &t))
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        assert_ne!(buffer[(0, 0)].bg, pill(&t).bg.unwrap());
+        assert_eq!(buffer[(1, 0)].symbol(), "e");
     }
 
     #[test]

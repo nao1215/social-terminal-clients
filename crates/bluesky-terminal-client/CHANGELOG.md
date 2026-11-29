@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Use shared footer hints and media viewer chrome from terminal-kit.
+
 ### Changed
 
 - Secondary text (authors' handles, times, hints) is drawn at least 4.5:1 against the background in every theme. Palettes whose own dim color is fainter, such as Dracula and Catppuccin Latte, have it moved toward the text color until it reaches that contrast.

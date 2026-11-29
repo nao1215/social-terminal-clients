@@ -188,8 +188,8 @@ scenarios:
                   - "Two photos from the trip"
                   - "▣ 2 pictures: 山の頂上"
                   - "▶ video: a cat"
-                  - "space open in browser"
-                not_contains: "space view"
+                  - "space view"
+                not_contains: "space open in browser"
             - send: " "
             - expect_screen:
                 contains: "opened https://bsky.app/profile/did:plc:alice/post/p1"

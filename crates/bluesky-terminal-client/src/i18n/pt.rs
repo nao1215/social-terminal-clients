@@ -15,7 +15,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("(deleted)", "(apagado)"),
     ("(f to toggle)", "(f para alternar)"),
     ("(just you)", "(só você)"),
-    ("(no alt text)", "(sem texto alternativo)"),
     (
         "(none; tab to describe it)",
         "(nenhum; tab para descrevê-la)",
@@ -141,9 +140,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "anexar imagens ou vídeo / um avatar",
     ),
     ("auto", "auto"),
-    ("back", "voltar"),
-    ("back to notifications", "voltar às notificações"),
-    ("back to search", "voltar à busca"),
     ("back to the conversations", "voltar às conversas"),
     (
         "back to the list it was opened from",
@@ -166,7 +162,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "bsky is an unofficial client, not made by Bluesky.",
         "bsky é um cliente não oficial, não feito pelo Bluesky.",
     ),
-    ("cancel", "cancelar"),
     ("cannot create {}: {}", "não foi possível criar {}: {}"),
     (
         "cannot determine the config directory",
@@ -212,7 +207,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "não foi possível gravar em {}: {}",
     ),
     ("cannot write {}: {}", "não foi possível gravar {}: {}"),
-    ("change", "alterar"),
     (
         "change the selected setting",
         "alterar a configuração selecionada",
@@ -232,7 +226,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "clear to the start of the line",
         "apagar até o início da linha",
     ),
-    ("close", "fechar"),
     ("close the thread", "fechar o fio"),
     ("close without choosing", "fechar sem escolher"),
     ("close without sending", "fechar sem enviar"),
@@ -240,7 +233,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "colors are off because NO_COLOR is set",
         "as cores estão desativadas porque NO_COLOR está definido",
     ),
-    ("column", "coluna"),
     (
         "confirm the account's email address in the Bluesky app (Settings, Account)",
         "confirme o e-mail da conta no app do Bluesky (Configurações, Conta)",
@@ -268,7 +260,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "ctrl+s send  ctrl+o attach pictures or a video  esc cancel",
         "ctrl+s enviar  ctrl+o anexar imagens ou vídeo  esc cancelar",
     ),
-    ("default", "padrão"),
     (
         "delete your own post: y confirms",
         "apagar seu post: y confirma",
@@ -276,11 +267,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("delete your post", "apagar seu post"),
     ("deleting…", "apagando…"),
     ("do it", "executar"),
-    ("download", "baixar"),
     ("downloading…", "baixando…"),
-    ("edit profile", "editar perfil"),
     ("edit your profile", "editar seu perfil"),
-    ("ended  r plays it again", "terminado  r reproduz de novo"),
     ("enter apply  esc cancel", "enter aplicar  esc cancelar"),
     ("enter chooses another folder", "enter escolhe outra pasta"),
     (
@@ -306,10 +294,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "enter next/submit  tab switch field  esc quit",
         "enter próximo/enviar  tab trocar campo  esc sair",
-    ),
-    (
-        "enter open/choose  space mark  h up  . hidden  ~ home  esc cancel",
-        "enter abrir/escolher  space marcar  h subir  . ocultos  ~ início  esc cancelar",
     ),
     ("enter opens the folder", "enter abre a pasta"),
     (
@@ -367,7 +351,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("following", "seguindo"),
     ("follows you", "segue você"),
     ("go back to the theme you had", "voltar ao tema anterior"),
-    ("hidden", "ocultos"),
     ("i continue:", "i continuar:"),
     ("i write a message", "i escrever uma mensagem"),
     ("in use", "em uso"),
@@ -400,7 +383,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "loading earlier messages…",
         "carregando mensagens anteriores…",
     ),
-    ("loading the video…", "carregando o vídeo…"),
     ("loading…", "carregando…"),
     ("log in again", "entre novamente"),
     ("log in another account", "entrar com outra conta"),
@@ -419,7 +401,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "m abre uma conversa a partir do perfil de outra pessoa",
     ),
     ("made a new post", "publicou algo novo"),
-    ("mark", "marcar"),
     (
         "mark pictures to choose together with enter",
         "marcar imagens e escolhê-las com enter",
@@ -458,7 +439,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "muted: their posts leave your lists; M on their profile unmutes",
         "silenciado: os posts somem das suas listas; M no perfil dessilencia",
     ),
-    ("my profile", "meu perfil"),
     ("new post", "novo post"),
     ("next / log in", "próximo / entrar"),
     ("next / previous tab", "próxima / anterior aba"),
@@ -491,8 +471,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("now @{}", "agora @{}"),
     ("off", "desativado"),
     ("on", "ativado"),
-    ("open / choose", "abrir / escolher"),
-    ("open in browser", "abrir no navegador"),
     ("open it in the web browser", "abrir no navegador"),
     (
         "open its link in the web browser",
@@ -553,7 +531,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("pictures: {}", "imagens: {}"),
     ("play the video again", "reproduzir o vídeo de novo"),
-    ("playing (no sound)", "reproduzindo (sem som)"),
     ("post deleted", "post apagado"),
     (
         "post keys act on the column's post",
@@ -582,7 +559,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "preview the next / previous theme",
         "prévia do próximo / anterior tema",
     ),
-    ("previous / next", "anterior / próxima"),
     ("previous / next picture", "imagem anterior / próxima"),
     ("profile updated", "perfil atualizado"),
     (
@@ -613,11 +589,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "relido a cada 15 s enquanto visível",
     ),
     ("read further back / forward", "ler mais para trás / frente"),
-    ("refresh", "atualizar"),
     ("refresh the current view", "atualizar a visão atual"),
     ("refreshing…", "atualizando…"),
-    ("reload", "recarregar"),
-    ("remove", "remover"),
     ("remove picture", "remover imagem"),
     ("remove the attachment", "remover o anexo"),
     (
@@ -627,7 +600,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("remove your like", "remover sua curtida"),
     ("remove your repost", "remover seu repost"),
     ("removed your verification", "removeu sua verificação"),
-    ("replay", "repetir"),
     ("replied to you", "respondeu você"),
     ("reply", "responder"),
     ("reply sent", "resposta enviada"),
@@ -650,21 +622,18 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "run `bsky logout --all` to discard it and log in again",
         "execute `bsky logout --all` para descartá-lo e entre novamente",
     ),
-    ("save", "salvar"),
     (
         "save it in the download folder",
         "salvar na pasta de downloads",
     ),
     ("saved {}", "salvo {}"),
     ("saving…", "salvando…"),
-    ("scroll", "rolar"),
     ("search posts or accounts", "buscar posts ou contas"),
     (
         "search, then move through the results",
         "buscar e percorrer os resultados",
     ),
     ("searching…", "buscando…"),
-    ("send", "enviar"),
     (
         "send the post / save the profile",
         "enviar o post / salvar o perfil",
@@ -679,7 +648,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "set {}, or Browser on the settings screen (s on your Profile tab), to the program that opens links",
         "defina {}, ou Navegador na tela de configurações (s na sua aba Perfil), como o programa que abre links",
     ),
-    ("settings", "configurações"),
     (
         "settings: theme, pictures, folders",
         "configurações: tema, imagens, pastas",
@@ -694,7 +662,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "still waiting for the server…",
         "ainda aguardando o servidor…",
     ),
-    ("stop writing", "parar de escrever"),
     ("switch field", "trocar campo"),
     ("switching to @{}…", "trocando para @{}…"),
     (
@@ -737,7 +704,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "the message is {} characters; the limit is {}",
         "a mensagem tem {} caracteres; o limite é {}",
     ),
-    ("the player stopped", "o player parou"),
     ("the post is empty", "o post está vazio"),
     (
         "the post is {} bytes; the limit is {} (emoji take up to 25 bytes each)",
@@ -831,10 +797,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "este terminal não pode exibi-las",
     ),
     (
-        "this terminal cannot show video",
-        "este terminal não pode exibir vídeo",
-    ),
-    (
         "this video is not H.264 (stream type 0x{}), which bsky cannot decode",
         "este vídeo não é H.264 (tipo de fluxo 0x{}), que o bsky não consegue decodificar",
     ),
@@ -849,7 +811,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("unmute them", "dessilenciar"),
     ("unmuted", "dessilenciado"),
-    ("up", "subir"),
     ("use", "usar"),
     ("use it and remember it", "usar e lembrar"),
     ("use the selected account", "usar a conta selecionada"),
@@ -865,7 +826,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "view the post's pictures or video",
         "ver imagens ou vídeo do post",
     ),
-    ("write", "escrever"),
     (
         "write a message; enter sends it",
         "escrever mensagem; enter envia",
@@ -959,7 +919,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{}: cannot reach the server: {}",
         "{}: não foi possível contatar o servidor: {}",
     ),
-    ("{}; showing its thumbnail", "{}; mostrando a miniatura"),
     ("{}; x goes back to the default", "{}; x volta ao padrão"),
     ("✓ following", "✓ seguindo"),
     (

@@ -4,16 +4,11 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
     ("Notifications", "通知"),
     ("Profile", "プロフィール"),
     ("Chat", "チャット"),
-    ("back", "戻る"),
     (" · Loading…", " · 読み込み中…"),
     ("1 Home", "1 ホーム"),
     ("2 Notifications", "2 通知"),
     ("3 Profile", "3 プロフィール"),
     ("4 Chat", "4 チャット"),
-    (
-        "? help   / search   1–4 tabs   j k move   tab next tab   n post   r reply   l like   b repost   v thread   c copy   s settings   T themes   q quit",
-        "? ヘルプ   / 検索   1–4 タブ   j k 移動   tab タブ   n 投稿   r 返信   l リアクション   b リポスト   v スレッド   c コピー   s 設定   T テーマ   q 終了",
-    ),
     ("Actions", "操作一覧"),
     (
         "Add account: name JSON · enter",
@@ -131,16 +126,8 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
         "edit own profile / reaction",
         "自分のプロフィール編集 / リアクション",
     ),
-    (
-        "enter choose  space mark  h up  . hidden  esc cancel",
-        "enter 選択  space マーク  h 親へ  . 隠しファイル  esc 中止",
-    ),
     ("enter opens the folder", "enter でフォルダーを開く"),
     ("first / last note", "最初 / 最後のノート"),
-    (
-        "h l previous / next   d save   r replay   esc close",
-        "h l 前 / 次   d 保存   r 再生   esc 閉じる",
-    ),
     ("help / close", "ヘルプ / 閉じる"),
     (
         "j k move   enter choose   esc close",
@@ -186,7 +173,6 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
     ),
     ("quote / reveal content warning", "引用 / 閲覧注意を開く"),
     ("reaction / deletion request", "リアクション / 取消要求"),
-    ("refresh", "再読み込み"),
     ("relays", "リレー"),
     ("repost", "リポスト"),
     ("reset the selected setting", "選択中の設定を初期化"),

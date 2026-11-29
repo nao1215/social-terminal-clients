@@ -2549,14 +2549,14 @@ scenarios:
                 stable_for: 300ms
             - send: " "
             - expect_screen:
-                contains: ["1/1", "山の頂上", "d download"]
+                contains: ["1/1", "山の頂上", "d save"]
                 # The same picture, now full screen.
                 images: { contains: [ { width: 520, height: 520 } ] }
             - send: { key: esc }
             # Back on the timeline before quitting.
             - expect_screen:
                 contains: "Bob's photo"
-                not_contains: "d download"
+                not_contains: "d save"
             - send: q
       - assert:
           exit_code: 0

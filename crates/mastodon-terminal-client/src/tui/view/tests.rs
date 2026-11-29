@@ -93,7 +93,7 @@ fn the_home_timeline_draws_its_tabs_status_and_keys() {
         "おはよう 👨‍👩‍👧 🇯🇵",
         "☆ 5   ⟳ 1   ↩ 0",
         "? help",
-        "/ search  j k move  tab next tab",
+        "j k move  . actions  space view",
     ] {
         assert!(s.contains(want), "{want:?} not in\n{s}");
     }
@@ -502,7 +502,7 @@ fn search_box_results_title_empty_message_and_cancel_in_both_languages() {
             "Search · Posts",
             "Enter search  Ctrl+T posts/accounts  Esc cancel",
             "1 Home › Search: rust",
-            "Esc back to timeline",
+            "/ search",
             "No results for \"rust\"",
         ),
         (
@@ -510,7 +510,7 @@ fn search_box_results_title_empty_message_and_cancel_in_both_languages() {
             "検索 · 投稿",
             "Enter で検索  Ctrl+T 投稿/アカウント  Esc キャンセル",
             "1 ホーム › 検索: rust",
-            "Esc タイムラインに戻る",
+            "/ 検索",
             "「rust」の検索結果はありません",
         ),
     ] {
@@ -578,7 +578,7 @@ fn cancel_search_box_preserves_scroll_at_the_bottom_of_a_short_screen() {
 }
 
 #[test]
-fn search_hints_share_labels_order_and_one_account_profile_entry() {
+fn search_results_use_the_common_list_hints() {
     for lang in [crate::i18n::Lang::En, crate::i18n::Lang::Ja] {
         crate::i18n::set(lang);
         for accounts in [false, true] {
@@ -586,7 +586,10 @@ fn search_hints_share_labels_order_and_one_account_profile_entry() {
             app.search.back = Some(app.tab);
             app.search.tab = app.tab;
             app.search.result_accounts = accounts;
-            let expected = terminal_kit::view::search_result_hints(accounts, lang);
+            let expected: Vec<_> = terminal_kit::hints::list(false)
+                .into_iter()
+                .map(|(k, v)| (k, crate::i18n::t(v)))
+                .collect();
             assert_eq!(crate::tui::keys::hints(&app), expected);
             let rendered = screen(&mut app, 160, 24);
             for (key, word) in expected {
