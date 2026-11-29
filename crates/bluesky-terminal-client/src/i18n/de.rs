@@ -1,6 +1,10 @@
 //! Translations into German, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "save all media of the post",
+        "Medien des Beitrags speichern",
+    ),
     ("open the search box", "Suchfeld öffnen"),
     (
         "Play videos in the timeline",
@@ -172,14 +176,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "cannot determine the config directory",
         "das Konfigurationsverzeichnis kann nicht bestimmt werden",
-    ),
-    (
-        "cannot download {}: HTTP {}",
-        "{} kann nicht heruntergeladen werden: HTTP {}",
-    ),
-    (
-        "cannot download {}: {}",
-        "{} kann nicht heruntergeladen werden: {}",
     ),
     (
         "cannot load the video: HTTP {}",
@@ -646,7 +642,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "save it in the download folder",
         "im Download-Ordner speichern",
     ),
-    ("saved {}", "{} gespeichert"),
+    ("saved {} in {}", "{} in {} gespeichert"),
     ("saving…", "wird gespeichert…"),
     ("search posts or accounts", "Beiträge oder Konten suchen"),
     (
@@ -758,10 +754,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "the video download stopped",
         "der Video-Download wurde abgebrochen",
-    ),
-    (
-        "the video is larger than {} MB",
-        "das Video ist größer als {} MB",
     ),
     (
         "the video is larger than what is left of today's upload allowance",
@@ -1004,4 +996,36 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} ist eine Datei, kein Ordner",
     ),
     ("cannot make {}: {}", "{} kann nicht angelegt werden: {}"),
+    (
+        "saved lower HLS variant {}",
+        "HLS-Variante mit geringerer Qualität {} gespeichert",
+    ),
+    (
+        "the download exceeds the {} MB limit; use bsky download --max-size MB to save a larger file",
+        "der Download überschreitet das Limit von {} MB; mit bsky download --max-size MB lässt sich eine größere Datei speichern",
+    ),
+    (
+        "download request timed out",
+        "Zeitüberschreitung bei der Download-Anfrage",
+    ),
+    (
+        "download connection was reset",
+        "die Download-Verbindung wurde zurückgesetzt",
+    ),
+    (
+        "download request failed",
+        "die Download-Anfrage ist fehlgeschlagen",
+    ),
+    (
+        "post {}, file {}, variant {}: {}",
+        "Beitrag {}, Datei {}, Variante {}: {}",
+    ),
+    ("{} bit/s", "{} Bit/s"),
+    ("master playlist", "Master-Wiedergabeliste"),
+    ("media playlist", "Medien-Wiedergabeliste"),
+    ("segment {} of {}: {}", "Segment {} von {}: {}"),
+    (
+        "--info and --max-size require --download or -o",
+        "--info und --max-size benötigen --download oder -o",
+    ),
 ];

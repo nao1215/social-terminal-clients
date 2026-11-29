@@ -49,14 +49,14 @@ fn own_media(embed: Option<&Embed>) -> Vec<Media> {
     }
 }
 
-fn file(m: &Media) -> Value {
+fn file(m: &Media, mime: Option<&str>) -> Value {
     match m {
         Media::Image {
             url, thumb, alt, ..
         } => json!({
             "id": null,
             "type": "image",
-            "mime": null,
+            "mime": mime,
             "url": url,
             "previewUrl": (!thumb.is_empty()).then_some(thumb),
             "description": (!alt.is_empty()).then_some(alt),
@@ -69,7 +69,7 @@ fn file(m: &Media) -> Value {
         } => json!({
             "id": null,
             "type": "video",
-            "mime": null,
+            "mime": mime,
             "url": playlist,
             "previewUrl": thumbnail,
             "description": (!alt.is_empty()).then_some(alt),
@@ -98,7 +98,16 @@ fn post_with(p: &Post, counts: Option<(u64, u64, u64)>) -> Value {
         .created_at
         .filter(|t| !t.is_empty())
         .unwrap_or_else(|| p.indexed_at.clone());
-    let files: Vec<Value> = own_media(p.embed.as_ref()).iter().map(file).collect();
+    let files: Vec<Value> = own_media(p.embed.as_ref())
+        .iter()
+        .enumerate()
+        .map(|(index, m)| {
+            file(
+                m,
+                crate::download::blob(p, index).and_then(|b| b["mimeType"].as_str()),
+            )
+        })
+        .collect();
     json!({
         "id": p.uri,
         "url": p.web_url(),
@@ -260,6 +269,15 @@ mod tests {
 
     // The post of every command has the keys msky and mstdn print; a
     // quote's pictures are its own, and the post it quotes is named.
+    #[test]
+    fn files_include_original_blob_mime() {
+        let p = a_post(json!({
+            "record": {"embed": {"$type":"app.bsky.embed.images", "images":[{"image":{"ref":{"$link":"cid"},"mimeType":"image/png"}}]}},
+            "embed": {"$type":"app.bsky.embed.images#view", "images":[{"fullsize":"https://invalid.test/a", "thumb":"", "alt":""}]}
+        }));
+        assert_eq!(post(&p)["files"][0]["mime"], "image/png");
+    }
+
     #[test]
     fn a_post_has_the_shape_every_client_prints() {
         let p = a_post(json!({

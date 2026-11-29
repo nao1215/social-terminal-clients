@@ -107,6 +107,16 @@ All four keep several accounts. `-a` picks one for a run (`-a alice.example` for
 
 ## Commands
 
+`bsky download POST...`, `mstdn download STATUS`, and `nstr download NOTE` save attachments as `<author>-<post id>-<n>.<ext>`, starting at 1. Names use portable ASCII: Bluesky uses the handle and record key, Mastodon uses the account (`@` becomes `_`) and status ID, and Nostr uses the first 12 characters of the npub and first 12 hex characters of the event ID. Identical bytes reuse the existing path; different content uses `stem-2.ext`, `stem-3.ext`, and so on. Text output prints paths; `--json` includes `existing: true` for reused files.
+
+Use `-o DIR` to choose a folder and `--info` to save `<author>-<post id>.json` with the URI/URL, author, creation time and text. `bsky author` and `mstdn author` accept `--download`, `-o`, `--filter video` and `--info`; Bluesky also accepts a directory directly after `--download`. `bsky download -` reads one post URL or URI per stdin line and can be combined with post arguments.
+
+Bluesky downloads original pictures and video blobs from the author's PDS, resolving `did:plc` or `did:web`. If the original cannot be retrieved, it falls back to CDN pictures or the highest-bandwidth HLS variant as `.ts`. The full-screen `d` key saves all attachments of the selected post in these three clients, with the same naming and reuse policy and no info file; Bluesky's viewer saves the displayed attachment. Bluesky JSON files carry the blob MIME type when available, and Mastodon derives it from the attachment kind and URL extension.
+
+Bluesky tries the original blob first, then HLS variants in descending bandwidth order, using resolution to break ties. HLS playlists and segments retry HTTP 429, 500, 502, 503, 504, timeouts and connection resets up to three attempts, waiting 0.5 and 1 second. A failed or oversized variant falls back to the next lower quality. CLI fallback notices go to stderr in text and JSON modes; JSON includes `variant` (resolution, or bandwidth when no resolution is listed; null for original blobs and direct media playlists). The full-screen client shows the same fallback notice. Failures identify the post, file number, variant and failed segment without exposing signed segment URLs.
+
+The default Bluesky download limit is 200 MB per file (1 MB = 1,048,576 bytes), including the original blob and joined HLS segments. `bsky download POST --max-size 500` and `bsky author ACTOR --download --max-size 500` change it for that command; values must be integers from 1 to 4096. The full-screen `d` uses 200 MB and suggests `bsky download --max-size MB` when a larger file cannot be saved.
+
 The four clients share command names and options: `-n` sets how many to print (20 by default), `--json` prints one JSON object per line, and `--help` lists the rest. These outputs come from each client's `doc/demo-server.py`, which serves made-up posts on 127.0.0.1.
 
 ```console

@@ -16,6 +16,7 @@ categories = ["command-line-interface"]
 test-support = []
 
 [dependencies]
+tempfile.workspace = true
 url = "2"
 tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }
 serde.workspace = true
@@ -43,7 +44,6 @@ signal-hook = "0.3"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_Threading"] }
 
 [dev-dependencies]
-tempfile.workspace = true
 proptest.workspace = true
 rstest.workspace = true
 

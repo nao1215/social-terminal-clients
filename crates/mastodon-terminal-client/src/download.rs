@@ -1,12 +1,10 @@
 //! Saving the files attached to statuses: where, under what name, and how
-//! much, as msky saves a note's. A file is never written over: each is
-//! created new, and a name that is taken gets ` (1)`, ` (2)`... as bsky's
-//! downloads do.
+//! much. Identical files are reused; different bytes get numbered names.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use terminal_kit::download::{CopyError, FileError, copy_within, create_unique_file};
+use terminal_kit::download::{CopyError, FileError, SavedFile, copy_within, save_file};
 
 use crate::api::types::Media;
 use crate::error::{Error, Result};
@@ -106,23 +104,21 @@ fn extension(kind: &str, url: &str, served: Option<&str>) -> &'static str {
         .unwrap_or("bin")
 }
 
-/// Longest status ID kept in a name, in bytes; Mastodon's are under 20.
-const MAX_STEM_BYTES: usize = 100;
+/// `<author>-<status id>-<n>`, using the shared portable naming rule.
+pub(crate) fn file_stem(author: &str, status_id: &str, n: usize) -> String {
+    format!(
+        "{}-{n}",
+        terminal_kit::download::post_stem(author, status_id)
+    )
+}
 
-/// `<status id>-<n>`: the status the file came from and its place among
-/// the status's files from 1. Only ASCII letters, digits, `-` and `_` of
-/// the ID are kept, so the name works on every system and never leaves the
-/// folder. The extension is added once the file's type is known.
-pub(crate) fn file_stem(status_id: &str, n: usize) -> String {
-    let mut stem: String = status_id
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
-        .collect();
-    stem.truncate(MAX_STEM_BYTES);
-    if stem.is_empty() {
-        stem = "status".to_string();
-    }
-    format!("{stem}-{n}")
+/// MIME derived from the API attachment kind and original URL extension.
+pub(crate) fn mime(media: &Media) -> Option<&'static str> {
+    let ext = extension(&media.kind, media.source()?, None);
+    EXTENSIONS
+        .iter()
+        .find(|(m, exts)| of_kind(&media.kind, m) && exts.contains(&ext))
+        .map(|(m, _)| *m)
 }
 
 /// Whether `url` is an http(s) address with something after the scheme.
@@ -138,9 +134,14 @@ fn megabytes(n: u64) -> u64 {
     n.div_ceil(1024 * 1024)
 }
 
-/// Save `media` in `dir` as `stem.<ext>` (or `stem (1).<ext>`...), and say
+/// Save `media` in `dir` as `stem.<ext>` (or `stem-2.<ext>`...), and say
 /// where.
-pub(crate) fn save(agent: &ureq::Agent, media: &Media, dir: &Path, stem: &str) -> Result<PathBuf> {
+pub(crate) fn save(
+    agent: &ureq::Agent,
+    media: &Media,
+    dir: &Path,
+    stem: &str,
+) -> Result<SavedFile> {
     let url = media
         .source()
         .ok_or_else(|| Error::api(format!("{stem}: the server gave no address for the file")))?;
@@ -194,7 +195,7 @@ pub(crate) fn save(agent: &ureq::Agent, media: &Media, dir: &Path, stem: &str) -
         .with_config()
         .limit(MAX_DOWNLOAD_BYTES + 1)
         .reader();
-    create_unique_file(dir, &name, |f| {
+    save_file(dir, &name, |f| {
         copy_within(&mut body, f, MAX_DOWNLOAD_BYTES)
     })
     .map_err(|e| download_error(e, dir, &name, url))
@@ -240,6 +241,20 @@ mod tests {
     use super::*;
     use rstest::rstest;
 
+    #[test]
+    fn names_include_the_remote_author_and_files_have_mime() {
+        assert_eq!(
+            file_stem("alice@remote.test", "42", 1),
+            "alice_remote.test-42-1"
+        );
+        let media = Media {
+            kind: "image".into(),
+            url: Some("http://localhost/a.png".into()),
+            ..Default::default()
+        };
+        assert_eq!(mime(&media), Some("image/png"));
+    }
+
     #[rstest]
     #[case::served_type_wins("image", "https://c.test/a.exe", Some("image/png"), "png")]
     #[case::served_with_parameters(
@@ -276,10 +291,10 @@ mod tests {
     #[case("109372", "109372-2")]
     #[case("../../etc/passwd", "etcpasswd-2")]
     #[case("a/b\\c:d", "abcd-2")]
-    #[case("", "status-2")]
-    #[case("投稿", "status-2")]
+    #[case("", "post-2")]
+    #[case("投稿", "post-2")]
     fn a_name_never_leaves_the_folder(#[case] id: &str, #[case] want: &str) {
-        assert_eq!(file_stem(id, 2), want);
+        assert_eq!(file_stem("alice", id, 2), format!("alice-{want}"));
     }
 
     #[rstest]

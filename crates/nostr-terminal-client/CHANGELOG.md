@@ -14,6 +14,7 @@ Login explains keys, remote signers and relays in English and Japanese, makes ow
 
 ### Changed
 
+- Save attachments through the shared download helper, reusing identical files and numbering different content with `-2`. Name files with the first 12 characters of the npub, first 12 hex characters of the event ID, a number from 1 and a MIME/byte-derived extension. Add `download --info` metadata sidecars, print paths in text mode and report `existing` in JSON; full-screen downloads use the same naming.
 - An empty key file in `nstr login` or the form logs in to read only with the npub you type. The name prompt and form offer an unused name (`main`, then `main-2`) and refuse a saved one before the other questions. The introduction says how to get the nsec from the Nostr app you use and where to copy relays from, and a bunker asks for your account's npub rather than the bunker's key.
 
 - The first start and `a` in Accounts open a login form with the same fields in place of the JSON editor. A pasted secret key is refused, and the account's npub is shown in the header when the profile has no name.

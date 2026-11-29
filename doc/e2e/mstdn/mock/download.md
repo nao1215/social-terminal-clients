@@ -30,12 +30,12 @@ mstdn download 301 --host ${api.url}
 #### Then
 - after `mstdn download 300 -o 写真 --host ${api.url}`:
   - exit code is `0`
-  - stdout matches `/^写真[/\\]299-1\.png\n写真[/\\]299-2\.mp4\n$/`
-  - file `写真/299-1.png` is byte-identical to `want/photo.png`
-  - file `写真/299-2.mp4` is byte-identical to `want/clip.mp4`
+  - stdout matches `/^写真[/\\]bob_far.test-299-1\.png\n写真[/\\]bob_far.test-299-2\.mp4\n$/`
+  - file `写真/bob_far.test-299-1.png` is byte-identical to `want/photo.png`
+  - file `写真/bob_far.test-299-2.mp4` is byte-identical to `want/clip.mp4`
 - after `mstdn download ${api.url}/@alice/300 -o 写真 --json`:
   - exit code is `0`
-  - stdout matches `/"path":"写真(/|\\\\)299-1 \(1\)\.png","postId":"299","type":"image","url":"http://127\.0\.0\.1:[0-9]+/files/original/a\.png"/`
+  - stdout matches `/"existing":true,"path":"写真(/|\\\\)bob_far.test-299-1\.png","postId":"299","type":"image","url":"http://127\.0\.0\.1:[0-9]+/files/original/a\.png"/`
 - after `mstdn download 301 --host ${api.url}`:
   - exit code is `1`
   - stderr contains `error: ${api.url}/@alice/301 has no files`
@@ -50,13 +50,14 @@ mstdn download 301 --host ${api.url}
 #### When
 
 ```shell
-mstdn author alice --download -n 2 --host ${api.url}
+mstdn author alice --download --info -n 2 --host ${api.url}
 ```
 
 #### Then
 - exit code is `0`
-- stdout matches `/dl[/\\]12-1\.png\n$/`
-- file `dl/12-1.png` is byte-identical to `want/photo.png`
+- stdout matches `/dl[/\\]alice-12-1\.png\n$/`
+- file `dl/alice-12-1.png` is byte-identical to `want/photo.png`
+- file `dl/alice-12.json` at `$.author` equals `alice`
 
 ### Scenario: download into an unwritable directory exits 3 without a partial file
 _skipped on Windows_

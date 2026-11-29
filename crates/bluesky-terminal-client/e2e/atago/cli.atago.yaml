@@ -1891,7 +1891,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: "写真 👨‍👩‍👧/bafy1.png"
+          file: "写真 👨‍👩‍👧/alice.test-p1-1.png"
           content: "old"
       - run:
           command: bsky download https://bsky.app/profile/alice.test/post/p1 -o "${workdir}/写真 👨‍👩‍👧"
@@ -1901,15 +1901,15 @@ scenarios:
           stderr:
             empty: true
           stdout:
-            matches: '^\S.*写真 👨‍👩‍👧[/\\]bafy1 \(1\)\.png\n.*[/\\]bafy2\.png\n.*[/\\]bafy3\.png\n.*[/\\]bafy4\.png\n$'
+            matches: '^\S.*写真 👨‍👩‍👧[/\\]alice\.test-p1-1-2\.png\n.*[/\\]alice\.test-p1-2\.png\n.*[/\\]alice\.test-p1-3\.png\n.*[/\\]alice\.test-p1-4\.png\n$'
       - assert:
-          dir: { path: "写真 👨‍👩‍👧", count: 5, contains: [bafy1.png, bafy1 (1).png, bafy2.png, bafy3.png, bafy4.png] }
+          dir: { path: "写真 👨‍👩‍👧", count: 5, contains: [alice.test-p1-1.png, alice.test-p1-1-2.png, alice.test-p1-2.png, alice.test-p1-3.png, alice.test-p1-4.png] }
       - assert:
-          file: { path: "写真 👨‍👩‍👧/bafy1.png", equals: "old" }
+          file: { path: "写真 👨‍👩‍👧/alice.test-p1-1.png", equals: "old" }
       - assert:
-          image: { path: "写真 👨‍👩‍👧/bafy1 (1).png", width: 120, height: 90 }
+          image: { path: "写真 👨‍👩‍👧/alice.test-p1-1-2.png", width: 120, height: 90 }
       - assert:
-          image: { path: "写真 👨‍👩‍👧/bafy4.png", width: 120, height: 90 }
+          image: { path: "写真 👨‍👩‍👧/alice.test-p1-4.png", width: 120, height: 90 }
       - assert:
           mock: { name: api, path: /xrpc/app.bsky.feed.getPosts, query: { name: uris, equals: "at://did:plc:alice/app.bsky.feed.post/p1" } }
       # Again, into the download folder, with --json: one object a file,
@@ -1923,9 +1923,9 @@ scenarios:
       - assert:
           exit_code: 0
           stdout:
-            matches: '^\{"path":"[^"]*dl[/\\]+bafy1\.png","postId":"at://did:plc:alice/app\.bsky\.feed\.post/p1","type":"image","url":"http://[^"]+/img/plain/did:plc:alice/bafy1@jpeg"\}\n(\{"path":[^\n]*bafy[234]\.png","postId":[^\n]*"type":"image"[^\n]*\}\n){3}$'
+            matches: '^\{"existing":false,"path":"[^"]*dl[/\\]+alice\.test-p1-1\.png","postId":"at://did:plc:alice/app\.bsky\.feed\.post/p1","type":"image","url":"http://[^"]+/img/plain/did:plc:alice/bafy1@jpeg","variant":null\}\n(\{"existing":false,"path":[^\n]*alice\.test-p1-[234]\.png","postId":[^\n]*"type":"image"[^\n]*\}\n){3}$'
       - assert:
-          dir: { path: dl, count: 4, contains: [bafy1.png, bafy2.png, bafy3.png, bafy4.png] }
+          dir: { path: dl, count: 4, contains: [alice.test-p1-1.png, alice.test-p1-2.png, alice.test-p1-3.png, alice.test-p1-4.png] }
       - assert:
           mock: { name: api, path: "/img/plain/did:plc:alice/bafy4@jpeg", count: 2 }
 
@@ -1964,12 +1964,12 @@ scenarios:
             json:
               - { path: "$.type", equals: "video" }
               - { path: "$.url", matches: '/watch/v1/playlist\.m3u8$' }
-              - { path: "$.path", matches: 'downloads[/\\]v1\.ts$' }
+              - { path: "$.path", matches: 'downloads[/\\]alice\.test-v1-1\.ts$' }
       - assert:
-          dir: { path: downloads, count: 1, contains: [v1.ts] }
+          dir: { path: downloads, count: 1, contains: [alice.test-v1-1.ts] }
       # The one segment of the stand-in video, as it was sent.
       - assert:
-          file: { path: downloads/v1.ts, equals_file: seg0.ts }
+          file: { path: downloads/alice.test-v1-1.ts, equals_file: seg0.ts }
       - assert:
           mock: { name: api, path: /watch/v1/v/seg0.ts, count: 1 }
 
@@ -2054,9 +2054,9 @@ scenarios:
       - assert:
           exit_code: 0
           stdout:
-            matches: '^.*downloads[/\\]bafy1\.png\n.*downloads[/\\]v1\.ts\n$'
+            matches: '^.*downloads[/\\]alice\.test-p1-1\.png\n.*downloads[/\\]alice\.test-v1-1\.ts\n$'
       - assert:
-          dir: { path: downloads, count: 2, contains: [bafy1.png, v1.ts] }
+          dir: { path: downloads, count: 2, contains: [alice.test-p1-1.png, alice.test-v1-1.ts] }
       - run:
           command: bsky author alice.test -n 1 --download picked --json
           env: *env
@@ -2065,9 +2065,9 @@ scenarios:
           stdout:
             json:
               - { path: "$.postId", equals: "at://did:plc:alice/app.bsky.feed.post/p1" }
-              - { path: "$.path", matches: 'picked[/\\]bafy1\.png$' }
+              - { path: "$.path", matches: 'picked[/\\]alice\.test-p1-1\.png$' }
       - assert:
-          dir: { path: picked, count: 1, contains: [bafy1.png] }
+          dir: { path: picked, count: 1, contains: [alice.test-p1-1.png] }
 
   # As msky's: a job that announces a page checks what it would post, the
   # card included, before it posts. Nothing goes up, not even the card's

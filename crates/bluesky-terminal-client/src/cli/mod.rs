@@ -68,17 +68,39 @@ pub(crate) enum Command {
         #[arg(long, value_name = "DIR", num_args = 0..=1, action = clap::ArgAction::Set)]
         // Clap keeps an absent flag as None and a flag without DIR as an empty Vec.
         download: Option<Vec<PathBuf>>,
+        /// Save files in this folder (implies --download).
+        #[arg(short = 'o', long, value_name = "DIR")]
+        output: Option<PathBuf>,
+        /// Write post metadata beside downloaded files.
+        #[arg(long)]
+        info: bool,
+        /// Maximum file size in MB (1-4096; default 200). Lower HLS variants
+        /// are tried if a larger variant fails or exceeds this limit.
+        #[arg(long, value_name = "MB", value_parser = clap::value_parser!(u64).range(1..=crate::download::MAX_SIZE_MB))]
+        max_size: Option<u64>,
     },
-    /// Save a post's pictures and video in the download folder.
+    /// Save original pictures and videos from one or more posts.
     ///
-    /// The files are named and saved as `d` saves them in the client: a
-    /// picture full size, a video as one .ts file, and a name already taken
-    /// gets a number, so nothing is overwritten. Each saved file is printed.
+    /// Read one post URL or URI per line from stdin with `-`. Original blobs
+    /// come from the author's PDS, falling back to CDN pictures or HLS
+    /// variants, highest bandwidth first, as .ts. Files use author-post-n.ext;
+    /// identical files are reused and different content gets a number.
+    /// Transient HLS failures retry up to three times, then lower variants
+    /// are tried. Each path is printed; lower-quality notices go to stderr
+    /// and JSON includes the saved variant. The default limit is 200 MB.
     Download {
-        post: String,
+        #[arg(required = true, num_args = 1..)]
+        posts: Vec<String>,
         /// The folder to save in instead of the download folder.
         #[arg(short = 'o', long, value_name = "DIR")]
         output: Option<PathBuf>,
+        /// Write post metadata beside downloaded files.
+        #[arg(long)]
+        info: bool,
+        /// Maximum file size in MB (1-4096; default 200). Lower HLS variants
+        /// are tried if a larger variant fails or exceeds this limit.
+        #[arg(long, value_name = "MB", value_parser = clap::value_parser!(u64).range(1..=crate::download::MAX_SIZE_MB))]
+        max_size: Option<u64>,
     },
     /// A post and its replies.
     Thread { post: String },
@@ -357,8 +379,45 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             filter,
             reposts,
             download,
-        } => author(ctx, o, &actor, limit, filter, reposts, download.into()),
-        Command::Download { post, output } => download(ctx, o, &post, output),
+            output,
+            info,
+            max_size,
+        } => {
+            let mode = match (output, AuthorOutput::from(download)) {
+                (Some(dir), _) => AuthorOutput::Download {
+                    directory: Some(dir),
+                    info,
+                    max_size: max_size.unwrap_or(crate::download::DEFAULT_MAX_SIZE_MB),
+                },
+                (None, AuthorOutput::Download { directory, .. }) => AuthorOutput::Download {
+                    directory,
+                    info,
+                    max_size: max_size.unwrap_or(crate::download::DEFAULT_MAX_SIZE_MB),
+                },
+                (None, AuthorOutput::Print) if info || max_size.is_some() => {
+                    return Err(Error::new(
+                        Kind::Usage,
+                        crate::i18n::t("--info and --max-size require --download or -o"),
+                    )
+                    .with_hint("bsky author --help"));
+                }
+                _ => AuthorOutput::Print,
+            };
+            author(ctx, o, &actor, limit, filter, reposts, mode)
+        }
+        Command::Download {
+            posts,
+            output,
+            info,
+            max_size,
+        } => download(
+            ctx,
+            o,
+            &posts,
+            output,
+            info,
+            max_size.unwrap_or(crate::download::DEFAULT_MAX_SIZE_MB),
+        ),
         Command::Thread { post } => thread(ctx, o, &post),
         Command::Notifications { limit, seen } => notifications(ctx, o, limit, seen),
         Command::Search {
@@ -634,7 +693,11 @@ fn print_feed(ctx: &Ctx, out: &mut dyn Write, items: &[(Value, FeedItem)]) -> Re
 #[derive(Debug, PartialEq, Eq)]
 enum AuthorOutput {
     Print,
-    Download { directory: Option<PathBuf> },
+    Download {
+        directory: Option<PathBuf>,
+        info: bool,
+        max_size: u64,
+    },
 }
 
 impl From<Option<Vec<PathBuf>>> for AuthorOutput {
@@ -644,6 +707,8 @@ impl From<Option<Vec<PathBuf>>> for AuthorOutput {
             // Clap limits --download to at most one directory.
             Some(dirs) => Self::Download {
                 directory: dirs.into_iter().next(),
+                info: false,
+                max_size: crate::download::DEFAULT_MAX_SIZE_MB,
             },
         }
     }
@@ -668,10 +733,18 @@ fn author(
         reposts,
         limit,
     )?;
-    if let AuthorOutput::Download { directory: dir } = output {
+    if let AuthorOutput::Download {
+        directory: dir,
+        info,
+        max_size,
+    } = output
+    {
         let dir = download_dir(ctx, dir)?;
         for (_, item) in &items {
-            save_media(ctx, out, &item.post, &dir)?;
+            save_media(ctx, out, &item.post, &dir, max_size)?;
+            if info {
+                crate::download::save_info(&item.post, &dir)?;
+            }
         }
         return Ok(());
     }
@@ -752,17 +825,55 @@ fn author_feed(
     Ok(kept)
 }
 
-fn download(ctx: &Ctx, out: &mut dyn Write, post: &str, output: Option<PathBuf>) -> Result<()> {
-    let client = ctx.client()?;
-    let p = fetch_post(&client, post)?;
-    let dir = download_dir(ctx, output)?;
-    if p.embed.as_ref().is_none_or(|e| e.media().is_empty()) {
-        return Err(Error::new(
-            Kind::Usage,
-            format!("{} has no pictures or video", p.uri),
-        ));
+fn download(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    posts: &[String],
+    output: Option<PathBuf>,
+    info: bool,
+    max_size: u64,
+) -> Result<()> {
+    use std::io::BufRead;
+    let mut inputs = Vec::new();
+    for post in posts {
+        if post == "-" {
+            for line in io::stdin().lock().lines() {
+                let line = line.map_err(|e| Error::io(e.to_string()))?;
+                if !line.trim().is_empty() {
+                    inputs.push(line);
+                }
+            }
+        } else {
+            inputs.push(post.clone());
+        }
     }
-    save_media(ctx, out, &p, &dir)
+    if inputs.is_empty() {
+        return Err(
+            Error::new(Kind::Usage, "no posts to download").with_hint("bsky download --help")
+        );
+    }
+    let client = ctx.client()?;
+    let dir = download_dir(ctx, output)?;
+    for input in inputs {
+        let p = fetch_post(&client, &input).map_err(|e| {
+            if e.kind() == Kind::Usage {
+                e.with_hint("bsky download --help")
+            } else {
+                e
+            }
+        })?;
+        if p.embed.as_ref().is_none_or(|e| e.media().is_empty()) {
+            return Err(
+                Error::new(Kind::Usage, format!("{} has no pictures or video", p.uri))
+                    .with_hint("bsky download --help"),
+            );
+        }
+        save_media(ctx, out, &p, &dir, max_size)?;
+        if info {
+            crate::download::save_info(&p, &dir)?;
+        }
+    }
+    Ok(())
 }
 
 /// Where a download goes: `given`, else the client's download folder.
@@ -783,23 +894,32 @@ fn download_dir(ctx: &Ctx, given: Option<PathBuf>) -> Result<PathBuf> {
 
 /// Save every picture and video of `post` in `dir`, as the viewer's `d`
 /// saves one, printing each file as it is written.
-fn save_media(ctx: &Ctx, out: &mut dyn Write, post: &Post, dir: &std::path::Path) -> Result<()> {
+fn save_media(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    post: &Post,
+    dir: &std::path::Path,
+    max_size: u64,
+) -> Result<()> {
     let media = post
         .embed
         .as_ref()
         .map(crate::api::types::Embed::media)
         .unwrap_or_default();
-    for m in &media {
-        let path = crate::download::save(m, Some(dir))?;
+    for (index, m) in media.iter().enumerate() {
+        let saved = crate::download::save(post, m, index, Some(dir), max_size)?;
         let (kind, url) = match m {
             Media::Image { url, .. } => ("image", url),
             Media::Video { playlist, .. } => ("video", playlist),
         };
-        let shown = path.to_string_lossy();
+        if let Some(notice) = saved.fallback_notice() {
+            eprintln!("{notice}");
+        }
+        let shown = saved.path.to_string_lossy();
         if ctx.json {
             json_line(
                 out,
-                &json!({"postId": post.uri, "type": kind, "url": url, "path": shown}),
+                &json!({"postId": post.uri, "type": kind, "url": url, "path": shown, "existing": saved.existing, "variant": saved.variant}),
             )?;
         } else {
             text(out, &format!("{shown}\n"))?;
@@ -1996,6 +2116,59 @@ mod tests {
     use rstest::rstest;
 
     #[test]
+    fn download_size_option_accepts_only_bounded_positive_megabytes() {
+        use clap::Parser;
+        for command in [
+            vec!["bsky", "download", "at://did:plc:a/app.bsky.feed.post/1"],
+            vec!["bsky", "author", "alice.test", "--download"],
+        ] {
+            for (value, valid) in [
+                ("1", true),
+                ("200", true),
+                ("4096", true),
+                ("0", false),
+                ("4097", false),
+                ("-1", false),
+                ("1.5", false),
+            ] {
+                let mut args = command.clone();
+                args.extend(["--max-size", value]);
+                assert_eq!(
+                    crate::Cli::try_parse_from(args).is_ok(),
+                    valid,
+                    "{command:?}: {value}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn download_accepts_many_posts_stdin_and_info_and_author_output() {
+        use clap::Parser;
+        for args in [
+            vec![
+                "bsky",
+                "download",
+                "at://did:plc:a/app.bsky.feed.post/1",
+                "-",
+                "--info",
+            ],
+            vec![
+                "bsky",
+                "author",
+                "alice.test",
+                "-o",
+                "out",
+                "--info",
+                "--filter",
+                "video",
+            ],
+        ] {
+            assert!(crate::Cli::try_parse_from(args).is_ok());
+        }
+    }
+
+    #[test]
     fn author_download_keeps_absent_default_and_explicit_directory_distinct() {
         use clap::Parser;
 
@@ -2003,17 +2176,27 @@ mod tests {
             (vec!["bsky", "author", "alice.test"], AuthorOutput::Print),
             (
                 vec!["bsky", "author", "alice.test", "--download"],
-                AuthorOutput::Download { directory: None },
+                AuthorOutput::Download {
+                    directory: None,
+                    info: false,
+                    max_size: crate::download::DEFAULT_MAX_SIZE_MB,
+                },
             ),
             (
                 vec!["bsky", "author", "alice.test", "--download", "pictures"],
                 AuthorOutput::Download {
                     directory: Some("pictures".into()),
+                    info: false,
+                    max_size: crate::download::DEFAULT_MAX_SIZE_MB,
                 },
             ),
             (
                 vec!["bsky", "author", "alice.test", "--download", "--reposts"],
-                AuthorOutput::Download { directory: None },
+                AuthorOutput::Download {
+                    directory: None,
+                    info: false,
+                    max_size: crate::download::DEFAULT_MAX_SIZE_MB,
+                },
             ),
         ] {
             let cli = crate::Cli::try_parse_from(args).unwrap();

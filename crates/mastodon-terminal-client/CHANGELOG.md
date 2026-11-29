@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Name downloads by account, status ID and attachment number, reuse identical files, number different content with `-2`, and report `existing` in JSON. Add `--info` metadata sidecars to `download` and `author --download`. Apply the same names in the full-screen client and derive JSON file MIME types from attachment kind and URL extension.
+
 ### Fixed
 
 - The composer counts a content warning as Mastodon and `mstdn post` do, at its written length, instead of counting an address in it as a shortened link. A draft near the limit with an address in its warning was refused only in the composer.

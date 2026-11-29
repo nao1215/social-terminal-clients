@@ -163,6 +163,9 @@ pub(crate) enum Command {
         id: String,
         #[arg(short = 'o', long, default_value = ".")]
         output: PathBuf,
+        /// Write post metadata beside downloaded files.
+        #[arg(long)]
+        info: bool,
     },
     /// List saved configurations or choose the default account.
     Accounts {
@@ -564,9 +567,17 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
         Command::Upload { path, alt } => {
             Ok((vec![json!({"imeta":client.upload(&path,&alt)?})], vec![]))
         }
-        Command::Download { id, output: dir } => {
+        Command::Download {
+            id,
+            output: dir,
+            info,
+        } => {
             let note = client.note(&id)?.value;
-            Ok((media::download(&note, &dir)?, vec![]))
+            let saved = media::download(&note, &dir)?;
+            if info {
+                media::download_info(&note, &dir)?;
+            }
+            Ok((saved, vec![]))
         }
 
         Command::Chat { actor, text, count } => client.chat(

@@ -48,11 +48,11 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 - exit code is `0`
 - mock `api` received `/img/full1.png` exactly 1 time(s)
 - mock `api` received `/img/full2.png` exactly 2 time(s)
-- dir `downloads` contains `full2.png`, has 1 entry
-- image `downloads/full2.png` width 100, height 100
+- dir `downloads` contains `alice.test-p1-2.png`, has 1 entry
+- image `downloads/alice.test-p1-2.png` width 100, height 100
 
 #### Generated artifacts
-- `downloads/full2.png`
+- `downloads/alice.test-p1-2.png`
 
 ### Scenario: d saves a picture as what it is and refuses what is not a picture
 #### Given
@@ -74,11 +74,11 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 
 #### Then
 - exit code is `0`
-- dir `downloads` contains `setup.png`, has 1 entry
-- image `downloads/setup.png` width 100, height 100
+- dir `downloads` contains `alice.test-x1-1.png`, has 1 entry
+- image `downloads/alice.test-x1-1.png` width 100, height 100
 
 #### Generated artifacts
-- `downloads/setup.png`
+- `downloads/alice.test-x1-1.png`
 
 ### Scenario: by default selection switches inline videos and restores their thumbnails
 #### Given
@@ -242,7 +242,7 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 - exit code is `0`
 - mock `api` received `/watch/v1/playlist.m3u8` exactly 3 time(s)
 - mock `api` received `/watch/v1/v/seg0.ts` exactly 3 time(s)
-- dir `downloads` contains `v1.ts`, has 1 entry
+- dir `downloads` contains `alice.test-v1-1.ts`, has 1 entry
 - mock `api` received `/watch/v1/v/video.m3u8`
 
 ### Scenario: inline video read-ahead removes all three network waits on selection
@@ -512,11 +512,11 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 
 #### Then
 - exit code is `0`
-- dir `home/Downloads/bsky` contains `full.png`, has 1 entry
-- image `home/Downloads/bsky/full.png` width 100, height 100
+- dir `home/Downloads/bsky` contains `alice.test-p9-1.png`, has 1 entry
+- image `home/Downloads/bsky/alice.test-p9-1.png` width 100, height 100
 
 #### Generated artifacts
-- `home/Downloads/bsky/full.png`
+- `home/Downloads/bsky/alice.test-p9-1.png`
 
 ### Scenario: a download folder chosen on the settings screen is where d saves
 #### Given
@@ -559,13 +559,13 @@ the folder to choose
 
 #### Then
 - exit code is `0`
-- dir `first-写真👨‍👩‍👧` contains `full.png`
-- image `first-写真👨‍👩‍👧/full.png` width 100, height 100
+- dir `first-写真👨‍👩‍👧` contains `alice.test-p9-1.png`
+- image `first-写真👨‍👩‍👧/alice.test-p9-1.png` width 100, height 100
 - dir `first` has 1 entry
 - file `cfg/settings.json` at `$.download_dir` matches `/first-写真👨‍👩‍👧$/`; at `$.theme` equals `nord`
 
 #### Generated artifacts
-- `first-写真👨‍👩‍👧/full.png`
+- `first-写真👨‍👩‍👧/alice.test-p9-1.png`
 
 ### Scenario: a folder made in the folder chooser becomes the download folder
 #### Given
@@ -601,6 +601,6 @@ the folder settings.json names
 
 #### Then
 - exit code is `0`
-- dir `saved/写真 🏔️👨‍👩‍👧` contains `full.png`, has 1 entry
+- dir `saved/写真 🏔️👨‍👩‍👧` contains `alice.test-p9-1.png`, has 1 entry
 - dir `saved` has 2 entries
 - file `cfg/settings.json` at `$.download_dir` matches `/saved[/\\]写真 🏔️👨‍👩‍👧$/`

@@ -258,3 +258,97 @@ fn sync_runs_after_the_writer_and_is_skipped_after_failure() {
         }
     ));
 }
+
+#[test]
+fn identical_downloads_reuse_the_original_and_numbered_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let save = |bytes: &[u8]| {
+        save_file(dir.path(), "alice-post-1.png", |f| {
+            f.write_all(bytes).map_err(CopyError::Write)
+        })
+        .unwrap()
+    };
+    let first = save(b"original");
+    assert!(!first.existing);
+    let again = save(b"original");
+    assert!(again.existing);
+    assert_eq!(again.path, first.path);
+    let second = save(b"different");
+    assert_eq!(second.path, dir.path().join("alice-post-1-2.png"));
+    let third = save(b"third");
+    assert_eq!(third.path, dir.path().join("alice-post-1-3.png"));
+    assert_eq!(save(b"different").path, second.path);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 3);
+}
+
+#[test]
+fn post_names_are_bounded_safe_ascii() {
+    assert_eq!(post_stem("alice.test", "p1"), "alice.test-p1");
+    assert_eq!(post_stem("alice@remote.test", "42"), "alice_remote.test-42");
+    assert_eq!(post_stem("../写真", "../"), "author-post");
+    assert!(!post_stem("CON", "1").starts_with("CON."));
+    assert!(post_stem(&"a".repeat(300), &"b".repeat(300)).len() <= 201);
+}
+
+#[test]
+fn completed_downloads_are_published_once_under_concurrency() {
+    let dir = tempfile::tempdir().unwrap();
+    let barrier = std::sync::Barrier::new(8);
+    std::thread::scope(|scope| {
+        let jobs: Vec<_> = (0..8)
+            .map(|_| {
+                let barrier = &barrier;
+                let dir = dir.path();
+                scope.spawn(move || {
+                    save_file(dir, "same.bin", |f| {
+                        barrier.wait();
+                        f.write_all(&[42; 131_073]).map_err(CopyError::Write)
+                    })
+                    .unwrap()
+                })
+            })
+            .collect();
+        let saved: Vec<_> = jobs.into_iter().map(|job| job.join().unwrap()).collect();
+        assert_eq!(saved.iter().filter(|s| !s.existing).count(), 1);
+        assert!(saved.iter().all(|s| s.path == dir.path().join("same.bin")));
+    });
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn failed_downloads_leave_existing_content_and_no_temporary_file() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("a.bin"), b"old").unwrap();
+    let error = save_file(dir.path(), "a.bin", |f| {
+        f.write_all(b"partial").map_err(CopyError::Write)?;
+        Err(CopyError::Limit(7))
+    })
+    .unwrap_err();
+    assert!(matches!(
+        error,
+        FileError::Failed {
+            cause: CopyError::Limit(7),
+            cleanup: None,
+            ..
+        }
+    ));
+    assert_eq!(std::fs::read(dir.path().join("a.bin")).unwrap(), b"old");
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn deduplication_never_reuses_a_symlink_or_directory() {
+    let dir = tempfile::tempdir().unwrap();
+    let outside = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(outside.path(), b"same").unwrap();
+    std::os::unix::fs::symlink(outside.path(), dir.path().join("a.png")).unwrap();
+    std::fs::create_dir(dir.path().join("a-2.png")).unwrap();
+    let result = save_file(dir.path(), "a.png", |f| {
+        f.write_all(b"same").map_err(CopyError::Write)
+    })
+    .unwrap();
+    assert_eq!(result.path, dir.path().join("a-3.png"));
+    assert!(!result.existing);
+    assert_eq!(std::fs::read(outside.path()).unwrap(), b"same");
+}

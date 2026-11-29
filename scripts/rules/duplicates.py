@@ -80,6 +80,12 @@ client-owned MIME tables and diagnostic adapters, plus existing URL-policy and
 folder-selection tests whose fingerprints shifted when cleanup tests moved.
 The adapters retain each client's message text and error classification.
 
+Original downloads share content reuse and filename construction in terminal-kit.
+The existing startup error handling has new fingerprints after adding the
+command-specific download help hint; the adjacent Mastodon URL-refusal test
+also shifted. These remain client error policy and protocol tests, without
+adding a shared public API for CLI startup or test-only assertions.
+
 Needs npx (Node.js). Usage: duplicates.py [--update]
 """
 

@@ -1,6 +1,10 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "save all media of the post",
+        "選択した投稿のメディアをすべて保存",
+    ),
     ("open the search box", "検索ボックスを開く"),
     ("Play videos in the timeline", "タイムラインで動画を再生"),
     (
@@ -161,11 +165,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "cannot determine the config directory",
         "設定ディレクトリを特定できません",
     ),
-    (
-        "cannot download {}: HTTP {}",
-        "{} をダウンロードできません: HTTP {}",
-    ),
-    ("cannot download {}: {}", "{} をダウンロードできません: {}"),
     (
         "cannot load the video: HTTP {}",
         "動画を読み込めません: HTTP {}",
@@ -586,7 +585,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "`bsky logout --all` を実行して破棄し、もう一度ログインしてください",
     ),
     ("save it in the download folder", "ダウンロード先に保存"),
-    ("saved {}", "{} を保存しました"),
+    ("saved {} in {}", "{} を {} に保存しました"),
     ("saving…", "保存中…"),
     ("search posts or accounts", "投稿やアカウントを検索"),
     (
@@ -692,10 +691,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "the video download stopped",
         "動画のダウンロードが止まりました",
-    ),
-    (
-        "the video is larger than {} MB",
-        "動画が {} MB を超えています",
     ),
     (
         "the video is larger than what is left of today's upload allowance",
@@ -926,4 +921,33 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} はファイルで、フォルダではありません",
     ),
     ("cannot make {}: {}", "{} を作れません: {}"),
+    (
+        "saved lower HLS variant {}",
+        "下位の HLS 画質 {} で保存しました",
+    ),
+    (
+        "the download exceeds the {} MB limit; use bsky download --max-size MB to save a larger file",
+        "ダウンロードが上限の {} MB を超えています。大きいファイルを保存するには bsky download --max-size MB を使ってください",
+    ),
+    (
+        "download request timed out",
+        "ダウンロード要求がタイムアウトしました",
+    ),
+    (
+        "download connection was reset",
+        "ダウンロード中に接続がリセットされました",
+    ),
+    ("download request failed", "ダウンロード要求に失敗しました"),
+    (
+        "post {}, file {}, variant {}: {}",
+        "投稿 {}、ファイル {}、画質 {}: {}",
+    ),
+    ("{} bit/s", "{} bit/s"),
+    ("master playlist", "マスタープレイリスト"),
+    ("media playlist", "メディアプレイリスト"),
+    ("segment {} of {}: {}", "セグメント {} / {}: {}"),
+    (
+        "--info and --max-size require --download or -o",
+        "--info と --max-size には --download または -o が必要です",
+    ),
 ];

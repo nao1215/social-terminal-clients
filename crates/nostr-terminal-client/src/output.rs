@@ -253,6 +253,9 @@ fn dry_run_text(value: &Value) -> String {
 }
 
 pub(crate) fn text(value: &Value) -> String {
+    if let Some(path) = value["path"].as_str() {
+        return format!("{path}\n");
+    }
     if value["action"] == "post" && value["dryRun"] == true {
         return dry_run_text(value);
     }
@@ -292,7 +295,7 @@ pub(crate) fn emit(out: &mut dyn Write, value: &Value, json: bool, first: bool) 
     } else {
         let raw = text(value);
         let drawn = terminal_kit::text::drawable(&raw);
-        let text = if first {
+        let text = if first || value["path"].is_string() {
             drawn.into_owned()
         } else {
             format!("\n{drawn}")

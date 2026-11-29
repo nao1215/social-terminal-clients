@@ -44,6 +44,7 @@ pub(crate) const HELP: &[Section] = &[
         title: n!("Posts"),
         keys: &[
             ("n", n!("new post")),
+            ("d", n!("save all media of the post")),
             ("r", n!("reply to the selected post")),
             ("l", n!("like / remove like")),
             ("b", n!("repost / remove repost")),
@@ -372,6 +373,9 @@ pub(crate) fn actions(app: &App) -> Vec<Hint> {
         v.push(("o", n!("open its link in the web browser")));
         v.push(("v", n!("open the thread")));
         v.push(("c", n!("copy its address")));
+        if post.embed.as_ref().is_some_and(|e| !e.media().is_empty()) {
+            v.push(("d", n!("save all media of the post")));
+        }
     } else if app.subject_shown().is_some() {
         // A like or a repost: these keys act on the post it is about.
         v.push((

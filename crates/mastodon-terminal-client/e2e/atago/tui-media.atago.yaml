@@ -22,7 +22,7 @@ scenarios:
     steps:
       - fixture: { file: want/photo.png, from: testdata/photo.png }
       - fixture: { file: want/clip.mp4, from: testdata/clip.mp4 }
-      - fixture: { file: dl/media1-1.png, content: original }
+      - fixture: { file: dl/alice-media1-1.png, content: original }
       - pty:
           command: mstdn --host ${api.url}
           graphics: kitty
@@ -44,9 +44,9 @@ scenarios:
             - expect_screen: { contains: "Pictures and video" }
             - send: q
       - assert: { exit_code: 0 }
-      - assert: { file: { path: dl/media1-1.png, contains: original } }
-      - assert: { file: { path: "dl/media1-1 (1).png", equals_file: want/photo.png } }
-      - assert: { file: { path: dl/media1-2.mp4, equals_file: want/clip.mp4 } }
+      - assert: { file: { path: dl/alice-media1-1.png, contains: original } }
+      - assert: { file: { path: "dl/alice-media1-1-2.png", equals_file: want/photo.png } }
+      - assert: { file: { path: dl/alice-media1-2.mp4, equals_file: want/clip.mp4 } }
       - assert: { dir: { path: cache/images, min_count: 1 } }
       - assert: { mock: { name: api, path: /photo.png } }
       - assert: { mock: { name: api, path: /clip.mp4 } }

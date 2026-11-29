@@ -13,7 +13,10 @@ app-passwords revoke
 author
 author --download
 author --filter
+author --info
 author --limit (-n)
+author --max-size
+author --output (-o)
 author --reposts
 block
 blocks
@@ -22,6 +25,8 @@ chat
 chat --limit (-n)
 delete
 download
+download --info
+download --max-size
 download --output (-o)
 feed
 feed --limit (-n)

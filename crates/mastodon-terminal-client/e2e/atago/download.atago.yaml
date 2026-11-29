@@ -36,22 +36,22 @@ scenarios:
           exit_code: 0
           # The paths are the system's: `\` between the parts on Windows.
           stdout:
-            matches: '^写真[/\\]299-1\.png\n写真[/\\]299-2\.mp4\n$'
+            matches: '^写真[/\\]bob_far.test-299-1\.png\n写真[/\\]bob_far.test-299-2\.mp4\n$'
       - assert:
           file:
-            path: 写真/299-1.png
+            path: 写真/bob_far.test-299-1.png
             equals_file: want/photo.png
       - assert:
           file:
-            path: 写真/299-2.mp4
+            path: 写真/bob_far.test-299-2.mp4
             equals_file: want/clip.mp4
-      # Again: the files there are kept, and the new ones take the next name.
+      # Again: identical files reuse the paths and report existing: true.
       - run:
           command: mstdn download ${api.url}/@alice/300 -o 写真 --json
       - assert:
           exit_code: 0
           stdout:
-            matches: '"path":"写真(/|\\\\)299-1 \(1\)\.png","postId":"299","type":"image","url":"http://127\.0\.0\.1:[0-9]+/files/original/a\.png"'
+            matches: '"existing":true,"path":"写真(/|\\\\)bob_far.test-299-1\.png","postId":"299","type":"image","url":"http://127\.0\.0\.1:[0-9]+/files/original/a\.png"'
       - run:
           command: mstdn download 301 --host ${api.url}
           env:
@@ -74,16 +74,20 @@ scenarios:
           - { method: GET, path: /files/a.png, body_file: testdata/photo.png, header: { Content-Type: image/png } }
     steps:
       - run:
-          command: mstdn author alice --download -n 2 --host ${api.url}
+          command: mstdn author alice --download --info -n 2 --host ${api.url}
           env:
             MSTDN_DOWNLOAD_DIR: ${workdir}/dl
       - assert:
           exit_code: 0
           stdout:
-            matches: 'dl[/\\]12-1\.png\n$'
+            matches: 'dl[/\\]alice-12-1\.png\n$'
       - fixture: { file: want/photo.png, from: testdata/photo.png }
       - assert:
-          file: { path: dl/12-1.png, equals_file: want/photo.png }
+          file: { path: dl/alice-12-1.png, equals_file: want/photo.png }
+      - assert:
+          file:
+            path: dl/alice-12.json
+            json: { path: '$.author', equals: alice }
 
   # Windows chmod does not remove directory write access; this requires POSIX permission bits.
   - name: download into an unwritable directory exits 3 without a partial file

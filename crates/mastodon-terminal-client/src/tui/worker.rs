@@ -132,6 +132,7 @@ pub(crate) enum Job {
     },
     /// Save the original attachments using the command's naming policy.
     Download {
+        author: String,
         directory: Option<String>,
         id: String,
         files: Vec<Media>,
@@ -416,10 +417,11 @@ pub(crate) fn run(job: Job, client: &Client) -> Event {
             result: profile(client, id.as_deref(), max_id.as_deref()),
         },
         Job::Download {
+            author,
             id,
             files,
             directory,
-        } => Event::Downloaded(download(&id, &files, directory)),
+        } => Event::Downloaded(download(&author, &id, &files, directory)),
     }
 }
 
@@ -659,7 +661,7 @@ fn profile(client: &Client, id: Option<&str>, max_id: Option<&str>) -> Result<Pr
     )?;
     Ok(ProfilePage { account, posts })
 }
-fn download(id: &str, files: &[Media], directory: Option<String>) -> Result<usize> {
+fn download(author: &str, id: &str, files: &[Media], directory: Option<String>) -> Result<usize> {
     let explicit = std::env::var(crate::download::DOWNLOAD_DIR_ENV)
         .ok()
         .filter(|s| !s.trim().is_empty())
@@ -668,7 +670,12 @@ fn download(id: &str, files: &[Media], directory: Option<String>) -> Result<usiz
     let dir = crate::download::download_dir(explicit)?;
     let agent = crate::api::agent();
     for (i, file) in files.iter().enumerate() {
-        crate::download::save(&agent, file, &dir, &crate::download::file_stem(id, i + 1))?;
+        crate::download::save(
+            &agent,
+            file,
+            &dir,
+            &crate::download::file_stem(author, id, i + 1),
+        )?;
     }
     Ok(files.len())
 }

@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-messages = [json.loads(line) for line in Path("requests.jsonl").read_text(encoding="utf-8").splitlines()]
+messages = [] if sys.argv[1] == "download-name" else [json.loads(line) for line in Path("requests.jsonl").read_text(encoding="utf-8").splitlines()]
 writes = [message[1] for message in messages if message[0] == "EVENT"]
 seed = json.loads(Path("seed.json").read_text(encoding="utf-8"))
 parent = next(event for event in seed if event["content"] == "返信です")
@@ -32,6 +32,13 @@ elif mode in ("delete", "contacts", "mute", "report", "quote"):
     else:
         assert any(t[0] == 'q' and t[1] == parent['id'] for t in event['tags']), event
         assert event['content'].startswith('quoted from tui'), event
+elif mode == "download-name":
+    note = next(e for e in seed if e['content'].startswith('local picture'))
+    bits = bin(int(note['pubkey'], 16))[2:].zfill(256)
+    charset = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'
+    prefix = 'npub1' + ''.join(charset[int(bits[i:i+5], 2)] for i in range(0, 35, 5))
+    print(prefix + '-' + note['id'][:12])
+    sys.exit(0)
 elif mode == "download":
     assert writes == [], writes
     pictures = list(Path('cfg/downloads').glob('*'))

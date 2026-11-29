@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Save original image and video blobs from the author PDS, with CDN/HLS fallback. Name downloads by handle, post key and attachment number, reuse identical files, number different content with `-2`, and report `existing` in JSON. Accept multiple posts and stdin in `download`, add optional `--info` sidecars and `author -o`, and include blob MIME types in post JSON. List-view `d` saves all media and appears in the translated action list and post help.
+
+Retry transient HLS playlist and segment failures at most three times, then try lower variants when a variant fails or exceeds the file limit. Report the saved resolution on stderr and in JSON, and show fallback notices in the full-screen client. Download errors identify the post, attachment, variant and segment without exposing signed URLs. Add `--max-size MB` to `download` and `author --download` (1–4096 MB, default 200), applying it to original blobs, individual responses and joined segments. Oversized original blobs fall through to HLS; size errors explain the CLI override. Translate the new messages into all nine supported languages.
+
 ## [0.16.0] - 2026-11-29
 
 Add mouse support for lists, tabs, columns, new post indicators and the picture viewer. A click selects an item and clicking the selected item performs its Enter action. Mouse capture is on by default and can be turned off in settings. Hold Shift to select terminal text in most terminals while capture is on.

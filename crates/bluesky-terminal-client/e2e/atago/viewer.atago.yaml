@@ -77,7 +77,7 @@ scenarios:
             - expect_screen:
                 # The folder and the file are joined with the platform's
                 # separator.
-                matches: 'saved .+downloads[/\\]full2\.png'
+                matches: 'saved alice\.test-p1-2\.png in '
             # Esc goes back to the timeline, where it was.
             - send: { key: esc }
             - expect_screen:
@@ -97,9 +97,9 @@ scenarios:
       - assert:
           mock: { name: api, path: /img/full2.png, count: 2 }
       - assert:
-          dir: { path: downloads, count: 1, contains: [full2.png] }
+          dir: { path: downloads, count: 1, contains: [alice.test-p1-2.png] }
       - assert:
-          image: { path: downloads/full2.png, width: 100, height: 100 }
+          image: { path: downloads/alice.test-p1-2.png, width: 100, height: 100 }
 
   # What d saves is named by what it is, not by the address the post
   # gives: a picture at an address ending in .exe is saved as the picture
@@ -141,13 +141,13 @@ scenarios:
                 contains: ["1/2", "a picture with a program's name"]
             - send: d
             - expect_screen:
-                matches: 'saved .+downloads[/\\]setup\.png'
+                matches: 'saved alice\.test-x1-1\.png in '
             - send: l
             - expect_screen:
                 contains: ["2/2", "not a picture"]
             - send: d
             - expect_screen:
-                contains: [" Error ", "tool.exe is not a picture bsky can save; nothing was written"]
+                contains: [" Error ", "alice.test-x1-2.bin is not a picture bsky can save; nothing was written"]
             - send: { key: esc }
             - expect_screen:
                 not_contains: " Error "
@@ -159,9 +159,9 @@ scenarios:
       - assert:
           exit_code: 0
       - assert:
-          dir: { path: downloads, count: 1, contains: [setup.png] }
+          dir: { path: downloads, count: 1, contains: [alice.test-x1-1.png] }
       - assert:
-          image: { path: downloads/setup.png, width: 100, height: 100 }
+          image: { path: downloads/alice.test-x1-1.png, width: 100, height: 100 }
 
   - name: by default selection switches inline videos and restores their thumbnails
     mock_servers: &timeline_video_api
@@ -507,7 +507,7 @@ scenarios:
             # d saves the video: its segments joined in one .ts file.
             - send: d
             - expect_screen:
-                matches: 'saved .+downloads[/\\]v1\.ts'
+                matches: 'saved alice\.test-v1-1\.ts in '
             - send: { key: esc }
             - expect_screen:
                 contains: "Watch this"
@@ -521,7 +521,7 @@ scenarios:
       - assert:
           mock: { name: api, path: /watch/v1/v/seg0.ts, count: 3 }
       - assert:
-          dir: { path: downloads, count: 1, contains: [v1.ts] }
+          dir: { path: downloads, count: 1, contains: [alice.test-v1-1.ts] }
       - assert:
           mock: { name: api, path: /watch/v1/v/video.m3u8, query: { name: session_id, equals: "t" } }
 
@@ -1144,9 +1144,9 @@ scenarios:
       - assert:
           exit_code: 0
       - assert:
-          dir: { path: home/Downloads/bsky, count: 1, contains: [full.png] }
+          dir: { path: home/Downloads/bsky, count: 1, contains: [alice.test-p9-1.png] }
       - assert:
-          image: { path: home/Downloads/bsky/full.png, width: 100, height: 100 }
+          image: { path: home/Downloads/bsky/alice.test-p9-1.png, width: 100, height: 100 }
 
   # The download folder can be chosen on the settings screen, in a browser
   # that lists folders only; the next d saves there. It opens at the folder
@@ -1241,9 +1241,9 @@ scenarios:
       - assert:
           exit_code: 0
       - assert:
-          dir: { path: "first-写真👨‍👩‍👧", contains: [full.png] }
+          dir: { path: "first-写真👨‍👩‍👧", contains: [alice.test-p9-1.png] }
       - assert:
-          image: { path: "first-写真👨‍👩‍👧/full.png", width: 100, height: 100 }
+          image: { path: "first-写真👨‍👩‍👧/alice.test-p9-1.png", width: 100, height: 100 }
       - assert:
           dir: { path: first, count: 1 }
       # The folder is kept, beside what the file already held.
@@ -1350,7 +1350,7 @@ scenarios:
       - assert:
           exit_code: 0
       - assert:
-          dir: { path: "saved/写真 🏔️👨‍👩‍👧", count: 1, contains: [full.png] }
+          dir: { path: "saved/写真 🏔️👨‍👩‍👧", count: 1, contains: [alice.test-p9-1.png] }
       - assert:
           dir: { path: saved, count: 2 }
       - assert:

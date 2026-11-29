@@ -1,150 +1,236 @@
-//! Saving a post's pictures and videos: what the viewer's `d` and the
-//! `bsky download` command share, so both name, limit and write a file the
-//! same way. A picture is saved full size with the extension of what its
-//! bytes are; a video is its best variant with the segments joined into one
-//! MPEG transport stream. Nothing is overwritten: a taken name gets ` (1)`.
+//! Original media downloads shared by the CLI and full-screen client.
+//! Identical bytes reuse the existing file; collisions receive numbered names.
 
-use std::path::PathBuf;
+use serde_json::Value;
+use std::path::Path;
 
-use terminal_kit::download::{CopyError, FileError, create_unique_file};
+use terminal_kit::download::{CopyError, FileError, SavedFile, save_file};
 
-use crate::api::{self, types::Media};
+use crate::api::{
+    self,
+    types::{Media, Post},
+};
 use crate::error::{Error, Result};
 
-/// Largest file a download saves.
-const MAX_DOWNLOAD_BYTES: u64 = 200 * 1024 * 1024;
+/// Default and maximum CLI download limits in binary megabytes.
+pub(crate) const DEFAULT_MAX_SIZE_MB: u64 = 200;
+pub(crate) const MAX_SIZE_MB: u64 = 4096;
+const MB: u64 = 1024 * 1024;
 
-fn fetch_bytes(agent: &ureq::Agent, url: &str) -> Result<Vec<u8>> {
-    let mut resp = agent.get(url).call().map_err(|e| {
-        Error::api(crate::i18n::tf(
-            "cannot download {}: {}",
-            &[url, &e.to_string()],
-        ))
-    })?;
-    if !resp.status().is_success() {
-        return Err(Error::api(crate::i18n::tf(
-            "cannot download {}: HTTP {}",
-            &[url, &(resp.status().as_u16()).to_string()],
-        )));
+/// A saved file and the HLS quality actually used, if any.
+#[derive(Debug)]
+pub(crate) struct SavedDownload {
+    pub path: std::path::PathBuf,
+    pub existing: bool,
+    pub variant: Option<String>,
+    pub fallback: bool,
+}
+
+impl SavedDownload {
+    pub(crate) fn fallback_notice(&self) -> Option<String> {
+        self.variant
+            .as_deref()
+            .filter(|_| self.fallback)
+            .map(|v| crate::i18n::tf("saved lower HLS variant {}", &[v]))
     }
-    resp.body_mut()
-        .with_config()
-        .limit(MAX_DOWNLOAD_BYTES)
-        .read_to_vec()
-        .map_err(|e| {
-            Error::api(crate::i18n::tf(
-                "cannot download {}: {}",
-                &[url, &e.to_string()],
-            ))
-        })
 }
 
-/// The file name a Bluesky media URL suggests: `<cid>.<ext>` for
-/// `.../plain/<did>/<cid>@jpeg`, `<cid>.ts` for a video's
-/// `.../watch/<did>/<cid>/playlist.m3u8`. Only ASCII letters, digits, `-`,
-/// `_`, and inner dots are kept, and a name Windows reserves for a device
-/// (`CON`, `NUL`, `COM1`...) becomes the fallback, so the name works on
-/// every system and never leaves the download folder.
-fn download_name(media: &Media) -> String {
-    let (last, fallback) = match media {
-        Media::Image { url, .. } => (url_path(url).rsplit('/').next().unwrap_or(""), "picture"),
-        Media::Video { playlist, .. } => {
-            (url_path(playlist).rsplit('/').nth(1).unwrap_or(""), "video")
+fn retryable(error: &ureq::Error) -> bool {
+    match error {
+        ureq::Error::StatusCode(status) => matches!(status, 429 | 500 | 502 | 503 | 504),
+        ureq::Error::Timeout(_) => true,
+        ureq::Error::Io(e) => matches!(
+            e.kind(),
+            std::io::ErrorKind::TimedOut | std::io::ErrorKind::ConnectionReset
+        ),
+        _ => false,
+    }
+}
+
+fn size_error(limit: u64) -> Error {
+    Error::api(crate::i18n::tf(
+        "the download exceeds the {} MB limit; use bsky download --max-size MB to save a larger file",
+        &[&(limit / MB).to_string()],
+    ))
+}
+
+/// Keep transport diagnostics independent of signed URLs and response bodies.
+fn fetch_error(error: &ureq::Error, limit: u64) -> Error {
+    match error {
+        ureq::Error::StatusCode(status) => Error::api(format!("HTTP {status}")),
+        ureq::Error::BodyExceedsLimit(_) => size_error(limit),
+        ureq::Error::Timeout(_) => Error::api(crate::i18n::t("download request timed out")),
+        ureq::Error::Io(e) if e.kind() == std::io::ErrorKind::TimedOut => {
+            Error::api(crate::i18n::t("download request timed out"))
         }
-    };
-    let (stem, ext) = match media {
-        Media::Video { .. } => (last, "ts"),
-        Media::Image { .. } => match last.split_once('@') {
-            Some(parts) => parts,
-            None => last.rsplit_once('.').unwrap_or((last, "jpg")),
-        },
-    };
-    let ext = match clean_name(ext).to_ascii_lowercase().as_str() {
-        "" => "jpg".to_string(),
-        "jpeg" => "jpg".to_string(),
-        e => e.to_string(),
-    };
-    let mut stem = clean_name(stem);
-    // Most file systems take 255 bytes a name; the room left leaves space
-    // for " (9999)" and the extension. The name is ASCII, so any cut is on
-    // a character boundary.
-    stem.truncate(MAX_STEM_BYTES);
-    let stem = stem.trim_end_matches('.');
-    let stem = if stem.is_empty() || is_reserved_name(stem) {
-        fallback
+        ureq::Error::Io(e) if e.kind() == std::io::ErrorKind::ConnectionReset => {
+            Error::api(crate::i18n::t("download connection was reset"))
+        }
+        _ => Error::api(crate::i18n::t("download request failed")),
+    }
+}
+
+fn fetch_bytes(agent: &ureq::Agent, url: &str, limit: u64) -> Result<Vec<u8>> {
+    // Only E2E fixtures need to shorten the production 500/1000 ms backoff.
+    let delay = std::env::var("BSKY_E2E_DOWNLOAD_RETRY_MS")
+        .ok()
+        .and_then(|v| v.parse::<u64>().ok())
+        .unwrap_or(500)
+        .min(500);
+    for attempt in 0..3 {
+        let result = (|| {
+            let mut resp = agent.get(url).call()?;
+            if !resp.status().is_success() {
+                return Err(ureq::Error::StatusCode(resp.status().as_u16()));
+            }
+            resp.body_mut().with_config().limit(limit).read_to_vec()
+        })();
+        match result {
+            Ok(bytes) => return Ok(bytes),
+            Err(error) if attempt < 2 && retryable(&error) => {
+                std::thread::sleep(std::time::Duration::from_millis(delay * (attempt + 1)));
+            }
+            Err(error) => return Err(fetch_error(&error, limit)),
+        }
+    }
+    unreachable!("the third attempt always returns")
+}
+
+/// The original blob metadata, in the same order as the post's own media.
+pub(crate) fn blob(post: &Post, index: usize) -> Option<&Value> {
+    let mut embed = post.raw_record.get("embed")?;
+    if embed["$type"] == "app.bsky.embed.recordWithMedia" {
+        embed = embed.get("media")?;
+    }
+    match embed["$type"].as_str()? {
+        "app.bsky.embed.images" => embed.get("images")?.get(index)?.get("image"),
+        "app.bsky.embed.video" if index == 0 => embed.get("video"),
+        _ => None,
+    }
+}
+
+pub(crate) fn stem(post: &Post) -> String {
+    terminal_kit::download::post_stem(
+        &post.author.handle,
+        post.uri.rsplit('/').next().unwrap_or("post"),
+    )
+}
+
+fn did_document_url(did: &str, plc: &str) -> Option<String> {
+    if did.starts_with("did:plc:") {
+        return Some(format!("{}/{did}", plc.trim_end_matches('/')));
+    }
+    let web = did.strip_prefix("did:web:")?;
+    let (host, path) = web.split_once(':').unwrap_or((web, ""));
+    let host = host.replace("%3A", ":").replace("%3a", ":");
+    Some(if path.is_empty() {
+        format!("https://{host}/.well-known/did.json")
     } else {
-        stem
-    };
-    format!("{stem}.{ext}")
+        format!("https://{host}/{}/did.json", path.replace(':', "/"))
+    })
 }
 
-/// Longest stem of a download's name, in bytes.
-const MAX_STEM_BYTES: usize = 100;
-
-/// A URL without its query and fragment.
-fn url_path(url: &str) -> &str {
-    url.split(['?', '#']).next().unwrap_or(url)
+fn original(agent: &ureq::Agent, post: &Post, index: usize, limit: u64) -> Option<Vec<u8>> {
+    let cid = blob(post, index)?.pointer("/ref/$link")?.as_str()?;
+    let plc =
+        std::env::var("BSKY_PLC_DIRECTORY").unwrap_or_else(|_| "https://plc.directory".into());
+    let url = did_document_url(&post.author.did, &plc)?;
+    let doc: Value = serde_json::from_slice(&fetch_bytes(agent, &url, limit).ok()?).ok()?;
+    if doc
+        .get("id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| id != post.author.did)
+    {
+        return None;
+    }
+    let pds = doc
+        .get("service")?
+        .as_array()?
+        .iter()
+        .find(|s| s["type"] == "AtprotoPersonalDataServer")?
+        .get("serviceEndpoint")?
+        .as_str()?;
+    if !pds.starts_with("https://") && !pds.starts_with("http://") {
+        return None;
+    }
+    let mut response = agent
+        .get(format!(
+            "{}/xrpc/com.atproto.sync.getBlob",
+            pds.trim_end_matches('/')
+        ))
+        .query("did", &post.author.did)
+        .query("cid", cid)
+        .call()
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    response
+        .body_mut()
+        .with_config()
+        .limit(limit)
+        .read_to_vec()
+        .ok()
 }
 
-/// `s` with only the characters a file name keeps everywhere, and without
-/// dots at either end (Windows drops trailing ones; leading ones hide it).
-fn clean_name(s: &str) -> String {
-    let kept: String = s
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
-        .collect();
-    kept.trim_matches('.').to_string()
+/// Save optional metadata using the same basename and collision policy.
+pub(crate) fn save_info(post: &Post, dir: &Path) -> Result<()> {
+    let record = post.record();
+    let value = serde_json::json!({"uri": post.uri, "url": format!("https://bsky.app/profile/{}/post/{}", post.author.did, post.uri.rsplit('/').next().unwrap_or("")),
+        "author": post.author.handle, "createdAt": record.created_at, "text": record.text});
+    std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
+    save_new(
+        dir,
+        &format!("{}.json", stem(post)),
+        value.to_string().as_bytes(),
+    )?;
+    Ok(())
 }
 
-/// Whether Windows reserves `stem` for a device, whatever follows its first
-/// dot: `nul.txt` opens the device as `nul` does.
-fn is_reserved_name(stem: &str) -> bool {
-    let base = stem.split('.').next().unwrap_or(stem).to_ascii_uppercase();
-    matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || ((base.starts_with("COM") || base.starts_with("LPT"))
-            && base.len() == 4
-            && base.as_bytes()[3].is_ascii_digit())
-}
-
-/// Save a picture (full size) or a video (its best variant, the segments
-/// joined into one MPEG transport stream, which players play as it is).
-pub(crate) fn save(media: &Media, dir: Option<&std::path::Path>) -> Result<PathBuf> {
+/// Save an original blob when available, falling back to CDN pictures or HLS.
+pub(crate) fn save(
+    post: &Post,
+    media: &Media,
+    index: usize,
+    dir: Option<&Path>,
+    max_size_mb: u64,
+) -> Result<SavedDownload> {
     let dir = dir.ok_or_else(|| {
         Error::io(crate::i18n::t("there is no download folder")).with_hint(crate::i18n::t(
             "choose one on the settings screen (s on your Profile tab)",
         ))
     })?;
     let agent = api::agent();
+    let limit = max_size_mb * MB;
+    let original = original(&agent, post, index, limit);
+    let mut variant = None;
+    let mut fallback = false;
+    let mut video_ext = "bin";
     let bytes = match media {
-        Media::Image { url, .. } => fetch_bytes(&agent, url)?,
+        Media::Image { url, .. } => match original.filter(|b| picture_name("picture", b).is_ok()) {
+            Some(bytes) => bytes,
+            None => fetch_bytes(&agent, url, limit)?,
+        },
+        Media::Video { .. } if original.is_some() => {
+            video_ext = match blob(post, index).and_then(|b| b["mimeType"].as_str()) {
+                Some("video/webm") => "webm",
+                Some("video/quicktime") => "mov",
+                _ => "mp4",
+            };
+            original.unwrap_or_default()
+        }
         Media::Video { playlist, .. } => {
-            let text = |url: &str| {
-                fetch_bytes(&agent, url).map(|b| String::from_utf8_lossy(&b).into_owned())
-            };
-            let master = text(playlist)?;
-            let (media_url, media_text) = match crate::hls::pick_best_variant(&master, playlist) {
-                Some(url) => {
-                    let t = text(&url)?;
-                    (url, t)
-                }
-                None => (playlist.clone(), master),
-            };
-            let all = join_segments(
-                crate::hls::segments(&media_text, &media_url),
-                MAX_DOWNLOAD_BYTES,
-                |seg| fetch_bytes(&agent, seg),
-            )?;
-            if all.is_empty() {
-                return Err(Error::api(crate::i18n::t(
-                    "the video's playlist lists nothing to download",
-                )));
-            }
-            all
+            video_ext = "ts";
+            let (bytes, chosen, lower) = hls_bytes(&agent, post, index, playlist, limit)?;
+            variant = chosen;
+            fallback = lower;
+            bytes
         }
     };
+    let name = format!("{}-{}.{}", stem(post), index + 1, video_ext);
     let name = match media {
-        Media::Image { .. } => picture_name(&download_name(media), &bytes)?,
-        Media::Video { .. } => download_name(media),
+        Media::Image { .. } => picture_name(&name, &bytes)?,
+        Media::Video { .. } => name,
     };
     std::fs::create_dir_all(dir).map_err(|e| {
         Error::io(crate::i18n::tf(
@@ -152,7 +238,87 @@ pub(crate) fn save(media: &Media, dir: Option<&std::path::Path>) -> Result<PathB
             &[&(dir.display()).to_string(), &e.to_string()],
         ))
     })?;
-    save_new(dir, &name, &bytes)
+    let saved = save_new(dir, &name, &bytes)?;
+    Ok(SavedDownload {
+        path: saved.path,
+        existing: saved.existing,
+        variant,
+        fallback,
+    })
+}
+
+fn context(post: &Post, index: usize, variant: &str, error: Error) -> Error {
+    Error::api(crate::i18n::tf(
+        "post {}, file {}, variant {}: {}",
+        &[
+            &post.uri,
+            &(index + 1).to_string(),
+            variant,
+            error.message(),
+        ],
+    ))
+}
+
+fn variant_label(variant: &crate::hls::Variant) -> String {
+    variant.resolution.map_or_else(
+        || crate::i18n::tf("{} bit/s", &[&variant.bandwidth.to_string()]),
+        |(w, h)| format!("{w}x{h}"),
+    )
+}
+
+fn hls_bytes(
+    agent: &ureq::Agent,
+    post: &Post,
+    index: usize,
+    playlist: &str,
+    limit: u64,
+) -> Result<(Vec<u8>, Option<String>, bool)> {
+    let master_label = crate::i18n::t("master playlist");
+    let master =
+        fetch_bytes(agent, playlist, limit).map_err(|e| context(post, index, master_label, e))?;
+    let master = String::from_utf8_lossy(&master);
+    let variants = crate::hls::download_variants(&master, playlist);
+    if variants.is_empty() {
+        return download_segments(agent, &master, playlist, limit)
+            .map(|bytes| (bytes, None, false))
+            .map_err(|e| context(post, index, crate::i18n::t("media playlist"), e));
+    }
+    let mut failure = None;
+    for (position, variant) in variants.iter().enumerate() {
+        let result = fetch_bytes(agent, &variant.url, limit).and_then(|text| {
+            download_segments(agent, &String::from_utf8_lossy(&text), &variant.url, limit)
+        });
+        let label = variant_label(variant);
+        match result {
+            Ok(bytes) => return Ok((bytes, Some(label), position > 0)),
+            Err(error) => failure = Some(context(post, index, &label, error)),
+        }
+    }
+    Err(failure.unwrap_or_else(|| {
+        Error::api(crate::i18n::t(
+            "the video's playlist lists nothing to download",
+        ))
+    }))
+}
+
+fn download_segments(agent: &ureq::Agent, text: &str, url: &str, limit: u64) -> Result<Vec<u8>> {
+    let segments = crate::hls::segments(text, url);
+    let count = segments.len();
+    if count == 0 {
+        return Err(Error::api(crate::i18n::t(
+            "the video's playlist lists nothing to download",
+        )));
+    }
+    let mut index = 0;
+    join_segments(segments, limit, |seg| {
+        index += 1;
+        fetch_bytes(agent, seg, limit).map_err(|e| {
+            Error::api(crate::i18n::tf(
+                "segment {} of {}: {}",
+                &[&index.to_string(), &count.to_string(), e.message()],
+            ))
+        })
+    })
 }
 
 /// The segments of a video fetched with `fetch` and joined, refused once
@@ -165,13 +331,11 @@ fn join_segments(
 ) -> Result<Vec<u8>> {
     let mut all = Vec::new();
     for seg in segments {
-        all.extend(fetch(&seg)?);
-        if all.len() as u64 > limit {
-            return Err(Error::api(crate::i18n::tf(
-                "the video is larger than {} MB",
-                &[&(limit / (1024 * 1024)).to_string()],
-            )));
+        let bytes = fetch(&seg)?;
+        if bytes.len() as u64 > limit.saturating_sub(all.len() as u64) {
+            return Err(size_error(limit));
         }
+        all.extend(bytes);
     }
     Ok(all)
 }
@@ -198,13 +362,13 @@ fn picture_name(name: &str, bytes: &[u8]) -> Result<String> {
     Ok(format!("{stem}.{ext}"))
 }
 
-/// Write `bytes` to a new file in `dir` named `name`, or `name (1)`... A
+/// Write `bytes` to `name`, reusing identical content or numbering collisions. A
 /// name is taken when anything is there, a link to nothing included: the
 /// file is created only if it does not exist (`create_new`), so nothing is
 /// overwritten or written through a link, even if it appears meanwhile.
-fn save_new(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Result<PathBuf> {
+fn save_new(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Result<SavedFile> {
     use std::io::Write;
-    create_unique_file(dir, name, |f| f.write_all(bytes).map_err(CopyError::Write))
+    save_file(dir, name, |f| f.write_all(bytes).map_err(CopyError::Write))
         .map_err(|e| download_error(e, dir, name))
 }
 
@@ -245,30 +409,131 @@ mod tests {
     use super::*;
 
     #[test]
-    fn downloads_are_named_after_the_media() {
-        let img = |url: &str| Media::Image {
-            url: url.into(),
-            thumb: String::new(),
-            alt: String::new(),
-            aspect: None,
-        };
+    fn retry_classification_excludes_permanent_transport_failures() {
+        use std::io::{Error as IoError, ErrorKind};
+        assert!(retryable(&ureq::Error::Timeout(ureq::Timeout::Global)));
+        for (kind, expected) in [
+            (ErrorKind::ConnectionReset, true),
+            (ErrorKind::TimedOut, true),
+            (ErrorKind::PermissionDenied, false),
+            (ErrorKind::InvalidData, false),
+            (ErrorKind::ConnectionRefused, false),
+        ] {
+            assert_eq!(retryable(&ureq::Error::Io(IoError::from(kind))), expected);
+        }
+        assert!(!retryable(&ureq::Error::BodyExceedsLimit(1)));
+        assert!(!retryable(&ureq::Error::BadUri("signed URL".into())));
+    }
+
+    #[test]
+    fn retry_exhaustion_stops_at_three_attempts() {
+        use terminal_kit::test_support::http::{reply, serve_http};
+        let server = serve_http(|_, _| Some(reply(502, "bad gateway"))).unwrap();
+        let error = fetch_bytes(&api::agent(), server.url(), MB).unwrap_err();
+        assert_eq!(error.message(), "HTTP 502");
+        assert_eq!(server.calls().len(), 3);
+    }
+
+    #[test]
+    fn each_body_obeys_the_limit_including_the_exact_boundary() {
+        use terminal_kit::test_support::http::{reply, serve_http};
+        let server = serve_http(|_, _| Some(reply(200, "123456789"))).unwrap();
         assert_eq!(
-            download_name(&img(
-                "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:x/bafkreiabc@jpeg"
-            )),
-            "bafkreiabc.jpg"
+            fetch_bytes(&api::agent(), server.url(), 9).unwrap(),
+            b"123456789"
         );
-        assert_eq!(
-            download_name(&img("http://127.0.0.1:1/img/full1.png")),
-            "full1.png"
-        );
-        let video = Media::Video {
-            playlist: "https://video.bsky.app/watch/did%3Aplc%3Ax/bafkreivid/playlist.m3u8".into(),
+        let error = fetch_bytes(&api::agent(), server.url(), 8).unwrap_err();
+        assert!(error.message().contains("--max-size"), "{error}");
+        assert_eq!(server.calls().len(), 2, "size errors must not retry");
+    }
+
+    #[rstest::rstest]
+    #[case(500, 3)]
+    #[case(502, 3)]
+    #[case(503, 3)]
+    #[case(504, 3)]
+    #[case(429, 3)]
+    #[case(404, 1)]
+    #[case(403, 1)]
+    #[case(501, 1)]
+    fn transient_download_statuses_are_retried(#[case] status: u16, #[case] attempts: usize) {
+        use terminal_kit::test_support::http::{reply, serve_http};
+        let server =
+            serve_http(move |_, n| Some(reply(if n < 2 { status } else { 200 }, "whole segment")))
+                .unwrap();
+        let result = fetch_bytes(&api::agent(), server.url(), DEFAULT_MAX_SIZE_MB * MB);
+        assert_eq!(server.calls().len(), attempts);
+        if attempts == 3 {
+            assert_eq!(result.unwrap(), b"whole segment");
+        } else {
+            assert!(result.is_err());
+        }
+    }
+
+    #[test]
+    fn exhausted_segment_error_names_position_without_the_signed_url() {
+        let post: Post = serde_json::from_value(serde_json::json!({
+            "uri": "at://did:plc:alice/app.bsky.feed.post/p1",
+            "author": {"did": "did:plc:alice", "handle": "alice.test"}
+        }))
+        .unwrap();
+        use terminal_kit::test_support::http::{reply, serve_http};
+        let server = serve_http(|request, _| {
+            Some(match request.target.as_str() {
+                "/master" => reply(
+                    200,
+                    "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=10,RESOLUTION=640x360\nv.m3u8\n",
+                ),
+                "/v.m3u8" => reply(
+                    200,
+                    "#EXTM3U\n#EXTINF:1,\na.ts\n#EXTINF:1,\nb.ts?secret=SIGNED\n#EXTINF:1,\nc.ts\n",
+                ),
+                "/a.ts" => reply(200, "first"),
+                _ => reply(502, "bad gateway"),
+            })
+        })
+        .unwrap();
+        let media = Media::Video {
+            playlist: format!("{}/master", server.url()),
             thumbnail: None,
             alt: String::new(),
             aspect: None,
         };
-        assert_eq!(download_name(&video), "bafkreivid.ts");
+        let dir = tempfile::tempdir().unwrap();
+        let error = save(&post, &media, 1, Some(dir.path()), DEFAULT_MAX_SIZE_MB).unwrap_err();
+        for part in [&post.uri, "file 2", "640x360", "segment 2 of 3", "HTTP 502"] {
+            assert!(error.message().contains(part), "{error}");
+        }
+        assert!(!error.message().contains("SIGNED"));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn exceeded_limit_explains_the_cli_workaround() {
+        let error = join_segments(["one".into()], 1024 * 1024, |_| {
+            Ok(vec![0; 1024 * 1024 + 1])
+        })
+        .unwrap_err();
+        assert!(error.message().contains("1 MB"));
+        assert!(error.message().contains("--max-size"), "{error}");
+    }
+
+    #[test]
+    fn original_blob_and_did_document_follow_the_author() {
+        assert_eq!(
+            did_document_url("did:plc:alice", "http://localhost:1234").as_deref(),
+            Some("http://localhost:1234/did:plc:alice")
+        );
+        assert_eq!(
+            did_document_url("did:web:example.test", "unused").as_deref(),
+            Some("https://example.test/.well-known/did.json")
+        );
+        assert_eq!(
+            did_document_url("did:web:example.test:users:alice", "unused").as_deref(),
+            Some("https://example.test/users/alice/did.json")
+        );
+        let p: crate::api::types::Post = serde_json::from_value(serde_json::json!({"record":{"embed":{"$type":"app.bsky.embed.recordWithMedia","media":{"$type":"app.bsky.embed.video","video":{"ref":{"$link":"cid"},"mimeType":"video/mp4"}}}}})).unwrap();
+        assert_eq!(blob(&p, 0).unwrap()["mimeType"], "video/mp4");
     }
 
     fn encoded(format: image::ImageFormat) -> Vec<u8> {
@@ -306,70 +571,6 @@ mod tests {
         assert!(err.message().contains("is not a picture"), "{err}");
     }
 
-    #[rstest::rstest]
-    #[case::reserved_on_windows("https://cdn.test/plain/did:plc:x/CON@jpeg", "picture.jpg")]
-    #[case::reserved_with_a_dot("https://cdn.test/x/nul.", "picture.jpg")]
-    #[case::no_extension("https://cdn.test/plain/did:plc:x/abc@", "abc.jpg")]
-    #[case::only_dots("https://cdn.test/plain/did:plc:x/..@..", "picture.jpg")]
-    #[case::fragment("https://cdn.test/plain/did:plc:x/abc@png#a/b", "abc.png")]
-    #[case::emoji_and_cjk("https://cdn.test/x/写真👨‍👩‍👧.png", "picture.png")]
-    fn a_download_name_is_safe_on_every_system(#[case] url: &str, #[case] want: &str) {
-        let media = Media::Image {
-            url: url.into(),
-            thumb: String::new(),
-            alt: String::new(),
-            aspect: None,
-        };
-        assert_eq!(download_name(&media), want);
-    }
-
-    #[rstest::rstest]
-    #[case::reserved("https://video.test/watch/did/COM1/playlist.m3u8", "video.ts")]
-    #[case::dot_dot("https://video.test/watch/did/../playlist.m3u8", "video.ts")]
-    #[case::fragment("https://video.test/watch/did/cid/playlist.m3u8#a/b", "cid.ts")]
-    fn a_video_download_name_is_safe_on_every_system(#[case] url: &str, #[case] want: &str) {
-        let media = Media::Video {
-            playlist: url.into(),
-            thumbnail: None,
-            alt: String::new(),
-            aspect: None,
-        };
-        assert_eq!(download_name(&media), want);
-    }
-
-    // A name longer than a file system allows (255 bytes on most) failed
-    // the download with "File name too long" after the whole file had come.
-    #[test]
-    fn a_long_address_still_names_a_file_that_can_be_written() {
-        let stem = "a".repeat(300);
-        let media = Media::Image {
-            url: format!("https://cdn.test/plain/did:plc:x/{stem}@jpeg"),
-            thumb: String::new(),
-            alt: String::new(),
-            aspect: None,
-        };
-        let name = download_name(&media);
-        assert!(name.len() <= 128, "{} bytes", name.len());
-        assert!(
-            std::path::Path::new(&name)
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("jpg"))
-                && name.starts_with("aaaa"),
-            "{name}"
-        );
-        let video = Media::Video {
-            playlist: format!("https://video.test/watch/did/{stem}/playlist.m3u8"),
-            thumbnail: None,
-            alt: String::new(),
-            aspect: None,
-        };
-        assert!(download_name(&video).len() <= 128);
-        let dir = tempfile::tempdir().unwrap();
-        save_new(dir.path(), &name, b"x").unwrap();
-        let again = save_new(dir.path(), &name, b"x").unwrap();
-        assert!(again.to_string_lossy().ends_with(" (1).jpg"));
-    }
-
     // The size limit held for each segment but not for the video: a playlist
     // of many segments was kept in memory whole, however large.
     #[test]
@@ -401,7 +602,7 @@ mod tests {
     fn shared_failures_keep_translated_write_and_cleanup_diagnostics() {
         let error = download_error(
             FileError::Failed {
-                path: PathBuf::from("partial.jpg"),
+                path: std::path::PathBuf::from("partial.jpg"),
                 cause: CopyError::Write(std::io::Error::other("full")),
                 cleanup: Some(std::io::Error::other("denied")),
             },

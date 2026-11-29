@@ -602,7 +602,7 @@ fn download_saves_the_files_of_a_post() {
     }));
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx_of(&url, dir.path(), true);
-    let e = download_status(&ctx, &mut Vec::new(), "1", dir.path()).unwrap_err();
+    let e = download_status(&ctx, &mut Vec::new(), "1", dir.path(), false).unwrap_err();
     assert_eq!(e.kind(), Kind::Usage);
     assert!(e.message().ends_with("/@a/1 has no files"), "{e:?}");
     let boosted: Status = serde_json::from_value(json!({
@@ -614,7 +614,7 @@ fn download_saves_the_files_of_a_post() {
     }))
     .unwrap();
     let out_dir = dir.path().join("out");
-    let (r, out) = out_of(|o| save_files(&ctx, o, &api::agent(), &boosted, &out_dir));
+    let (r, out) = out_of(|o| save_files(&ctx, o, &api::agent(), &boosted, &out_dir, false));
     r.unwrap();
     let lines: Vec<Value> = out
         .lines()
@@ -637,7 +637,7 @@ fn download_saves_the_files_of_a_post() {
     assert!(lines[0]["path"].as_str().unwrap().ends_with("88-1.webp"));
     assert!(lines[1]["path"].as_str().unwrap().ends_with("88-2.webp"));
     assert_eq!(
-        std::fs::read(out_dir.join("88-2.webp")).unwrap(),
+        std::fs::read(out_dir.join("b_far.test-88-2.webp")).unwrap(),
         b"RIFF....WEBP"
     );
 }

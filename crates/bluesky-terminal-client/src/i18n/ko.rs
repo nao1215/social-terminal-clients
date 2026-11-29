@@ -1,6 +1,10 @@
 //! Translations into Korean, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "save all media of the post",
+        "선택한 게시물의 모든 미디어 저장",
+    ),
     ("open the search box", "검색창 열기"),
     ("Play videos in the timeline", "타임라인에서 동영상 재생"),
     (
@@ -160,14 +164,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "cannot determine the config directory",
         "설정 디렉터리를 확인할 수 없습니다",
-    ),
-    (
-        "cannot download {}: HTTP {}",
-        "{}을(를) 다운로드할 수 없습니다: HTTP {}",
-    ),
-    (
-        "cannot download {}: {}",
-        "{}을(를) 다운로드할 수 없습니다: {}",
     ),
     (
         "cannot load the video: HTTP {}",
@@ -589,7 +585,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "`bsky logout --all`을 실행해 폐기하고 다시 로그인하세요",
     ),
     ("save it in the download folder", "다운로드 폴더에 저장"),
-    ("saved {}", "{} 저장됨"),
+    ("saved {} in {}", "{} 저장됨 ({})"),
     ("saving…", "저장하는 중…"),
     ("search posts or accounts", "게시물 또는 계정 검색"),
     (
@@ -692,10 +688,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "the video download stopped",
         "동영상 다운로드가 중단되었습니다",
-    ),
-    (
-        "the video is larger than {} MB",
-        "동영상이 {} MB를 넘습니다",
     ),
     (
         "the video is larger than what is left of today's upload allowance",
@@ -920,4 +912,33 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{}은(는) 폴더가 아니라 파일입니다",
     ),
     ("cannot make {}: {}", "{}을(를) 만들 수 없습니다: {}"),
+    (
+        "saved lower HLS variant {}",
+        "낮은 HLS 화질 {}로 저장했습니다",
+    ),
+    (
+        "the download exceeds the {} MB limit; use bsky download --max-size MB to save a larger file",
+        "다운로드가 {} MB 제한을 초과했습니다. 더 큰 파일은 bsky download --max-size MB로 저장하세요",
+    ),
+    (
+        "download request timed out",
+        "다운로드 요청 시간이 초과되었습니다",
+    ),
+    (
+        "download connection was reset",
+        "다운로드 연결이 재설정되었습니다",
+    ),
+    ("download request failed", "다운로드 요청에 실패했습니다"),
+    (
+        "post {}, file {}, variant {}: {}",
+        "게시물 {}, 파일 {}, 화질 {}: {}",
+    ),
+    ("{} bit/s", "{} bit/s"),
+    ("master playlist", "마스터 재생 목록"),
+    ("media playlist", "미디어 재생 목록"),
+    ("segment {} of {}: {}", "세그먼트 {} / {}: {}"),
+    (
+        "--info and --max-size require --download or -o",
+        "--info 및 --max-size에는 --download 또는 -o가 필요합니다",
+    ),
 ];

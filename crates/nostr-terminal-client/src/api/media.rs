@@ -192,6 +192,9 @@ fn inferred_type(raw: &str) -> Option<(&'static str, &'static str)> {
 }
 pub(crate) fn download(event: &Event, dir: &Path) -> Result<Vec<Value>> {
     use std::io::Write;
+    if let Some(inner) = super::actions::reposted(event) {
+        return download(&inner, dir);
+    }
     let mut saved = Vec::new();
     for (i, file) in files(event).iter().enumerate() {
         let url = file["url"]
@@ -205,24 +208,85 @@ pub(crate) fn download(event: &Event, dir: &Path) -> Result<Vec<Value>> {
             return Err(Error::network("attachment SHA-256 mismatch"));
         }
         std::fs::create_dir_all(dir).map_err(Error::file)?;
-        let path = dir.join(format!("{}-{i}", event.id));
-        std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-            .map_err(Error::file)?
-            .write_all(&data)
-            .map_err(Error::file)?;
-        saved.push(
-            json!({"postId":event.id,"type":file["type"],"url":url,"path":path,"size":data.len()}),
+        let name = format!(
+            "{}-{}.{}",
+            download_stem(event)?,
+            i + 1,
+            download_extension(file["mime"].as_str(), &data)
         );
+        let result = terminal_kit::download::save_file(dir, &name, |f| {
+            f.write_all(&data)
+                .map_err(terminal_kit::download::CopyError::Write)
+        })
+        .map_err(|e| Error::file(format!("cannot save attachment: {e:?}")))?;
+        saved.push(json!({"postId":event.id,"type":file["type"],"url":url,"path":result.path,"size":data.len(),"existing":result.existing}));
     }
     Ok(saved)
 }
+fn download_stem(event: &Event) -> Result<String> {
+    let npub = super::nip19::Identifier::Public(super::event::bytes(&event.pubkey)?).encode()?;
+    Ok(terminal_kit::download::post_stem(
+        &npub.chars().take(12).collect::<String>(),
+        &event.id.chars().take(12).collect::<String>(),
+    ))
+}
+
+fn download_extension(mime: Option<&str>, data: &[u8]) -> &'static str {
+    use terminal_kit::media::metadata::{Format, format};
+    match format(data) {
+        Some(Format::Jpeg) => "jpg",
+        Some(Format::Png) => "png",
+        Some(Format::Gif) => "gif",
+        Some(Format::WebP) => "webp",
+        Some(Format::Mp4) => "mp4",
+        Some(Format::WebM) => "webm",
+        None => match mime.unwrap_or("").split(';').next().unwrap_or("").trim() {
+            "image/jpeg" => "jpg",
+            "image/png" => "png",
+            "image/gif" => "gif",
+            "image/webp" => "webp",
+            "image/avif" => "avif",
+            "image/bmp" => "bmp",
+            "video/mp4" => "mp4",
+            "video/webm" => "webm",
+            "video/quicktime" => "mov",
+            "video/x-matroska" => "mkv",
+            "video/x-msvideo" => "avi",
+            "audio/mpeg" => "mp3",
+            "audio/ogg" => "ogg",
+            "audio/flac" => "flac",
+            _ => "bin",
+        },
+    }
+}
+
+pub(crate) fn download_info(event: &Event, dir: &Path) -> Result<()> {
+    use std::io::Write;
+    if let Some(inner) = super::actions::reposted(event) {
+        return download_info(&inner, dir);
+    }
+    let post = crate::output::post(event)?;
+    let value = json!({"uri": post["uri"], "url": post["url"], "author": post["user"]["username"],
+        "createdAt": post["createdAt"], "text": event.content});
+    std::fs::create_dir_all(dir).map_err(Error::file)?;
+    terminal_kit::download::save_file(dir, &format!("{}.json", download_stem(event)?), |f| {
+        f.write_all(value.to_string().as_bytes())
+            .map_err(terminal_kit::download::CopyError::Write)
+    })
+    .map_err(|e| Error::file(format!("cannot save post info: {e:?}")))?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use k256::{elliptic_curve::Generate, schnorr::SigningKey};
+    #[test]
+    fn attachment_extensions_use_mime_or_bytes() {
+        assert_eq!(download_extension(Some("video/mp4"), b""), "mp4");
+        assert_eq!(download_extension(None, b"\x89PNG\r\n\x1a\n"), "png");
+    }
+
     #[test]
     fn media_contract_deduplicates_urls_and_rejects_local_schemes() {
         let event = Event::sign(

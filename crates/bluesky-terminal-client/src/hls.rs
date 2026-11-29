@@ -156,29 +156,55 @@ pub(crate) fn pick_variant(text: &str, base: &str) -> Option<String> {
         .map(|(_, u)| u)
 }
 
-/// The stream to save from a master playlist: the one with the most
-/// bandwidth. `None` when `text` is already a media playlist.
-pub(crate) fn pick_best_variant(text: &str, base: &str) -> Option<String> {
-    variants(text, base).max_by_key(|(b, _)| *b).map(|(_, u)| u)
+/// A downloadable stream, with quality metadata from the master playlist.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Variant {
+    pub url: String,
+    pub bandwidth: u64,
+    pub resolution: Option<(u32, u32)>,
+}
+
+/// Highest bandwidth first, breaking ties by pixel count. Missing bandwidth
+/// sorts last; resolution orders streams when bandwidth is absent throughout.
+pub(crate) fn download_variants(text: &str, base: &str) -> Vec<Variant> {
+    let mut all: Vec<_> = parsed_variants(text, base).collect();
+    all.sort_by_key(|v| {
+        std::cmp::Reverse((
+            v.bandwidth,
+            v.resolution.map_or(0, |(w, h)| u64::from(w) * u64::from(h)),
+        ))
+    });
+    all
 }
 
 fn variants<'a>(text: &'a str, base: &'a str) -> impl Iterator<Item = (u64, String)> + 'a {
+    parsed_variants(text, base).map(|v| (v.bandwidth, v.url))
+}
+
+fn parsed_variants<'a>(text: &'a str, base: &'a str) -> impl Iterator<Item = Variant> + 'a {
     let mut lines = text.lines().map(str::trim);
     std::iter::from_fn(move || {
         while let Some(line) = lines.next() {
             let Some(attrs) = line.strip_prefix("#EXT-X-STREAM-INF:") else {
                 continue;
             };
-            let bandwidth = attrs
-                .split(',')
-                .find_map(|a| a.strip_prefix("BANDWIDTH="))
+            let attribute = |key: &str| attrs.split(',').find_map(|a| a.trim().strip_prefix(key));
+            let bandwidth = attribute("BANDWIDTH=")
                 .and_then(|b| b.parse().ok())
                 .unwrap_or(0);
+            let resolution = attribute("RESOLUTION=").and_then(|r| {
+                let (w, h) = r.split_once('x')?;
+                Some((w.parse().ok()?, h.parse().ok()?))
+            });
             if let Some(uri) = lines
                 .by_ref()
                 .find(|l| !l.is_empty() && !l.starts_with('#'))
             {
-                return Some((bandwidth, resolve(base, uri)));
+                return Some(Variant {
+                    bandwidth,
+                    resolution,
+                    url: resolve(base, uri),
+                });
             }
         }
         None
@@ -438,6 +464,37 @@ mod tests {
     }
 
     #[test]
+    fn download_variants_order_every_quality_and_resolve_relative_urls() {
+        let text = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500,RESOLUTION=640x360\nlow\n#EXT-X-STREAM-INF:RESOLUTION=320x180\nlast\n#EXT-X-STREAM-INF:BANDWIDTH=1000,RESOLUTION=1920x1080\nhigh\n#EXT-X-STREAM-INF:BANDWIDTH=1000,RESOLUTION=1280x720\nmid\n";
+        let variants = download_variants(text, "https://local.test/v/master");
+        assert_eq!(
+            variants.iter().map(|v| v.url.as_str()).collect::<Vec<_>>(),
+            [
+                "https://local.test/v/high",
+                "https://local.test/v/mid",
+                "https://local.test/v/low",
+                "https://local.test/v/last"
+            ]
+        );
+        assert!(download_variants("#EXTM3U\n#EXTINF:1,\na.ts", "local").is_empty());
+    }
+
+    #[test]
+    fn download_order_uses_resolution_when_bandwidth_is_equal_or_missing() {
+        for bandwidth in ["BANDWIDTH=100,", ""] {
+            let master = format!(
+                "#EXTM3U\n#EXT-X-STREAM-INF:{bandwidth}RESOLUTION=1920x1080\nhigh.m3u8\n#EXT-X-STREAM-INF:{bandwidth}RESOLUTION=640x360\nlow.m3u8\n"
+            );
+            assert_eq!(
+                download_variants(&master, "https://local.test/master")
+                    .first()
+                    .map(|v| v.url.as_str()),
+                Some("https://local.test/high.m3u8")
+            );
+        }
+    }
+
+    #[test]
     fn the_lightest_variant_is_played() {
         let master = "#EXTM3U\n#EXT-X-VERSION:3\n\
             #EXT-X-STREAM-INF:PROGRAM-ID=0,BANDWIDTH=3300000,CODECS=\"avc1.640020\",RESOLUTION=720x1516\n\
@@ -453,7 +510,9 @@ mod tests {
             None
         );
         assert_eq!(
-            pick_best_variant(master, "https://v.test/w/playlist.m3u8").as_deref(),
+            download_variants(master, "https://v.test/w/playlist.m3u8")
+                .first()
+                .map(|v| v.url.as_str()),
             Some("https://v.test/w/720p/video.m3u8?session_id=a")
         );
     }

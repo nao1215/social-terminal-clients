@@ -287,7 +287,7 @@ fn png() -> Vec<u8> {
 
 // A file is saved byte for byte under its status's name, with the
 // extension of the type it is served as, and a second save of it takes the
-// next name rather than writing over the first.
+// existing path without writing over the first.
 #[test]
 fn a_file_is_saved_whole_and_never_over_another() {
     let (url, _) = serve(Arc::new(|_, _| Reply {
@@ -304,10 +304,12 @@ fn a_file_is_saved_whole_and_never_over_another() {
     };
     let first = crate::download::save(&agent(), &m, &out, "109-1").unwrap();
     let second = crate::download::save(&agent(), &m, &out, "109-1").unwrap();
-    assert_eq!(first, out.join("109-1.png"));
-    assert_eq!(second, out.join("109-1 (1).png"));
-    assert_eq!(std::fs::read(&first).unwrap(), png());
-    assert_eq!(std::fs::read(&second).unwrap(), png());
+    assert_eq!(first.path, out.join("109-1.png"));
+    assert!(!first.existing);
+    assert_eq!(second.path, first.path);
+    assert!(second.existing);
+    assert_eq!(std::fs::read(&first.path).unwrap(), png());
+    assert_eq!(std::fs::read(&second.path).unwrap(), png());
 }
 
 // A file the server answers with an error, or says is over the limit,

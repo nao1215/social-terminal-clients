@@ -1,6 +1,10 @@
 //! Translations into Russian, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "save all media of the post",
+        "сохранить все медиа выбранного поста",
+    ),
     ("open the search box", "открыть поле поиска"),
     (
         "Play videos in the timeline",
@@ -170,11 +174,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "cannot determine the config directory",
         "не удалось определить папку настроек",
     ),
-    (
-        "cannot download {}: HTTP {}",
-        "не удалось скачать {}: HTTP {}",
-    ),
-    ("cannot download {}: {}", "не удалось скачать {}: {}"),
     (
         "cannot load the video: HTTP {}",
         "не удалось загрузить видео: HTTP {}",
@@ -607,7 +606,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "save it in the download folder",
         "сохранить в папку загрузок",
     ),
-    ("saved {}", "сохранено: {}"),
+    ("saved {} in {}", "сохранено: {} в {}"),
     ("saving…", "сохранение…"),
     ("search posts or accounts", "искать посты или аккаунты"),
     (
@@ -708,7 +707,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("the tabs, in the order shown", "вкладки по порядку"),
     ("the video download stopped", "загрузка видео прервалась"),
-    ("the video is larger than {} MB", "видео больше {} МБ"),
     (
         "the video is larger than what is left of today's upload allowance",
         "видео больше, чем осталось от сегодняшнего лимита загрузки",
@@ -923,4 +921,33 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("{} is a file, not a folder", "{} — это файл, а не папка"),
     ("cannot make {}: {}", "не удалось создать {}: {}"),
+    (
+        "saved lower HLS variant {}",
+        "сохранён вариант HLS более низкого качества {}",
+    ),
+    (
+        "the download exceeds the {} MB limit; use bsky download --max-size MB to save a larger file",
+        "размер загрузки превышает лимит {} МБ; используйте bsky download --max-size MB для сохранения большего файла",
+    ),
+    (
+        "download request timed out",
+        "время ожидания запроса загрузки истекло",
+    ),
+    (
+        "download connection was reset",
+        "соединение загрузки сброшено",
+    ),
+    ("download request failed", "запрос загрузки не выполнен"),
+    (
+        "post {}, file {}, variant {}: {}",
+        "пост {}, файл {}, вариант {}: {}",
+    ),
+    ("{} bit/s", "{} бит/с"),
+    ("master playlist", "главный плейлист"),
+    ("media playlist", "медиаплейлист"),
+    ("segment {} of {}: {}", "сегмент {} из {}: {}"),
+    (
+        "--info and --max-size require --download or -o",
+        "--info и --max-size требуют --download или -o",
+    ),
 ];

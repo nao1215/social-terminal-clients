@@ -1,6 +1,10 @@
 //! Translations into Spanish, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "save all media of the post",
+        "guardar los archivos del post",
+    ),
     ("open the search box", "abrir el cuadro de búsqueda"),
     (
         "Play videos in the timeline",
@@ -173,11 +177,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "cannot determine the config directory",
         "no se puede determinar la carpeta de configuración",
     ),
-    (
-        "cannot download {}: HTTP {}",
-        "no se puede descargar {}: HTTP {}",
-    ),
-    ("cannot download {}: {}", "no se puede descargar {}: {}"),
     (
         "cannot load the video: HTTP {}",
         "no se puede cargar el vídeo: HTTP {}",
@@ -637,7 +636,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "save it in the download folder",
         "guardar en la carpeta de descargas",
     ),
-    ("saved {}", "guardado {}"),
+    ("saved {} in {}", "guardado {} en {}"),
     ("saving…", "guardando…"),
     ("search posts or accounts", "buscar publicaciones o cuentas"),
     (
@@ -755,10 +754,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "the video download stopped",
         "la descarga del vídeo se detuvo",
-    ),
-    (
-        "the video is larger than {} MB",
-        "el vídeo supera los {} MB",
     ),
     (
         "the video is larger than what is left of today's upload allowance",
@@ -998,4 +993,33 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} es un archivo, no una carpeta",
     ),
     ("cannot make {}: {}", "no se puede crear {}: {}"),
+    (
+        "saved lower HLS variant {}",
+        "se guardó la variante HLS de menor calidad {}",
+    ),
+    (
+        "the download exceeds the {} MB limit; use bsky download --max-size MB to save a larger file",
+        "la descarga supera el límite de {} MB; usa bsky download --max-size MB para guardar un archivo mayor",
+    ),
+    (
+        "download request timed out",
+        "se agotó el tiempo de la solicitud de descarga",
+    ),
+    (
+        "download connection was reset",
+        "se restableció la conexión de descarga",
+    ),
+    ("download request failed", "falló la solicitud de descarga"),
+    (
+        "post {}, file {}, variant {}: {}",
+        "publicación {}, archivo {}, variante {}: {}",
+    ),
+    ("{} bit/s", "{} bit/s"),
+    ("master playlist", "lista maestra"),
+    ("media playlist", "lista multimedia"),
+    ("segment {} of {}: {}", "segmento {} de {}: {}"),
+    (
+        "--info and --max-size require --download or -o",
+        "--info y --max-size requieren --download o -o",
+    ),
 ];

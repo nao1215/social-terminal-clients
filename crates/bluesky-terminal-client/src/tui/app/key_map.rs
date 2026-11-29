@@ -127,12 +127,8 @@ impl App {
                 KeyCode::Esc | KeyCode::Char('q') => self.overlay = None,
                 KeyCode::Char('r') => *replay += 1,
                 KeyCode::Char('d') => {
-                    let Some(item) = media.get(*index).cloned() else {
-                        return Vec::new();
-                    };
-                    self.info(n!("downloading…"));
-                    let dir = self.download_dir();
-                    return vec![Job::Download { media: item, dir }];
+                    let index = *index;
+                    return self.download_post(Some(index));
                 }
                 KeyCode::Right | KeyCode::Char('l' | 'j') => {
                     *index = (*index + 1).min(media.len().saturating_sub(1))
@@ -340,6 +336,22 @@ impl App {
             }
         }
         Vec::new()
+    }
+
+    fn download_post(&mut self, index: Option<usize>) -> Vec<Job> {
+        let Some(post) = self.shown_post().cloned() else {
+            return Vec::new();
+        };
+        if post.embed.as_ref().is_none_or(|e| e.media().is_empty()) {
+            return Vec::new();
+        }
+        let dir = self.download_dir();
+        self.info(n!("downloading…"));
+        vec![Job::Download {
+            post: Box::new(post),
+            index,
+            dir,
+        }]
     }
 
     pub(super) fn switch_tab(&mut self, tab: Tab) -> Vec<Job> {
@@ -553,6 +565,7 @@ impl App {
             }
             KeyCode::Char('.') => self.open_actions(),
             KeyCode::Char('c') => self.copy_link(),
+            KeyCode::Char('d') => return self.download_post(None),
             KeyCode::Char('Q') => self.quote(),
             KeyCode::Char('D') => self.ask_delete(),
             KeyCode::Char('v') if self.search_mode() == Some(SearchMode::Accounts) => {

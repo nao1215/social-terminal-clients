@@ -10,6 +10,7 @@ accounts --use
 author
 author --download
 author --filter
+author --info
 author --limit (-n)
 author --output (-o)
 author --reposts
@@ -23,6 +24,7 @@ chat
 chat --limit (-n)
 delete
 download
+download --info
 download --output (-o)
 favourites
 favourites --limit (-n)

@@ -175,8 +175,7 @@ scenarios:
         timeout: 60s
     steps:
     - run:
-        command: python3 -c "import json; from pathlib import Path; print(next(e['id'] for e in json.loads(Path('seed.json').read_bytes())
-          if e['content'].startswith('local picture')))"
+        command: python3 "${specdir}/testdata/check_tui.py" download-name
     - assert:
         exit_code: 0
     - store:
@@ -216,11 +215,11 @@ scenarios:
           count: 2
     - assert:
         file:
-          path: cfg/downloads/${note}-0
-          equals_file: cfg/downloads/${note}-1
+          path: cfg/downloads/${note}-1.png
+          equals_file: cfg/downloads/${note}-2.png
     - assert:
         image:
-          path: cfg/downloads/${note}-0
+          path: cfg/downloads/${note}-1.png
           width: 32
           height: 32
 
