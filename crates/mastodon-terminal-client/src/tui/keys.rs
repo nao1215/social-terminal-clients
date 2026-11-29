@@ -323,6 +323,9 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
             }
             None => {}
         }
+        if app.threads.is_empty() && app.search_results() {
+            return terminal_kit::hints::search_results(app.search.result_accounts);
+        }
         if app.tab == Tab::Chat && app.threads.is_empty() {
             return vec![
                 ("enter", n!("open and mark read / send message")),

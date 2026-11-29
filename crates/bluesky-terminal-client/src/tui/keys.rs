@@ -315,6 +315,11 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
         if !app.threads.is_empty() {
             return terminal_kit::hints::thread();
         }
+        if let Some(mode) = app.search_mode() {
+            return terminal_kit::hints::search_results(
+                mode == crate::tui::app::SearchMode::Accounts,
+            );
+        }
         if app.tab == Tab::Chat {
             return terminal_kit::hints::chat(
                 app.chat.open.is_some(),

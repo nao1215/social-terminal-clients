@@ -517,8 +517,8 @@ scenarios:
           contains:
           - '1 Home › Search: compat_admin'
           - '@compat_admin'
-          - enter / v open profile
-          - Esc back to timeline
+          - enter open profile
+          - esc back
           not_contains: Search · Accounts
       - send:
           key: enter
@@ -530,7 +530,7 @@ scenarios:
       - send:
           key: esc
       - expect_screen:
-          contains: ['1 Home › Search: compat_admin', '@compat_admin', enter / v open profile]
+          contains: ['1 Home › Search: compat_admin', '@compat_admin', enter open profile]
           timeout: 10s
       - send:
           key: esc

@@ -578,7 +578,7 @@ fn cancel_search_box_preserves_scroll_at_the_bottom_of_a_short_screen() {
 }
 
 #[test]
-fn search_results_use_the_common_list_hints() {
+fn search_results_use_their_supported_hints() {
     for lang in [crate::i18n::Lang::En, crate::i18n::Lang::Ja] {
         crate::i18n::set(lang);
         for accounts in [false, true] {
@@ -586,7 +586,7 @@ fn search_results_use_the_common_list_hints() {
             app.search.back = Some(app.tab);
             app.search.tab = app.tab;
             app.search.result_accounts = accounts;
-            let expected: Vec<_> = terminal_kit::hints::list(false)
+            let expected: Vec<_> = terminal_kit::hints::search_results(accounts)
                 .into_iter()
                 .map(|(k, v)| (k, crate::i18n::t(v)))
                 .collect();

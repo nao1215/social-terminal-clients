@@ -61,7 +61,7 @@ scenarios:
             - send: { key: enter }
             - expect_screen: { contains: ["1 Home › Search: rust", "Search result post", "/ search"], not_contains: ["First timeline post", "Selected timeline post", "Search · Posts"] }
             - expect_screen:
-                contains: ["j k move  . actions  space view  n post  / search  ? help", "/ search"]
+                contains: ["esc back  j k move  . actions  space view  / search  ? help", "/ search"]
                 not_contains: ["/ edit query", "enter open profile"]
             - send: l
             - expect_screen: { contains: "favourited" }
@@ -76,12 +76,12 @@ scenarios:
             - expect_screen: { contains: "Search · Accounts" }
             - send: { key: enter }
             - expect_screen:
-                contains: ["Account search result", "j k move  . actions  space view  n post  / search  ? help", "/ search"]
-                not_contains: ["enter open profile", "q quit"]
+                contains: ["Account search result", "esc back  j k move  enter open profile  / search  ? help", "/ search"]
+                not_contains: ["space view", "n post", "n note", ". actions", "q quit"]
             - send: v
             - expect_screen: { contains: "Restored selected author" }
             - send: { key: esc }
-            - expect_screen: { contains: ["Account search result", "j k move  . actions  space view  n post"] }
+            - expect_screen: { contains: ["Account search result", "esc back  j k move  enter open profile  / search  ? help"] }
             - send: { key: enter }
             - expect_screen: { contains: "Restored selected author" }
             - send: { key: esc }

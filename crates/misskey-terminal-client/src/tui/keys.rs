@@ -358,6 +358,9 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
         if !app.threads.is_empty() {
             return terminal_kit::hints::thread();
         }
+        if app.search_shown() {
+            return terminal_kit::hints::search_results(app.search_accounts());
+        }
         if app.tab == Tab::Chat {
             return terminal_kit::hints::chat(
                 app.chat.open.is_some(),

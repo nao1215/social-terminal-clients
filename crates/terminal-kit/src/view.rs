@@ -184,12 +184,12 @@ pub fn search_edit_hints(
 
 static SEARCH_CATALOG: crate::i18n::Catalog = crate::i18n::Catalog::new(&[]);
 
-/// The common post-list keys for search results.
+/// The keys supported by post or account search results.
 pub fn search_result_hints(
-    _accounts: bool,
+    accounts: bool,
     lang: crate::i18n::Lang,
 ) -> Vec<(&'static str, &'static str)> {
-    crate::hints::list(false)
+    crate::hints::search_results(accounts)
         .into_iter()
         .map(|(k, v)| (k, SEARCH_CATALOG.t(lang, v)))
         .collect()
@@ -436,11 +436,11 @@ mod search_tests {
     use ratatui::{Terminal, backend::TestBackend};
 
     #[test]
-    fn results_use_the_common_list_order() {
+    fn results_use_search_hints_in_every_language() {
         for accounts in [false, true] {
             assert_eq!(
                 search_result_hints(accounts, Lang::En),
-                crate::hints::list(false)
+                crate::hints::search_results(accounts)
             );
         }
         for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {

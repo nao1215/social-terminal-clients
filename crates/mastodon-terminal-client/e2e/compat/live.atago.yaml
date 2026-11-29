@@ -1846,11 +1846,11 @@ scenarios:
       - send: {key: ctrl-t}
       - expect_screen: {contains: 'Search · Accounts', timeout: 10s}
       - send: {key: enter}
-      - expect_screen: {contains: ['1 Home › Search: bob', '@bob', 'enter / v open profile', 'Esc back to timeline'], not_contains: ['loading…', 'Search · Accounts'], stable_for: 150ms, timeout: 10s}
+      - expect_screen: {contains: ['1 Home › Search: bob', '@bob', 'enter open profile', 'esc back'], not_contains: ['loading…', 'Search · Accounts'], stable_for: 150ms, timeout: 10s}
       - send: {key: enter}
       - expect_screen: {contains: ['Profile', '@bob'], not_contains: 'loading…', stable_for: 150ms, timeout: 10s}
       - send: {key: esc}
-      - expect_screen: {contains: ['1 Home › Search: bob', '@bob', 'enter / v open profile'], timeout: 10s}
+      - expect_screen: {contains: ['1 Home › Search: bob', '@bob', 'enter open profile'], timeout: 10s}
       - send: {key: esc}
       - expect_screen: {contains: '1 Home', not_contains: 'Search: bob', timeout: 10s}
       - send: q

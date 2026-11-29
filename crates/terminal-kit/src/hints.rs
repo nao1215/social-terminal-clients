@@ -3,7 +3,7 @@
 /// A key and its short description.
 pub type Hint = (&'static str, &'static str);
 
-/// Timeline, profile, notification and search result lists.
+/// Timeline, profile and notification lists.
 pub fn list(note: bool) -> Vec<Hint> {
     vec![
         ("j k", "move"),
@@ -13,6 +13,18 @@ pub fn list(note: bool) -> Vec<Hint> {
         ("/", "search"),
         ("?", "help"),
     ]
+}
+
+/// Search results keep the route back and the actions supported by their rows.
+pub fn search_results(accounts: bool) -> Vec<Hint> {
+    let mut hints = vec![("esc", "back"), ("j k", "move")];
+    if accounts {
+        hints.push(("enter", "open profile"));
+    } else {
+        hints.extend([(".", "actions"), ("space", "view")]);
+    }
+    hints.extend([("/", "search"), ("?", "help")]);
+    hints
 }
 
 /// A thread keeps the route back ahead of its list actions.
@@ -127,6 +139,14 @@ mod tests {
         assert_eq!(
             text(list(true)),
             "j k move  . actions  space view  n note  / search  ? help"
+        );
+        assert_eq!(
+            text(search_results(false)),
+            "esc back  j k move  . actions  space view  / search  ? help"
+        );
+        assert_eq!(
+            text(search_results(true)),
+            "esc back  j k move  enter open profile  / search  ? help"
         );
         assert_eq!(
             text(thread()),

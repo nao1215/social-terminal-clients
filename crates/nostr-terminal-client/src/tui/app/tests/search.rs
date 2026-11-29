@@ -290,14 +290,14 @@ fn view_has_bordered_box_bilingual_hints_result_title_and_empty_message() {
             "en",
             "Search",
             "Enter search  Esc cancel",
-            "/ search",
+            "esc back",
             r#"No results for "猫""#,
         ),
         (
             "ja",
             "検索",
             "Enter 検索  Esc キャンセル",
-            "/ 検索",
+            "esc 戻る",
             "「猫」の検索結果はありません",
         ),
     ] {
@@ -328,6 +328,11 @@ fn view_has_bordered_box_bilingual_hints_result_title_and_empty_message() {
         let results = screen(&app);
         assert!(results.contains(&format!("{} › {title}: 猫", app.t("1 Home"))));
         assert!(results.contains(back));
+        let expected: Vec<_> = terminal_kit::hints::search_results(false)
+            .into_iter()
+            .map(|(key, word)| (key, app.t(word)))
+            .collect();
+        assert_eq!(crate::tui::keys::hints(&app), expected);
         assert!(!results.contains(app.t("Unread")), "{results}");
         assert!(results.contains(empty), "{results}");
         assert!(!results.contains(hint));
@@ -367,6 +372,6 @@ fn search_box_clears_the_selected_row_at_both_edges() {
     app.answer(page(seq, vec![], false, false));
     assert_eq!(
         crate::tui::keys::hints(&app),
-        terminal_kit::hints::list(false)
+        terminal_kit::hints::search_results(false)
     );
 }

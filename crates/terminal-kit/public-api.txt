@@ -171,6 +171,7 @@ pub fn terminal_kit::hints::chat(bool, bool) -> alloc::vec::Vec<terminal_kit::hi
 pub fn terminal_kit::hints::draw_attachments(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::theme::Theme, fn(&str) -> &str)
 pub fn terminal_kit::hints::list(bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
 pub fn terminal_kit::hints::menu(&'static str, &'static str) -> alloc::vec::Vec<terminal_kit::hints::Hint>
+pub fn terminal_kit::hints::search_results(bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
 pub fn terminal_kit::hints::settings(bool) -> alloc::vec::Vec<terminal_kit::hints::Hint>
 pub fn terminal_kit::hints::thread() -> alloc::vec::Vec<terminal_kit::hints::Hint>
 pub fn terminal_kit::hints::translated(alloc::vec::Vec<terminal_kit::hints::Hint>, fn(&str) -> &str) -> alloc::vec::Vec<terminal_kit::hints::Hint>

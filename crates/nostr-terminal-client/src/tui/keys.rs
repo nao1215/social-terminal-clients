@@ -97,7 +97,9 @@ pub(super) fn hints(app: &App) -> Vec<(&str, &str)> {
     } else if let Some(Overlay::Pictures { urls, selected }) = &app.overlay {
         terminal_kit::hints::viewer(viewer_video(app, &urls[*selected]), false)
     } else if app.overlay.is_none() {
-        if app.threads.is_empty() {
+        if app.threads.is_empty() && app.searching() {
+            terminal_kit::hints::search_results(false)
+        } else if app.threads.is_empty() {
             terminal_kit::hints::list(false)
         } else {
             terminal_kit::hints::thread()

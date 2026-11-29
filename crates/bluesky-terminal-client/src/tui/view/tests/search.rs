@@ -142,8 +142,8 @@ fn search_failure_stays_in_status_without_covering_the_previous_list() {
 }
 
 #[test]
-fn search_results_use_the_common_list_hints() {
-    for lang in [crate::i18n::Lang::En, crate::i18n::Lang::Ja] {
+fn search_results_use_their_supported_hints() {
+    for lang in crate::i18n::ALL {
         crate::i18n::set(lang);
         for accounts in [false, true] {
             let (mut app, _) = App::new(Some(session()), "x");
@@ -152,7 +152,7 @@ fn search_results_use_the_common_list_hints() {
             } else {
                 SearchMode::Posts
             });
-            let expected: Vec<_> = terminal_kit::hints::list(false)
+            let expected: Vec<_> = terminal_kit::hints::search_results(accounts)
                 .into_iter()
                 .map(|(k, v)| (k, crate::i18n::t(v)))
                 .collect();

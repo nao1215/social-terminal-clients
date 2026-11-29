@@ -83,7 +83,7 @@ scenarios:
                 contains: ["Search: rust", "cat @cat", "Rust の話 🦀", "/ search"]
                 not_contains: ["$[x2", "タイムラインのノート", "Search · Posts"]
             - expect_screen:
-                contains: ["j k move  . actions  space view  n note  / search  ? help", "/ search"]
+                contains: ["esc back  j k move  . actions  space view  / search  ? help", "/ search"]
                 not_contains: ["/ edit query", "enter open profile"]
             - send: /
             - send: { key: ctrl-t }
@@ -91,8 +91,8 @@ scenarios:
                 contains: "Search · Accounts"
             - send: { key: enter }
             - expect_screen:
-                contains: ["Search: rust", "Ferris 🦀 @ferris@x.test", "crab", "j k move  . actions  space view  n note  / search  ? help", "/ search"]
-                not_contains: ["enter open profile", "q quit"]
+                contains: ["Search: rust", "Ferris 🦀 @ferris@x.test", "crab", "esc back  j k move  enter open profile  / search  ? help", "/ search"]
+                not_contains: ["space view", "n post", "n note", ". actions", "q quit"]
             - send: v
             - expect_screen:
                 contains: "Go と Rust"

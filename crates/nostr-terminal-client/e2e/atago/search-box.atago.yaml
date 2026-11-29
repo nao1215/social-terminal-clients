@@ -39,7 +39,7 @@ scenarios:
             - send: { key: enter }
             - expect_screen: { contains: ["1 Home › Search: carol", "carol is not followed", "/ search"], not_contains: ["╭ Search", "bob の二つ目", "Loading…"], stable_for: 300ms }
             - expect_screen:
-                contains: ["j k move  . actions  space view  n post  / search  ? help", "/ search"]
+                contains: ["esc back  j k move  . actions  space view  / search  ? help", "/ search"]
                 not_contains: ["Unread:", "Ctrl+T"]
             - send: "."
             - expect_screen: { contains: "Actions" }

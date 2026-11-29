@@ -825,7 +825,7 @@ fn profiles_and_search_results_draw_their_headers_and_lists() {
     );
     assert!(screen.contains("crab"), "{screen}");
     assert!(
-        screen.contains("j k move  . actions  space view  n note"),
+        screen.contains("esc back  j k move  enter open profile  / search  ? help"),
         "{screen}"
     );
     // . lists what the keys do to the account found.
@@ -1519,7 +1519,7 @@ fn emoji_reaction_counts_survive_notification_round_trips() {
 }
 
 #[test]
-fn search_results_use_the_common_list_hints() {
+fn search_results_use_their_supported_hints() {
     for lang in [crate::i18n::Lang::En, crate::i18n::Lang::Ja] {
         crate::i18n::set(lang);
         for accounts in [false, true] {
@@ -1530,7 +1530,7 @@ fn search_results_use_the_common_list_hints() {
             } else {
                 SearchMode::Notes
             };
-            let expected: Vec<_> = terminal_kit::hints::list(true)
+            let expected: Vec<_> = terminal_kit::hints::search_results(accounts)
                 .into_iter()
                 .map(|(k, v)| (k, crate::i18n::t(v)))
                 .collect();

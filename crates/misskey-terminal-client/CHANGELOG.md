@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
-Use shared footer hints and media viewer chrome from terminal-kit. Record README demos with the tokyo-night theme.
+Use shared footer hints and media viewer chrome from terminal-kit. Search results show the back key and the actions for posts or accounts. Record README demos with the tokyo-night theme.
 
 ### Added
 
