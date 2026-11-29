@@ -11,7 +11,7 @@ case "${1:-}" in
   bsky) CRATE=bluesky-terminal-client; OUTPUT=img; FIRST='Finished the trail'; DRAFT='Walks, watercolours and a well-earned lunch'; PHOTOS='burger.jpg desk.jpg owl.jpg reading.jpg' ;;
   msky) CRATE=misskey-terminal-client; OUTPUT=img; FIRST='Aquarium day'; DRAFT='Photos from our afternoon at the aquarium'; PHOTOS='fish.jpg sealions.jpg grapes.jpg aquarium.jpg' ;;
   mstdn) CRATE=mastodon-terminal-client; OUTPUT=demo; FIRST='Inspecting an ISO 8583'; DRAFT='Two views of the protocol debugging session'; PHOTOS='protocol.jpg protocol-detail.jpg' ;;
-  nstr) CRATE=nostr-terminal-client; OUTPUT=demo; FIRST='An animated scene'; DRAFT='Two frames from the latest animation study'; PHOTOS='scene.jpg scene-detail.jpg' ;;
+  nstr) CRATE=nostr-terminal-client; OUTPUT=demo; FIRST='An animated scene'; DRAFT='Two frames from the latest animation study'; PHOTOS='lobby.jpg collab.jpg' ;;
   *) echo "usage: $0 bsky|msky|mstdn|nstr" >&2; exit 2 ;;
 esac
 CLIENT=$1

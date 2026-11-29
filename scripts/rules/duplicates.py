@@ -74,6 +74,12 @@ facades, settings handlers, translated popup styles and CLI error policy.
 The adjacent startup, key tables and config helpers remain client-specific;
 their smaller matches shifted as the shared implementations moved out.
 
+The download extraction shares exclusive creation, bounded copying, syncing and
+partial-file cleanup in terminal-kit. The remaining download matches are the
+client-owned MIME tables and diagnostic adapters, plus existing URL-policy and
+folder-selection tests whose fingerprints shifted when cleanup tests moved.
+The adapters retain each client's message text and error classification.
+
 Needs npx (Node.js). Usage: duplicates.py [--update]
 """
 

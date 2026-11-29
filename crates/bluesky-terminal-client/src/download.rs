@@ -6,6 +6,8 @@
 
 use std::path::PathBuf;
 
+use terminal_kit::download::{CopyError, FileError, create_unique_file};
+
 use crate::api::{self, types::Media};
 use crate::error::{Error, Result};
 
@@ -102,16 +104,6 @@ fn is_reserved_name(stem: &str) -> bool {
         || ((base.starts_with("COM") || base.starts_with("LPT"))
             && base.len() == 4
             && base.as_bytes()[3].is_ascii_digit())
-}
-
-/// The names to try for `name` in `dir`: `name`, then `name (1)`...
-fn candidate_path(dir: &std::path::Path, name: &str, i: usize) -> PathBuf {
-    let (stem, ext) = name.rsplit_once('.').unwrap_or((name, ""));
-    dir.join(match (i, ext.is_empty()) {
-        (0, _) => name.to_string(),
-        (i, true) => format!("{stem} ({i})"),
-        (i, false) => format!("{stem} ({i}).{ext}"),
-    })
 }
 
 /// Save a picture (full size) or a video (its best variant, the segments
@@ -212,57 +204,40 @@ fn picture_name(name: &str, bytes: &[u8]) -> Result<String> {
 /// overwritten or written through a link, even if it appears meanwhile.
 fn save_new(dir: &std::path::Path, name: &str, bytes: &[u8]) -> Result<PathBuf> {
     use std::io::Write;
-    save_new_with(dir, name, |f| f.write_all(bytes))
+    create_unique_file(dir, name, |f| f.write_all(bytes).map_err(CopyError::Write))
+        .map_err(|e| download_error(e, dir, name))
 }
 
-/// [`save_new`], with `write` filling the new file.
-fn save_new_with(
-    dir: &std::path::Path,
-    name: &str,
-    write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
-) -> Result<PathBuf> {
-    for i in 0..10_000 {
-        let path = candidate_path(dir, name, i);
-        let mut file = match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
-            Ok(f) => f,
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(e) => {
-                return Err(Error::io(crate::i18n::tf(
-                    "cannot write {}: {}",
-                    &[&(path.display()).to_string(), &e.to_string()],
-                )));
-            }
-        };
-        if let Err(e) = write(&mut file).and_then(|()| file.sync_all()) {
-            // What was written of it is not the picture or the video: a
-            // full disk left a cut file that looked like the download, and
-            // took its name from the next try.
-            drop(file);
+/// Preserve translated filesystem diagnostics for already fetched media.
+fn download_error(error: FileError, dir: &std::path::Path, name: &str) -> Error {
+    match error {
+        FileError::NoAvailableName => Error::io(crate::i18n::tf(
+            "{} has too many files named like {}",
+            &[&dir.display().to_string(), name],
+        )),
+        FileError::Failed {
+            path,
+            cause,
+            cleanup,
+        } => {
+            // This client writes an already bounded byte slice, so it cannot
+            // produce source-read or limit errors here.
+            let detail = match cause {
+                CopyError::Read(e) | CopyError::Write(e) => e.to_string(),
+                CopyError::Limit(limit) => limit.to_string(),
+            };
             let shown = path.display().to_string();
-            let mut why = crate::i18n::tf("cannot write {}: {}", &[&shown, &e.to_string()]);
-            // Left behind, it looks like the download: the user is told.
-            match std::fs::remove_file(&path) {
-                Err(left) if left.kind() != std::io::ErrorKind::NotFound => {
-                    why.push_str("; ");
-                    why.push_str(&crate::i18n::tf(
-                        "cannot remove {}: {}",
-                        &[&shown, &left.to_string()],
-                    ));
-                }
-                _ => {}
+            let mut why = crate::i18n::tf("cannot write {}: {}", &[&shown, &detail]);
+            if let Some(left) = cleanup {
+                why.push_str("; ");
+                why.push_str(&crate::i18n::tf(
+                    "cannot remove {}: {}",
+                    &[&shown, &left.to_string()],
+                ));
             }
-            return Err(Error::io(why));
+            Error::io(why)
         }
-        return Ok(path);
     }
-    Err(Error::io(crate::i18n::tf(
-        "{} has too many files named like {}",
-        &[&(dir.display()).to_string(), name],
-    )))
 }
 
 #[cfg(test)]
@@ -362,22 +337,6 @@ mod tests {
         assert_eq!(download_name(&media), want);
     }
 
-    // A name already taken by a link, even one to nothing, is not written
-    // through: that would create or replace the file it points to.
-    #[cfg(unix)]
-    #[test]
-    fn a_download_never_writes_through_a_link() {
-        let dir = tempfile::tempdir().unwrap();
-        let outside = dir.path().join("outside.txt");
-        let downloads = dir.path().join("dl");
-        std::fs::create_dir(&downloads).unwrap();
-        std::os::unix::fs::symlink(&outside, downloads.join("a.jpg")).unwrap();
-        let saved = save_new(&downloads, "a.jpg", b"picture").unwrap();
-        assert_eq!(saved, downloads.join("a (1).jpg"));
-        assert!(!outside.exists(), "wrote through the link");
-        assert_eq!(std::fs::read(saved).unwrap(), b"picture");
-    }
-
     // A name longer than a file system allows (255 bytes on most) failed
     // the download with "File name too long" after the whole file had come.
     #[test]
@@ -438,68 +397,23 @@ mod tests {
         .unwrap_err();
         assert_eq!(e.message(), "gone");
     }
-
-    // A write that fails part way (a full disk) left a cut file under the
-    // download's name, which looked saved and took the name from a retry.
     #[test]
-    fn a_download_that_cannot_be_written_whole_leaves_no_file() {
-        use std::io::Write;
-        let dir = tempfile::tempdir().unwrap();
-        let err = save_new_with(dir.path(), "a.jpg", |f| {
-            f.write_all(b"half of it")?;
-            Err(std::io::Error::other("no space left on device"))
-        })
-        .unwrap_err();
-        assert!(err.message().contains("no space left"), "{err}");
-        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
-        assert_eq!(
-            save_new(dir.path(), "a.jpg", b"whole").unwrap(),
-            dir.path().join("a.jpg")
+    fn shared_failures_keep_translated_write_and_cleanup_diagnostics() {
+        let error = download_error(
+            FileError::Failed {
+                path: PathBuf::from("partial.jpg"),
+                cause: CopyError::Write(std::io::Error::other("full")),
+                cleanup: Some(std::io::Error::other("denied")),
+            },
+            std::path::Path::new("downloads"),
+            "a.jpg",
         );
-    }
-
-    // The cut file could also fail to go (a folder the user cannot remove
-    // from); that was dropped silently, and the file looked like the
-    // download. The error says it is there.
-    #[cfg(unix)]
-    #[test]
-    fn a_cut_download_that_cannot_be_removed_is_named_in_the_error() {
-        use std::io::Write;
-        use std::os::unix::fs::PermissionsExt;
-        let dir = tempfile::tempdir().unwrap();
-        let set_mode = |mode| {
-            std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(mode)).unwrap();
-        };
-        let err = save_new_with(dir.path(), "a.jpg", |f| {
-            f.write_all(b"half of it")?;
-            set_mode(0o500);
-            Err(std::io::Error::other("no space left on device"))
-        })
-        .unwrap_err();
-        set_mode(0o700);
-        let cut = dir.path().join("a.jpg");
-        assert!(cut.exists(), "the folder let it be removed; run as a user");
-        assert!(err.message().contains("no space left"), "{err}");
-        assert!(
-            err.message()
-                .contains(&format!("cannot remove {}", cut.display())),
-            "{err}"
-        );
-    }
-
-    #[test]
-    fn a_taken_name_gets_a_number() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("a.jpg"), "old").unwrap();
-        std::fs::write(dir.path().join("a (1).jpg"), "old").unwrap();
-        let saved = save_new(dir.path(), "a.jpg", b"new").unwrap();
-        assert_eq!(saved, dir.path().join("a (2).jpg"));
-        assert_eq!(std::fs::read(dir.path().join("a.jpg")).unwrap(), b"old");
-        let first = save_new(dir.path(), "b", b"x").unwrap();
-        assert_eq!(first, dir.path().join("b"));
+        assert_eq!(error.kind(), crate::error::Kind::Io);
         assert_eq!(
-            save_new(dir.path(), "b", b"x").unwrap(),
-            dir.path().join("b (1)")
+            error.message(),
+            crate::i18n::tf("cannot write {}: {}", &["partial.jpg", "full"])
+                + "; "
+                + &crate::i18n::tf("cannot remove {}: {}", &["partial.jpg", "denied"])
         );
     }
 }

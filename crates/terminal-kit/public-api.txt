@@ -84,6 +84,23 @@ pub fn terminal_kit::composer::draw(&mut ratatui_core::terminal::frame::Frame<'_
 pub fn terminal_kit::composer::next_field(usize, usize, bool) -> usize
 pub mod terminal_kit::confirm
 pub fn terminal_kit::confirm::ask(&mut dyn alloc::io::buf_read::BufRead, &mut dyn core::io::write::Write, &str) -> core::io::error::Result<bool>
+pub mod terminal_kit::download
+pub enum terminal_kit::download::CopyError
+pub terminal_kit::download::CopyError::Limit(u64)
+pub terminal_kit::download::CopyError::Read(core::io::error::Error)
+pub terminal_kit::download::CopyError::Write(core::io::error::Error)
+impl core::fmt::Debug for terminal_kit::download::CopyError
+pub fn terminal_kit::download::CopyError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum terminal_kit::download::FileError
+pub terminal_kit::download::FileError::Failed
+pub terminal_kit::download::FileError::Failed::cause: terminal_kit::download::CopyError
+pub terminal_kit::download::FileError::Failed::cleanup: core::option::Option<core::io::error::Error>
+pub terminal_kit::download::FileError::Failed::path: std::path::PathBuf
+pub terminal_kit::download::FileError::NoAvailableName
+impl core::fmt::Debug for terminal_kit::download::FileError
+pub fn terminal_kit::download::FileError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub fn terminal_kit::download::copy_within(&mut dyn alloc::io::read::Read, &mut dyn core::io::write::Write, u64) -> core::result::Result<(), terminal_kit::download::CopyError>
+pub fn terminal_kit::download::create_unique_file(&std::path::Path, &str, impl core::ops::function::FnOnce(&mut std::fs::File) -> core::result::Result<(), terminal_kit::download::CopyError>) -> core::result::Result<std::path::PathBuf, terminal_kit::download::FileError>
 pub mod terminal_kit::dwell
 pub struct terminal_kit::dwell::Dwell(_)
 impl terminal_kit::dwell::Dwell
