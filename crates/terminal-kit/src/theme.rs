@@ -7,8 +7,7 @@
 //! [`TERMINAL`] uses the sixteen ANSI colors, so it follows the terminal's
 //! own palette; [`MONOCHROME`] uses no color at all and marks emphasis with
 //! bold and reverse video. [`EDITOR_THEMES`] are 24-bit palettes of
-//! well-known editor and terminal themes; a client adds its own with
-//! [`palette`]. On a terminal that does not announce 24-bit color they are
+//! well-known editor and terminal themes. On a terminal that does not announce 24-bit color they are
 //! mapped to the nearest xterm-256 colors, because sending 24-bit escapes
 //! there garbles the screen; with `NO_COLOR` set, [`Theme::for_depth`] gives
 //! [`MONOCHROME`] whatever is chosen.
