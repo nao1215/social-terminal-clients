@@ -2,11 +2,11 @@ version: "1"
 suite:
   name: nstr search capability
 scenarios:
-  - name: missing search configuration and unadvertised NIP-50 are unsupported while hashtags work
+  - name: missing search configuration and unadvertised NIP-50 are unsupported with a hint while hashtags work
     services:
       - name: relay
         command: python3 "${specdir}/testdata/relay.py"
-        ready: { file: ready.txt, timeout: 30s }
+        ready: { file: ready.txt, store: relay, timeout: 30s }
     steps:
       - run:
           command: nstr search words --json
@@ -16,6 +16,9 @@ scenarios:
           exit_code: 5
           stdout: { json: { path: "$.status", equals: 5 } }
           stderr: { contains: "unsupported: NIP-50 search" }
+      - assert:
+          stdout: { json: { path: "$.hint", matches: "searchRelays" } }
+          stderr: { contains: "hint: text search needs a relay that supports NIP-50" }
       - run:
           command: >-
             python3 -c 'import json,pathlib; p=pathlib.Path("cfg/config.json"); c=json.loads(p.read_text()); c["searchRelays"]=c["relays"]; p.write_text(json.dumps(c))'
@@ -25,5 +28,17 @@ scenarios:
           exit_code: 5
           stdout: { json: { path: "$.status", equals: 5 } }
           stderr: { contains: "not advertised" }
+      - assert:
+          stdout: { json: { path: "$.hint", matches: "--relay URL" } }
+          stderr: { contains: "set searchRelays in config.json" }
+      - run:
+          command: nstr search words --relay ${relay} --json
+          env:
+            NSTR_CONFIG_DIR: ${workdir}/empty
+      - assert:
+          exit_code: 5
+          stdout: { json: { path: "$.hint", matches: "--relay URL" } }
+          stderr:
+            contains: "hint: text search needs a relay that supports NIP-50; pass one with --relay URL, or search a #hashtag"
       - run: { command: 'nstr search "#absent" -n 1 --json', env: *env }
       - assert: { exit_code: 0, stdout: { empty: true } }

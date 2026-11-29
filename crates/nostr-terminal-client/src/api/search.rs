@@ -26,17 +26,40 @@ impl Client<'_> {
             &self.config.relays
         } else {
             if self.config.search_relays.is_empty() {
-                return Err(Error::unavailable(
+                return Err(self.with_search_hint(Error::unavailable(
                     "unsupported: NIP-50 search requires searchRelays in config.json",
-                ));
+                )));
             }
             filter.search = Some(text.into());
             &self.config.search_relays
         };
+        let text_search = filter.search.is_some();
         Relays {
             urls,
             timeout: self.config.timeout,
         }
         .query(filter, count)
+        .map_err(|e| {
+            // Status 5 means every relay refused the search itself, so the
+            // reader needs a different relay rather than a retry.
+            if text_search && e.status == 5 {
+                self.with_search_hint(e)
+            } else {
+                e
+            }
+        })
+    }
+
+    /// Readers without an account have no config.json to edit.
+    fn with_search_hint(&self, mut error: Error) -> Error {
+        error.hint = Some(
+            if self.config.public.is_empty() {
+                "text search needs a relay that supports NIP-50; pass one with --relay URL, or search a #hashtag"
+            } else {
+                "text search needs a relay that supports NIP-50; set searchRelays in config.json or pass one with --relay URL"
+            }
+            .into(),
+        );
+        error
     }
 }
