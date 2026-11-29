@@ -24,7 +24,7 @@ impl<T> Default for Buffer<T> {
 }
 impl<T> Buffer<T> {
     /// Insert an unseen entry, retaining at most the newest `CAP` entries.
-    pub fn offer(&mut self, id: String, order: String, item: T, shown: &HashSet<String>) {
+    pub(crate) fn offer(&mut self, id: String, order: String, item: T, shown: &HashSet<String>) {
         if shown.contains(&id) || self.entries.iter().any(|e| e.0 == id) {
             return;
         }
@@ -37,11 +37,11 @@ impl<T> Buffer<T> {
         }
     }
     /// Count and whether it is a lower bound.
-    pub fn count(&self) -> (usize, bool) {
+    pub(crate) fn count(&self) -> (usize, bool) {
         (self.entries.len(), self.overflow)
     }
     /// Discard arrivals without touching the visible list.
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.entries.clear();
         self.overflow = false;
     }

@@ -6,8 +6,7 @@ use k256::{elliptic_curve::Generate, schnorr::SigningKey};
 use serde_json::json;
 use std::{path::PathBuf, process::Command};
 
-#[path = "../../../doc/json_keys.rs"]
-mod json_keys;
+use terminal_kit::test_support::json_keys;
 
 fn key() -> SigningKey {
     SigningKey::generate()

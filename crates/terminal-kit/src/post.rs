@@ -156,7 +156,7 @@ impl Post {
             .take(if fallback { 1 } else { 4 })
     }
     /// Form the author row, with a summary header for notifications/placeholders.
-    pub fn header_line(&self, theme: &Theme) -> Line<'static> {
+    pub(crate) fn header_line(&self, theme: &Theme) -> Line<'static> {
         let Some(a) = &self.author else {
             return self.header.clone();
         };
@@ -172,7 +172,7 @@ impl Post {
         Line::from(spans)
     }
     /// Counts and reactions, or a preformatted summary for a notification.
-    pub fn stats_line(&self) -> Option<Line<'static>> {
+    pub(crate) fn stats_line(&self) -> Option<Line<'static>> {
         if self.counts.is_empty() {
             return self.stats.clone();
         }
@@ -216,7 +216,7 @@ impl Post {
             .map_or(self.body.len(), |lines| lines.len())
     }
     /// Rows occupied by text, pictures, counts and the trailing separator.
-    pub fn height(&self, width: u16, cell: Option<(u16, u16)>) -> u16 {
+    pub(crate) fn height(&self, width: u16, cell: Option<(u16, u16)>) -> u16 {
         let text = self
             .context
             .len()
@@ -301,7 +301,7 @@ pub fn placement(post: &Post, area: Rect, cell: Option<(u16, u16)>) -> Placement
 }
 
 /// Paint a post, sharing the same cells across kitty, sixel, iTerm2 and text mode.
-pub fn draw(
+pub(crate) fn draw(
     frame: &mut Frame,
     area: Rect,
     post: &Post,
@@ -562,7 +562,7 @@ pub fn draw_list(
 
 /// Draw a row of thumbnails, with focused inline video replacing its preview.
 /// Prefetch keeps kitty's initial thumbnail transmission out of the video cells.
-pub fn draw_media(
+pub(crate) fn draw_media(
     frame: &mut Frame,
     area: Rect,
     urls: &[String],

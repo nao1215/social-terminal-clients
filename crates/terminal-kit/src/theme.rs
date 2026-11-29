@@ -7,8 +7,7 @@
 //! [`TERMINAL`] uses the sixteen ANSI colors, so it follows the terminal's
 //! own palette; [`MONOCHROME`] uses no color at all and marks emphasis with
 //! bold and reverse video. [`EDITOR_THEMES`] are 24-bit palettes of
-//! well-known editor and terminal themes; a client adds its own with
-//! [`palette`]. On a terminal that does not announce 24-bit color they are
+//! well-known editor and terminal themes. On a terminal that does not announce 24-bit color they are
 //! mapped to the nearest xterm-256 colors, because sending 24-bit escapes
 //! there garbles the screen; with `NO_COLOR` set, [`Theme::for_depth`] gives
 //! [`MONOCHROME`] whatever is chosen.
@@ -77,7 +76,7 @@ const fn rgb(hex: u32) -> Color {
 
 /// A 24-bit theme named `name`, its colors in the order of the fields:
 /// background, text, dim text, accent, error, ok, like, repost.
-pub const fn palette(
+pub(crate) const fn palette(
     name: &'static str,
     [bg, fg, dim, accent, error, ok, like, repost]: [u32; 8],
 ) -> Theme {
@@ -409,7 +408,7 @@ impl Theme {
     /// toward the text color until it reads at 4.5:1 against the background.
     /// Several published palettes keep their comment color near 3:1, which
     /// is too faint for the author and time lines that use it.
-    pub fn dim_color(&self) -> Color {
+    pub(crate) fn dim_color(&self) -> Color {
         let (Some(bg), Some(fg), Some(dim)) = (rgb_of(self.bg), rgb_of(self.fg), rgb_of(self.dim))
         else {
             return self.dim;

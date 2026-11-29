@@ -216,9 +216,11 @@ jobs:
             watched: >-
               crates/misskey-terminal-client/src/mfm.rs
               crates/misskey-terminal-client/src/metadata.rs
-              crates/misskey-terminal-client/src/metadata/
               crates/misskey-terminal-client/src/error.rs
-              crates/misskey-terminal-client/src/tui/mp4.rs
+              crates/terminal-kit/src/error.rs
+              crates/terminal-kit/src/media/mp4.rs
+              crates/terminal-kit/src/media/metadata.rs
+              crates/terminal-kit/src/media/metadata/
               crates/misskey-terminal-client/src/api/types.rs
               crates/misskey-terminal-client/fuzz/
           - client: mstdn

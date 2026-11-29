@@ -1,11 +1,11 @@
 # Contributing
 
-This repository is a Cargo workspace. Each client is a crate in `crates/` with its own CONTRIBUTING.md, which covers its tests, benchmarks, fuzz targets and releases:
+This repository is a Cargo workspace of four clients and the library they share, each a crate in `crates/`: bsky (`bluesky-terminal-client`), msky (`misskey-terminal-client`), mstdn (`mastodon-terminal-client`), nstr (`nostr-terminal-client`) and `terminal-kit`, which holds the terminal drawing, input, media and storage code every client uses. bsky and msky also have a CONTRIBUTING.md of their own for their benchmarks and fuzz targets:
 
 - bsky: [crates/bluesky-terminal-client/CONTRIBUTING.md](crates/bluesky-terminal-client/CONTRIBUTING.md)
 - msky: [crates/misskey-terminal-client/CONTRIBUTING.md](crates/misskey-terminal-client/CONTRIBUTING.md)
 
-`crates/terminal-kit` holds the terminal drawing code both clients use. The workflows, `deny.toml`, `about.toml`, `clippy.toml`, `.cargo/mutants.toml` and `scripts/` are shared by the workspace and stay at the repository root.
+The workflows, `deny.toml`, `about.toml`, `clippy.toml`, `.cargo/mutants.toml` and `scripts/` are shared by the workspace and stay at the repository root.
 
 ## Prerequisites
 
@@ -41,7 +41,8 @@ just release-test  # the release scripts, without a tag
 | A README says what exists now | `docs.py` | "coming soon", "planned", "not yet", "same as" and the like in a README (a CHANGELOG's Unreleased is left alone) | none |
 | The root README is one page | `docs.py` | a link from it to a crate's README or a doc/ page outside the testing evidence | `doc/e2e/` and `doc/compat.md` are allowed |
 | No co-author or session trailers | `trailers.py` | `Co-Authored-By` (a bot's own excepted), `Claude-Session` or a claude.ai/code link in a commit or the PR description | none |
-| No lint switched off | `source.py` | `allow` or `expect` of dead_code, unused, unreachable_pub or missing_docs in crates/*/src | none: remove the code, or keep test-only code under `#[cfg(test)]` |
+| No lint switched off | `source.py` | `allow` or `expect` of dead_code, unused, unreachable_pub or missing_docs in crates/*/src, over several lines or inside `cfg_attr` too | none: remove the code, or keep test-only code under `#[cfg(test)]` |
+| Named paths exist | `paths.py` | a path in `.cargo/mutants.toml` or a fuzz-build watch list of `rust.yml` that is gone, or a source a fuzz target includes that its watch list misses | none |
 | No dependency left unused | cargo-machete | a dependency no code uses | none |
 | No new copy of code | `duplicates.py` | a copy of 10 lines and 100 tokens or more in crates/*/src that `scripts/rules/jscpd-baseline.json` does not list | `python3 scripts/rules/duplicates.py --update`, with the reason in the PR |
 | terminal-kit's API changes only on purpose | `public_api.sh` | what terminal-kit lets other crates reach is not `crates/terminal-kit/public-api.txt` | `scripts/rules/public_api.sh --update`, with the reason a client needs it in the PR |

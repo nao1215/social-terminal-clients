@@ -18,6 +18,7 @@ sys.path.insert(0, str(HERE))
 import cli  # noqa: E402
 import docs  # noqa: E402
 import e2e_docs  # noqa: E402
+import source  # noqa: E402
 import trailers  # noqa: E402
 
 
@@ -67,6 +68,31 @@ class Docs(unittest.TestCase):
         self.assertEqual(len(docs_errors("See [bsky](crates/bluesky-terminal-client/README.md).\n")), 1)
         self.assertEqual(len(docs_errors("See [it](https://github.com/nao1215/social-terminal-clients/blob/main/crates/x/README.md).\n")), 1)
         self.assertEqual(docs_errors("See [CONTRIBUTING.md](CONTRIBUTING.md).\n"), [])
+
+
+class Source(unittest.TestCase):
+    def test_an_allow_spread_over_lines_or_inside_cfg_attr_fails(self):
+        text = textwrap.dedent("""\
+            #[cfg_attr(
+                not(windows),
+                allow(
+                    dead_code,
+                    reason = "only windows"
+                )
+            )]
+            fn a() {}
+            #![expect(unused_imports)]
+            """)
+        self.assertEqual(list(source.silenced(text)), [(3, "dead_code"), (9, "unused_imports")])
+
+    def test_other_lints_and_lints_named_in_text_pass(self):
+        text = textwrap.dedent("""\
+            #[allow(clippy::too_many_lines)]
+            #[doc = "allow(dead_code)"]
+            #[allow(clippy::large_enum_variant, reason = "unused, dead_code ]")]
+            fn a() {}
+            """)
+        self.assertEqual(list(source.silenced(text)), [])
 
 
 class TestingLinks(unittest.TestCase):

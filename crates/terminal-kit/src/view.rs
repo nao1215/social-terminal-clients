@@ -1,7 +1,7 @@
 //! Stateless list geometry and terminal drawing shared by clients.
 use crate::{
     input::TextInput,
-    text::{cells, cluster_width, drawable, graphemes, truncate, wrap},
+    text::{cells, cluster_width, drawable, graphemes, wrap},
     theme::Theme,
 };
 use ratatui::{
@@ -106,33 +106,6 @@ pub fn draw_multi_input(frame: &mut Frame, area: Rect, input: &TextInput, focuse
     }
 }
 
-/// Pack translated key hints into rows without splitting individual hints.
-pub fn hint_lines(hints: &[(&str, &str)], width: u16, t: &Theme) -> Vec<Line<'static>> {
-    let width = usize::from(width.max(1));
-    let mut lines: Vec<Vec<Span<'static>>> = Vec::new();
-    let mut row: Vec<Span<'static>> = vec![Span::raw(" ")];
-    let mut used = 1;
-    for (key, what) in hints {
-        let w = cells(key) + 1 + cells(what);
-        let first = row.len() == 1;
-        if !first && used + 2 + w > width {
-            lines.push(std::mem::replace(&mut row, vec![Span::raw(" ")]));
-            used = 1;
-        } else if !first {
-            row.push(Span::raw("  "));
-            used += 2;
-        }
-        row.push(Span::styled((*key).to_owned(), t.accent().bold()));
-        row.push(Span::styled(format!(" {what}"), t.dim()));
-        used += w;
-    }
-    lines.push(row);
-    lines
-        .into_iter()
-        .map(|spans| truncate_line(Line::from(spans), width))
-        .collect()
-}
-
 /// Clamp a rectangle to its parent and center it within that parent.
 pub fn centered_rect(area: Rect, width: u16, height: u16) -> Rect {
     let width = width.min(area.width);
@@ -184,17 +157,6 @@ pub fn search_edit_hints(
 
 static SEARCH_CATALOG: crate::i18n::Catalog = crate::i18n::Catalog::new(&[]);
 
-/// The keys supported by post or account search results.
-pub fn search_result_hints(
-    accounts: bool,
-    lang: crate::i18n::Lang,
-) -> Vec<(&'static str, &'static str)> {
-    crate::hints::search_results(accounts)
-        .into_iter()
-        .map(|(k, v)| (k, SEARCH_CATALOG.t(lang, v)))
-        .collect()
-}
-
 /// Draw the same search box in every client. Instructions belong in the bottom hints.
 /// Clear the whole band under the box, including the selected row's side margins.
 pub fn draw_search_box(
@@ -241,7 +203,7 @@ pub fn draw_search_box(
 pub const HELP_KEYS: usize = 18;
 
 /// Lay out translated help sections, putting descriptions below keys on narrow screens.
-pub fn help_lines(
+pub(crate) fn help_lines(
     sections: Vec<(&str, Vec<(&str, &str)>)>,
     width: u16,
     t: &Theme,
@@ -315,53 +277,6 @@ pub fn truncate_line(line: Line<'static>, width: usize) -> Line<'static> {
     Line::from(out)
 }
 
-/// Join styled tab labels with spaces and place an optional account at the right.
-/// `minimum_gap` preserves whether an exact fit (zero) or a separating cell (one) is required.
-pub fn tab_line(
-    labels: Vec<Span<'static>>,
-    right: Option<Span<'static>>,
-    width: u16,
-    minimum_gap: usize,
-) -> Line<'static> {
-    let mut spans: Vec<_> = labels
-        .into_iter()
-        .flat_map(|label| [label, Span::raw(" ")])
-        .collect();
-    let used: usize = spans.iter().map(|s| cells(&s.content)).sum();
-    if let Some(right) = right {
-        let room = usize::from(width).saturating_sub(used);
-        let name_w = cells(&right.content);
-        if name_w.saturating_add(minimum_gap) <= room {
-            spans.push(Span::raw(" ".repeat(room - name_w)));
-            spans.push(right);
-        }
-    }
-    Line::from(spans)
-}
-
-/// Draw an optional left message, leaving room for the activity text on the right.
-/// The left text is truncated and prefixed with one space, as in the client status rows.
-pub fn draw_status_line(frame: &mut Frame, area: Rect, left: Option<Span<'_>>, right: Span<'_>) {
-    let w = cells(&right.content) as u16;
-    if let Some(left) = left {
-        let room = usize::from(area.width.saturating_sub(w + 2));
-        frame.render_widget(
-            Line::styled(format!(" {}", truncate(&left.content, room)), left.style),
-            area,
-        );
-    }
-    if w < area.width {
-        frame.render_widget(
-            Paragraph::new(right),
-            Rect {
-                x: area.right() - w,
-                width: w,
-                ..area
-            },
-        );
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -414,19 +329,6 @@ mod tests {
         assert_eq!(buffer[(0, 1)].symbol(), "x");
         assert_eq!(buffer[(1, 0)].symbol(), "╭");
     }
-
-    #[test]
-    fn right_tab_labels_preserve_each_clients_exact_fit_policy() {
-        let labels = || vec![Span::raw("tab")];
-        assert_eq!(
-            tab_line(labels(), Some(Span::raw("name")), 8, 0).to_string(),
-            "tab name"
-        );
-        assert_eq!(
-            tab_line(labels(), Some(Span::raw("name")), 8, 1).to_string(),
-            "tab "
-        );
-    }
 }
 
 #[cfg(test)]
@@ -434,33 +336,6 @@ mod search_tests {
     use super::*;
     use crate::i18n::Lang;
     use ratatui::{Terminal, backend::TestBackend};
-
-    #[test]
-    fn results_use_search_hints_in_every_language() {
-        for accounts in [false, true] {
-            assert_eq!(
-                search_result_hints(accounts, Lang::En),
-                crate::hints::search_results(accounts)
-            );
-        }
-        for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {
-            for accounts in [false, true] {
-                for ((key, en), (translated_key, text)) in search_result_hints(accounts, Lang::En)
-                    .into_iter()
-                    .zip(search_result_hints(accounts, lang))
-                {
-                    assert_eq!(key, translated_key);
-                    assert!(
-                        SEARCH_CATALOG
-                            .fallback_table(lang)
-                            .iter()
-                            .any(|(source, translated)| *source == en && *translated == text),
-                        "{lang:?}: {en}"
-                    );
-                }
-            }
-        }
-    }
 
     #[test]
     fn box_has_only_input_and_clears_the_selected_band_including_both_margins() {

@@ -64,6 +64,9 @@ jobs:
       - name: Lints left on in the source
         run: python3 scripts/rules/source.py
 
+      - name: Paths the workflows and mutation settings name
+        run: python3 scripts/rules/paths.py
+
       - name: Commit messages
         if: github.event_name == 'pull_request'
         env:

@@ -40,7 +40,7 @@ fn component(s: &str) -> String {
 ///
 /// Only the store's own entries are checked: the configuration directory and
 /// its ancestors may be links (macOS `/var`, a linked home or dotfiles).
-pub fn check_path(path: &Path) -> io::Result<()> {
+pub(crate) fn check_path(path: &Path) -> io::Result<()> {
     match fs::symlink_metadata(path) {
         Ok(m) if m.file_type().is_symlink() => Err(io::Error::other(format!(
             "refusing symlink {}",
@@ -54,7 +54,7 @@ pub fn check_path(path: &Path) -> io::Result<()> {
 
 /// Create an owner-only directory. The configuration root may be a link;
 /// the store's own `accounts` directory is checked by its callers.
-pub fn private_dir(path: &Path) -> io::Result<()> {
+pub(crate) fn private_dir(path: &Path) -> io::Result<()> {
     fs::create_dir_all(path)?;
     #[cfg(unix)]
     {

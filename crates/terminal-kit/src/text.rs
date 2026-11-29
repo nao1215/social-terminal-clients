@@ -40,7 +40,7 @@ pub fn cells(s: &str) -> usize {
 /// of ﾊﾟ) joins the letter before it into one cluster and has no width in
 /// the tables, yet ratatui and terminals give it a cell of its own: counted
 /// as none, a line of such text was drawn longer than it was laid out.
-pub fn cluster_width(g: &str) -> usize {
+pub(crate) fn cluster_width(g: &str) -> usize {
     match g.as_bytes() {
         [b] if b.is_ascii_graphic() || *b == b' ' => 1,
         _ => {
