@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+
 Open settings with `s` from content screens, including the timeline, search results, columns, threads and visitor views. Show the shortcut in global help and the footer, and remove Profile tab directions from all nine languages. Check shared navigation and text input with the four-client key contract and a local full-screen E2E scenario.
 
 ### Changed

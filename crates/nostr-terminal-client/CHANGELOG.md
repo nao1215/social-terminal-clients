@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+
 Offer optional search relays in CLI and full-screen login, using the reading relays when left empty. Save both paths through the shared login details and include a concrete search command in the missing-configuration error. Translate the new prompts and error into Japanese.
 
 Resolve author metadata for `note` through the path used by `thread`, so text and JSON include the available display name. Retry failed NIP-11 information fetches after five seconds instead of caching missing capabilities for the rest of the process; keep successful capability responses cached.

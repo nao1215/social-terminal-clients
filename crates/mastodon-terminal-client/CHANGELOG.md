@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+
 Add `thread -n/--limit` to bound replies while retaining ancestors and the requested status. Default to 20 replies and require at least one.
 
 Check shared full-screen menu keys, return paths, quit and text input against the terminal-kit contract in logged-in and visitor views.
