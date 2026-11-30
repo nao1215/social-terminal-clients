@@ -108,10 +108,17 @@ const IDLE_PER_HOST: usize = 8;
 /// connections kept open.
 const MENTIONS_AT_ONCE: usize = 4;
 
-/// Build the HTTP agent every request uses. Non-2xx statuses are returned as
+/// The HTTP agent every request uses. Non-2xx statuses are returned as
 /// responses so the XRPC error body can be read.
+///
+/// One agent serves the whole process, and each call gives a handle on it:
+/// the full-screen client makes a client for every visitor read, and when
+/// each brought its own agent every page and every search began with a TCP
+/// and a TLS handshake. Connections hold no credentials (each request
+/// carries its own), so clients of different accounts share them safely.
 pub(crate) fn agent() -> ureq::Agent {
-    agent_config().into()
+    static SHARED: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
+    SHARED.get_or_init(|| agent_config().into()).clone()
 }
 
 /// The configuration of [`agent`].
@@ -428,7 +435,15 @@ pub(crate) struct Client {
     /// it had just issued already looked expired here. Expiry is then left
     /// to the server to report, or every request would refresh first.
     clock_off: Arc<AtomicBool>,
+    /// Told the error once when refreshed tokens cannot be saved, and the
+    /// request then goes on with them; without it the request fails.
+    on_unsaved: Option<UnsavedHook>,
+    /// Whether `on_unsaved` was called: it is said once per run.
+    unsaved_told: Arc<AtomicBool>,
 }
+
+/// What a client does with the error of tokens it could not save.
+pub(crate) type UnsavedHook = Arc<dyn Fn(&Error) + Send + Sync>;
 
 /// Where the PDS sends the `chat.bsky.*` calls: Bluesky's chat service.
 const CHAT_PROXY: &str = "did:web:api.bsky.chat#bsky_chat";
@@ -561,6 +576,18 @@ impl Client {
             pds: Arc::default(),
             proxy: None,
             clock_off: Arc::default(),
+            on_unsaved: None,
+            unsaved_told: Arc::default(),
+        }
+    }
+
+    /// The same client, going on with refreshed tokens it cannot save and
+    /// handing the error to `hook` once. The tokens work for this run; the
+    /// next one finds the spent ones in the file and asks to log in again.
+    pub(crate) fn on_unsaved(self, hook: UnsavedHook) -> Self {
+        Self {
+            on_unsaved: Some(hook),
+            ..self
         }
     }
 
@@ -583,6 +610,8 @@ impl Client {
             pds: Arc::default(),
             proxy: None,
             clock_off: Arc::default(),
+            on_unsaved: None,
+            unsaved_told: Arc::default(),
         })
     }
 
@@ -961,8 +990,15 @@ impl Client {
         session.access_jwt = tokens.access_jwt;
         session.refresh_jwt = tokens.refresh_jwt;
         session.handle = tokens.handle;
-        if let Some(store) = &self.store {
-            store.update(&session)?;
+        if let Some(store) = &self.store
+            && let Err(e) = store.update(&session)
+        {
+            let Some(hook) = &self.on_unsaved else {
+                return Err(e);
+            };
+            if !self.unsaved_told.swap(true, Ordering::Relaxed) {
+                hook(&e);
+            }
         }
         Ok(session.access_jwt.clone())
     }

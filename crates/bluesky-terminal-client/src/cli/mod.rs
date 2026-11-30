@@ -448,8 +448,28 @@ impl Ctx<'_> {
                 .with_hint("run `bsky login`, or `bsky` to log in in the client")
         })?;
         let store = self.accounts.store_for(&session.did);
-        Ok(Client::new(session, Some(store)))
+        Ok(Client::new(session, Some(store)).on_unsaved(std::sync::Arc::new(warn_unsaved)))
     }
+}
+
+/// Say on stderr that refreshed tokens could not be saved: the command goes
+/// on with them, and the next one will ask to log in again.
+fn warn_unsaved(e: &Error) {
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a warning on stderr; the command goes on whether it showed or not"
+    )]
+    let _: io::Result<()> = writeln!(
+        io::stderr(),
+        "{}",
+        terminal_kit::text::drawable(&format!(
+            "warning: {}\nhint: {}",
+            e.message(),
+            crate::i18n::t(
+                "the new login works for this command only; the next command will ask you to log in again"
+            )
+        ))
+    );
 }
 
 /// Run `cmd`, writing to stdout.

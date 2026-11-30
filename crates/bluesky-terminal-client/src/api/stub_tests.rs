@@ -180,6 +180,44 @@ fn an_access_token_past_its_expiry_is_refreshed_before_it_is_sent() {
     assert_eq!(calls[1].1, format!("Bearer {FRESH_JWT}"));
 }
 
+// Refreshed tokens that cannot be saved (a full disk, a folder made
+// read-only) still serve the command that refreshed them; the client given
+// a hook hands it the error to say, and one without fails as before.
+#[test]
+fn tokens_that_cannot_be_saved_still_serve_the_read_when_asked_to() {
+    let (url, _) = serve(Arc::new(move |path, _| {
+        if path.contains("refreshSession") {
+            return Some((
+                200,
+                format!(
+                    r#"{{"did":"did:plc:a","handle":"a.test","accessJwt":"{FRESH_JWT}","refreshJwt":"r2"}}"#
+                ),
+                0,
+            ));
+        }
+        Some((200, r#"{"feed":[]}"#.into(), 0))
+    }));
+    let dir = tempfile::tempdir().unwrap();
+    let accounts = crate::config::AccountStore::open(dir.path());
+    let store = accounts.store_for("did:plc:a");
+    // The session file is a folder: writing it fails on every system.
+    std::fs::create_dir_all(store.path()).unwrap();
+    let mut s = session(&url);
+    s.access_jwt = EXPIRED_JWT.into();
+    let told: Arc<Mutex<Vec<String>>> = Arc::default();
+    let kept = Arc::clone(&told);
+    let c = Client::new(s.clone(), Some(accounts.store_for("did:plc:a"))).on_unsaved(Arc::new(
+        move |e: &Error| kept.lock().unwrap().push(e.message().to_owned()),
+    ));
+    c.timeline(None).unwrap();
+    c.timeline(None).unwrap();
+    let told = told.lock().unwrap().clone();
+    assert_eq!(told.len(), 1, "said once: {told:?}");
+    assert!(told[0].contains("cannot write"), "{told:?}");
+    let e = Client::new(s, Some(store)).timeline(None).unwrap_err();
+    assert!(e.message().contains("cannot write"), "{e:?}");
+}
+
 // A computer whose clock runs ahead of the server's sees every new token as
 // expired already; it refreshes once, and then leaves expiry to the server
 // instead of refreshing before every request.
@@ -391,6 +429,57 @@ fn visitor_public_reads_send_no_credentials_and_never_refresh() {
     let client = Client::public_at(&url).unwrap();
     assert!(client.get_value("app.bsky.feed.getPosts", &[]).is_err());
     assert_eq!(calls.lock().unwrap().len(), 1);
+}
+
+/// A server that answers `{}` to every request on a connection kept open,
+/// counting the connections it accepted.
+fn keep_alive_server() -> (String, Arc<AtomicUsize>) {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let accepted = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&accepted);
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            counted.fetch_add(1, Ordering::SeqCst);
+            std::thread::spawn(move || {
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut out = stream;
+                loop {
+                    let mut line = String::new();
+                    loop {
+                        line.clear();
+                        if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        if line == "\r\n" {
+                            break;
+                        }
+                    }
+                    let answer = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}";
+                    if out.write_all(answer.as_bytes()).is_err() {
+                        return;
+                    }
+                }
+            });
+        }
+    });
+    (url, accepted)
+}
+
+// The full-screen client makes a visitor client for every read. Each used
+// to bring its own connections, so every page and every search began with
+// a TCP and a TLS handshake; they now share one pool.
+#[test]
+fn visitor_clients_share_their_connections() {
+    let (url, accepted) = keep_alive_server();
+    for _ in 0..3 {
+        Client::public_at(&url)
+            .unwrap()
+            .get_value("app.bsky.actor.searchActors", &[("q", "宮本茂 👨‍👩‍👧")])
+            .unwrap();
+    }
+    assert_eq!(accepted.load(Ordering::SeqCst), 1);
 }
 
 #[test]

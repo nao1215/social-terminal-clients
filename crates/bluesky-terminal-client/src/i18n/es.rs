@@ -1077,4 +1077,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "--info and --max-size require --download or -o",
         "--info y --max-size requieren --download o -o",
     ),
+    (
+        "the new login works for this command only; the next command will ask you to log in again",
+        "el nuevo inicio de sesión sirve solo para este comando; el siguiente pedirá iniciar sesión de nuevo",
+    ),
 ];
