@@ -108,10 +108,17 @@ const IDLE_PER_HOST: usize = 8;
 /// connections kept open.
 const MENTIONS_AT_ONCE: usize = 4;
 
-/// Build the HTTP agent every request uses. Non-2xx statuses are returned as
+/// The HTTP agent every request uses. Non-2xx statuses are returned as
 /// responses so the XRPC error body can be read.
+///
+/// One agent serves the whole process, and each call gives a handle on it:
+/// the full-screen client makes a client for every visitor read, and when
+/// each brought its own agent every page and every search began with a TCP
+/// and a TLS handshake. Connections hold no credentials (each request
+/// carries its own), so clients of different accounts share them safely.
 pub(crate) fn agent() -> ureq::Agent {
-    agent_config().into()
+    static SHARED: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
+    SHARED.get_or_init(|| agent_config().into()).clone()
 }
 
 /// The configuration of [`agent`].

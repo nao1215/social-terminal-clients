@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - A command whose refreshed login cannot be saved (a read-only or full disk) goes on with it and prints a warning, instead of failing. The next command asks you to log in again. The full-screen client still shows the error.
 
+### Changed
+
+- Without logging in, each page, search and profile in the full-screen client reuses the connections the earlier reads opened, instead of opening a new one with its own TCP and TLS handshake. From one network, a read that opened a connection took 0.24 to 0.27 s and one that reused it 0.01 s.
+
 ## [0.17.1] - 2026-11-30
 
 ### Fixed
