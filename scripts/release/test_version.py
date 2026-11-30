@@ -82,12 +82,15 @@ class Versions(unittest.TestCase):
         path.write_text(original, encoding="utf-8", newline="\n")
 
     def test_no_changes_is_allowed_but_must_agree(self):
+        # Both sides are written here: the release in the tree may list
+        # terminal-kit with changes or as No changes.
         crate = self.root / "crates/terminal-kit/CHANGELOG.md"
         crate.write_text(f"# Changelog\n\n## [Unreleased]\n\n## [{self.release}] - {self.day}\n\nNo changes\n", encoding="utf-8", newline="\n")
-        with self.assertRaisesRegex(ValueError, "No changes disagrees"):
-            self.check()
         path = self.root / "CHANGELOG.md"
         prefix, _ = path.read_text(encoding="utf-8").split("### terminal-kit", 1)
+        path.write_text(prefix + "### terminal-kit\n\n- A change.\n\n[Details](crates/terminal-kit/CHANGELOG.md)\n", encoding="utf-8", newline="\n")
+        with self.assertRaisesRegex(ValueError, "No changes disagrees"):
+            self.check()
         path.write_text(prefix + "### terminal-kit\n\nNo changes\n\n[Details](crates/terminal-kit/CHANGELOG.md)\n", encoding="utf-8", newline="\n")
         self.check()
         crate.write_text(crate.read_text(encoding="utf-8").replace("No changes", ""), encoding="utf-8", newline="\n")

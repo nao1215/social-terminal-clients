@@ -4,6 +4,47 @@ Each release includes all four clients and terminal-kit at the same version. A c
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-11-30
+
+| Client | Crate | Version |
+|---|---|---|
+| bsky | bluesky-terminal-client | 0.17.1 |
+| msky | misskey-terminal-client | 0.17.1 |
+| mstdn | mastodon-terminal-client | 0.17.1 |
+| nstr | nostr-terminal-client | 0.17.1 |
+| Shared library | terminal-kit | 0.17.1 |
+
+### bsky
+
+- A link to a web page that redirects to an address on your own network no longer gets a link card, so that page's title, description and picture are not published with the post.
+- On a profile, a failed reload with R no longer stops further posts from loading.
+
+See the [bsky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/bluesky-terminal-client/CHANGELOG.md) for details.
+
+### msky
+
+No changes.
+
+See the [msky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/misskey-terminal-client/CHANGELOG.md) for details.
+
+### mstdn
+
+- The full-screen client no longer crashes when a thread loaded ahead of time or a direct message holds a post that a filter hides.
+
+See the [mstdn changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/mastodon-terminal-client/CHANGELOG.md) for details.
+
+### nstr
+
+No changes.
+
+See the [nstr changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/nostr-terminal-client/CHANGELOG.md) for details.
+
+### terminal-kit
+
+No changes.
+
+See the [terminal-kit changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/terminal-kit/CHANGELOG.md) for details.
+
 ## [0.17.0] - 2026-11-30
 
 | Client | Crate | Version |

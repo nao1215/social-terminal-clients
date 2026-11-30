@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-11-30
+
 ### Fixed
 
 - A link to a page on the web that redirects to an address on your own network, such as a router's page, no longer gets a link card. bsky made the card from the page it ended on, so that page's title, description and picture were published with the post.
