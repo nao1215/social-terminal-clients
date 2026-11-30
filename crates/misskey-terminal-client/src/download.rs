@@ -259,7 +259,7 @@ mod tests {
     fn author_and_note_components_are_portable() {
         let picture = file("x.png", "image/png");
         for (author, id, expected) in [
-            ("alice", "../../etc/passwd", "alice-etcpasswd-2.png"),
+            ("alice", "../../etc/shadow", "alice-etcshadow-2.png"),
             ("alice", "a/b\\c:d", "alice-abcd-2.png"),
             ("bob@remote.example", "n1", "bob_remote.example-n1-2.png"),
             ("../bad/user", "../note", "baduser-note-2.png"),
