@@ -18,6 +18,8 @@ nstr can search, read an author, note or thread, and download attachments withou
 
 For an account, choose one to sixteen relays. If you already use Nostr, export the secret key (nsec) from your app; if not, create an account in a Nostr app first. Save the nsec as one line in a file. Login makes the file private on Unix; ctrl+o in the login form browses for it.
 
-When `--host` or `MSKY_HOST` is supplied, msky's login screen preselects that server and fetches the public server list only when requested with `s`. A single `#tag` searches hashtags in its CLI and full-screen search. Its search, author, timeline, notifications, followers and follows commands accept `--cursor`; full pages print the next cursor on stderr. Downloads use author-prefixed filenames, reuse identical bytes, and report `existing` in JSON.
+When `--host` or `MSKY_HOST` is supplied, msky's login screen preselects that server and fetches the public server list only when requested with `s`.
 
-All four keep several accounts. `-a` picks one for a run (`-a alice.example` for bsky, `-a @alice@host` for msky and mstdn, `-a NAME` for nstr), and `A` switches in the full-screen client.
+## Accounts
+
+`bsky accounts`, `msky accounts`, `mstdn accounts` and `nstr accounts` list saved accounts. All four keep several accounts. `-a` picks one for a run (`-a alice.example` for bsky, `-a @alice@host` for msky and mstdn, `-a NAME` for nstr), and `A` switches in the full-screen client.

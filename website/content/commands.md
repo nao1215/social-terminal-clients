@@ -74,7 +74,7 @@ nostr:note15xqucfx0e80vhpfg75da26hq60n6jh0sz0v89x2h44zn6agdg45ssqzfc8
 
 ## JSON
 
-`--json` prints the same keys on every client, so one `jq` filter works with all four:
+`bsky`, `msky`, `mstdn` and `nstr` accept `--json` and print the same post keys, so one `jq` filter works with all four:
 
 ```console
 $ msky timeline -n 2 --json | jq -r '[.user.name, .files[0].type] | @tsv'
@@ -86,7 +86,7 @@ Every post has `id`, `url`, `uri`, `createdAt`, `user` (`id`, `username`, `host`
 
 ## Posting
 
-`--dry-run` shows what would be posted and sends nothing:
+`bsky post`, `msky post`, `mstdn post` and `nstr post` accept `--dry-run` to show what would be posted without sending it:
 
 ```console
 $ mstdn post --dry-run 'Hello from the terminal'
@@ -109,9 +109,22 @@ Hello from the terminal
 
 ## Paging
 
-`bsky`, `mstdn` and `nstr` let you continue reading with `--cursor TOKEN`. When another page may follow, they print `next: --cursor TOKEN` to stderr, including with `--json`; stdout remains posts or JSON lines. Repeat the same command and filters with that token. Bluesky supports this on search, author, timeline, feed, notifications, followers and follows; Mastodon on author, timeline, hashtag search, notifications and list reads; Nostr on search, author and timeline. Mastodon's `--max-id` and Nostr's `--before` remain aliases. Nostr also accepts an exclusive RFC 3339 time with `--before`; copy emitted tokens intact because events sharing a second can require IDs in the token. Bluesky timelines stop after at most 20 fetched pages and provide a cursor to continue.
+`bsky`, `msky`, `mstdn` and `nstr` let you continue reading with `--cursor TOKEN`. When another page may follow, they print `next: --cursor TOKEN` to stderr, including with `--json`; stdout remains posts or JSON lines. Repeat the same command and filters with that token. Bluesky supports this on search, author, timeline, feed, notifications, followers and follows; Misskey on search, author, timeline, notifications, followers and follows; Mastodon on author, timeline, hashtag search, notifications and list reads; Nostr on search, author and timeline. Mastodon's `--max-id` and Nostr's `--before` remain aliases. Nostr also accepts an exclusive RFC 3339 time with `--before`; copy emitted tokens intact because events sharing a second can require IDs in the token. Bluesky timelines stop after at most 20 fetched pages and provide a cursor to continue.
+
+For msky, the cursor is an exclusive note or notification ID, or a follow-relation ID for followers and follows. Full pages print the next cursor on stderr; keep the token unchanged when continuing. For example, run `msky search '#rust' -n 5 --json`, then repeat it with `--cursor TOKEN` from stderr.
+
+## Threads
+
+`bsky thread POST`, `msky thread NOTE`, `mstdn thread STATUS` and `nstr thread ID` read a post with its ancestors and replies. In the full-screen client, `v` opens the selected post's thread. `nstr thread -n N` limits replies and reads at most 32 ancestors; use each command's `--help` for its accepted identifiers.
 
 ## Search and filters
+
+| Client | Search |
+|---|---|
+| bsky | `bsky search QUERY` searches posts with a login; `--accounts` searches accounts, including without a login |
+| msky | `msky search QUERY` searches notes; a single `#tag` searches hashtags in both the CLI and full-screen search |
+| mstdn | `mstdn search QUERY` searches posts with a login; without one, it reads a hashtag's posts |
+| nstr | `nstr search QUERY` searches hashtags on any relay; text search needs a relay that advertises NIP-50 |
 
 Use repeatable `--exclude-author` on search, timeline and feed/list reads to omit selected authors for that invocation while continuing to fill `--limit`. Bluesky accepts handles or DIDs, Mastodon accepts acct names with or without a leading `@` and with or without the local domain, and Nostr accepts npub or hex keys. These options do not change your mute list.
 
