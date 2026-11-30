@@ -10,3 +10,8 @@ mutants.diff
 
 # A recording of your own msky account: never committed.
 /crates/misskey-terminal-client/doc/img/demo-account.gif
+
+# The documentation site, built by `just website`
+/website/public/
+/website/resources/
+/website/.hugo_build.lock

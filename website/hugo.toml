@@ -1,0 +1,98 @@
+# The documentation site, published to GitHub Pages. The README stays short
+# and sends the reader here for the details.
+baseURL = "https://nao1215.github.io/social-terminal-clients/"
+locale = "en"
+title = "social-terminal-clients"
+disableKinds = ["taxonomy", "term", "rss"]
+timeZone = "UTC"
+
+[params]
+tagline = "Bluesky, Misskey, Mastodon and Nostr in the terminal"
+description = "bsky, msky, mstdn and nstr: unofficial Bluesky, Misskey, Mastodon and Nostr clients for the terminal, each a full-screen client that draws pictures and videos, with commands for scripts."
+
+[markup.highlight]
+noClasses = false
+
+[markup.tableOfContents]
+startLevel = 2
+endLevel = 3
+
+[[menus.main]]
+name = "Install"
+pageRef = "/install"
+weight = 10
+
+[[menus.main]]
+name = "Log in"
+pageRef = "/login"
+weight = 20
+
+[[menus.main]]
+name = "Commands"
+pageRef = "/commands"
+weight = 30
+
+[[menus.main]]
+name = "Downloads"
+pageRef = "/downloads"
+weight = 40
+
+[[menus.main]]
+name = "Full screen"
+pageRef = "/full-screen"
+weight = 50
+
+[[menus.main]]
+name = "Environment"
+pageRef = "/environment"
+weight = 60
+
+[[menus.main]]
+name = "Servers"
+pageRef = "/servers"
+weight = 70
+
+[[menus.main]]
+name = "Compared"
+pageRef = "/comparison"
+weight = 80
+
+[[menus.main]]
+name = "Testing"
+pageRef = "/testing"
+weight = 90
+
+[module]
+[[module.mounts]]
+source = "content"
+target = "content"
+
+[[module.mounts]]
+source = "layouts"
+target = "layouts"
+
+[[module.mounts]]
+source = "assets"
+target = "assets"
+
+# The screenshots stay beside the scripts that record them, so the READMEs
+# and the site show the same files.
+[[module.mounts]]
+source = "../crates/bluesky-terminal-client/doc/img"
+target = "assets/imgsrc/bsky"
+files = ["**.gif", "**.png"]
+
+[[module.mounts]]
+source = "../crates/misskey-terminal-client/doc/img"
+target = "assets/imgsrc/msky"
+files = ["**.gif", "**.png"]
+
+[[module.mounts]]
+source = "../crates/mastodon-terminal-client/doc/demo"
+target = "assets/imgsrc/mstdn"
+files = ["**.gif", "**.png"]
+
+[[module.mounts]]
+source = "../crates/nostr-terminal-client/doc/demo"
+target = "assets/imgsrc/nstr"
+files = ["**.gif", "**.png"]
