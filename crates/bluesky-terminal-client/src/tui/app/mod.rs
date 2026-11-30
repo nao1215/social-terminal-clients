@@ -127,10 +127,11 @@ impl Keyed for NotifItem {
 /// How close to the end the selection gets before the next page is fetched:
 /// far enough that the page has usually arrived before the end is reached.
 /// A held j moves about 30 posts a second, and a page of the timeline can
-/// take the server a second to put together: 10 ahead made the list stop at
-/// its end for most of that second. Half a page ahead is asked for when
-/// the reader is halfway through it.
-const MORE_AHEAD: usize = 25;
+/// take the server one to two seconds to put together: 25 ahead made a held
+/// j stop at the end of every page for the rest of that time. Two seconds
+/// of scrolling ahead is a page and more, so on a list's first j the second
+/// page is on its way.
+const MORE_AHEAD: usize = 60;
 
 /// A scrollable list with a selection.
 #[derive(Debug, Clone)]
@@ -246,11 +247,14 @@ impl<T: Keyed> List<T> {
     /// was refreshed meanwhile) is dropped. Items already present are
     /// skipped, and the list ends when the server gives no cursor or the same
     /// one again, which is what stops a server that repeats its last page.
-    fn append(&mut self, requested: &str, page: Page<T>) {
+    ///
+    /// Returns whether the list grew.
+    fn append(&mut self, requested: &str, page: Page<T>) -> bool {
         if !self.more_pending || self.cursor.as_deref() != Some(requested) {
-            return;
+            return false;
         }
         self.more_pending = false;
+        let before = self.items.len();
         let mut seen: HashSet<String> = self.items.iter().map(|i| i.key().to_string()).collect();
         self.items.extend(
             page.items
@@ -258,6 +262,7 @@ impl<T: Keyed> List<T> {
                 .filter(|i| seen.insert(i.key().to_string())),
         );
         self.cursor = page.cursor.filter(|c| c != requested);
+        self.items.len() > before
     }
 }
 

@@ -202,7 +202,9 @@ impl App {
                 self.chat.refused = None;
                 self.chat.convos.renew(page);
             }
-            (Some(at), Ok(page)) => self.chat.convos.append(&at, page),
+            (Some(at), Ok(page)) => {
+                self.chat.convos.append(&at, page);
+            }
             (cursor, Err(e)) => {
                 if e.message().contains("scope") || e.message().contains("Scope") {
                     self.chat.convos.loaded = true;

@@ -132,6 +132,55 @@ fn nearing_the_end_fetches_the_next_page_once() {
     assert_eq!(app.timeline.cursor.as_deref(), Some("c2"));
 }
 
+// A page that leaves the selection still near the end (a timeline page
+// the follow filter thinned to a few posts) asks for the next one at once,
+// not when the next key moves the selection: a held key would otherwise
+// reach the end and wait there for every thin page.
+#[test]
+fn a_page_that_leaves_the_end_near_asks_for_the_next_at_once() {
+    let mut app = timeline_with(MORE_AHEAD + 2, Some("c1"));
+    app.handle_key(key('j'));
+    let jobs = app.handle_key(key('j'));
+    assert!(
+        matches!(&jobs[..], [Job::More { cursor, .. }] if cursor == "c1"),
+        "{jobs:?}"
+    );
+    // The key moves on while the page is on its way.
+    assert!(app.handle_key(key('j')).is_empty());
+    let jobs = app.handle_event(Event::More {
+        feed: Feed::Timeline,
+        cursor: "c1".into(),
+        result: Ok(MorePage::Posts(page(
+            vec![post("at://p/thin 👨‍👩‍👧", "did:plc:a", true)],
+            Some("c2"),
+        ))),
+    });
+    assert!(
+        matches!(&jobs[..], [Job::More { feed: Feed::Timeline, cursor }] if cursor == "c2"),
+        "{jobs:?}"
+    );
+    // A page that adds nothing asks for nothing more by itself.
+    let jobs = app.handle_event(Event::More {
+        feed: Feed::Timeline,
+        cursor: "c2".into(),
+        result: Ok(MorePage::Posts(page(Vec::new(), Some("c3")))),
+    });
+    assert!(jobs.is_empty(), "{jobs:?}");
+}
+
+// A held j moves about 30 posts a second, and a timeline page can take the
+// server a second or two: on a page of 50, the first j already asks for the
+// next one.
+#[test]
+fn the_first_move_on_a_page_asks_for_the_next() {
+    let mut app = timeline_with(50, Some("c1"));
+    let jobs = app.handle_key(key('j'));
+    assert!(
+        matches!(&jobs[..], [Job::More { cursor, .. }] if cursor == "c1"),
+        "{jobs:?}"
+    );
+}
+
 #[rstest::rstest]
 #[case::no_cursor(None)]
 #[case::same_cursor(Some("c1"))]

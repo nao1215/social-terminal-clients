@@ -549,12 +549,31 @@ impl App {
 
     /// Put a further page where it belongs, or drop it when that list has
     /// moved on (a new query, another profile, a refresh).
+    ///
+    /// A thin page (the follow filter kept a few posts) leaves the end near:
+    /// the next one is asked for now, not on the next key. Only after a page
+    /// that added posts: a failed one waits for a key, and a server sending
+    /// empty pages is not asked again and again.
     pub(super) fn more(
         &mut self,
         feed: Feed,
         cursor: &str,
         result: crate::error::Result<MorePage>,
-    ) {
+    ) -> Vec<Job> {
+        if self.add_page(feed, cursor, result) {
+            self.step(0)
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// Add the page to its list; whether the list grew.
+    fn add_page(
+        &mut self,
+        feed: Feed,
+        cursor: &str,
+        result: crate::error::Result<MorePage>,
+    ) -> bool {
         let own_did = self.profile.profile.as_ref().map(|p| p.did.clone());
         match (feed, result) {
             (Feed::Timeline, Ok(MorePage::Posts(page))) => self.timeline.append(cursor, page),
@@ -583,8 +602,9 @@ impl App {
                     Feed::Author(_) => self.profile.posts.more_failed(cursor),
                 }
                 self.fail(&e);
+                false
             }
-            _ => {}
+            _ => false,
         }
     }
 
@@ -718,7 +738,7 @@ impl App {
                 feed,
                 cursor,
                 result,
-            } => self.more(feed, &cursor, result),
+            } => return self.more(feed, &cursor, result),
             Event::Column {
                 id,
                 generation,
