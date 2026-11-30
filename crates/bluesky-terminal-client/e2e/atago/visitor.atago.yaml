@@ -326,7 +326,7 @@ scenarios:
               images:
               - image:
                   ref:
-                    $link: original-cid
+                    $link: bafkreifoekphfl2k5voji25swe2n6gkkwofd6pygbzctlirz2xbp34a2mu
                   mimeType: image/png
           embed:
             $type: app.bsky.embed.images#view

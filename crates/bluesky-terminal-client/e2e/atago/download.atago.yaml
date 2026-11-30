@@ -51,7 +51,7 @@ scenarios:
                       images:
                         - image:
                             ref:
-                              $link: original-cid
+                              $link: bafkreifoekphfl2k5voji25swe2n6gkkwofd6pygbzctlirz2xbp34a2mu
                             mimeType: image/png
                   embed:
                     $type: app.bsky.embed.images#view
@@ -127,7 +127,7 @@ scenarios:
             path: /xrpc/com.atproto.sync.getBlob
             query:
               name: cid
-              equals: original-cid
+              equals: bafkreifoekphfl2k5voji25swe2n6gkkwofd6pygbzctlirz2xbp34a2mu
       - assert:
           mock:
             name: api
@@ -205,7 +205,7 @@ scenarios:
                       $type: app.bsky.embed.video
                       video:
                         ref:
-                          $link: original-cid
+                          $link: bafkreid3siyyw4zwswfftfojttfxoidz532nlgbthgdyvb4atk5dzwpvs4
                         mimeType: video/mp4
                   embed:
                     $type: app.bsky.embed.video#view
@@ -340,11 +340,11 @@ scenarios:
                         images:
                           - image:
                               ref:
-                                $link: original-cid
+                                $link: bafkreifoekphfl2k5voji25swe2n6gkkwofd6pygbzctlirz2xbp34a2mu
                               mimeType: image/png
                           - image:
                               ref:
-                                $link: original-cid
+                                $link: bafkreifoekphfl2k5voji25swe2n6gkkwofd6pygbzctlirz2xbp34a2mu
                               mimeType: image/png
                     embed:
                       $type: app.bsky.embed.images#view
@@ -418,7 +418,7 @@ scenarios:
                         $type: app.bsky.embed.video
                         video:
                           ref:
-                            $link: original-cid
+                            $link: bafkreid3siyyw4zwswfftfojttfxoidz532nlgbthgdyvb4atk5dzwpvs4
                           mimeType: video/mp4
                     embed:
                       $type: app.bsky.embed.video#view
@@ -752,7 +752,7 @@ scenarios:
                         $type: app.bsky.embed.video
                         video:
                           ref:
-                            $link: original-cid
+                            $link: bafkreid3siyyw4zwswfftfojttfxoidz532nlgbthgdyvb4atk5dzwpvs4
                           mimeType: video/mp4
                     embed:
                       $type: app.bsky.embed.video#view
@@ -933,7 +933,7 @@ scenarios:
                         $type: app.bsky.embed.video
                         video:
                           ref:
-                            $link: original-cid
+                            $link: bafkreiavjohnhqryhtscsbmhnbmvsnp266crwxby3mvromszjpq5rc6ali
                           mimeType: video/mp4
                     embed:
                       $type: app.bsky.embed.video#view
@@ -1039,7 +1039,7 @@ scenarios:
                         $type: app.bsky.embed.video
                         video:
                           ref:
-                            $link: original-cid
+                            $link: bafkreid3siyyw4zwswfftfojttfxoidz532nlgbthgdyvb4atk5dzwpvs4
                           mimeType: video/mp4
                     embed:
                       $type: app.bsky.embed.video#view
@@ -1098,7 +1098,7 @@ scenarios:
                         $type: app.bsky.embed.video
                         video:
                           ref:
-                            $link: original-cid
+                            $link: bafkreid3siyyw4zwswfftfojttfxoidz532nlgbthgdyvb4atk5dzwpvs4
                           mimeType: video/mp4
                     embed:
                       $type: app.bsky.embed.video#view
