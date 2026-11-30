@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-30
+
 Add `test_support::keys::common_keys_contract` and a small client adapter trait to check shared full-screen navigation, menu dismissal, quit and text input across logged-in and visitor states.
 
 Add `download::detect_download_format` for byte-first extension selection with one allow-listed MIME fallback, `download::save_download` for bounded prefix inspection and streaming saves, and `download::download_mime` for attachment metadata. Return HTTP Content-Type with bounded transfer bodies and provide a shared download naming contract for the four clients.
