@@ -176,7 +176,9 @@ fn a_profile_opened_from_a_column_uses_list_hints_and_esc_goes_back() {
     app.handle_key(code(KeyCode::Enter));
     assert_eq!(app.tab, Tab::Profile);
     let hints = crate::tui::keys::hints(&app);
-    assert_eq!(hints, terminal_kit::hints::list(false));
+    let mut expected = terminal_kit::hints::list(false);
+    expected.insert(expected.len() - 1, ("s", "Settings"));
+    assert_eq!(hints, expected);
     app.handle_key(code(KeyCode::Esc));
     assert_eq!(app.tab, Tab::Columns);
 }

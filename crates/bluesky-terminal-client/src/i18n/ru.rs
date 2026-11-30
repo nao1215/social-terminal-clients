@@ -256,8 +256,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("choose a color theme", "выбрать цветовую тему"),
     ("choose avatar", "аватар"),
     (
-        "choose one on the settings screen (s on your Profile tab)",
-        "выберите её на экране настроек (s во вкладке Профиль)",
+        "choose one on the settings screen (s)",
+        "выберите её на экране настроек (s)",
     ),
     ("choose this folder", "выбрать эту папку"),
     ("clear to the start of the line", "стереть до начала строки"),
@@ -542,10 +542,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "open the thread with every reply",
         "открыть ветку со всеми ответами",
     ),
-    (
-        "open them from your own Profile tab",
-        "открываются во вкладке Профиль",
-    ),
+    ("open settings", "открыть настройки"),
     ("opened {}", "открыто: {}"),
     (
         "opening the conversation with @{}…",
@@ -660,8 +657,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "укажите в {} папку, доступную для записи",
     ),
     (
-        "set {}, or Browser on the settings screen (s on your Profile tab), to the program that opens links",
-        "укажите в {} или в пункте Браузер на экране настроек (s во вкладке Профиль) программу для открытия ссылок",
+        "set {}, or Browser on the settings screen (s), to the program that opens links",
+        "укажите в {} или в пункте Браузер на экране настроек (s) программу для открытия ссылок",
     ),
     (
         "settings: theme, pictures, folders",

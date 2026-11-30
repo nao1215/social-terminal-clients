@@ -487,7 +487,7 @@ scenarios:
                 contains: ["Search: alps", "/ search", "Carol @carol.test  ✓ following", "Dave @dave.test"]
                 not_contains: "Sunrise over the ridge"
             - expect_screen:
-                contains: ["esc back  j k move  enter open profile  / search  ? help", "/ search"]
+                contains: ["esc back  j k move  enter open profile  / search  s Settings  ? help", "/ search"]
                 not_contains: ["/ edit query", "space view", "n post", "n note", ". actions"]
             - send: { key: esc }
             - expect_screen:
@@ -637,7 +637,7 @@ scenarios:
             # The account list, not the post whose author is also Dave: wait
             # for the description only an account row shows.
             - expect_screen:
-                contains: ["Climbs things", "esc back  j k move  enter open profile  / search  ? help", "/ search"]
+                contains: ["Climbs things", "esc back  j k move  enter open profile  / search  s Settings  ? help", "/ search"]
             - send: j
             - expect_screen:
                 matches: "Climbs things"
@@ -716,7 +716,7 @@ scenarios:
             - send: "unique"
             - send: { key: enter }
             - expect_screen:
-                contains: ["1 Timeline › Search: unique", "Only in search results", "esc back  j k move  . actions  space view  / search  ? help", "/ search"]
+                contains: ["1 Timeline › Search: unique", "Only in search results", "esc back  j k move  . actions  space view  / search  s Settings  ? help", "/ search"]
                 not_contains: ["Timeline first post", "Timeline selected post", "╭ Search"]
             - send: { key: esc }
             - expect_screen:

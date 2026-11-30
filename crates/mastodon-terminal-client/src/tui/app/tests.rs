@@ -2433,3 +2433,5 @@ fn saving_files_readme_documents_author_prefix() {
     assert!(readme.contains("<author>-<post id>-<n>.<ext>"));
     assert!(!readme.contains("`<post ID>-<n>.<ext>`"));
 }
+
+mod common_keys_tests;

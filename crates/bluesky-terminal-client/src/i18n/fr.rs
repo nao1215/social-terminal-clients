@@ -259,8 +259,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("choose a color theme", "choisir un thème de couleurs"),
     ("choose avatar", "choisir l’avatar"),
     (
-        "choose one on the settings screen (s on your Profile tab)",
-        "choisis-en un dans l’écran des réglages (s sur ton onglet Profil)",
+        "choose one on the settings screen (s)",
+        "choisis-en un dans l’écran des réglages (s)",
     ),
     ("choose this folder", "choisir ce dossier"),
     (
@@ -572,10 +572,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "open the thread with every reply",
         "ouvrir le fil avec toutes les réponses",
     ),
-    (
-        "open them from your own Profile tab",
-        "depuis l’onglet de ton propre profil",
-    ),
+    ("open settings", "ouvrir les réglages"),
     ("opened {}", "{} ouvert"),
     (
         "opening the conversation with @{}…",
@@ -699,8 +696,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "définis {} sur un dossier accessible en écriture",
     ),
     (
-        "set {}, or Browser on the settings screen (s on your Profile tab), to the program that opens links",
-        "définis {}, ou Navigateur dans l’écran des réglages (s sur ton onglet Profil), sur le programme qui ouvre les liens",
+        "set {}, or Browser on the settings screen (s), to the program that opens links",
+        "définis {}, ou Navigateur dans l’écran des réglages (s), sur le programme qui ouvre les liens",
     ),
     (
         "settings: theme, pictures, folders",

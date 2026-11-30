@@ -217,8 +217,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("choose a color theme", "选择配色主题"),
     ("choose avatar", "选择头像"),
     (
-        "choose one on the settings screen (s on your Profile tab)",
-        "请在设置界面中选择（在个人资料标签页按 s）",
+        "choose one on the settings screen (s)",
+        "请在设置界面中选择（按 s）",
     ),
     ("choose this folder", "选择此文件夹"),
     ("clear to the start of the line", "删除至行首"),
@@ -470,10 +470,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "打开所选回复的帖子串",
     ),
     ("open the thread with every reply", "打开含全部回复的帖子串"),
-    (
-        "open them from your own Profile tab",
-        "从自己的个人资料标签页打开",
-    ),
+    ("open settings", "打开设置"),
     ("opened {}", "已打开 {}"),
     (
         "opening the conversation with @{}…",
@@ -573,8 +570,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("set by {} for this run", "本次由 {} 指定"),
     ("set {} to a writable directory", "请将 {} 设为可写入的目录"),
     (
-        "set {}, or Browser on the settings screen (s on your Profile tab), to the program that opens links",
-        "请将 {} 或设置界面（在个人资料标签页按 s）中的“浏览器”设为用于打开链接的程序",
+        "set {}, or Browser on the settings screen (s), to the program that opens links",
+        "请将 {} 或设置界面（按 s）中的“浏览器”设为用于打开链接的程序",
     ),
     (
         "settings: theme, pictures, folders",

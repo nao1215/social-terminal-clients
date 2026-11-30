@@ -238,8 +238,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("choose a color theme", "配色テーマを選ぶ"),
     ("choose avatar", "アバター選択"),
     (
-        "choose one on the settings screen (s on your Profile tab)",
-        "設定画面で選択してください (プロフィールタブで s)",
+        "choose one on the settings screen (s)",
+        "設定画面で選択してください (s)",
     ),
     ("choose this folder", "このフォルダ"),
     ("clear to the start of the line", "行頭まで削除"),
@@ -521,10 +521,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "open the thread with every reply",
         "全返信付きでスレッドを開く",
     ),
-    (
-        "open them from your own Profile tab",
-        "自分のプロフィールタブから開く",
-    ),
+    ("open settings", "設定を開く"),
     ("opened {}", "{} を開きました"),
     (
         "opening the conversation with @{}…",
@@ -639,8 +636,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} に書き込み可能なディレクトリを指定してください",
     ),
     (
-        "set {}, or Browser on the settings screen (s on your Profile tab), to the program that opens links",
-        "{} か、設定画面 (プロフィールタブで s) のブラウザに、リンクを開くプログラムを指定してください",
+        "set {}, or Browser on the settings screen (s), to the program that opens links",
+        "{} か、設定画面 (s) のブラウザに、リンクを開くプログラムを指定してください",
     ),
     (
         "settings: theme, pictures, folders",

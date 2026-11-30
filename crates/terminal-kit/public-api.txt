@@ -691,6 +691,51 @@ pub const terminal_kit::test_support::json_keys::SAVED: &[&str]
 pub const terminal_kit::test_support::json_keys::USER: &[&str]
 pub const terminal_kit::test_support::json_keys::WROTE: &[&str]
 pub fn terminal_kit::test_support::json_keys::missing<'a>(&[&'a str], &[&str]) -> alloc::vec::Vec<&'a str>
+pub mod terminal_kit::test_support::keys
+pub enum terminal_kit::test_support::keys::Place
+pub terminal_kit::test_support::keys::Place::Chat
+pub terminal_kit::test_support::keys::Place::Columns
+pub terminal_kit::test_support::keys::Place::Notifications
+pub terminal_kit::test_support::keys::Place::OtherProfile
+pub terminal_kit::test_support::keys::Place::Profile
+pub terminal_kit::test_support::keys::Place::SearchResults
+pub terminal_kit::test_support::keys::Place::Thread
+pub terminal_kit::test_support::keys::Place::Timeline
+impl core::clone::Clone for terminal_kit::test_support::keys::Place
+pub fn terminal_kit::test_support::keys::Place::clone(&self) -> Self
+impl core::cmp::Eq for terminal_kit::test_support::keys::Place
+impl core::cmp::PartialEq for terminal_kit::test_support::keys::Place
+pub fn terminal_kit::test_support::keys::Place::eq(&self, &Self) -> bool
+impl core::fmt::Debug for terminal_kit::test_support::keys::Place
+pub fn terminal_kit::test_support::keys::Place::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for terminal_kit::test_support::keys::Place
+impl core::marker::StructuralPartialEq for terminal_kit::test_support::keys::Place
+pub enum terminal_kit::test_support::keys::Screen
+pub terminal_kit::test_support::keys::Screen::Accounts
+pub terminal_kit::test_support::keys::Screen::Compose
+pub terminal_kit::test_support::keys::Screen::Content(terminal_kit::test_support::keys::Place)
+pub terminal_kit::test_support::keys::Screen::Help
+pub terminal_kit::test_support::keys::Screen::Other
+pub terminal_kit::test_support::keys::Screen::Search
+pub terminal_kit::test_support::keys::Screen::Settings
+pub terminal_kit::test_support::keys::Screen::Themes
+impl core::clone::Clone for terminal_kit::test_support::keys::Screen
+pub fn terminal_kit::test_support::keys::Screen::clone(&self) -> Self
+impl core::cmp::Eq for terminal_kit::test_support::keys::Screen
+impl core::cmp::PartialEq for terminal_kit::test_support::keys::Screen
+pub fn terminal_kit::test_support::keys::Screen::eq(&self, &Self) -> bool
+impl core::fmt::Debug for terminal_kit::test_support::keys::Screen
+pub fn terminal_kit::test_support::keys::Screen::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for terminal_kit::test_support::keys::Screen
+impl core::marker::StructuralPartialEq for terminal_kit::test_support::keys::Screen
+pub trait terminal_kit::test_support::keys::Client: core::marker::Sized
+pub fn terminal_kit::test_support::keys::Client::key(&mut self, crossterm::event::KeyCode) -> usize
+pub fn terminal_kit::test_support::keys::Client::new(bool, terminal_kit::test_support::keys::Place) -> Self
+pub fn terminal_kit::test_support::keys::Client::quit(&self) -> bool
+pub fn terminal_kit::test_support::keys::Client::screen(&self) -> terminal_kit::test_support::keys::Screen
+pub fn terminal_kit::test_support::keys::Client::text(&self) -> core::option::Option<alloc::string::String>
+pub fn terminal_kit::test_support::keys::Client::theme(&self) -> alloc::string::String
+pub fn terminal_kit::test_support::keys::common_keys_contract<C: terminal_kit::test_support::keys::Client>()
 pub mod terminal_kit::test_support::mouse
 pub struct terminal_kit::test_support::mouse::Client<A>
 pub terminal_kit::test_support::mouse::Client::draw: fn(&mut A) -> alloc::string::String

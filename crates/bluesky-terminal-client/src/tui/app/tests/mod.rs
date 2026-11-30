@@ -371,3 +371,5 @@ fn list_download_and_actions_and_post_help_include_d() {
         [Job::Download { .. }]
     ));
 }
+
+mod common_keys_tests;

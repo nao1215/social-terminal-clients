@@ -798,3 +798,5 @@ fn mouse_jobs(jobs: Vec<Job>) -> String {
         })
         .collect()
 }
+
+mod common_keys_tests;

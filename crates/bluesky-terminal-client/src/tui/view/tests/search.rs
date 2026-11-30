@@ -152,7 +152,9 @@ fn search_results_use_their_supported_hints() {
             } else {
                 SearchMode::Posts
             });
-            let expected: Vec<_> = terminal_kit::hints::search_results(accounts)
+            let mut hints = terminal_kit::hints::search_results(accounts);
+            hints.insert(hints.len() - 1, ("s", "Settings"));
+            let expected: Vec<_> = hints
                 .into_iter()
                 .map(|(k, v)| (k, crate::i18n::t(v)))
                 .collect();
