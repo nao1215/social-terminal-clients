@@ -372,7 +372,7 @@ jobs:
       upload-assets: true
       upload-tag-name: ${{ github.ref_name }}
 
-  # The published release checked the way README tells a user to check it. The
+  # The published release checked the way the Install page tells a user to check it. The
   # crate and the Homebrew formula wait for this, since a version on crates.io
   # cannot be taken back.
   verify-release:

@@ -37,9 +37,9 @@ just release-test  # the release scripts, without a tag
 
 | Rule | Script | When it fails | How to make an exception |
 |---|---|---|---|
-| No bold, one line per English paragraph, in READMEs, CHANGELOGs and doc/ | `docs.py` | `**` outside code, or a paragraph broken over lines | none |
-| A README says what exists now | `docs.py` | "coming soon", "planned", "not yet", "same as" and the like in a README (a CHANGELOG's Unreleased is left alone) | none |
-| The root README is one page | `docs.py` | a link from it to a crate's README or a doc/ page outside the testing evidence | `doc/e2e/` and `doc/compat.md` are allowed |
+| No bold, one line per English paragraph, in READMEs, CHANGELOGs, doc/ and website/content/ | `docs.py` | `**` outside code, or a paragraph broken over lines | none |
+| A README or website page says what exists now | `docs.py` | "coming soon", "planned", "not yet", "same as" and the like in a README or website page (a CHANGELOG's Unreleased is left alone) | none |
+| The root README sends the reader to the website for details | `docs.py` | a link from it to a crate's README or a doc/ page outside the testing evidence | `doc/e2e/` and `doc/compat.md` are allowed |
 | No co-author or session trailers | `trailers.py` | `Co-Authored-By` (a bot's own excepted), `Claude-Session` or a claude.ai/code link in a commit or the PR description | none |
 | No lint switched off | `source.py` | `allow` or `expect` of dead_code, unused, unreachable_pub or missing_docs in crates/*/src, over several lines or inside `cfg_attr` too | none: remove the code, or keep test-only code under `#[cfg(test)]` |
 | Named paths exist | `paths.py` | a path in `.cargo/mutants.toml` or a fuzz-build watch list of `rust.yml` that is gone, or a source a fuzz target includes that its watch list misses | none |

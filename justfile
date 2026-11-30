@@ -111,3 +111,11 @@ release-test:
 # Remove build artifacts
 clean:
     cargo clean
+
+# Build the documentation site into website/public (needs hugo)
+website:
+    cd website && hugo --gc --minify --cleanDestinationDir
+
+# Serve the documentation site on localhost while editing it (needs hugo)
+website-serve:
+    cd website && hugo server

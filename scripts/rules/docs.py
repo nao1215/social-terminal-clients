@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""How the READMEs, the CHANGELOGs and doc/ are written.
+"""How the READMEs, the CHANGELOGs, doc/ and the website are written.
 
 - No bold (`**`) in any of them: a page that marks some words as important
   makes the rest read as filler.
 - An English paragraph is one line. Lists, tables, code, headings, quotes
   and HTML are left alone.
-- A README says what exists now: no "coming soon", "planned", "not yet",
-  "same as ..." and the like (a CHANGELOG's Unreleased section is the place
-  for what is on its way).
-- The root README is the whole story on one page: it links to no other
-  Markdown file of this repository except the testing evidence index and record.
+- A README or a page of the website says what exists now: no "coming
+  soon", "planned", "not yet", "same as ..." and the like (a CHANGELOG's
+  Unreleased section is the place for what is on its way).
+- The root README is short and sends the reader to the website for the
+  details: it links to no other Markdown file of this repository except the
+  testing evidence index and record.
 
 Usage: docs.py [FILE.md ...]   (default: every file the rules cover)
 Exit status 1 when a rule is broken, each on its own line on stderr.
@@ -48,15 +49,20 @@ def covered_files():
     for rel in out.stdout.split():
         p = Path(rel)
         name = p.name
-        if name.startswith("README") or name == "CHANGELOG.md" or "doc" in p.parts:
+        if name.startswith("README") or name == "CHANGELOG.md" or "doc" in p.parts or p.parts[:2] == ("website", "content"):
             files.append(ROOT / p)
     return files
 
 
 def prose(lines):
-    """(line number, text, in a paragraph) for each line outside code blocks."""
+    """(line number, text, in a paragraph) for each line outside code blocks
+    and outside a website page's front matter."""
     fence = None
+    front = bool(lines) and lines[0] == "---"
     for n, line in enumerate(lines, 1):
+        if front:
+            front = n == 1 or line != "---"
+            continue
         m = re.match(r"\s*(```+|~~~+)", line)
         if m:
             mark = m.group(1)[0] * 3
@@ -114,7 +120,7 @@ def check(path, errors):
     # at the root.
     rel = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name
     lines = path.read_text(encoding="utf-8").splitlines()
-    is_readme = path.name.startswith("README") and len(Path(rel).parts) <= 3
+    is_readme = (path.name.startswith("README") and len(Path(rel).parts) <= 3) or rel.startswith("website/content/")
     is_root_readme = rel == "README.md"
     skip_forward = unreleased_lines(lines) if path.name == "CHANGELOG.md" else set()
     prev_para = False
@@ -134,7 +140,7 @@ def check(path, errors):
         if is_root_readme:
             for target in re.findall(r"\]\(([^)\s]+)", bare) + re.findall(r'href="([^"]+)"', bare):
                 if splits_readme(target):
-                    errors.append(f"{rel}:{n}: the root README is one page; it does not send the reader to {target}")
+                    errors.append(f"{rel}:{n}: the root README sends the reader to the website, not to {target}")
 
 
 def main():

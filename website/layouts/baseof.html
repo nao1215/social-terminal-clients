@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{- $title := printf "%s · %s" .Title site.Title }}
+{{- with .Params.seoTitle }}{{ $title = . }}{{ end }}
+{{- if .IsHome }}{{ $title = printf "%s — %s" site.Title site.Params.tagline }}{{ end }}
+<title>{{ $title }}</title>
+{{- $desc := or .Params.description site.Params.description }}
+<meta name="description" content="{{ $desc }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<link rel="icon" href="data:,">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta name="twitter:title" content="{{ $title }}">
+<meta name="twitter:description" content="{{ $desc }}">
+{{- $css := slice (resources.Get "css/site.css") (resources.Get "css/chroma.css") | resources.Concat "css/bundle.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}">
+{{- /* The commit the page was built from; a local build says "dev". */ -}}
+<meta name="stc-build-commit" content="{{ or site.Params.buildCommit "dev" }}">
+<meta name="stc-build-time" content="{{ now.UTC.Format "2006-01-02T15:04:05Z" }}">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header>
+<nav>
+<a class="brand" href="{{ site.Home.RelPermalink }}">
+{{ site.Title }}
+</a>
+{{- range site.Menus.main }}
+<a{{ if or ($.IsMenuCurrent "main" .) ($.HasMenuCurrent "main" .) }} class="active"{{ end }} href="{{ .URL }}">{{ .Name }}</a>
+{{- end }}
+<a href="https://github.com/nao1215/social-terminal-clients">GitHub</a>
+<a href="https://github.com/sponsors/nao1215">Sponsor</a>
+</nav>
+</header>
+<main id="main">
+{{ block "main" . }}{{ end }}
+</main>
+<footer>
+<p><a href="https://github.com/nao1215/social-terminal-clients/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/nao1215/social-terminal-clients">nao1215/social-terminal-clients</a></p>
+</footer>
+<script>
+// Add copy buttons as code blocks approach the viewport. Reveal them on
+// hover, keyboard focus, and touch devices.
+(function () {
+  if (!(navigator.clipboard && window.isSecureContext)) return;
+  var main = document.getElementById("main");
+  if (!main) return;
+  function addButton(pre) {
+    if (pre.querySelector(".copy")) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "copy";
+    b.textContent = "copy";
+    b.setAttribute("aria-label", "Copy code to clipboard");
+    b.addEventListener("click", function () {
+      var code = pre.querySelector("code");
+      navigator.clipboard.writeText(code ? code.innerText : pre.innerText).then(function () {
+        b.textContent = "copied";
+      }, function () {
+        b.textContent = "failed";
+      }).then(function () {
+        setTimeout(function () { b.textContent = "copy"; }, 1200);
+      });
+    });
+    pre.appendChild(b);
+  }
+  var pres = main.querySelectorAll("pre");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { addButton(en.target); io.unobserve(en.target); }
+      });
+    }, { rootMargin: "300px" });
+    pres.forEach(function (pre) { io.observe(pre); });
+  } else {
+    pres.forEach(addButton);
+  }
+})();
+</script>
+</body>
+</html>

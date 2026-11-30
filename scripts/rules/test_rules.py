@@ -32,6 +32,11 @@ def docs_errors(text, name="README.md"):
 
 
 class Docs(unittest.TestCase):
+    def test_a_pages_front_matter_is_not_prose(self):
+        page = "---\ntitle: Install\ndescription: How to install it.\n---\n\nOne line.\n"
+        self.assertEqual(docs_errors(page, "install.md"), [])
+        self.assertEqual(len(docs_errors(page + "wraps.\n", "install.md")), 1)
+
     def test_bold_and_a_broken_paragraph_fail(self):
         errors = docs_errors("This is **loud** and\nwraps.\n")
         self.assertEqual(len(errors), 2)
