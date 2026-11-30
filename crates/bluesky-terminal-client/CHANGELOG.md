@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - Without logging in, each page, search and profile in the full-screen client reuses the connections the earlier reads opened, instead of opening a new one with its own TCP and TLS handshake. From one network, a read that opened a connection took 0.24 to 0.27 s and one that reused it 0.01 s.
 - Holding j through a list no longer stops at the end of each page while the next one loads. The next page is asked for 60 posts ahead instead of 25, and again as soon as a page arrives that left the end close (a timeline page the follow filter thinned). With pages that take the server a second, a held j for 8 seconds now reaches post 240 instead of 216; with two seconds, 199 instead of 149.
+- A video opened with Space in the full-screen viewer starts from what was read ahead for the list instead of asking for its playlists and first segment again. With video requests that take 150 ms, the first frame came after 1.44 s and now after 0.33 s (median of 7, kitty, inline video on).
 
 ## [0.17.1] - 2026-11-30
 
