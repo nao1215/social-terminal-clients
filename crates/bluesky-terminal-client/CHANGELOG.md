@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ### Fixed
 
 - A link to a page on the web that redirects to an address on your own network, such as a router's page, no longer gets a link card. bsky made the card from the page it ended on, so that page's title, description and picture were published with the post.
+- On a profile, pressing R while its next posts were loading no longer stops further posts from loading when the reload fails. The page already asked for was dropped, and scrolling down asked for nothing more until the profile was read again.
 
 ## [0.17.0] - 2026-11-30
 

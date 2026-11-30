@@ -566,3 +566,53 @@ fn reloading_a_profile_keeps_its_further_pages() {
     assert_eq!(app.profile.posts.items.len(), 60);
     assert_eq!(app.profile.posts.current().unwrap().uri, "at://alice/40");
 }
+
+// Found by the state fuzz (seed 1054): R failing after a next page was
+// asked for took that page's answer for a stale one, and the posts waited
+// for it ever after, so scrolling down loaded no more of them.
+#[test]
+fn a_failed_profile_reload_does_not_supersede_its_next_page() {
+    let mut app = logged_in();
+    let open = app.handle_key(code(KeyCode::Enter)); // alice
+    let alice: Profile =
+        serde_json::from_value(json!({"did": "did:plc:alice", "handle": "alice.test"})).unwrap();
+    let posts = |from: usize, to: usize| -> Vec<Post> {
+        (from..to)
+            .map(|i| post(&format!("at://alice/{i}"), "did:plc:alice", true))
+            .collect()
+    };
+    let first = app.stamp(&open[0]);
+    app.handle_answer(
+        first,
+        Event::Profile(Ok((alice, page(posts(0, 30), Some("c1"))))),
+    );
+    let mut asked = Vec::new();
+    for _ in 0..25 {
+        asked.extend(app.handle_key(key('j')));
+    }
+    let [more @ Job::More { .. }] = &asked[..] else {
+        panic!("{asked:?}")
+    };
+    let more = app.stamp(more);
+    let reload = app.handle_key(key('R'));
+    let reload = app.stamp(&reload[0]);
+    app.handle_answer(reload, Event::Profile(Err(Error::api("unavailable"))));
+    app.handle_answer(
+        more,
+        Event::More {
+            feed: Feed::Author("did:plc:alice".into()),
+            cursor: "c1".into(),
+            result: Ok(MorePage::Posts(page(posts(30, 60), Some("c2")))),
+        },
+    );
+    assert_eq!(app.profile.posts.items.len(), 60);
+    assert!(!app.profile.posts.more_pending);
+    let mut asked = Vec::new();
+    for _ in 0..40 {
+        asked.extend(app.handle_key(key('j')));
+    }
+    assert!(
+        matches!(&asked[..], [Job::More { cursor, .. }] if cursor == "c2"),
+        "{asked:?}"
+    );
+}
