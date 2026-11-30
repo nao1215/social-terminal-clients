@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+- A link to a page on the web that redirects to an address on your own network, such as a router's page, no longer gets a link card. bsky made the card from the page it ended on, so that page's title, description and picture were published with the post.
+
 ## [0.17.0] - 2026-11-30
 
 Open settings with `s` from content screens, including the timeline, search results, columns, threads and visitor views. Show the shortcut in global help and the footer, and remove Profile tab directions from all nine languages. Check shared navigation and text input with the four-client key contract and a local full-screen E2E scenario.
