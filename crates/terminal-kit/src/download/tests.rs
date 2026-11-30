@@ -377,3 +377,40 @@ fn deduplication_never_reuses_a_symlink_or_directory() {
     assert!(!result.existing);
     assert_eq!(std::fs::read(outside.path()).unwrap(), b"same");
 }
+
+#[test]
+fn streamed_format_detection_preserves_prefix_and_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut data = b"RIFF\0\0\0\0WEBP".to_vec();
+    data.extend(vec![42; 4096]);
+    let saved = save_download(
+        dir.path(),
+        "picture",
+        &mut data.as_slice(),
+        data.len() as u64,
+        Some("image/jpeg"),
+        Some("image/jpeg"),
+    )
+    .unwrap();
+    assert_eq!(saved.path, dir.path().join("picture.webp"));
+    assert_eq!(std::fs::read(saved.path).unwrap(), data);
+    for limit in [1, 512, data.len() as u64 - 1] {
+        let error = save_download(
+            dir.path(),
+            "too-large",
+            &mut data.as_slice(),
+            limit,
+            None,
+            None,
+        )
+        .unwrap_err();
+        assert!(matches!(
+            error,
+            FileError::Failed {
+                cause: CopyError::Limit(_),
+                ..
+            }
+        ));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+}

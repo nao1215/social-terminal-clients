@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 19 scenarios
+1 suite · 21 scenarios
 ## Contents
-- [bsky original downloads](#bsky-original-downloads): 19 scenarios
+- [bsky original downloads](#bsky-original-downloads): 21 scenarios
   - [original blobs resolve the author PDS and multiple posts and stdin reuse files](#scenario-original-blobs-resolve-the-author-pds-and-multiple-posts-and-stdin-reuse-files)
   - [image falls back when the original blob is unavailable](#scenario-image-falls-back-when-the-original-blob-is-unavailable)
   - [video is saved from the original blob without HLS](#scenario-video-is-saved-from-the-original-blob-without-hls)
@@ -22,6 +22,8 @@
   - [HLS only the middle segment fails twice then saves the complete top variant](#scenario-hls-only-the-middle-segment-fails-twice-then-saves-the-complete-top-variant)
   - [HLS author download falls back at its requested max-size](#scenario-hls-author-download-falls-back-at-its-requested-max-size)
   - [HLS viewer d saves a lower variant after the top segment exhausts retries](#scenario-hls-viewer-d-saves-a-lower-variant-after-the-top-segment-exhausts-retries)
+  - [HLS full-screen d reports the top copy when the original is missing](#scenario-hls-full-screen-d-reports-the-top-copy-when-the-original-is-missing)
+  - [direct HLS playlist reports a copy without a quality change](#scenario-direct-hls-playlist-reports-a-copy-without-a-quality-change)
 
 ## bsky original downloads
 Source: `crates/bluesky-terminal-client/e2e/atago/download.atago.yaml`
@@ -58,6 +60,7 @@ bsky download - -o out --json
 - after `bsky download at://did:plc:alice/app.bsky.feed.post/p1 at://did:plc:alice/app.bsky.feed.post/p1 -o out --info --json`:
   - exit code is `0`
   - stdout contains `"existing":true`
+  - stderr equals an exact value
   - dir `out` contains `alice.test-p1-1.png`, contains `alice.test-p1.json`, has 2 entries
   - file `out/alice.test-p1.json` at `$.author` equals `alice.test`; at `$.text` equals `Original photo`; at `$.createdAt` equals `2026-11-30T00:00:00Z`
 - after `bsky download - -o out --json`:
@@ -76,6 +79,7 @@ bsky download - -o out --json
 - Fixture file `cfg/accounts/did_plc_me.json` is created.
 - Fixture file `expected` is created.
 - Environment variables are set: BSKY_CONFIG_DIR, BSKY_PLC_DIRECTORY.
+- Environment variables are set: BSKY_CONFIG_DIR, BSKY_PLC_DIRECTORY.
 
 #### Inputs
 _Fixture `cfg/accounts/did_plc_me.json`:_
@@ -88,13 +92,19 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 
 ```shell
 bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
+bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out
 ```
 
 #### Then
-- exit code is `0`
-- stdout at `$.path` matches `/alice\.test-p1-1\.png$/`; at `$.existing` equals `false`
-- file `out/alice.test-p1-1.png` is byte-identical to `expected`
-- mock `pds` received `/xrpc/com.atproto.sync.getBlob` exactly 1 time(s)
+- after `bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json`:
+  - exit code is `0`
+  - stdout at `$.path` matches `/alice\.test-p1-1\.png$/`; at `$.existing` equals `false`
+  - stderr contains `saved CDN copy`
+  - file `out/alice.test-p1-1.png` is byte-identical to `expected`
+  - mock `pds` received `/xrpc/com.atproto.sync.getBlob` exactly 1 time(s)
+- after `bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out`:
+  - exit code is `0`
+  - stderr contains `saved CDN copy`
 
 ### Scenario: video is saved from the original blob without HLS
 #### Given
@@ -121,6 +131,7 @@ bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
 #### Then
 - exit code is `0`
 - stdout at `$.path` matches `/alice\.test-p1-1\.mp4$/`; at `$.existing` equals `false`
+- stderr equals an exact value
 - file `out/alice.test-p1-1.mp4` is byte-identical to `expected`
 - mock `pds` received `/xrpc/com.atproto.sync.getBlob` exactly 1 time(s)
 - mock `api` received `/master.m3u8` exactly 0 time(s)
@@ -134,6 +145,7 @@ bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
 - Fixture file `cfg/accounts/did_plc_me.json` is created.
 - Fixture file `expected` is created.
 - Environment variables are set: BSKY_CONFIG_DIR, BSKY_PLC_DIRECTORY.
+- Environment variables are set: BSKY_CONFIG_DIR, BSKY_PLC_DIRECTORY.
 
 #### Inputs
 _Fixture `cfg/accounts/did_plc_me.json`:_
@@ -146,15 +158,21 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 
 ```shell
 bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
+bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out
 ```
 
 #### Then
-- exit code is `0`
-- stdout at `$.path` matches `/alice\.test-p1-1\.ts$/`; at `$.existing` equals `false`
-- file `out/alice.test-p1-1.ts` is byte-identical to `expected`
-- mock `pds` received `/xrpc/com.atproto.sync.getBlob` exactly 1 time(s)
-- mock `api` received `/master.m3u8` exactly 1 time(s)
-- mock `api` received `/low.m3u8` exactly 0 time(s)
+- after `bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json`:
+  - exit code is `0`
+  - stdout at `$.path` matches `/alice\.test-p1-1\.ts$/`; at `$.existing` equals `false`
+  - stderr contains `saved HLS copy`
+  - file `out/alice.test-p1-1.ts` is byte-identical to `expected`
+  - mock `pds` received `/xrpc/com.atproto.sync.getBlob` exactly 1 time(s)
+  - mock `api` received `/master.m3u8` exactly 1 time(s)
+  - mock `api` received `/low.m3u8` exactly 0 time(s)
+- after `bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out`:
+  - exit code is `0`
+  - stderr contains `saved HLS copy`
 
 ### Scenario: list actions save every attachment with pictures disabled and no info file
 #### Given
@@ -585,4 +603,64 @@ _Fixture `cfg/settings.json`:_
 
 #### Then
 - exit code is `0`
+- file `out/alice.test-p1-1.ts` is byte-identical to `expected`
+
+### Scenario: HLS full-screen d reports the top copy when the original is missing
+#### Given
+- Stub HTTP server `plc` serves 1 canned route(s) at `${plc.url}` and records every request (#24).
+- Stub HTTP server `pds` serves 1 canned route(s) at `${pds.url}` and records every request (#24).
+- Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/did_plc_me.json` is created.
+- Fixture file `cfg/settings.json` is created.
+
+#### Inputs
+_Fixture `cfg/accounts/did_plc_me.json`:_
+
+```text
+{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"acc","refreshJwt":"ref"}
+```
+
+_Fixture `cfg/settings.json`:_
+
+```text
+{"pictures":"off"}
+```
+
+#### When
+
+```shell
+# interactive (pty): bsky
+```
+
+#### Then
+- exit code is `0`
+- file `out/alice.test-p1-1.ts` equals exact bytes
+- mock `api` received `/low.m3u8` exactly 0 time(s)
+
+### Scenario: direct HLS playlist reports a copy without a quality change
+#### Given
+- Stub HTTP server `plc` serves 1 canned route(s) at `${plc.url}` and records every request (#24).
+- Stub HTTP server `pds` serves 1 canned route(s) at `${pds.url}` and records every request (#24).
+- Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/did_plc_me.json` is created.
+- Environment variables are set: BSKY_CONFIG_DIR, BSKY_PLC_DIRECTORY.
+- Fixture file `expected` is created.
+
+#### Inputs
+_Fixture `cfg/accounts/did_plc_me.json`:_
+
+```text
+{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"acc","refreshJwt":"ref"}
+```
+
+#### When
+
+```shell
+bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
+```
+
+#### Then
+- exit code is `0`
+- stdout at `$.variant` equals `null`
+- stderr contains `saved HLS copy`, does not contain `saved lower HLS variant`
 - file `out/alice.test-p1-1.ts` is byte-identical to `expected`

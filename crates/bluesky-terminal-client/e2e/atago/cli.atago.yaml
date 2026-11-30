@@ -1899,7 +1899,7 @@ scenarios:
       - assert:
           exit_code: 0
           stderr:
-            empty: true
+            contains: "saved CDN copy: no original blob reference"
           stdout:
             matches: '^\S.*写真 👨‍👩‍👧[/\\]alice\.test-p1-1-2\.png\n.*[/\\]alice\.test-p1-2\.png\n.*[/\\]alice\.test-p1-3\.png\n.*[/\\]alice\.test-p1-4\.png\n$'
       - assert:

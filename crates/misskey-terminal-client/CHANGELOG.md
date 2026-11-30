@@ -10,6 +10,8 @@ Add `thread -n/--limit` to bound replies while retaining ancestors and the reque
 
 Check shared full-screen menu keys, return paths, quit and text input against the terminal-kit contract in logged-in and visitor views.
 
+Choose download extensions from the response bytes before HTTP or declared MIME, so WebP served as JPEG is saved as `.webp`. Inspect only a bounded prefix before streaming the file, and use the shared allow-list with `.bin` for unknown formats.
+
 Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged.
 
 Search a single hashtag through Misskey's hashtag endpoint in commands and the full-screen search box, preserving pagination.

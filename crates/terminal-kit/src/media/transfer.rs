@@ -27,12 +27,17 @@ pub fn put(
         .read_to_vec()
         .map_err(|e| e.to_string())
 }
-/// Download at most `limit` bytes; fail instead of returning a truncated file.
-pub fn get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
+/// Return the body and served MIME. Download at most `limit` bytes; fail instead of returning a truncated file.
+pub fn get(url: &str, limit: u64) -> Result<(Vec<u8>, Option<String>), String> {
     let mut response = super::agent().get(url).call().map_err(|e| e.to_string())?;
     if !response.status().is_success() {
         return Err(format!("download HTTP {}", response.status()));
     }
+    let mime = response
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
     let mut data = Vec::new();
     response
         .body_mut()
@@ -43,5 +48,5 @@ pub fn get(url: &str, limit: u64) -> Result<Vec<u8>, String> {
     if data.len() as u64 > limit {
         return Err("download exceeds size limit".into());
     }
-    Ok(data)
+    Ok((data, mime))
 }

@@ -10,6 +10,8 @@ Apply top-level `--relay` overrides to search, author, note, thread and download
 
 Close settings, accounts and themes with `q` without quitting, discarding a cancelled theme preview. Check shared full-screen navigation and text input against the terminal-kit contract and exercise menu cancellation with the local E2E relay.
 
+Use the shared byte-first download format detector and retain HTTP Content-Type as a fallback before declared attachment MIME.
+
 Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged.
 
 Show the NIP-50 search hint when no relay completes a text search and at least one refuses it for lacking NIP-50, even alongside network failures; keep the existing exit status. A failed full-screen search preserves the previous title and counter as well as its content.

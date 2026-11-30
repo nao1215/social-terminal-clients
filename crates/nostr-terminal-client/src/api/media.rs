@@ -200,7 +200,7 @@ pub(crate) fn download(event: &Event, dir: &Path) -> Result<Vec<Value>> {
         let url = file["url"]
             .as_str()
             .ok_or_else(|| Error::network("attachment URL missing"))?;
-        let data =
+        let (data, served) =
             terminal_kit::media::transfer::get(url, 100 * 1024 * 1024).map_err(Error::network)?;
         if let Some(hash) = file["sha256"].as_str()
             && hex::encode(Sha256::digest(&data)) != hash
@@ -212,7 +212,11 @@ pub(crate) fn download(event: &Event, dir: &Path) -> Result<Vec<Value>> {
             "{}-{}.{}",
             download_stem(event)?,
             i + 1,
-            download_extension(file["mime"].as_str(), &data)
+            terminal_kit::download::detect_download_format(
+                &data,
+                served.as_deref(),
+                file["mime"].as_str()
+            )
         );
         let result = terminal_kit::download::save_file(dir, &name, |f| {
             f.write_all(&data)
@@ -229,35 +233,6 @@ fn download_stem(event: &Event) -> Result<String> {
         &npub.chars().take(12).collect::<String>(),
         &event.id.chars().take(12).collect::<String>(),
     ))
-}
-
-fn download_extension(mime: Option<&str>, data: &[u8]) -> &'static str {
-    use terminal_kit::media::metadata::{Format, format};
-    match format(data) {
-        Some(Format::Jpeg) => "jpg",
-        Some(Format::Png) => "png",
-        Some(Format::Gif) => "gif",
-        Some(Format::WebP) => "webp",
-        Some(Format::Mp4) => "mp4",
-        Some(Format::WebM) => "webm",
-        None => match mime.unwrap_or("").split(';').next().unwrap_or("").trim() {
-            "image/jpeg" => "jpg",
-            "image/png" => "png",
-            "image/gif" => "gif",
-            "image/webp" => "webp",
-            "image/avif" => "avif",
-            "image/bmp" => "bmp",
-            "video/mp4" => "mp4",
-            "video/webm" => "webm",
-            "video/quicktime" => "mov",
-            "video/x-matroska" => "mkv",
-            "video/x-msvideo" => "avi",
-            "audio/mpeg" => "mp3",
-            "audio/ogg" => "ogg",
-            "audio/flac" => "flac",
-            _ => "bin",
-        },
-    }
 }
 
 pub(crate) fn download_info(event: &Event, dir: &Path) -> Result<()> {
@@ -291,11 +266,38 @@ pub(crate) fn download_dir(output: Option<std::path::PathBuf>) -> Result<std::pa
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn download_format_contract() {
+        terminal_kit::test_support::download::format_contract(|url, dir| {
+            let event = Event::sign(
+                &SigningKey::generate(),
+                1,
+                1,
+                vec![vec![
+                    "imeta".into(),
+                    format!("url {url}"),
+                    "m image/jpeg".into(),
+                ]],
+                String::new(),
+            )
+            .unwrap();
+            let saved = download(&event, dir).unwrap();
+            std::path::PathBuf::from(saved[0]["path"].as_str().unwrap())
+        })
+        .unwrap();
+    }
+
     use k256::{elliptic_curve::Generate, schnorr::SigningKey};
     #[test]
     fn attachment_extensions_use_mime_or_bytes() {
-        assert_eq!(download_extension(Some("video/mp4"), b""), "mp4");
-        assert_eq!(download_extension(None, b"\x89PNG\r\n\x1a\n"), "png");
+        assert_eq!(
+            terminal_kit::download::detect_download_format(b"", None, Some("video/mp4")),
+            "mp4"
+        );
+        assert_eq!(
+            terminal_kit::download::detect_download_format(b"\x89PNG\r\n\x1a\n", None, None),
+            "png"
+        );
     }
 
     #[test]

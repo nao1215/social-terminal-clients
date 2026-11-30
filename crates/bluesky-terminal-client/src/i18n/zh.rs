@@ -6,6 +6,17 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "最多回复数（至少为1）；不包括祖先帖子和指定帖子。",
     ),
     (
+        "original is not a supported picture",
+        "原始文件不是支持的图片格式",
+    ),
+    ("no original blob reference", "没有原始文件引用"),
+    ("original server lookup failed", "查找原始文件服务器失败"),
+    ("original blob request failed", "获取原始文件失败"),
+    ("original exceeds the size limit", "原始文件超出大小限制"),
+    ("original CID mismatch", "原始文件的 CID 不匹配"),
+    ("saved CDN copy: {}", "已保存 CDN 副本：{}"),
+    ("saved HLS copy: {}", "已保存 HLS 副本：{}"),
+    (
         "Read one public post by its at:// URI or bsky.app URL; no login required.",
         "通过 at:// URI 或 bsky.app URL 阅读一条公开帖子，无需登录。",
     ),

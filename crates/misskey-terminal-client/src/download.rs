@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use terminal_kit::download::{CopyError, FileError, SavedFile, copy_within, save_file};
+use terminal_kit::download::{CopyError, FileError, SavedFile, save_download, save_file};
 
 use crate::api::types::DriveFile;
 use crate::error::{Error, Result};
@@ -38,72 +38,12 @@ pub(crate) fn download_dir(output: Option<PathBuf>) -> Result<PathBuf> {
         })
 }
 
-/// The extensions each MIME type is saved with, the usual one first. The
-/// server's type says what the file is; its name is whatever the uploader
-/// called it, so its extension is kept only when it agrees with the type,
-/// and a file of a type not listed is saved as `.bin`: a picture uploaded as
-/// `cat.exe` must not be saved as a program.
-const EXTENSIONS: &[(&str, &[&str])] = &[
-    ("image/jpeg", &["jpg", "jpeg"]),
-    ("image/png", &["png"]),
-    ("image/apng", &["png", "apng"]),
-    ("image/gif", &["gif"]),
-    ("image/webp", &["webp"]),
-    ("image/avif", &["avif"]),
-    ("image/bmp", &["bmp"]),
-    ("image/heic", &["heic"]),
-    ("image/jxl", &["jxl"]),
-    ("image/svg+xml", &["svg"]),
-    ("video/mp4", &["mp4", "m4v"]),
-    ("video/webm", &["webm"]),
-    ("video/quicktime", &["mov"]),
-    ("video/x-matroska", &["mkv"]),
-    ("audio/mpeg", &["mp3"]),
-    ("audio/ogg", &["ogg", "oga", "opus"]),
-    ("audio/opus", &["opus"]),
-    ("audio/wav", &["wav"]),
-    ("audio/x-wav", &["wav"]),
-    ("audio/flac", &["flac"]),
-    ("audio/x-flac", &["flac"]),
-    ("audio/mp4", &["m4a"]),
-    ("audio/aac", &["aac"]),
-    ("audio/webm", &["weba", "webm"]),
-    ("application/pdf", &["pdf"]),
-    ("application/zip", &["zip"]),
-    ("text/plain", &["txt"]),
-];
-
-/// The extension `file` is saved with.
-fn extension(file: &DriveFile) -> &'static str {
-    let mime = file
-        .mime
-        .split(';')
-        .next()
-        .unwrap_or("")
-        .trim()
-        .to_ascii_lowercase();
-    let Some((_, allowed)) = EXTENSIONS.iter().find(|(m, _)| *m == mime) else {
-        return "bin";
-    };
-    let given = file
-        .name
-        .rsplit_once('.')
-        .map(|(_, e)| e.to_ascii_lowercase())
-        .unwrap_or_default();
-    allowed
-        .iter()
-        .find(|e| **e == given)
-        .or_else(|| allowed.first())
-        .copied()
-        .unwrap_or("bin")
-}
-
 /// `<author>-<note id>-<n>.<ext>`, with portable shared component rules.
 pub(crate) fn file_name(author: &str, note_id: &str, n: usize, file: &DriveFile) -> String {
     format!(
         "{}-{n}.{}",
         terminal_kit::download::post_stem(author, note_id),
-        extension(file)
+        terminal_kit::download::detect_download_format(&[], None, Some(&file.mime))
     )
 }
 
@@ -206,6 +146,11 @@ pub(crate) fn save(
     if declared.is_some_and(|n| n > MAX_DOWNLOAD_BYTES) {
         return Err(too_big());
     }
+    let served = resp
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
     std::fs::create_dir_all(dir)
         .map_err(|e| Error::io(format!("cannot create {}: {e}", dir.display())))?;
     // One byte past the limit is read, so a body that goes over it is told
@@ -215,8 +160,16 @@ pub(crate) fn save(
         .with_config()
         .limit(MAX_DOWNLOAD_BYTES + 1)
         .reader();
-    save_file(dir, name, |f| copy_within(&mut body, f, MAX_DOWNLOAD_BYTES))
-        .map_err(|e| download_error(e, dir, name, url))
+    let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+    save_download(
+        dir,
+        stem,
+        &mut body,
+        MAX_DOWNLOAD_BYTES,
+        served.as_deref(),
+        Some(&file.mime),
+    )
+    .map_err(|e| download_error(e, dir, name, url))
 }
 
 /// Preserve this client's diagnostics and exit classes for shared file failures.
@@ -257,6 +210,25 @@ fn download_error(error: FileError, dir: &Path, name: &str, url: &str) -> Error 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn download_format_contract() {
+        terminal_kit::test_support::download::format_contract(|url, dir| {
+            let f = DriveFile {
+                url: Some(url.into()),
+                ..file("picture.jpg", "image/jpeg")
+            };
+            save(
+                &crate::api::agent(),
+                &f,
+                dir,
+                &file_name("alice", "post", 1, &f),
+            )
+            .unwrap()
+            .path
+        })
+        .unwrap();
+    }
+
     use rstest::rstest;
 
     fn file(name: &str, mime: &str) -> DriveFile {
@@ -269,7 +241,7 @@ mod tests {
 
     #[rstest]
     #[case::kept("cat.PNG", "image/png", "alice-9abc-1.png")]
-    #[case::jpeg_spelled_long("写真.jpeg", "image/jpeg", "alice-9abc-1.jpeg")]
+    #[case::jpeg_spelled_long("写真.jpeg", "image/jpeg", "alice-9abc-1.jpg")]
     #[case::no_extension("noname", "image/jpeg", "alice-9abc-1.jpg")]
     #[case::disagrees_with_the_type("cat.exe", "image/png", "alice-9abc-1.png")]
     #[case::type_with_parameters("clip.webm", "video/webm; codecs=vp9", "alice-9abc-1.webm")]
