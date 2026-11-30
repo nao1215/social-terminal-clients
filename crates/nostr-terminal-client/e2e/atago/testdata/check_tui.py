@@ -41,9 +41,17 @@ elif mode == "download-name":
     sys.exit(0)
 elif mode == "download":
     assert writes == [], writes
-    pictures = list(Path('cfg/downloads').glob('*'))
+    pictures = list(Path('Downloads/nstr').glob('*'))
     assert pictures, pictures
     assert all(p.read_bytes().startswith(b'\x89PNG') for p in pictures), pictures
+elif mode == "visitor":
+    assert writes == [], writes
+    filters = [f for message in messages if message[0] == "REQ" for f in message[2:]]
+    assert any(f.get("search") == "carol" for f in filters), filters
+    assert any(f.get("kinds") == [0] for f in filters), filters
+    assert any(f.get("#e") for f in filters), filters
+    assert all("" not in f.get("authors", []) for f in filters), filters
+    assert all(not {3, 10000, 10050, 1059}.intersection(f.get("kinds", [])) for f in filters), filters
 elif mode == "profile-chat":
     assert sorted(e['kind'] for e in writes) == [0, 1059, 1059], writes
     profile = next(e for e in writes if e['kind'] == 0)

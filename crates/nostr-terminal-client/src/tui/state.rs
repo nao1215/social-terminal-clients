@@ -2,6 +2,9 @@
 use super::app::{App, List};
 use crate::{error::Result, read_state::ReadState};
 pub(super) fn load(app: &mut App) -> Result<()> {
+    if app.public.is_empty() {
+        return Ok(());
+    }
     let state = ReadState::load(&app.public)?;
     app.extra.seen = state.seen;
     app.extra.columns = state.columns;
@@ -9,6 +12,9 @@ pub(super) fn load(app: &mut App) -> Result<()> {
     Ok(())
 }
 pub(super) fn save(app: &App) -> Result<()> {
+    if app.public.is_empty() {
+        return Ok(());
+    }
     let mut seen = ReadState::load(&app.public)?.seen;
     seen.extend(app.extra.seen.iter().cloned());
     ReadState {

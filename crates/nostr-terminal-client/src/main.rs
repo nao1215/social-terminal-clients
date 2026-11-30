@@ -25,7 +25,7 @@ use {api::event::Event, config::Config, serde_json::Value};
     name = "nstr",
     version,
     about,
-    after_help = "Search, author, note, thread and download need no account.\nTheir default relays are wss://relay.damus.io and wss://nos.lol.\nRepeat --relay URL on these commands to override saved or default relays\n(1 to 16; wss://, or ws:// on localhost).\nAccount relays and publicKey come from config.json in NSTR_CONFIG_DIR when non-empty,\notherwise from nstr/config.json in the platform config directory.\nPosting additionally needs keyFile or a bunker URI.\nWithout a command, open the full-screen client.\nExit status: 0 success, 1 usage, 2 terminal, 3 local file, 4 network or relay, 5 unavailable."
+    after_help = "Search, author, note, thread and download need no account.\nTheir default relays are wss://relay.damus.io and wss://nos.lol.\nRepeat --relay URL on these commands to override saved or default relays\n(1 to 16; wss://, or ws:// on localhost).\nAccount relays and publicKey come from config.json in NSTR_CONFIG_DIR when non-empty,\notherwise from nstr/config.json in the platform config directory.\nPosting additionally needs keyFile or a bunker URI.\nWithout a command, open the full-screen client; Esc at first login reads without an account.\nUse --relay URL before any command only for the full-screen client.\nExit status: 0 success, 1 usage, 2 terminal, 3 local file, 4 network or relay, 5 unavailable."
 )]
 struct Cli {
     /// Print JSON lines in the shared client format, including errors.
@@ -34,6 +34,9 @@ struct Cli {
     /// Use a saved account.
     #[arg(short, long, global = true)]
     account: Option<String>,
+    /// Override full-screen reading relays (repeat for 1 to 16 URLs).
+    #[arg(long = "relay", value_name = "URL")]
+    relays: Vec<String>,
     #[command(subcommand)]
     command: Option<Command>,
 }
@@ -54,7 +57,7 @@ fn diagnostics(message: &str) {
 
 fn run(cli: Cli) -> Result<()> {
     let Some(command) = cli.command else {
-        return tui::run(cli.account.as_deref());
+        return tui::run(cli.account.as_deref(), &cli.relays);
     };
     let (values, warnings) = commands::run(command, cli.account.as_deref())?;
     for warning in warnings {

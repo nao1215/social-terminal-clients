@@ -1,5 +1,22 @@
 pub(super) const TABLE: terminal_kit::i18n::Table = &[
     (
+        "text search needs a NIP-50 relay; restart with --relay URL or try a #hashtag",
+        "文字の検索には NIP-50 のリレーが要ります。--relay URL で起動し直すか #タグを検索してください",
+    ),
+    ("saved {} in {}", "{} を {} に保存しました"),
+    (
+        "this terminal cannot show pictures or video; d saves files, o opens the post",
+        "この端末では画像や動画を表示できません。d で保存、o で投稿を開きます",
+    ),
+    (
+        "Log in to use this tab or write; A then a to log in. / searches public posts.",
+        "このタブや投稿にはログインが必要です。A の後に a でログイン、/ で公開投稿を検索します。",
+    ),
+    (
+        "tab / shift+tab field · enter next field, saves on Relays\nctrl+o browse · ctrl+s save · esc read without an account · ctrl+c quit",
+        "tab / shift+tab 項目移動 · enter 次の項目、リレーで保存\nctrl+o ファイル選択 · ctrl+s 保存 · esc アカウントなしで読む · ctrl+c 終了",
+    ),
+    (
         "text search needs a NIP-50 relay in searchRelays; try a #hashtag",
         "文字の検索には searchRelays に NIP-50 のリレーが要ります。#タグなら探せます",
     ),

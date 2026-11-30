@@ -3,12 +3,12 @@
 # What each is for is in usecases.toml.
 --account (-a)
 --json
+--relay
 accounts
 accounts --use
 author
 author --cursor
 author --limit (-n)
-author --relay
 chat
 chat --limit (-n)
 delete
@@ -17,7 +17,6 @@ dm-relays
 download
 download --info
 download --output (-o)
-download --relay
 follow
 followers
 followers --limit (-n)
@@ -30,7 +29,6 @@ login
 login --bunker
 login --key-file
 login --public-key
-login --relay
 logout
 logout --yes (-y)
 mute
@@ -38,7 +36,6 @@ mute [hidden alias block]
 mutes
 mutes [hidden alias blocks]
 note
-note --relay
 notifications
 notifications --limit (-n)
 notifications --seen
@@ -64,10 +61,8 @@ search
 search --cursor
 search --exclude-author
 search --limit (-n)
-search --relay
 thread
 thread --limit (-n)
-thread --relay
 timeline
 timeline --cursor
 timeline --exclude-author

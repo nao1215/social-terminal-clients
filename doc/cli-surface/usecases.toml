@@ -109,8 +109,14 @@
 "whoami" = { usecase = "debimate's scripts/bsky_announce.py can read its own account and then its own posts with bsky author --json to skip an article already announced, as msky_announce.py does", without = "the script keeps calling the public AppView directly to learn whose posts to check" }
 
 [msky]
+"search --cursor" = { usecase = "resume the previous search page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"author --cursor" = { usecase = "resume the previous author page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"timeline --cursor" = { usecase = "resume the previous timeline page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"notifications --cursor" = { usecase = "resume the previous notifications page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"followers --cursor" = { usecase = "resume the previous followers page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"follows --cursor" = { usecase = "resume the previous follows page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+
 "--account (-a)" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
-"search --until-id" = { usecase = "resume a bounded JSON Lines export from the last result and verify page boundaries in the live compatibility catalog", without = "separate runs repeat the newest page, so consumers cannot continue the export or check overlap and omissions across runs" }
 "post --to" = { usecase = "send a specified-visibility note, reply or quote to named Misskey accounts", without = "the client cannot populate visibleUserIds, so a specified note cannot reach its intended recipients" }
 "--host" = { usecase = "", without = "" }
 "--json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
@@ -293,11 +299,7 @@
 "whoami" = { usecase = "check which account the selected credentials belong to", without = "scripts cannot verify the posting identity before acting" }
 
 [nstr]
-"author --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
-"download --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
-"note --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
-"search --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
-"thread --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
+"--relay" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
 
 "author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
 "search --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
@@ -339,7 +341,6 @@
 "login --bunker" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen bunker value", without = "every account file would need manual creation" }
 "login --key-file" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen key-file value", without = "every account file would need manual creation" }
 "login --public-key" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen public-key value", without = "every account file would need manual creation" }
-"login --relay" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen relay value", without = "every account file would need manual creation" }
 "logout" = { usecase = "remove a saved configuration while retaining its key file", without = "unused identities would remain in the account selector" }
 "logout --yes (-y)" = { usecase = "confirm the operation from a noninteractive script", without = "scripts would have to supply interactive input" }
 "mute" = { usecase = "add an account to the public NIP-51 mute list", without = "the list would need to be edited in another client" }

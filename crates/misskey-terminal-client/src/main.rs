@@ -125,7 +125,7 @@ fn run(cli: Cli) -> Result<()> {
     let Some(cmd) = cli.command else {
         // Without a command msky opens the client, as bsky does.
         let session = ctx.account_in_use()?;
-        return tui::run(ctx.accounts.ok(), session, &ctx.origin);
+        return tui::run(ctx.accounts.ok(), session, &ctx.origin, ctx.host_given);
     };
     cli::run(cmd, &ctx)
 }

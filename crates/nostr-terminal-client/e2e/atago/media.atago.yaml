@@ -167,6 +167,8 @@ scenarios:
           size: 0
 
   - name: d saves the selected note pictures without publishing
+    skip:
+      os: windows  # Windows known folders cannot be isolated by overriding HOME.
     services:
     - name: relay
       command: python3 "${specdir}/testdata/relay.py" --pictures --no-key
@@ -189,6 +191,8 @@ scenarios:
         rows: 36
         cols: 140
         env:
+          HOME: ${workdir}
+          XDG_CONFIG_HOME: ${workdir}/xdg
           NSTR_CONFIG_DIR: ${workdir}/cfg
           NSTR_CACHE_DIR: 'off'
           MSKY_SERVERS_URL: 'off'
@@ -201,7 +205,7 @@ scenarios:
         - send: d
         - expect_screen:
             stable_for: 500ms
-            contains: Completed
+            contains: "saved npub1"
         - send: q
     - assert:
         exit_code: 0
@@ -211,15 +215,15 @@ scenarios:
         exit_code: 0
     - assert:
         dir:
-          path: cfg/downloads
+          path: Downloads/nstr
           count: 2
     - assert:
         file:
-          path: cfg/downloads/${note}-1.png
-          equals_file: cfg/downloads/${note}-2.png
+          path: Downloads/nstr/${note}-1.png
+          equals_file: Downloads/nstr/${note}-2.png
     - assert:
         image:
-          path: cfg/downloads/${note}-1.png
+          path: Downloads/nstr/${note}-1.png
           width: 32
           height: 32
 
@@ -265,3 +269,24 @@ scenarios:
         command: python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
     - assert:
         exit_code: 0
+
+  - name: terminal without graphics explains how to save or open pictures
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --pictures
+        ready: { file: ready.txt, timeout: 60s }
+    steps:
+      - pty:
+          command: nstr
+          rows: 30
+          cols: 140
+          env: { NSTR_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8, NSTR_GRAPHICS: none }
+          timeout: 15s
+          session:
+            - expect_screen: { contains: "local picture", stable_for: 300ms }
+            - send: " "
+            - expect_screen: { contains: ["Pictures 1/2", "this terminal cannot show pictures or video", "d saves files, o opens the post"] }
+            - send: { key: esc }
+            - expect_screen: { contains: "local picture", not_contains: "Pictures 1/2" }
+            - send: q
+      - assert: { exit_code: 0 }

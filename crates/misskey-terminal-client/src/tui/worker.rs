@@ -898,7 +898,7 @@ fn save(files: &[(String, usize, DriveFile)], dir: Option<PathBuf>) -> Result<Ve
     let agent = crate::api::agent();
     files
         .iter()
-        .map(|(note, i, f)| download::save(&agent, f, &dir, &download::file_name(note, *i, f)))
+        .map(|(name, _, f)| download::save(&agent, f, &dir, name).map(|saved| saved.path))
         .collect()
 }
 

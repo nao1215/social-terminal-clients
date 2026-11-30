@@ -1450,7 +1450,7 @@ fn draw_login(frame: &mut Frame, area: Rect, f: &LoginForm, t: &Theme) {
     let note = if f.loading {
         i18n::t("reading Misskey Hub's list…")
     } else {
-        i18n::t("/ another server  enter log in  esc back")
+        i18n::t("/ type host  s server list  enter log in  esc back")
     };
     lines.push(Line::raw(""));
     lines.push(Line::styled(truncate(&format!(" {note}"), width), t.dim()));

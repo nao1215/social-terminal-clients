@@ -501,7 +501,14 @@ fn the_viewer_shows_every_file_and_d_saves_them() {
         .iter()
         .map(|(n, i, f)| (n.as_str(), *i, f.id.as_str()))
         .collect();
-    assert_eq!(named, [("f", 1, "a"), ("f", 2, "b"), ("q", 1, "c")]);
+    assert_eq!(
+        named,
+        [
+            ("author-f-1.png", 1, "a"),
+            ("author-f-2.mp4", 2, "b"),
+            ("author-q-1.jpg", 1, "c")
+        ]
+    );
     for _ in 0..5 {
         app.handle_key(code(KeyCode::Right));
     }
@@ -3424,4 +3431,117 @@ fn inline_setting_is_saved_and_environment_override_is_read_only() {
     app.settings_key(KeyEvent::from(KeyCode::Enter), settings::ROW_INLINE, None);
     assert!(app.take_settings_save().is_none());
     assert!(!app.settings_rows()[settings::ROW_INLINE].editable);
+}
+
+#[test]
+fn escaping_first_login_reads_local_as_a_visitor() {
+    let (mut app, _) = App::new(None, ORIGIN);
+    app.open_login();
+    let jobs = app.handle_key(code(KeyCode::Esc));
+    assert_eq!(app.kind(), Some(TimelineKind::Local));
+    assert!(jobs.iter().any(|(_, job)| matches!(
+        job,
+        Job::Timeline {
+            kind: TimelineKind::Local,
+            until: None
+        }
+    )));
+}
+
+#[test]
+fn disabled_visitor_local_falls_back_to_global() {
+    let (mut app, _) = App::new(None, ORIGIN);
+    app.open_login();
+    app.handle_key(code(KeyCode::Esc));
+    let jobs = app.load_timeline(TimelineKind::Local);
+    let seq = seq_of(
+        &jobs,
+        &Job::Timeline {
+            kind: TimelineKind::Local,
+            until: None,
+        },
+    );
+    let jobs = app.handle_answer(
+        seq,
+        Event::Timeline {
+            kind: TimelineKind::Local,
+            until: None,
+            result: Err(Error::api(
+                "notes/local-timeline failed: LTL_DISABLED: disabled",
+            )),
+        },
+    );
+    assert_eq!(app.kind(), Some(TimelineKind::Global));
+    assert!(jobs.iter().any(|(_, job)| matches!(
+        job,
+        Job::Timeline {
+            kind: TimelineKind::Global,
+            until: None
+        }
+    )));
+}
+
+#[test]
+fn a_download_message_names_the_file_before_the_folder() {
+    let mut app = logged_in(&["n1"]);
+    let seq = app
+        .stamp(Job::Download {
+            files: Vec::new(),
+            dir: None,
+        })
+        .0;
+    app.handle_answer(
+        seq,
+        Event::Downloaded(Ok(vec!["/dl/alice-n1-1.png".into()])),
+    );
+    assert_eq!(app.status.unwrap().text, "saved alice-n1-1.png in /dl");
+}
+
+#[test]
+fn login_on_the_current_server_offers_it_first() {
+    let (mut app, _) = App::new(None, "http://127.0.0.1:12345");
+    app.host_given = true;
+    assert!(app.open_login().is_empty());
+    let login = form(&app);
+    assert_eq!(login.servers[login.selected].host, "http://127.0.0.1:12345");
+}
+
+#[test]
+fn an_explicit_login_host_reads_the_directory_only_on_request() {
+    let (mut app, _) = App::new(None, ORIGIN);
+    app.host_given = true;
+    assert!(app.open_login().is_empty());
+    assert!(!form(&app).loading);
+    let jobs = app.handle_key(key('s'));
+    assert!(matches!(jobs.as_slice(), [(_, Job::Servers)]));
+    assert!(form(&app).loading);
+    assert!(app.handle_key(key('s')).is_empty());
+}
+
+#[test]
+fn visitor_local_errors_other_than_disabled_do_not_change_timeline() {
+    let (mut app, _) = App::new(None, ORIGIN);
+    app.open_login();
+    let jobs = app.handle_key(code(KeyCode::Esc));
+    let seq = seq_of(
+        &jobs,
+        &Job::Timeline {
+            kind: TimelineKind::Local,
+            until: None,
+        },
+    );
+    let jobs = app.handle_answer(
+        seq,
+        Event::Timeline {
+            kind: TimelineKind::Local,
+            until: None,
+            result: Err(Error::api("network unavailable")),
+        },
+    );
+    assert!(jobs.is_empty());
+    assert_eq!(app.kind(), Some(TimelineKind::Local));
+    assert_eq!(
+        app.timelines[TimelineKind::Local.index()].error.as_deref(),
+        Some("network unavailable")
+    );
 }

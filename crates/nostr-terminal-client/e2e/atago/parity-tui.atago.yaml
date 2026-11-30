@@ -53,7 +53,7 @@ scenarios:
       - run:
           command: python3 "${specdir}/testdata/check_tui.py" none
       - assert: { exit_code: 0, stdout: { contains: "checked none" } }
-  - name: first run configuration can be cancelled without creating an account
+  - name: first run Escape opens a Japanese visitor view without creating an account
     steps:
       - pty:
           command: nstr
@@ -65,8 +65,10 @@ scenarios:
           env: { NSTR_CONFIG_DIR: "${workdir}/empty", LC_ALL: ja_JP.UTF-8 }
           timeout: 10s
           session:
-            - expect_screen: { contains: ["Nostr にログイン", "アカウント名", "ctrl+s 保存"] }
+            - expect_screen: { contains: ["Nostr にログイン", "アカウント名", "ctrl+s 保存", "esc アカウントなしで読む"] }
             - send: { key: esc }
+            - expect_screen: { contains: ["1 ホーム", "ログインが必要です"], not_contains: "Nostr にログイン" }
+            - send: q
       - assert: { exit_code: 0, file: { path: empty/config.json, exists: false } }
   - name: profile form and private message writes reach only local services
     services:

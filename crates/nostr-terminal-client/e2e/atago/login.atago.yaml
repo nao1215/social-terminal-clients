@@ -79,7 +79,7 @@ scenarios:
           env: *env
           timeout: 30s
           session:
-            - expect_screen: { contains: ["Log in to Nostr", "Account name", "main", "ctrl+s save", "esc cancel"] }
+            - expect_screen: { contains: ["Log in to Nostr", "Account name", "main", "ctrl+s save", "esc read without an account"] }
             - send: { key: enter }
             - send: { paste: "nsec1do-not-display-this-secret" }
             - expect_screen:
@@ -477,8 +477,8 @@ scenarios:
                   - "鍵ファイルのパスか bunker URI"
                   - "読むだけのときの公開鍵（npub）"
                   - "リレー（1〜16個、カンマ区切り。例 wss://relay.damus.io）"
-                  - "tab / shift+tab 項目移動 · enter 次へ / リレー欄で保存"
-                  - "ctrl+o ファイル選択 · ctrl+s 保存 · ctrl+u 消去 · esc 中止"
+                  - "tab / shift+tab 項目移動"
+                  - "ctrl+o ファイル選択 · ctrl+s 保存"
                 # Short fragments also catch English sentences wrapped by the form.
                 not_contains: &english_form
                   - "Log in to Nostr"
@@ -513,6 +513,7 @@ scenarios:
                   - ". hidden"
                   - "esc cancel"
                   - "nsec1do-not-display-this-secret"
+            - expect_screen: { contains: "esc アカウントなしで読む" }
             - send: { key: enter }
             - expect_screen: *ja_form
             - send: { paste: "nsec1do-not-display-this-secret" }
@@ -587,6 +588,7 @@ scenarios:
                 not_contains: ["Saved accounts", "enter switch", "a add", "x remove"]
             - send: a
             - expect_screen: *ja_form
+            - expect_screen: { contains: "esc 中止", not_contains: "esc アカウントなしで読む" }
             - send: { key: esc }
             - expect_screen:
                 contains: "1 ホーム"
@@ -605,3 +607,26 @@ scenarios:
             not_contains: "login requires NAME, --public-key (or --key-file), and --relay without a terminal"
       - assert: { file: { path: login/accounts/main.json, exists: false } }
       - assert: { file: { path: login/active-account, exists: false } }
+
+  - name: empty key Enter advances to the public key and ctrl-o still browses
+    steps:
+      - pty:
+          command: nstr
+          rows: 30
+          cols: 120
+          env: { NSTR_CONFIG_DIR: "${workdir}/empty", HOME: "${workdir}", USERPROFILE: "${workdir}", LC_ALL: C.UTF-8, NSTR_GRAPHICS: none }
+          timeout: 10s
+          session:
+            - expect_screen: { contains: "Log in to Nostr" }
+            - send: { key: enter }
+            - send: { key: enter }
+            - send: invalid-public
+            - send: { key: enter }
+            - expect_screen: { contains: "Enter a valid public key", not_contains: "Choose a file" }
+            - send: { key: backtab }
+            - send: { key: ctrl-o }
+            - expect_screen: { contains: "Choose a file" }
+            - send: { key: esc }
+            - expect_screen: { contains: "Log in to Nostr", not_contains: "Choose a file" }
+            - send: { key: ctrl-c }
+      - assert: { exit_code: 0 }

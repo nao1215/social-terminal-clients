@@ -156,7 +156,7 @@ fn muted_event(event: &Event, list: &Event) -> bool {
 }
 impl App {
     pub(crate) fn new_posts_id(&self) -> Option<String> {
-        if !self.threads.is_empty() || self.searching() {
+        if self.public.is_empty() || !self.threads.is_empty() || self.searching() {
             return None;
         }
         if self.tab == Tab::Home
@@ -184,7 +184,7 @@ impl App {
     }
     pub(crate) fn check_new_posts(&mut self, worker: &Worker) -> bool {
         let mut sources = Vec::new();
-        if self.settings.check_new_posts != Some(false) {
+        if !self.public.is_empty() && self.settings.check_new_posts != Some(false) {
             for tab in [Tab::Home, Tab::Profile] {
                 let list = &self.lists[tab.index()];
                 let target = if tab == Tab::Profile {

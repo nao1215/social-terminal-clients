@@ -199,6 +199,7 @@ pub(crate) const HELP: &[Section] = &[
         keys: &[
             ("j k", n!("choose a server from the list")),
             ("/ i", n!("type another server's host")),
+            ("s", n!("fetch the server list")),
             ("enter", n!("log in there: allow msky in the browser")),
             ("o", n!("open the page that allows it again")),
             ("esc", n!("back, or call the login off")),

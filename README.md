@@ -97,15 +97,17 @@ Run a client without a command to open the full-screen client.
 | Client | Logs in with | Without a login |
 |---|---|---|
 | bsky | `bsky login`, the first start, or `A` then `a` in the client: your handle and an [app password](https://bsky.app/settings/app-passwords) | Public authors, profiles, notes, threads, downloads and account search; Esc on the first login form opens the visitor view |
-| msky | `msky login`, the first start, or `A` then `a` in the client: MiAuth in the browser | `esc` on the login screen reads a server's local and global timelines |
+| msky | `msky login`, the first start, or `A` then `a` in the client: MiAuth in the browser | `esc` opens Local, falling back to Global when Local is disabled |
 | mstdn | `mstdn login`, or `A` then `a` in the client: the server name, then OAuth in the browser | `mstdn` reads the local and federated timelines |
 | nstr | `nstr login`, the first start, or `A` then `a` in the client: an account name, your key file (or a NIP-46 bunker URI and your public key, or only your npub to read) and relays | Search, author, note, thread and download; use `--relay URL` to choose relays |
 
 bsky uses `https://public.api.bsky.app` without a saved account (`BSKY_PUBLIC_API` overrides it). `author`, `profile HANDLE`, `note`, `thread`, `download` and `search --accounts` support visitors. Public post search is unavailable: log in or read an author or thread instead. In the visitor view, `/` searches accounts, Enter opens a profile, `v` opens a thread, and `A` then `a` opens login. Private tabs explain how to log in. `post` still writes a post and requires an account.
 
-nstr can search, read an author, note or thread, and download attachments without an account. These commands default to `wss://relay.damus.io` and `wss://nos.lol`; when an account exists they use its relays. Repeat `--relay URL` to override either list for one command (1–16 URLs, `wss://` or `ws://` on localhost). Text search requires the relay to advertise NIP-50, and when none does the error's hint says to pass one with `--relay`; saved accounts keep their separate `searchRelays` unless `--relay` is supplied. Author identifiers accept npub, hex or nprofile. The timeline, notifications and account actions still require login. nstr checks the ID and signature of every event it reads.
+nstr can search, read an author, note or thread, and download attachments without an account. These commands default to `wss://relay.damus.io` and `wss://nos.lol`; when an account exists they use its relays. Repeat `--relay URL` to override either list for one command (1–16 URLs, `wss://` or `ws://` on localhost). Text search requires the relay to advertise NIP-50, and when none completes the search and at least one lacks NIP-50 the error's hint says to pass one with `--relay`; saved accounts keep their separate `searchRelays` unless `--relay` is supplied. Author identifiers accept npub, hex or nprofile. The timeline, notifications and account actions still require login. nstr checks the ID and signature of every event it reads.
 
 For an account, choose one to sixteen relays. If you already use Nostr, export the secret key (nsec) from your app; if not, create an account in a Nostr app first. Save the nsec as one line in a file. Login makes the file private on Unix; ctrl+o in the login form browses for it.
+
+When `--host` or `MSKY_HOST` is supplied, msky's login screen preselects that server and fetches the public server list only when requested with `s`. A single `#tag` searches hashtags in its CLI and full-screen search. Its search, author, timeline, notifications, followers and follows commands accept `--cursor`; full pages print the next cursor on stderr. Downloads use author-prefixed filenames, reuse identical bytes, and report `existing` in JSON.
 
 All four keep several accounts. `-a` picks one for a run (`-a alice.example` for bsky, `-a @alice@host` for msky and mstdn, `-a NAME` for nstr), and `A` switches in the full-screen client.
 
@@ -227,7 +229,7 @@ Use repeatable `--exclude-author` on search, timeline and feed/list reads to omi
 
 `bsky search rust --sort latest --since 2026-01-01 --until 2026-12-01 --lang en --author alice.example --tag rust --tag cli` sends these conditions to Bluesky. Dates must be ISO 8601 calendar dates or datetimes with a timezone, such as `2026-01-01T09:00:00+09:00`. Add `--media` for pictures or `--video` for videos; these filter after fetching and read further pages to collect `--limit` matching posts or reach the end.
 
-`download` saves a post's pictures and video where `d` does in the full-screen client. Without a login, `mstdn search` reads only a hashtag's posts, because Mastodon's full-text search finds nothing for a visitor. `nstr search` finds hashtags on any relay and text only on relays that offer NIP-50. `nstr post` sends a note to each configured relay and succeeds when one of them accepts it.
+`download` saves a post's pictures and video where `d` does in the full-screen client. For nstr this is the platform `Downloads/nstr` folder (usually `~/Downloads/nstr`); `download -o DIR` chooses another folder, and full-screen confirmations show the saved filenames and folder. Without a login, `mstdn search` reads only a hashtag's posts, because Mastodon's full-text search finds nothing for a visitor. `nstr search` finds hashtags on any relay and text only on relays that offer NIP-50. When no relay completes a text search and at least one lacks NIP-50, both interfaces show a hint, including when another relay has a network failure. With no saved account, Esc on nstr’s first login form opens a visitor view: `/` searches, `v` opens a post’s thread, Enter opens its author, and `A` then `a` returns to login. Use `nstr --relay URL` to override the visitor’s default relays. `nstr post` sends a note to each configured relay and succeeds when one of them accepts it.
 
 The exit status is 0 on success, 1 for a usage error, 2 for a terminal error, 3 for a local file error and 4 for a network or server error. msky, mstdn and nstr exit with 5 when the server or relay does not offer the feature.
 
@@ -280,7 +282,7 @@ These keys do the same in all four: `+` `x` add and remove a column, `j` `k` mov
 | Access token in place of the saved login, for CI | No | `MSKY_TOKEN`, with `MSKY_HOST` | `MSTDN_TOKEN`, with `MSTDN_HOST` | No |
 | Config folder | `BSKY_CONFIG_DIR` | `MSKY_CONFIG_DIR` | `MSTDN_CONFIG_DIR` | `NSTR_CONFIG_DIR` |
 | Picture cache; `off` for none | `BSKY_CACHE_DIR` | `MSKY_CACHE_DIR` | `MSTDN_CACHE_DIR` | No cache |
-| Where files are saved | `BSKY_DOWNLOAD_DIR` | `MSKY_DOWNLOAD_DIR` | `MSTDN_DOWNLOAD_DIR` | `downloads/` in the config folder |
+| Where files are saved | `BSKY_DOWNLOAD_DIR` | `MSKY_DOWNLOAD_DIR` | `MSTDN_DOWNLOAD_DIR` | Platform `Downloads/nstr` folder |
 | `kitty`, `sixel` or `iterm2` | `BSKY_GRAPHICS` | `MSKY_GRAPHICS` | `MSTDN_GRAPHICS` | `NSTR_GRAPHICS` |
 | Timeline video; `0` off, `1` on | `BSKY_INLINE_VIDEO` | `MSKY_INLINE_VIDEO` | `MSTDN_INLINE_VIDEO` | `NSTR_INLINE_VIDEO` |
 | Program that opens links | `BSKY_BROWSER` | `MSKY_BROWSER` | `MSTDN_BROWSER` | System default |

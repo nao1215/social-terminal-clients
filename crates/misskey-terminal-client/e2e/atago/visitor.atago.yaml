@@ -1,0 +1,55 @@
+version: "1"
+suite:
+  name: msky visitor startup
+scenarios:
+  - name: escape from first login reads Local without an account
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/notes/local-timeline
+            json: [{id: l1, user: {username: alice}, text: "visitor local note"}]
+    steps:
+      - pty:
+          command: msky --host ${api.url}
+          rows: 30
+          cols: 100
+          env: &env
+            MSKY_CONFIG_DIR: ${workdir}/cfg
+            MSKY_CACHE_DIR: "off"
+            MSKY_SERVERS_URL: "off"
+          timeout: 15s
+          session:
+            - expect_screen: {contains: "Log in"}
+            - send: {key: esc}
+            - expect_screen: {contains: ["Local", "visitor local note"]}
+            - send: q
+      - assert: {exit_code: 0}
+      - assert:
+          mock: {name: api, path: /api/notes/timeline, count: 0}
+  - name: a server with Local disabled opens Global for the visitor
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/notes/local-timeline
+            status: 403
+            json: {error: {code: LTL_DISABLED, message: "Local is disabled"}}
+          - method: POST
+            path: /api/notes/global-timeline
+            json: [{id: g1, user: {username: alice}, text: "visitor global note"}]
+    steps:
+      - pty:
+          command: msky --host ${api.url}
+          rows: 30
+          cols: 100
+          env: *env
+          timeout: 15s
+          session:
+            - expect_screen: {contains: "Log in"}
+            - send: {key: esc}
+            - expect_screen: {contains: ["Global", "visitor global note"]}
+            - send: q
+      - assert: {exit_code: 0}
+      - assert:
+          mock: {name: api, path: /api/notes/timeline, count: 0}

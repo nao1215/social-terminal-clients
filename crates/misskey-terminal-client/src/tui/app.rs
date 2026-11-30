@@ -365,7 +365,7 @@ impl LoginForm {
     }
 }
 
-/// A file of a note, with the note it is attached to and its place there.
+/// A file with its portable download name and its place in the note.
 pub(crate) type Attached = (String, usize, DriveFile);
 
 /// A window drawn over the current tab.
@@ -441,6 +441,8 @@ pub(crate) struct App {
     pub session: Option<Session>,
     /// The server, `https://misskey.io`.
     pub origin: String,
+    /// An explicit host keeps startup independent of the public directory.
+    pub host_given: bool,
     pub tab: Tab,
     /// The timeline to return to after searching from any list.
     pub last_timeline: Tab,
@@ -579,6 +581,7 @@ impl App {
             new_posts: Default::default(),
             session,
             origin: origin.to_string(),
+            host_given: false,
             tab: TABS[0],
             last_timeline: TABS[0],
             timelines: Default::default(),
@@ -772,8 +775,23 @@ impl App {
 
     /// Open the login form, and ask for the servers to offer in it.
     pub(crate) fn open_login(&mut self) -> Jobs {
-        self.overlay = Some(Overlay::Login(Box::new(LoginForm::new())));
-        vec![self.stamp(Job::Servers)]
+        let mut form = LoginForm::new();
+        if self.host_given {
+            form.servers = vec![Server {
+                host: self.origin.clone(),
+                name: String::new(),
+                users: None,
+                langs: Vec::new(),
+                open: None,
+            }];
+            form.loading = false;
+        }
+        self.overlay = Some(Overlay::Login(Box::new(form)));
+        if self.host_given {
+            Vec::new()
+        } else {
+            vec![self.stamp(Job::Servers)]
+        }
     }
 
     /// Now acting as `session`, on its server: every list is loaded again.
@@ -883,7 +901,16 @@ impl App {
                     Err(e) => {
                         let message = said(&e);
                         list.failed(message.clone());
-                        if !list.items.is_empty() {
+                        if self.session.is_none()
+                            && kind == TimelineKind::Local
+                            && self.tab == Tab::Timeline(TimelineKind::Local)
+                            && e.message().contains("LTL_DISABLED")
+                        {
+                            self.tab = Tab::Timeline(TimelineKind::Global);
+                            self.last_timeline = self.tab;
+                            return self.load_timeline(TimelineKind::Global);
+                        }
+                        if !self.timelines[kind.index()].items.is_empty() {
                             self.error(message);
                         }
                     }
@@ -950,14 +977,27 @@ impl App {
                 }
             }
             Event::Downloaded(Ok(paths)) => match &paths[..] {
-                [one] => self.info(format!("saved {}", one.display())),
+                [one] => {
+                    let name = one.file_name().map_or_else(
+                        || one.display().to_string(),
+                        |n| n.to_string_lossy().into_owned(),
+                    );
+                    let folder = one
+                        .parent()
+                        .map(|d| d.display().to_string())
+                        .unwrap_or_default();
+                    self.info(crate::i18n::tf("saved {} in {}", &[&name, &folder]));
+                }
                 many => {
                     let dir = many
                         .first()
                         .and_then(|p| p.parent())
                         .map(|d| d.display().to_string())
                         .unwrap_or_default();
-                    self.info(format!("saved {} files in {dir}", many.len()));
+                    self.info(crate::i18n::tf(
+                        "saved {} files in {}",
+                        &[&many.len().to_string(), &dir],
+                    ));
                 }
             },
             Event::Downloaded(Err(e)) => self.error(said(&e)),
@@ -1266,7 +1306,21 @@ impl App {
         }
         let n = f.servers.len();
         match key.code {
-            KeyCode::Esc | KeyCode::Char('q') => self.overlay = None,
+            KeyCode::Esc | KeyCode::Char('q') => {
+                self.overlay = None;
+                if self.session.is_none()
+                    && matches!(self.tab, Tab::Timeline(kind) if kind.needs_login())
+                {
+                    self.tab = Tab::Timeline(TimelineKind::Local);
+                    self.last_timeline = self.tab;
+                    self.status = None;
+                    return self.load_timeline(TimelineKind::Local);
+                }
+            }
+            KeyCode::Char('s') if !f.loading => {
+                f.loading = true;
+                return vec![self.stamp(Job::Servers)];
+            }
             KeyCode::Char('j') | KeyCode::Down if n > 0 => f.selected = (f.selected + 1) % n,
             KeyCode::Char('k') | KeyCode::Up if n > 0 => f.selected = (f.selected + n - 1) % n,
             KeyCode::Char('g') | KeyCode::Home => f.selected = 0,
@@ -1757,7 +1811,13 @@ impl App {
 fn attached(n: &Note) -> Vec<Attached> {
     n.attached()
         .into_iter()
-        .map(|(owner, i, f)| (owner.id.clone(), i, f.clone()))
+        .map(|(owner, i, f)| {
+            (
+                crate::download::file_name(&crate::download::author(owner), &owner.id, i, f),
+                i,
+                f.clone(),
+            )
+        })
         .collect()
 }
 

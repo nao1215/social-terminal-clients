@@ -147,6 +147,8 @@ fn failures_keep_content_and_late_answers_cannot_replace_the_restored_timeline()
     let seq = submit(&mut app, "unavailable");
     app.answer(Answer::Loaded(seq, Err(Error::network("search failed"))));
     assert_eq!(app.message, "search failed");
+    assert!(!screen(&app).contains("Search:"));
+    assert!(!screen(&app).contains("Search 1/"));
     assert_eq!(app.selected(), Some(&note));
     let seq = submit(&mut app, "retry");
     key(&mut app, KeyCode::Esc);
@@ -159,7 +161,7 @@ fn failures_keep_content_and_late_answers_cannot_replace_the_restored_timeline()
 fn text_search_refused_by_every_relay_tells_how_to_search_in_both_languages() {
     let (mut app, _) = fixture();
     let refused = || {
-        let mut error = Error::unsupported(
+        let mut error = Error::network(
             "no relay completed the operation: wss://r/: unsupported: NIP-50 search is not advertised by this relay",
         );
         error.hint = Some(
@@ -222,6 +224,7 @@ fn newer_query_wins_and_failed_replacement_keeps_previous_results() {
     app.answer(Answer::Loaded(seq, Err(Error::network("failed"))));
     assert_eq!(app.selected(), Some(&note));
     assert_eq!(app.message, "failed");
+    assert!(screen(&app).contains("Search: new"));
 }
 
 #[test]
@@ -411,4 +414,116 @@ fn search_box_clears_the_selected_row_at_both_edges() {
         crate::tui::keys::hints(&app),
         terminal_kit::hints::search_results(false)
     );
+}
+
+#[test]
+fn visitor_tabs_explain_login_without_requesting_account_data() {
+    let mut app = App::new(String::new(), 2, Settings::default(), ColorDepth::TrueColor);
+    app.language = "en";
+    assert!(app.load(true).is_empty());
+    assert!(app.background().is_empty());
+    assert!(app.new_posts_id().is_none());
+    for tab in ['1', '2', '3', '4'] {
+        assert!(ch(&mut app, tab).is_empty());
+        let shown = screen(&app);
+        assert!(shown.contains("A then a to log in"), "{shown}");
+    }
+    ch(&mut app, 'A');
+    ch(&mut app, 'a');
+    assert!(matches!(app.extra.dialog, Some(Dialog::Login(_))));
+}
+
+#[test]
+fn visitor_can_search_and_open_result_threads_and_authors() {
+    let (mut app, note) = fixture();
+    app.public.clear();
+    let seq = submit(&mut app, "hello");
+    app.answer(page(seq, vec![note.clone()], false, false));
+    assert!(
+        matches!(&ch(&mut app, 'v')[0], Job::Load { target: Target::Thread(n), .. } if n.id == note.id)
+    );
+    key(&mut app, KeyCode::Esc);
+    assert!(
+        matches!(&key(&mut app, KeyCode::Enter)[0], Job::Load { target: Target::Author(p), .. } if p == &note.pubkey)
+    );
+    app.extra.author = None;
+    app.tab = Tab::Home;
+    ch(&mut app, 'n');
+    assert!(app.overlay.is_none());
+    assert!(app.message.contains("log in"));
+}
+
+#[test]
+fn viewer_without_graphics_explains_save_and_open_in_both_languages() {
+    let (mut app, _) = fixture();
+    app.lists[0].notes[0].content = "http://127.0.0.1:9/photo.png".into();
+    ch(&mut app, ' ');
+    assert!(screen(&app).contains("this terminal cannot show pictures or video"));
+    assert!(screen(&app).contains("d saves files, o opens the post"));
+    app.language = "ja";
+    assert!(screen(&app).contains("この端末では画像や動画を表示できません"));
+}
+
+#[test]
+fn download_completion_names_files_and_folder_in_both_languages() {
+    for (language, expected) in [
+        ("en", "saved photo.png, clip.mp4 in downloads"),
+        ("ja", "photo.png, clip.mp4 を downloads に保存しました"),
+    ] {
+        let (mut app, _) = fixture();
+        app.language = language;
+        let Job::Task { seq, .. } = ch(&mut app, 'd')[0] else {
+            panic!()
+        };
+        app.answer(Answer::Task(
+            seq,
+            Ok(serde_json::json!({"saved": [
+                {"path": "downloads/photo.png"}, {"path": "downloads/clip.mp4"}
+            ]})),
+        ));
+        assert_eq!(app.message, expected);
+    }
+}
+
+#[test]
+fn invalid_search_keeps_its_validation_error() {
+    let (mut app, _) = fixture();
+    let seq = submit(&mut app, "#");
+    app.answer(Answer::Loaded(
+        seq,
+        Err(Error::usage("search query must not be empty")),
+    ));
+    assert_eq!(app.message, "search query must not be empty");
+}
+
+#[test]
+fn visitor_search_hint_names_the_relay_option() {
+    let (mut app, _) = fixture();
+    app.public.clear();
+    for (language, expected) in [("en", "--relay"), ("ja", "--relay")] {
+        app.language = language;
+        let seq = submit(&mut app, "words");
+        let mut error = Error::network("no relay completed the operation");
+        error.hint = Some("text search needs a relay that supports NIP-50".into());
+        app.answer(Answer::Loaded(seq, Err(error)));
+        assert!(app.message.contains(expected), "{}", app.message);
+        assert!(!app.message.contains("searchRelays"));
+    }
+}
+
+#[test]
+fn failed_search_from_a_result_thread_preserves_the_thread_title_and_list() {
+    let (mut app, note) = fixture();
+    let seq = submit(&mut app, "hello");
+    app.answer(page(seq, vec![note.clone()], false, false));
+    let Job::Load { seq, .. } = ch(&mut app, 'v')[0] else {
+        panic!()
+    };
+    app.answer(page(seq, vec![note], false, false));
+    let before = app.list().clone();
+    let seq = submit(&mut app, "unavailable");
+    app.answer(Answer::Loaded(seq, Err(Error::network("search failed"))));
+    assert_eq!(app.threads.len(), 1);
+    assert_list(app.list(), &before);
+    assert!(screen(&app).contains("Thread 1/1"));
 }

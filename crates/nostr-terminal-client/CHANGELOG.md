@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Show the NIP-50 search hint when no relay completes a text search and at least one refuses it for lacking NIP-50, even alongside network failures; keep the existing exit status. A failed full-screen search preserves the previous title and counter as well as its content.
+
+Advance to the public-key field on Enter with an empty key-file field; Ctrl+O still chooses a file. Esc on the first login form opens a visitor view when no account exists, with public search, result threads, authors and downloads. Account tabs and write actions explain how to log in with A then a. Add repeatable `nstr --relay URL` for full-screen reading. Visitor columns are kept only for the session.
+
+Explain how to save attachments or open the post when the terminal cannot display pictures or video. Save CLI and full-screen downloads in the platform Downloads/nstr folder, retaining `download -o DIR`; full-screen confirmations name the files and folder. Add Japanese translations for the new screen text.
+
 Preserve keys typed during startup graphics detection on Unix, and stop waiting after the terminal status reply or a fixed two-second deadline.
 
 

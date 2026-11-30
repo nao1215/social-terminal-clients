@@ -1,5 +1,5 @@
 # msky download: the files attached to one note, saved as
-# <note id>-<n>.<ext>. The extension is the one the file was uploaded with
+# <author>-<note id>-<n>.<ext>. The extension is the one the file was uploaded with
 # when it agrees with the type the server detected, else the type's own,
 # and nothing is written over.
 version: "1"
@@ -36,13 +36,13 @@ scenarios:
           stderr:
             empty: true
           stdout:
-            matches: '^[^\n]*9abc-1\.png\n[^\n]*9abc-2\.mp4\n[^\n]*9abc-3\.bin\n$'
+            matches: '^[^\n]*alice-9abc-1\.png\n[^\n]*alice-9abc-2\.mp4\n[^\n]*alice-9abc-3\.bin\n$'
       - assert:
-          dir: { path: 写真👨‍👩‍👧, count: 3, contains: [9abc-1.png, 9abc-2.mp4, 9abc-3.bin] }
+          dir: { path: 写真👨‍👩‍👧, count: 3, contains: [alice-9abc-1.png, alice-9abc-2.mp4, alice-9abc-3.bin] }
       - assert:
-          file: { path: 写真👨‍👩‍👧/9abc-1.png, equals_file: expected/photo.png }
+          file: { path: 写真👨‍👩‍👧/alice-9abc-1.png, equals_file: expected/photo.png }
       - assert:
-          file: { path: 写真👨‍👩‍👧/9abc-2.mp4, equals_file: expected/clip.mp4 }
+          file: { path: 写真👨‍👩‍👧/alice-9abc-2.mp4, equals_file: expected/clip.mp4 }
       - assert:
           mock:
             name: api
@@ -63,7 +63,7 @@ scenarios:
                 - { id: f1, name: "a.png", type: image/png, size: 242, url: "${api.url}/files/f1" }
           - { method: GET, path: /files/f1, body_file: testdata/photo.png }
     steps:
-      - fixture: { file: out/9abc-1.png, content: "already here" }
+      - fixture: { file: out/alice-9abc-1.png, content: "already here" }
       - run:
           command: msky download 9abc --json --host ${api.url}
           env:
@@ -75,11 +75,11 @@ scenarios:
               - { path: "$.postId", equals: 9abc }
               - { path: "$.type", equals: image }
               - { path: "$.url", equals: "${api.url}/files/f1" }
-              - { path: "$.path", matches: "9abc-1 \\(1\\)\\.png$" }
+              - { path: "$.path", matches: "alice-9abc-1-2\\.png$" }
       - assert:
-          file: { path: out/9abc-1.png, equals: "already here" }
+          file: { path: out/alice-9abc-1.png, equals: "already here" }
       - assert:
-          file: { path: "out/9abc-1 (1).png", size: 242 }
+          file: { path: "out/alice-9abc-1-2.png", size: 242 }
 
   # The files of the note a renote or a quote carries are saved too, each
   # under the ID of the note it is attached to.
@@ -111,9 +111,9 @@ scenarios:
       - assert:
           exit_code: 0
           stdout:
-            matches: '"path":"[^"]*qt1-1\.png","postId":"qt1","type":"image"[^\n]*\n[^\n]*"path":"[^"]*orig-1\.png","postId":"orig","type":"image"[^\n]*\n[^\n]*orig-2\.mp4","postId":"orig","type":"video"'
+            matches: '"path":"[^"]*alice-qt1-1\.png","postId":"qt1","type":"image"[^\n]*\n[^\n]*"path":"[^"]*bob_other.example-orig-1\.png","postId":"orig","type":"image"[^\n]*\n[^\n]*bob_other.example-orig-2\.mp4","postId":"orig","type":"video"'
       - assert:
-          dir: { path: out, count: 3, contains: [qt1-1.png, orig-1.png, orig-2.mp4] }
+          dir: { path: out, count: 3, contains: [alice-qt1-1.png, bob_other.example-orig-1.png, bob_other.example-orig-2.mp4] }
 
   # Only an http(s) address is fetched, and a file the server says is over
   # 200 MB is not fetched at all; either leaves nothing behind.

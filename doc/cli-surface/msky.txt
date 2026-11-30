@@ -7,6 +7,7 @@
 accounts
 accounts --use
 author
+author --cursor
 author --download
 author --filter
 author --limit (-n)
@@ -22,9 +23,11 @@ download
 download --output (-o)
 follow
 followers
+followers --cursor
 followers --limit (-n)
 followers --pending
 follows
+follows --cursor
 follows --limit (-n)
 follows --pending
 like
@@ -39,6 +42,7 @@ mutes
 mutes --limit (-n)
 note
 notifications
+notifications --cursor
 notifications --limit (-n)
 post
 post --alt
@@ -65,12 +69,13 @@ report --yes (-y)
 repost
 repost [hidden alias renote]
 search
+search --cursor
 search --limit (-n)
-search --until-id
 servers
 servers --limit (-n)
 thread
 timeline
+timeline --cursor
 timeline --limit (-n)
 timeline --reposts
 unblock

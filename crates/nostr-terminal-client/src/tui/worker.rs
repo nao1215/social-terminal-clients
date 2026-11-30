@@ -204,13 +204,16 @@ impl Worker {
                     && send.send(Answer::Referenced(out.value)).is_err()
                 { /* UI closed. */
                 }
-                if !note_ids.is_empty()
+                if !config.public.is_empty()
+                    && !note_ids.is_empty()
                     && let Ok(out) = (Client::new(&config)).active_actions(note_ids.clone())
                     && send
                         .send(Answer::Marks(loaded_seq, note_ids, out.value))
                         .is_err()
                 { /* UI closed. */ }
-                if let Some(author) = profile_author {
+                if !config.public.is_empty()
+                    && let Some(author) = profile_author
+                {
                     let client = Client::new(&config);
                     if let (Ok(follow), Ok(mute)) = (client.latest(3), client.latest(10000)) {
                         let follows = follow
