@@ -88,7 +88,7 @@ rules:
     python3 scripts/rules/duplicates.py
     ./scripts/rules/public_api.sh
 
-# Write the lists the rules compare against again: the clients' commands and flags, terminal-kit's API, and the copies of code allowed
+# Refresh CLI and API lists and remove vanished clone fingerprints without approving new copies
 rules-update:
     cargo build --locked --workspace --bins
     python3 scripts/rules/cli.py --update surface

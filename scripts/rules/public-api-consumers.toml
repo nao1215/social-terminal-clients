@@ -1,0 +1,332 @@
+# Exact public items without a lexical client product reference.
+# No wildcard exemptions. Remove an item when a product reference is detected.
+# These reasons include inferred use and compatibility retention, not claims of external usage.
+
+[[exception]]
+reason = "Client account wrappers implement Identity and hold Store behind their own methods; the lexical check cannot infer those receiver types. Store::path also supports the shared migration implementation."
+items = [
+  "terminal_kit::accounts::Store::path",
+  "terminal_kit::accounts::Identity::id",
+]
+
+[[exception]]
+reason = "Existing public color primitives used within shared chrome rendering; retain compatibility until the drawing API is narrowed in a separately reviewed change."
+items = [
+  "terminal_kit::chrome::pill",
+  "terminal_kit::chrome::surface",
+]
+
+[[exception]]
+reason = "Composer action and returned Regions are used through inferred values in client compose views; the shared renderer also reads these public model fields."
+items = [
+  "terminal_kit::composer::Action::Edit",
+  "terminal_kit::composer::Attachment::detail",
+  "terminal_kit::composer::Regions",
+  "terminal_kit::composer::Regions::attachments",
+  "terminal_kit::composer::Regions::footer",
+]
+
+[[exception]]
+reason = "Clients destructure FileError::Failed to report transfer and cleanup errors; inferred variant fields have no separate qualified reference."
+items = [
+  "terminal_kit::download::FileError::Failed::cause",
+  "terminal_kit::download::FileError::Failed::cleanup",
+]
+
+[[exception]]
+reason = "Hint is the public tuple alias in hint builders; clients consume inferred tuples rather than spelling the alias."
+items = [
+  "terminal_kit::hints::Hint",
+]
+
+[[exception]]
+reason = "The marker macro is re-exported at the crate root and the full language inventory is used by shared parsing; client facades intentionally expose subsets."
+items = [
+  "terminal_kit::i18n::n",
+  "terminal_kit::i18n::Lang::ALL",
+]
+
+[[exception]]
+reason = "Layout is returned by TextInput::layout and read through inferred values in editor views; its public type and fields are part of that return contract."
+items = [
+  "terminal_kit::input::Layout",
+  "terminal_kit::input::Layout::cursor",
+  "terminal_kit::input::Layout::lines",
+]
+
+[[exception]]
+reason = "Media callbacks and trait methods connect client video implementations to shared image playback; calls through trait objects and inferred state are not fully resolved by the lexical check."
+items = [
+  "terminal_kit::media::ahead::Source::read",
+  "terminal_kit::media::images::VideoFactory",
+  "terminal_kit::media::player::State::Ended",
+  "terminal_kit::media::player::State::Loading",
+  "terminal_kit::media::player::State::Playing",
+  "terminal_kit::media::player::Video::frame",
+  "terminal_kit::media::player::Video::is",
+  "terminal_kit::media::player::Video::poll",
+  "terminal_kit::media::player::Video::resize",
+  "terminal_kit::media::player::Video::state",
+  "terminal_kit::media::player::VideoJob",
+]
+
+[[exception]]
+reason = "Shared mouse hit testing returns Action and creates Target variants; clients read inferred action values without naming these types."
+items = [
+  "terminal_kit::mouse::Target::Column",
+  "terminal_kit::mouse::Target::NewPosts",
+  "terminal_kit::mouse::Target::Pictures",
+  "terminal_kit::mouse::Target::Tab",
+  "terminal_kit::mouse::Action",
+  "terminal_kit::mouse::Action::column",
+  "terminal_kit::mouse::Action::keys",
+]
+
+[[exception]]
+reason = "App fields hold Updates and take inferred Buffer values; arrivals calls their methods through those fields, beyond lexical receiver resolution."
+items = [
+  "terminal_kit::new_posts::Buffer",
+  "terminal_kit::new_posts::Buffer::load",
+  "terminal_kit::new_posts::Updates::changed",
+  "terminal_kit::new_posts::Updates::ensure",
+  "terminal_kit::new_posts::Updates::reason",
+  "terminal_kit::new_posts::Updates::retain_items",
+]
+
+[[exception]]
+reason = "first_paragraph is used by shared usage_error and tests; retained as an existing public formatting helper until API visibility is reviewed separately."
+items = [
+  "terminal_kit::output::first_paragraph",
+]
+
+[[exception]]
+reason = "The shared post renderer owns placement geometry and returns public models; clients build or consume inferred models, while geometry helpers retain the existing drawing API."
+items = [
+  "terminal_kit::post::Placement",
+  "terminal_kit::post::Placement::avatar",
+  "terminal_kit::post::Placement::counts",
+  "terminal_kit::post::Placement::pictures",
+  "terminal_kit::post::Placement::selection",
+  "terminal_kit::post::Placement::text",
+  "terminal_kit::post::Post::stats",
+  "terminal_kit::post::AVATAR",
+  "terminal_kit::post::INLINE_REPLAY",
+  "terminal_kit::post::image_box_width",
+  "terminal_kit::post::image_rows",
+  "terminal_kit::post::placement",
+]
+
+[[exception]]
+reason = "Image scaling is called inside shared media rendering; the public scaling module predates that extraction and is retained pending a separate API compatibility review."
+items = [
+  "terminal_kit::scale",
+  "terminal_kit::scale::to_box",
+]
+
+[[exception]]
+reason = "Term exposes these concrete writer/backend types in its public shape; ratatui and std::io invoke their trait methods rather than clients calling qualified paths."
+items = [
+  "terminal_kit::screen::FrameWriter",
+  "terminal_kit::screen::FrameWriter::flush",
+  "terminal_kit::screen::FrameWriter::write",
+  "terminal_kit::screen::TerminalBackend",
+  "terminal_kit::screen::TerminalBackend::Error",
+  "terminal_kit::screen::TerminalBackend::append_lines",
+  "terminal_kit::screen::TerminalBackend::clear",
+  "terminal_kit::screen::TerminalBackend::clear_region",
+  "terminal_kit::screen::TerminalBackend::draw",
+  "terminal_kit::screen::TerminalBackend::flush",
+  "terminal_kit::screen::TerminalBackend::get_cursor_position",
+  "terminal_kit::screen::TerminalBackend::hide_cursor",
+  "terminal_kit::screen::TerminalBackend::set_cursor_position",
+  "terminal_kit::screen::TerminalBackend::show_cursor",
+  "terminal_kit::screen::TerminalBackend::size",
+  "terminal_kit::screen::TerminalBackend::window_size",
+]
+
+[[exception]]
+reason = "Deliberately feature-gated test infrastructure for client unit and E2E contracts; product references would defeat its purpose."
+items = [
+  "terminal_kit::test_support",
+  "terminal_kit::test_support::download",
+  "terminal_kit::test_support::download::format_contract",
+  "terminal_kit::test_support::http",
+  "terminal_kit::test_support::http::MockServer",
+  "terminal_kit::test_support::http::MockServer::calls",
+  "terminal_kit::test_support::http::MockServer::url",
+  "terminal_kit::test_support::http::Request",
+  "terminal_kit::test_support::http::Request::body",
+  "terminal_kit::test_support::http::Request::headers",
+  "terminal_kit::test_support::http::Request::method",
+  "terminal_kit::test_support::http::Request::target",
+  "terminal_kit::test_support::http::Request::header",
+  "terminal_kit::test_support::http::Request::clone",
+  "terminal_kit::test_support::http::Request::default",
+  "terminal_kit::test_support::http::Request::fmt",
+  "terminal_kit::test_support::http::Response",
+  "terminal_kit::test_support::http::Response::body",
+  "terminal_kit::test_support::http::Response::headers",
+  "terminal_kit::test_support::http::Response::status",
+  "terminal_kit::test_support::http::reply",
+  "terminal_kit::test_support::http::serve_http",
+  "terminal_kit::test_support::i18n",
+  "terminal_kit::test_support::i18n::SourceRoot",
+  "terminal_kit::test_support::i18n::SourceRoot::marks",
+  "terminal_kit::test_support::i18n::SourceRoot::path",
+  "terminal_kit::test_support::i18n::marked_strings",
+  "terminal_kit::test_support::i18n::validate_catalog",
+  "terminal_kit::test_support::json_keys",
+  "terminal_kit::test_support::json_keys::ACCOUNT",
+  "terminal_kit::test_support::json_keys::FILE",
+  "terminal_kit::test_support::json_keys::FILE_TYPES",
+  "terminal_kit::test_support::json_keys::LOGIN",
+  "terminal_kit::test_support::json_keys::MESSAGE",
+  "terminal_kit::test_support::json_keys::NOTIFICATION",
+  "terminal_kit::test_support::json_keys::NOTIFICATION_TYPES",
+  "terminal_kit::test_support::json_keys::POST",
+  "terminal_kit::test_support::json_keys::SAVED",
+  "terminal_kit::test_support::json_keys::USER",
+  "terminal_kit::test_support::json_keys::WROTE",
+  "terminal_kit::test_support::json_keys::missing",
+  "terminal_kit::test_support::keys",
+  "terminal_kit::test_support::keys::Place",
+  "terminal_kit::test_support::keys::Place::Chat",
+  "terminal_kit::test_support::keys::Place::Columns",
+  "terminal_kit::test_support::keys::Place::Notifications",
+  "terminal_kit::test_support::keys::Place::OtherProfile",
+  "terminal_kit::test_support::keys::Place::Profile",
+  "terminal_kit::test_support::keys::Place::SearchResults",
+  "terminal_kit::test_support::keys::Place::Thread",
+  "terminal_kit::test_support::keys::Place::Timeline",
+  "terminal_kit::test_support::keys::Place::clone",
+  "terminal_kit::test_support::keys::Place::eq",
+  "terminal_kit::test_support::keys::Place::fmt",
+  "terminal_kit::test_support::keys::Screen",
+  "terminal_kit::test_support::keys::Screen::Accounts",
+  "terminal_kit::test_support::keys::Screen::Compose",
+  "terminal_kit::test_support::keys::Screen::Content",
+  "terminal_kit::test_support::keys::Screen::Help",
+  "terminal_kit::test_support::keys::Screen::Other",
+  "terminal_kit::test_support::keys::Screen::Search",
+  "terminal_kit::test_support::keys::Screen::Settings",
+  "terminal_kit::test_support::keys::Screen::Themes",
+  "terminal_kit::test_support::keys::Screen::clone",
+  "terminal_kit::test_support::keys::Screen::eq",
+  "terminal_kit::test_support::keys::Screen::fmt",
+  "terminal_kit::test_support::keys::Client",
+  "terminal_kit::test_support::keys::Client::key",
+  "terminal_kit::test_support::keys::Client::new",
+  "terminal_kit::test_support::keys::Client::quit",
+  "terminal_kit::test_support::keys::Client::screen",
+  "terminal_kit::test_support::keys::Client::text",
+  "terminal_kit::test_support::keys::Client::theme",
+  "terminal_kit::test_support::keys::common_keys_contract",
+  "terminal_kit::test_support::mouse",
+  "terminal_kit::test_support::mouse::Client",
+  "terminal_kit::test_support::mouse::Client::draw",
+  "terminal_kit::test_support::mouse::Client::enabled",
+  "terminal_kit::test_support::mouse::Client::hits",
+  "terminal_kit::test_support::mouse::Client::key",
+  "terminal_kit::test_support::mouse::Client::mouse",
+  "terminal_kit::test_support::mouse::Client::mouse_row",
+  "terminal_kit::test_support::mouse::Client::new",
+  "terminal_kit::test_support::mouse::Client::settings",
+  "terminal_kit::test_support::mouse::Client::check",
+  "terminal_kit::test_support::mouse::Client::check_columns",
+  "terminal_kit::test_support::mouse::at",
+  "terminal_kit::test_support::post",
+  "terminal_kit::test_support::post::AVATAR",
+  "terminal_kit::test_support::post::BODY",
+  "terminal_kit::test_support::post::NAME",
+  "terminal_kit::test_support::post::PICTURES",
+  "terminal_kit::test_support::post::alignment",
+  "terminal_kit::test_support::screen",
+  "terminal_kit::test_support::screen::render_diff",
+]
+
+[[exception]]
+reason = "Client theme facades and shared inventory select palette constants and fields through inferred values; preserve the public theme model and inventory."
+items = [
+  "terminal_kit::theme::ColorDepth::Ansi256",
+  "terminal_kit::theme::Theme::bg",
+  "terminal_kit::theme::Theme::fg",
+  "terminal_kit::theme::Theme::mono",
+  "terminal_kit::theme::EDITOR_THEMES",
+  "terminal_kit::theme::MONOCHROME",
+  "terminal_kit::theme::TERMINAL",
+]
+
+[[exception]]
+reason = "Standard trait implementations are invoked implicitly by formatting, comparison, defaults or conversions; retain the public type contract rather than requiring explicit method calls."
+items = [
+  "terminal_kit::composer::Action::eq",
+  "terminal_kit::composer::Action::fmt",
+  "terminal_kit::download::CopyError::fmt",
+  "terminal_kit::download::FileError::fmt",
+  "terminal_kit::download::SavedFile::fmt",
+  "terminal_kit::dwell::Dwell::default",
+  "terminal_kit::dwell::Dwell::fmt",
+  "terminal_kit::error::Kind::eq",
+  "terminal_kit::error::Kind::fmt",
+  "terminal_kit::error::Error::eq",
+  "terminal_kit::error::Error::fmt",
+  "terminal_kit::files::Action::eq",
+  "terminal_kit::files::Action::fmt",
+  "terminal_kit::files::Browser::eq",
+  "terminal_kit::files::Browser::fmt",
+  "terminal_kit::i18n::Lang::eq",
+  "terminal_kit::i18n::Lang::fmt",
+  "terminal_kit::inflight::InFlight::fmt",
+  "terminal_kit::input::Layout::clone",
+  "terminal_kit::input::Layout::eq",
+  "terminal_kit::input::Layout::fmt",
+  "terminal_kit::input::TextInput::eq",
+  "terminal_kit::input::TextInput::default",
+  "terminal_kit::input::TextInput::fmt",
+  "terminal_kit::media::ahead::Cache::default",
+  "terminal_kit::media::ahead::Cache::drop",
+  "terminal_kit::media::ahead::Cancelled::fmt",
+  "terminal_kit::media::images::DiskCache::fmt",
+  "terminal_kit::media::images::Images::drop",
+  "terminal_kit::media::metadata::Format::clone",
+  "terminal_kit::media::metadata::Format::eq",
+  "terminal_kit::media::metadata::Format::fmt",
+  "terminal_kit::media::player::State::eq",
+  "terminal_kit::media::player::State::fmt",
+  "terminal_kit::mouse::Target::eq",
+  "terminal_kit::mouse::Target::fmt",
+  "terminal_kit::mouse::Action::eq",
+  "terminal_kit::mouse::Action::default",
+  "terminal_kit::mouse::Action::fmt",
+  "terminal_kit::mouse::HitMap::default",
+  "terminal_kit::mouse::HitMap::fmt",
+  "terminal_kit::new_posts::Buffer::clone",
+  "terminal_kit::new_posts::Buffer::eq",
+  "terminal_kit::new_posts::Buffer::fmt",
+  "terminal_kit::new_posts::Buffer::default",
+  "terminal_kit::new_posts::Updates::default",
+  "terminal_kit::new_posts::Updates::fmt",
+  "terminal_kit::post::Author::default",
+  "terminal_kit::post::Author::fmt",
+  "terminal_kit::post::Avatar::from",
+  "terminal_kit::post::Avatar::fmt",
+  "terminal_kit::post::Count::fmt",
+  "terminal_kit::post::File::default",
+  "terminal_kit::post::File::fmt",
+  "terminal_kit::post::ListState::default",
+  "terminal_kit::post::ListState::fmt",
+  "terminal_kit::post::Placement::clone",
+  "terminal_kit::post::Placement::fmt",
+  "terminal_kit::post::Post::fmt",
+  "terminal_kit::post::Warning::fmt",
+  "terminal_kit::theme::ColorDepth::eq",
+  "terminal_kit::theme::ColorDepth::fmt",
+  "terminal_kit::theme::Theme::eq",
+  "terminal_kit::theme::Theme::fmt",
+]
+
+[[exception]]
+reason = "HELP_KEYS is consumed by client help layouts through a parent module constant, which is outside lexical alias resolution."
+items = [
+  "terminal_kit::view::HELP_KEYS",
+]

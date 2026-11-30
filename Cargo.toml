@@ -39,6 +39,7 @@ ureq = "3.5.2"
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
 unreachable_pub = "warn"
+unused_crate_dependencies = "warn"
 
 # An error is returned, shown, or kept with the reason it can be ignored: a
 # panic on the UI thread leaves the terminal in raw mode, and a swallowed

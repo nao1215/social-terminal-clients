@@ -1,0 +1,17 @@
+# Physical lines from fn through its closing brace, including tests and comments.
+[functions]
+"crates/bluesky-terminal-client/src/tui/app/answers.rs::impl App::event" = 432
+"crates/bluesky-terminal-client/src/tui/app/key_map.rs::impl App::overlay_key" = 261
+"crates/bluesky-terminal-client/src/tui/view/compose.rs::draw_browser" = 205
+"crates/bluesky-terminal-client/src/tui/view/state_fuzz.rs::answer" = 228
+"crates/bluesky-terminal-client/src/tui/view/state_fuzz.rs::random_keys_and_late_answers_keep_the_client_sound" = 229
+"crates/bluesky-terminal-client/src/tui/view/tests/screens.rs::every_view_on_a_cramped_screen_stays_inside_it" = 326
+"crates/mastodon-terminal-client/src/tui/view.rs::draw_screen" = 228
+"crates/misskey-terminal-client/src/tui/app/tests.rs::random_keys_and_answers_leave_the_state_consistent" = 359
+"crates/misskey-terminal-client/src/tui/app.rs::impl App::handle_answer" = 212
+"crates/misskey-terminal-client/src/tui/view/chat.rs::draw_chat" = 247
+"crates/misskey-terminal-client/src/tui/view.rs::post_model" = 208
+"crates/nostr-terminal-client/src/commands.rs::run" = 410
+"crates/nostr-terminal-client/src/tui/extras.rs::impl App::extra_key" = 255
+"crates/nostr-terminal-client/src/tui/view.rs::draw_screen" = 222
+"crates/terminal-kit/src/media/mp4.rs::mod tests::a_box_size_that_overflows_is_refused_without_panicking" = 241

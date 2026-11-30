@@ -35,7 +35,11 @@ pub enum FileError {
 ///
 /// A source ending exactly at the limit succeeds. A chunk exceeding the
 /// remaining allowance is not written. The caller owns any cleanup and syncing.
-pub fn copy_within(from: &mut dyn Read, to: &mut dyn Write, limit: u64) -> Result<(), CopyError> {
+pub(crate) fn copy_within(
+    from: &mut dyn Read,
+    to: &mut dyn Write,
+    limit: u64,
+) -> Result<(), CopyError> {
     let mut buf = vec![0u8; 64 * 1024];
     let mut remaining = limit;
     loop {

@@ -1779,7 +1779,7 @@ fn show_draft(ctx: &Ctx, out: &mut dyn Write, d: &Draft) -> Result<()> {
         "text ({n} of {} characters):\n",
         api::MAX_POST_GRAPHEMES
     ));
-    s.push_str(&crate::tui::text::drawable(text_sent));
+    s.push_str(&terminal_kit::text::drawable(text_sent));
     s.push('\n');
     if let Some(c) = &card {
         s.push_str(&format!("card of {}:\n", format::one_line(&c.uri)));

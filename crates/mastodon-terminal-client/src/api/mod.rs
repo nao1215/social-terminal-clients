@@ -29,6 +29,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::error::{Error, Kind, Result};
+use crate::query::decode_query_component;
 use types::{Account, Context, Found, Limits, Media, Notification, Registered, Status, Token};
 
 /// Server used when neither `--host` nor `MSTDN_HOST` is given.
@@ -762,34 +763,11 @@ pub(crate) fn next_of(link: Option<&str>) -> Next {
             .split('&')
             .filter_map(|kv| kv.split_once('='))
             .find(|(k, _)| *k == "max_id")
-            .map(|(_, v)| percent_decode(v))
+            .map(|(_, v)| decode_query_component(v))
             .filter(|v| !v.is_empty())
             .map_or(Next::Unsaid, Next::MaxId);
     }
     Next::End
-}
-
-/// `s` with its `%XX` escapes decoded; one that is not one is kept.
-fn percent_decode(s: &str) -> String {
-    let b = s.as_bytes();
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        let hex = |c: u8| (c as char).to_digit(16);
-        if b[i] == b'%'
-            && let (Some(h), Some(l)) = (
-                b.get(i + 1).copied().and_then(hex),
-                b.get(i + 2).copied().and_then(hex),
-            )
-        {
-            out.push((h * 16 + l) as u8);
-            i += 3;
-            continue;
-        }
-        out.push(if b[i] == b'+' { b' ' } else { b[i] });
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// `s` as it may stand in a query or a form, every byte but the
@@ -1016,7 +994,7 @@ mod tests {
         assert_eq!(path_part("109"), "109");
         assert_eq!(path_part("../x?y"), "..%2Fx%3Fy");
         assert_eq!(percent_encode("read write"), "read%20write");
-        assert_eq!(percent_decode("%E7%8C%AB+x%zz"), "猫 x%zz");
+        assert_eq!(decode_query_component("%E7%8C%AB+x%zz"), "猫 x%zz");
     }
 
     #[test]

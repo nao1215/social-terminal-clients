@@ -28,6 +28,7 @@ mod metadata;
 mod oauth;
 #[cfg(test)]
 mod properties;
+mod query;
 mod text;
 mod tui;
 

@@ -1,97 +1,9 @@
 #!/usr/bin/env python3
-"""Code copied between or inside the crates' src/, found with jscpd.
+"""Ratchet jscpd clones and duplicated lines at the existing 10/100 threshold.
 
-.jscpd.json at the root says where to look and how big a copy counts: 10
-lines and 100 tokens. Below that, the matches are the shape Rust gives
-every match arm, builder chain and error conversion, not code anyone
-copied. Tests are left out: a test spells out its case in full on purpose.
-
-scripts/rules/jscpd-baseline.json holds the copies that were there when
-the rule came in. Most are msky's code that mstdn and bsky took, kept apart
-on purpose until the Mastodon client is done and the parts all three need
-are drawn out at once. A copy the baseline does not list fails: take the
-part both need into terminal-kit, or, when the copy is the right thing,
-run with --update and say why in the pull request. A copy taken away
-leaves its entry behind, and the run says to drop it (--update does).
-
-The Mastodon media extraction removed the image pipeline and player copies.
-The remaining cross-client HELP tables intentionally spell out matching keys
-beside each client's translation marks; sharing them would put UI vocabulary
-and translation policy into terminal-kit. The small video-state label match
-stays with each view's fallback and caption layout. The input dispatch slice
-stays in each event loop because its App, jobs, account switch and persistence
-have different contracts. These matches are recorded in the baseline, without
-changing the token or line thresholds.
-
-The composer browser now lives in terminal-kit and is used by msky and
-mstdn. Its remaining matches with bsky are relocated existing copies:
-bsky's browser also chooses and creates download folders, and has its own
-translation and folder-name editor. Moving those modes is outside this
-Mastodon stage; expanding the shared API for them is deferred. The existing
-bsky/msky viewer fit calculation also has a new fingerprint after moving
-the adjacent byte-count formatter. None of these entries adds copied code.
-
-The account storage implementation and migration now live in terminal-kit.
-The remaining account matches are client error adapters and existing CLI/TUI
-selection code updated together to use account IDs. They retain each client's
-session type, environment token policy, and command output.
-
-The Nostr TUI extraction shares the theme inventory across all four clients
-and locale parsing between mstdn and nstr. Removing mstdn's locale helpers
-changed the fingerprint of its existing translation-table/process-state
-match with msky; that unchanged code stays client-local because their
-vocabulary and thread-local language selection belong to each application.
-The existing bsky/msky legacy theme-name lookup and its adjacent tests also
-have a new fingerprint after removing their local inventories; their old
-name aliases stay in those clients to preserve existing settings behavior.
-Their existing palette-readability tests now index the shared inventory
-instead of local BLUESKY arrays; matches with terminal-kit are retained tests.
-No Nostr TUI implementation is copied from another client.
-
-The Unix startup-input fix splits the existing bsky/msky terminal-wrapper
-match around bsky's new detector call. The unchanged validation and error
-adapters remain client-local; msky deliberately keeps its original detector.
-No new implementation is copied.
-
-The fourth Mastodon stage moved emoji cell substitution and drawing, dwell
-tracking, and column geometry into terminal-kit. The changed HELP and terminal
-startup fingerprints remain client-specific for the reasons above. Extending
-Mastodon's multipart writer to avatar/header parts changed the adjacent existing
-retry-notice fingerprint; that unchanged command-line network retry notice does
-not belong in terminal-kit's drawing API. No new implementation copy is retained.
-
-The local Misskey/Sharkey compatibility work shares Error, Kind and their
-formatting in terminal-kit; bsky, msky and mstdn re-export that implementation,
-and nstr preserves its serializable shape while using the same formatter.
-The msky/mstdn startup match adjacent to --help has a new fingerprint after
-their exit-status text changed. Account selection remains client-specific;
-the removed error implementation fingerprints are dropped. Mastodon's
-unsupported-feature constructor now also lives in the shared Error type.
-
-Routing retry notices through the TUI removed the shared stderr formatting
-match and shifted the existing Client constructor match; neither adds copied
-implementation. The constructors keep their per-client API ownership.
-
-The shared-code extraction removes the i18n runtime and scanner, layout,
-private writer and HTTP fixture copies. Remaining fingerprints cover the
-required client-local language state (including cfg(test)), supported-language
-facades, settings handlers, translated popup styles and CLI error policy.
-The adjacent startup, key tables and config helpers remain client-specific;
-their smaller matches shifted as the shared implementations moved out.
-
-The download extraction shares exclusive creation, bounded copying, syncing and
-partial-file cleanup in terminal-kit. The remaining download matches are the
-client-owned MIME tables and diagnostic adapters, plus existing URL-policy and
-folder-selection tests whose fingerprints shifted when cleanup tests moved.
-The adapters retain each client's message text and error classification.
-
-Original downloads share content reuse and filename construction in terminal-kit.
-The existing startup error handling has new fingerprints after adding the
-command-specific download help hint; the adjacent Mastodon URL-refusal test
-also shifted. These remain client error policy and protocol tests, without
-adding a shared public API for CLI startup or test-only assertions.
-
-Needs npx (Node.js). Usage: duplicates.py [--update]
+Reasons, owners, removal conditions and limits live in duplicates.toml.
+--update only removes vanished fingerprints; it never approves a new clone.
+Failures print every clone location, including existing clones.
 """
 
 import json
@@ -99,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -115,7 +28,7 @@ def jscpd(*args):
 
 
 def fingerprints(path):
-    return set(json.loads(path.read_text(encoding="utf-8")).get("fingerprints", {}))
+    return json.loads(path.read_text(encoding="utf-8"))["fingerprints"]
 
 
 def where(f):
@@ -124,36 +37,61 @@ def where(f):
     return f"{rel}:{f['start']}-{f['end']}"
 
 
+def check(report, baseline, current, manifest):
+    errors = []
+    for fingerprint in sorted(current.keys() - baseline.keys()):
+        errors.append(f"new clone: {fingerprint}")
+    for fingerprint in sorted(baseline.keys() - current.keys()):
+        errors.append(f"stale fingerprint: {fingerprint}; remove it")
+    for fingerprint in sorted(current.keys() & baseline.keys()):
+        if current[fingerprint] > baseline[fingerprint]:
+            errors.append(f"{fingerprint}: occurrences grew from {baseline[fingerprint]} to {current[fingerprint]}")
+    total = report["statistics"]["total"]
+    for key, metric in (("clones", "clones"), ("duplicated_lines", "duplicatedLines")):
+        limit = manifest.get("limits", {}).get(key)
+        if not isinstance(limit, int) or total[metric] > limit:
+            errors.append(f"{key}: {total[metric]} exceeds recorded limit {limit}")
+    entries = {}
+    for entry in manifest.get("clone", []):
+        fingerprint = entry["fingerprint"]
+        if fingerprint in entries:
+            errors.append(f"duplicate metadata: {fingerprint}")
+        entries[fingerprint] = entry
+        for field in ("owner", "reason", "remove_when"):
+            if not entry.get(field, "").strip():
+                errors.append(f"{fingerprint}: missing {field}")
+    for fingerprint in baseline.keys() - entries.keys():
+        errors.append(f"{fingerprint}: missing owner, reason and removal condition")
+    for fingerprint in entries.keys() - baseline.keys():
+        errors.append(f"{fingerprint}: stale metadata; remove it")
+    return errors
+
+
 def main():
-    if sys.argv[1:] == ["--update"]:
-        out = jscpd("--baseline", str(BASELINE), "--update-baseline", "--silent")
-        print(out.stdout.strip() or out.stderr.strip())
-        return out.returncode
-    errors, warnings = [], []
     with tempfile.TemporaryDirectory() as tmp:
         fresh = Path(tmp) / "baseline.json"
-        shutil.copy(BASELINE, fresh)
-        out = jscpd("--baseline", str(fresh), "--update-baseline", "--silent")
-        if out.returncode != 0:
-            sys.exit(f"duplicates: jscpd failed: {out.stderr.strip()}")
-        gone = fingerprints(BASELINE) - fingerprints(fresh)
-        if gone:
-            warnings.append(f"duplicates: {len(gone)} copies in {BASELINE.relative_to(ROOT).as_posix()} are gone; run `python3 scripts/rules/duplicates.py --update` to drop them")
-        out = jscpd("--baseline", str(BASELINE), "--absolute", "--reporters", "json", "--output", tmp, "--silent")
+        out = jscpd("--baseline", str(fresh), "--update-baseline", "--absolute",
+                    "--reporters", "json", "--output", tmp, "--silent")
         if out.returncode != 0:
             sys.exit(f"duplicates: jscpd failed: {out.stderr.strip()}")
         report = json.loads((Path(tmp) / "jscpd-report.json").read_text(encoding="utf-8"))
-    for d in report.get("duplicates", []):
-        if d.get("isNew"):
-            errors.append(
-                f"duplicates: {where(d['firstFile'])} copies {where(d['secondFile'])} ({d['lines']} lines);"
-                " share it (terminal-kit for what every client needs), or run `python3 scripts/rules/duplicates.py --update` and say why in the pull request"
-            )
-    for w in warnings:
-        print(f"warning: {w}", file=sys.stderr)
-    for e in errors:
-        print(f"error: {e}", file=sys.stderr)
-    return 1 if errors else 0
+        baseline, current = fingerprints(BASELINE), fingerprints(fresh)
+        if sys.argv[1:] == ["--update"]:
+            # Never re-approve all current copies. Metadata and limits are
+            # reviewed separately; leave the baseline untouched on new clones.
+            if any(count > baseline.get(fp, 0) for fp, count in current.items()):
+                print("error: duplicates: --update refuses new clones", file=sys.stderr)
+            else:
+                BASELINE.write_text(json.dumps(json.loads(fresh.read_text()), indent=2) + "\n")
+                baseline = current
+        manifest = tomllib.loads(BASELINE.with_name("duplicates.toml").read_text())
+        errors = check(report, baseline, current, manifest)
+    if errors:
+        for clone in report["duplicates"]:
+            print(f"clone: {where(clone['firstFile'])} <-> {where(clone['secondFile'])} ({clone['lines']} lines)", file=sys.stderr)
+    for error in errors:
+        print(f"error: duplicates: {error}", file=sys.stderr)
+    return bool(errors)
 
 
 if __name__ == "__main__":
