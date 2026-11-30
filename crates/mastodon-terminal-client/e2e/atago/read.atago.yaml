@@ -228,6 +228,71 @@ scenarios:
       - assert:
           mock: { name: api, path: /api/v2/search, count: 0 }
 
+  # Text and account searches page by offset: --cursor is the number of
+  # results to skip, and a full page prints where the next one starts.
+  - name: text and account searches continue by offset and a short page prints no next
+    mock_servers:
+      - name: api
+        routes:
+          - method: GET
+            path: /api/v1/accounts/verify_credentials
+            json: { id: "1", username: me, acct: me }
+          - method: GET
+            path: /api/v2/search
+            json:
+              accounts: [{ id: "7", username: bob, acct: bob, display_name: "ボブ 🇯🇵" }]
+              statuses:
+                - { id: "21", account: { acct: alice }, content: "<p>猫 一</p>" }
+                - { id: "22", account: { acct: alice }, content: "<p>猫 二 🐈‍⬛</p>" }
+    steps:
+      - run:
+          command: mstdn search 猫 -n 2 --cursor 20
+          env: &search_token
+            MSTDN_HOST: ${api.url}
+            MSTDN_TOKEN: e2e-fake-token-0001
+            MSTDN_CONFIG_DIR: ${workdir}/cfg
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: ["猫 一", "猫 二 🐈‍⬛"]
+          stderr:
+            equals: "next: --cursor 22\n"
+      - assert:
+          mock:
+            name: api
+            path: /api/v2/search
+            count: 1
+            query: { name: offset, equals: "20" }
+      - run:
+          command: mstdn search 猫 -n 3 --cursor 22 --json
+          env: *search_token
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+      - run:
+          command: mstdn search bob --accounts -n 1 --cursor 5 --json
+          env: *search_token
+      - assert:
+          exit_code: 0
+          stdout:
+            json: { path: "$.id", equals: "7" }
+          stderr:
+            equals: "next: --cursor 6\n"
+      - assert:
+          mock:
+            name: api
+            path: /api/v2/search
+            count: 3
+            query: { name: offset, equals: "5" }
+      - run:
+          command: mstdn search 猫 --cursor abc
+          env: *search_token
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "--cursor for a text or account search is a number of results to skip"
+
   - name: notifications are read as the token's account, newest first, page by page
     mock_servers:
       - name: api
