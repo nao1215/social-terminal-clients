@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import tomllib
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -17,6 +18,7 @@ sys.path.insert(0, str(HERE))
 
 import cli  # noqa: E402
 import docs  # noqa: E402
+import docs_features
 import e2e_docs  # noqa: E402
 import source  # noqa: E402
 import trailers  # noqa: E402
@@ -27,7 +29,9 @@ def docs_errors(text, name="README.md"):
         path = Path(tmp) / name
         path.write_text(textwrap.dedent(text), encoding="utf-8")
         errors = []
-        docs.check(path, errors)
+        # Treat the sample directory as a checkout even when TMPDIR is in this repo.
+        with patch.object(docs, "ROOT", Path(tmp)):
+            docs.check(path, errors)
         return errors
 
 
@@ -169,6 +173,87 @@ class Help(unittest.TestCase):
         finally:
             cli.base_items = orig
         self.assertEqual(errors, [])
+
+
+class FeatureCoverage(unittest.TestCase):
+    CLIENTS = {name: {"crate": name, "tui": True} for name in ("bsky", "msky", "mstdn", "nstr")}
+
+    def errors(self, body, supported=None, heading="Paging"):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "page.md").write_text(body, encoding="utf-8")
+            features = {"paging": {"flag": "--cursor", "page": "page.md", "heading": heading}}
+            surfaces = {name: {"search --cursor"} if supported is None or name in supported else set() for name in self.CLIENTS}
+            return docs_features.check(root, features, surfaces, self.CLIENTS)
+
+    def test_reviewed_three_client_section_fails_even_if_msky_is_elsewhere(self):
+        body = "---\ntitle: Commands\ndescription: msky\n---\n## Paging\n`bsky`, `mstdn` and `nstr` accept --cursor.\n## Login\nmsky accepts --cursor too.\n"
+        self.assertEqual(len(self.errors(body)), 1)
+        self.assertIn("missing clients: msky", self.errors(body)[0])
+
+    def test_all_implementing_clients_pass_in_prose_tables_and_examples(self):
+        body = "## Paging\n`bsky` and `msky` continue.\n| mstdn | cursor |\n```sh\nnstr search tag --cursor TOKEN\n```\n"
+        self.assertEqual(self.errors(body), [])
+
+    def test_client_without_feature_fails(self):
+        errors = self.errors("## Paging\nbsky msky mstdn nstr\n", {"bsky", "mstdn", "nstr"})
+        self.assertEqual(len(errors), 1)
+        self.assertIn("clients without this feature: msky", errors[0])
+
+    def test_metadata_comments_links_and_partial_names_do_not_count(self):
+        for mention in ("<!-- msky -->", "[help](/msky/)", "msky-extra", "not_msky"):
+            with self.subTest(mention=mention):
+                body = f"---\ntitle: Downloads\ndescription: msky\n---\nbsky mstdn nstr {mention}\n"
+                self.assertIn("missing clients: msky", self.errors(body, heading="Downloads")[0])
+
+    def test_heading_scope_includes_children_but_not_siblings(self):
+        body = "## Paging\nbsky\n### Examples\nmsky mstdn\n```sh\n## Not a heading\n```\n### More\nnstr\n## Login\n"
+        self.assertEqual(self.errors(body), [])
+        self.assertIn("missing clients: nstr", self.errors(body.replace("### More", "## More"))[0])
+
+    def test_missing_or_ambiguous_heading_fails(self):
+        for body in ("## Elsewhere\nbsky msky mstdn nstr", "## Paging\nbsky msky mstdn nstr\n## Paging\n"):
+            with self.subTest(body=body):
+                self.assertIn("must occur exactly once", self.errors(body)[0])
+
+    def test_committed_surface_and_help_select_clients_by_command_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            saved = root / "doc/cli-surface"
+            saved.mkdir(parents=True)
+            (saved / "msky.txt").write_text("# comment\ndownload\nauthor --info\nthread --limit (-n)\n")
+            clients = {"msky": self.CLIENTS["msky"]}
+            fallback = docs_features.load_surfaces(root, clients, root)
+            feature = {"command": "download", "flag": "--info"}
+            self.assertEqual(docs_features.implementing(feature, fallback, clients), set())
+            self.assertIn("thread --limit", fallback["msky"])
+            (root / "msky").touch()
+            tree = {(): ([], {"--info": (None, False)}, {}, []), ("download",): ([], {"--info": (None, False)}, {}, [])}
+            with patch.object(cli, "walk", return_value=tree) as walk:
+                built = docs_features.load_surfaces(root, clients, root)
+                walk.assert_called_once()
+                self.assertEqual(docs_features.implementing(feature, built, clients), {"msky"})
+                walk.reset_mock()
+                self.assertEqual(docs_features.load_surfaces(root, clients, root, committed=True), fallback)
+                walk.assert_not_called()
+            with patch.object(cli, "walk", side_effect=SystemExit("bad help")):
+                with self.assertRaisesRegex(SystemExit, "bad help"):
+                    docs_features.load_surfaces(root, clients, root)
+            (root / "msky").unlink()
+            with self.assertRaisesRegex(ValueError, "not built"):
+                docs_features.load_surfaces(root, clients, root, require_built=True)
+
+    def test_non_cli_features_require_explicit_evidence(self):
+        self.assertEqual(docs_features.implementing({"tui": True}, {}, self.CLIENTS), set(self.CLIENTS))
+        for feature in ({}, {"clients": ["msky"]}, {"clients": ["typo"], "evidence": "config.rs"}):
+            with self.subTest(feature=feature), self.assertRaises(ValueError):
+                docs_features.implementing(feature, {}, self.CLIENTS)
+
+    def test_repository_pages_cover_the_committed_features(self):
+        clients = tomllib.loads(cli.CLIENTS.read_text(encoding="utf-8"))
+        features = tomllib.loads(docs_features.MANIFEST.read_text(encoding="utf-8"))["features"]
+        surfaces = docs_features.load_surfaces(docs_features.ROOT, clients, docs_features.ROOT / "target/debug", committed=True)
+        self.assertEqual(docs_features.check(docs_features.ROOT, features, surfaces, clients), [])
 
 
 class FastScript(unittest.TestCase):

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # fast.sh runs the rules that need no build, in about a second: how the
-# READMEs, CHANGELOGs and doc/ are written (docs.py), no lint switched off
+# READMEs, CHANGELOGs and doc/ are written (docs.py), feature coverage in
+# website sections (docs_features.py), no lint switched off
 # in the crates' source (source.py), the paths the workflows and the
 # mutation settings name (paths.py), and, given a commit message, that it
 # carries no co-author or session trailer (trailers.py).
@@ -16,6 +17,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 status=0
 
 python3 "$SCRIPT_DIR/docs.py" || status=1
+python3 "$SCRIPT_DIR/docs_features.py" --committed || status=1
 python3 "$SCRIPT_DIR/source.py" || status=1
 python3 "$SCRIPT_DIR/paths.py" || status=1
 python3 "$SCRIPT_DIR/../test_download_counts.py" || status=1

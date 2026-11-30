@@ -1,0 +1,63 @@
+# Primary website sections for shared features. Commands and flags derive
+# their clients from --help or doc/cli-surface, never a duplicated client list.
+# Headings include their subsections; the page title covers the whole body.
+# Name each supporting binary in that section's prose, table or examples.
+# Keep limited features in their own section so unrelated clients do not count.
+
+[features.downloads]
+command = "download"
+page = "website/content/downloads.md"
+heading = "Downloads"
+
+[features.download-info]
+command = "download"
+flag = "--info"
+page = "website/content/downloads.md"
+heading = "Post metadata"
+
+[features.paging]
+flag = "--cursor"
+page = "website/content/commands.md"
+heading = "Paging"
+
+[features.login]
+command = "login"
+page = "website/content/login.md"
+heading = "Log in"
+
+[features.accounts]
+command = "accounts"
+page = "website/content/login.md"
+heading = "Accounts"
+
+[features.search]
+command = "search"
+page = "website/content/commands.md"
+heading = "Search and filters"
+
+[features.thread]
+command = "thread"
+page = "website/content/commands.md"
+heading = "Threads"
+
+[features.json]
+flag = "--json"
+page = "website/content/commands.md"
+heading = "JSON"
+
+[features.post-preview]
+command = "post"
+flag = "--dry-run"
+page = "website/content/commands.md"
+heading = "Posting"
+
+[features.full-screen-keys]
+tui = true
+page = "website/content/full-screen.md"
+heading = "Keys"
+
+[features.environment]
+clients = ["bsky", "msky", "mstdn", "nstr"]
+evidence = "Each client's src/config.rs reads its *_CONFIG_DIR; other variables are not all exposed by clap --help."
+page = "website/content/environment.md"
+heading = "Environment"

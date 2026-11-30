@@ -61,6 +61,9 @@ jobs:
       - name: READMEs, CHANGELOGs and doc/
         run: python3 scripts/rules/docs.py
 
+      - name: Website feature coverage from committed CLI surfaces
+        run: python3 scripts/rules/docs_features.py --committed
+
       - name: Lints left on in the source
         run: python3 scripts/rules/source.py
 
@@ -107,6 +110,9 @@ jobs:
         env:
           RULES_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/rules/cli.py
+
+      - name: Website feature coverage from built clients
+        run: python3 scripts/rules/docs_features.py --require-built
 
   # A dependency no code uses.
   unused-dependencies:
