@@ -105,7 +105,10 @@ pub terminal_kit::download::SavedFile::path: std::path::PathBuf
 impl core::fmt::Debug for terminal_kit::download::SavedFile
 pub fn terminal_kit::download::SavedFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn terminal_kit::download::copy_within(&mut dyn alloc::io::read::Read, &mut dyn core::io::write::Write, u64) -> core::result::Result<(), terminal_kit::download::CopyError>
+pub fn terminal_kit::download::detect_download_format(&[u8], core::option::Option<&str>, core::option::Option<&str>) -> &'static str
+pub fn terminal_kit::download::download_mime(&str) -> core::option::Option<&'static str>
 pub fn terminal_kit::download::post_stem(&str, &str) -> alloc::string::String
+pub fn terminal_kit::download::save_download(&std::path::Path, &str, &mut dyn alloc::io::read::Read, u64, core::option::Option<&str>, core::option::Option<&str>) -> core::result::Result<terminal_kit::download::SavedFile, terminal_kit::download::FileError>
 pub fn terminal_kit::download::save_file(&std::path::Path, &str, impl core::ops::function::FnOnce(&mut std::fs::File) -> core::result::Result<(), terminal_kit::download::CopyError>) -> core::result::Result<terminal_kit::download::SavedFile, terminal_kit::download::FileError>
 pub mod terminal_kit::dwell
 pub struct terminal_kit::dwell::Dwell(_)
@@ -413,7 +416,7 @@ pub fn terminal_kit::media::player::start_with(ratatui_image::picker::Picker, &s
 pub fn terminal_kit::media::player::to_rgb(&openh264::decoder::DecodedYUV<'_>) -> core::option::Option<image::images::buffer::RgbImage>
 pub type terminal_kit::media::player::VideoJob = fn(&ratatui_image::picker::Picker, &str, &core::sync::atomic::AtomicBool, &std::sync::poison::mutex::Mutex<(u16, u16)>, &std::sync::mpsc::Sender<alloc::boxed::Box<ratatui_image::protocol::Protocol>>) -> core::result::Result<(), alloc::string::String>
 pub mod terminal_kit::media::transfer
-pub fn terminal_kit::media::transfer::get(&str, u64) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
+pub fn terminal_kit::media::transfer::get(&str, u64) -> core::result::Result<(alloc::vec::Vec<u8>, core::option::Option<alloc::string::String>), alloc::string::String>
 pub fn terminal_kit::media::transfer::put(&str, &str, &str, &[u8], core::time::Duration) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
 pub mod terminal_kit::mouse
 pub enum terminal_kit::mouse::Target
@@ -647,6 +650,8 @@ pub fn terminal_kit::terminal::detect_graphics_keeping_input(core::option::Optio
 pub fn terminal_kit::terminal::is_interactive() -> bool
 pub fn terminal_kit::terminal::parse_protocol(&str) -> core::option::Option<ratatui_image::picker::ProtocolType>
 pub mod terminal_kit::test_support
+pub mod terminal_kit::test_support::download
+pub fn terminal_kit::test_support::download::format_contract(impl core::ops::function::FnOnce(&str, &std::path::Path) -> std::path::PathBuf) -> core::io::error::Result<()>
 pub mod terminal_kit::test_support::http
 pub struct terminal_kit::test_support::http::MockServer
 impl terminal_kit::test_support::http::MockServer

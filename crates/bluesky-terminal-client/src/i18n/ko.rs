@@ -6,6 +6,23 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "최대 답글 수(1 이상). 상위 게시물과 요청한 게시물은 포함하지 않습니다.",
     ),
     (
+        "original is not a supported picture",
+        "원본이 지원되는 이미지가 아닙니다",
+    ),
+    ("no original blob reference", "원본 참조가 없습니다"),
+    (
+        "original server lookup failed",
+        "원본 서버 조회에 실패했습니다",
+    ),
+    ("original blob request failed", "원본 요청에 실패했습니다"),
+    (
+        "original exceeds the size limit",
+        "원본이 크기 제한을 초과합니다",
+    ),
+    ("original CID mismatch", "원본 CID가 일치하지 않습니다"),
+    ("saved CDN copy: {}", "CDN 사본 저장됨: {}"),
+    ("saved HLS copy: {}", "HLS 사본 저장됨: {}"),
+    (
         "Read one public post by its at:// URI or bsky.app URL; no login required.",
         "at:// URI 또는 bsky.app URL로 공개 게시물 하나를 읽습니다. 로그인은 필요하지 않습니다.",
     ),

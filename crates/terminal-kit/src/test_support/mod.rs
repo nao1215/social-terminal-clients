@@ -7,3 +7,5 @@ pub mod post;
 pub mod screen;
 
 pub mod mouse;
+
+pub mod download;

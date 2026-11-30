@@ -27,9 +27,9 @@ msky download ${api.url}/notes/9abc -o 写真👨‍👩‍👧 --host 127.0.0.1
 
 #### Then
 - exit code is `0`
-- stdout matches `/^[^\n]*alice-9abc-1\.png\n[^\n]*alice-9abc-2\.mp4\n[^\n]*alice-9abc-3\.bin\n$/`
+- stdout matches `/^[^\n]*alice-9abc-1\.png\n[^\n]*alice-9abc-2\.mp4\n[^\n]*alice-9abc-3\.png\n$/`
 - stderr is empty
-- dir `写真👨‍👩‍👧` contains `alice-9abc-1.png`, contains `alice-9abc-2.mp4`, contains `alice-9abc-3.bin`, has 3 entries
+- dir `写真👨‍👩‍👧` contains `alice-9abc-1.png`, contains `alice-9abc-2.mp4`, contains `alice-9abc-3.png`, has 3 entries
 - file `写真👨‍👩‍👧/alice-9abc-1.png` is byte-identical to `expected/photo.png`
 - file `写真👨‍👩‍👧/alice-9abc-2.mp4` is byte-identical to `expected/clip.mp4`
 - mock `api` received `/api/notes/show`

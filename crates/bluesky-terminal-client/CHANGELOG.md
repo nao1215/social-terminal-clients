@@ -12,6 +12,8 @@ Open settings with `s` from content screens, including the timeline, search resu
 
 Add `thread -n/--limit` to bound replies while retaining ancestors and the requested post, including JSON and raw output. Default to 20 replies and require at least one.
 
+Name downloads through the shared byte-first format detector. Report CDN and HLS copies with the reason the original was unavailable in text and JSON stderr and full-screen status, including the top HLS variant and direct playlists. Keep lower HLS quality notices separate.
+
 Use `1` Timeline, `2` Notifications, `3` Profile and `4` Chat throughout the full-screen client, including Tab and Shift+Tab navigation. Existing users’ numeric keys for Chat, Notifications and Profile change.
 
 Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged.

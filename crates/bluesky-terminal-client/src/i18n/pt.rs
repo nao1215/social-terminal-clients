@@ -6,6 +6,23 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "Máximo de respostas (pelo menos uma); não conta os ancestrais nem a publicação solicitada.",
     ),
     (
+        "original is not a supported picture",
+        "o original não é uma imagem compatível",
+    ),
+    ("no original blob reference", "sem referência ao original"),
+    (
+        "original server lookup failed",
+        "falha ao localizar o servidor do original",
+    ),
+    ("original blob request failed", "falha ao obter o original"),
+    (
+        "original exceeds the size limit",
+        "o original excede o limite de tamanho",
+    ),
+    ("original CID mismatch", "o CID do original não corresponde"),
+    ("saved CDN copy: {}", "cópia CDN salva: {}"),
+    ("saved HLS copy: {}", "cópia HLS salva: {}"),
+    (
         "Read one public post by its at:// URI or bsky.app URL; no login required.",
         "Leia uma publicação pública por URI at:// ou URL bsky.app, sem login.",
     ),
