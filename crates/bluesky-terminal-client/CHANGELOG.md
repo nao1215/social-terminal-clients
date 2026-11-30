@@ -24,6 +24,10 @@ Save original image and video blobs from the author PDS, with CDN/HLS fallback. 
 
 Retry transient HLS playlist and segment failures at most three times, then try lower variants when a variant fails or exceeds the file limit. Report the saved resolution on stderr and in JSON, and show fallback notices in the full-screen client. Download errors identify the post, attachment, variant and segment without exposing signed URLs. Add `--max-size MB` to `download` and `author --download` (1–4096 MB, default 200), applying it to original blobs, individual responses and joined segments. Oversized original blobs fall through to HLS; size errors explain the CLI override. Translate the new messages into all nine supported languages.
 
+### Fixed
+
+Keep an original blob only when its bytes match the CID in the post, so a PDS that returns other bytes falls back to the CDN copy or HLS. Give the DID document lookup one try of at most five seconds and 64 KB, so a slow or failing PLC directory no longer holds a download up for retries.
+
 ## [0.16.0] - 2026-11-29
 
 Add mouse support for lists, tabs, columns, new post indicators and the picture viewer. A click selects an item and clicking the selected item performs its Enter action. Mouse capture is on by default and can be turned off in settings. Hold Shift to select terminal text in most terminals while capture is on.

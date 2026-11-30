@@ -3,6 +3,7 @@
 
 use serde_json::Value;
 use std::path::Path;
+use std::time::Duration;
 
 use terminal_kit::download::{CopyError, FileError, SavedFile, save_file};
 
@@ -16,6 +17,9 @@ use crate::error::{Error, Result};
 pub(crate) const DEFAULT_MAX_SIZE_MB: u64 = 200;
 pub(crate) const MAX_SIZE_MB: u64 = 4096;
 const MB: u64 = 1024 * 1024;
+
+/// How long the author's DID document may take.
+const DID_WITHIN: Duration = Duration::from_secs(5);
 
 /// A saved file and the HLS quality actually used, if any.
 #[derive(Debug)]
@@ -130,12 +134,63 @@ fn did_document_url(did: &str, plc: &str) -> Option<String> {
     })
 }
 
-fn original(agent: &ureq::Agent, post: &Post, index: usize, limit: u64) -> Option<Vec<u8>> {
+/// A DID document is small and only lets the download keep the original, so
+/// one quick try is enough: a slow or failing directory falls back to the CDN
+/// copy instead of holding the download up.
+fn did_document(agent: &ureq::Agent, url: &str, within: Duration) -> Option<Value> {
+    const DID_DOCUMENT_LIMIT: u64 = 64 * 1024;
+    let mut response = agent
+        .get(url)
+        .config()
+        .timeout_global(Some(within))
+        .build()
+        .call()
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let bytes = response
+        .body_mut()
+        .with_config()
+        .limit(DID_DOCUMENT_LIMIT)
+        .read_to_vec()
+        .ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+
+/// The CID a blob of `bytes` has: CIDv1 of the raw bytes with sha-256,
+/// written in lower-case base32 with the `b` prefix.
+fn blob_cid(bytes: &[u8]) -> String {
+    use sha2::Digest;
+    let mut raw = vec![0x01, 0x55, 0x12, 0x20];
+    raw.extend_from_slice(&sha2::Sha256::digest(bytes));
+    const ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
+    let mut out = String::from("b");
+    let (mut buffer, mut bits) = (0u32, 0u32);
+    for byte in raw {
+        buffer = (buffer << 8) | u32::from(byte);
+        bits += 8;
+        while bits >= 5 {
+            bits -= 5;
+            out.push(ALPHABET[((buffer >> bits) & 31) as usize] as char);
+        }
+    }
+    if bits > 0 {
+        out.push(ALPHABET[((buffer << (5 - bits)) & 31) as usize] as char);
+    }
+    out
+}
+
+fn original(
+    agent: &ureq::Agent,
+    post: &Post,
+    index: usize,
+    limit: u64,
+    plc: &str,
+) -> Option<Vec<u8>> {
     let cid = blob(post, index)?.pointer("/ref/$link")?.as_str()?;
-    let plc =
-        std::env::var("BSKY_PLC_DIRECTORY").unwrap_or_else(|_| "https://plc.directory".into());
-    let url = did_document_url(&post.author.did, &plc)?;
-    let doc: Value = serde_json::from_slice(&fetch_bytes(agent, &url, limit).ok()?).ok()?;
+    let url = did_document_url(&post.author.did, plc)?;
+    let doc = did_document(agent, &url, DID_WITHIN)?;
     if doc
         .get("id")
         .and_then(Value::as_str)
@@ -165,12 +220,15 @@ fn original(agent: &ureq::Agent, post: &Post, index: usize, limit: u64) -> Optio
     if !response.status().is_success() {
         return None;
     }
+    // The PDS named by the DID document is not trusted: keep the bytes only
+    // when they are the blob the post points at.
     response
         .body_mut()
         .with_config()
         .limit(limit)
         .read_to_vec()
         .ok()
+        .filter(|bytes| blob_cid(bytes) == cid)
 }
 
 /// Save optional metadata using the same basename and collision policy.
@@ -202,7 +260,9 @@ pub(crate) fn save(
     })?;
     let agent = api::agent();
     let limit = max_size_mb * MB;
-    let original = original(&agent, post, index, limit);
+    let plc =
+        std::env::var("BSKY_PLC_DIRECTORY").unwrap_or_else(|_| "https://plc.directory".into());
+    let original = original(&agent, post, index, limit, &plc);
     let mut variant = None;
     let mut fallback = false;
     let mut video_ext = "bin";
@@ -534,6 +594,102 @@ mod tests {
         );
         let p: crate::api::types::Post = serde_json::from_value(serde_json::json!({"record":{"embed":{"$type":"app.bsky.embed.recordWithMedia","media":{"$type":"app.bsky.embed.video","video":{"ref":{"$link":"cid"},"mimeType":"video/mp4"}}}}})).unwrap();
         assert_eq!(blob(&p, 0).unwrap()["mimeType"], "video/mp4");
+    }
+
+    #[test]
+    fn a_blob_cid_is_the_raw_sha256_cidv1_in_base32() {
+        assert_eq!(
+            blob_cid(b""),
+            "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku"
+        );
+    }
+
+    fn photo_post(cid: &str) -> Post {
+        serde_json::from_value(serde_json::json!({
+            "uri": "at://did:plc:alice/app.bsky.feed.post/p1",
+            "author": {"did": "did:plc:alice", "handle": "alice.test"},
+            "record": {"embed": {"$type": "app.bsky.embed.images",
+                "images": [{"image": {"ref": {"$link": cid}, "mimeType": "image/png"}}]}}
+        }))
+        .unwrap()
+    }
+
+    /// A PLC directory and a PDS that hands out `blob` for every getBlob.
+    fn author_servers(
+        blob: &'static [u8],
+    ) -> (
+        terminal_kit::test_support::http::MockServer,
+        terminal_kit::test_support::http::MockServer,
+    ) {
+        use terminal_kit::test_support::http::{Response, serve_http};
+        let pds = serve_http(move |_, _| {
+            Some(Response {
+                status: 200,
+                headers: Vec::new(),
+                body: blob.to_vec(),
+            })
+        })
+        .unwrap();
+        let endpoint = pds.url().to_string();
+        let plc = serve_http(move |_, _| {
+            Some(terminal_kit::test_support::http::reply(
+                200,
+                &serde_json::json!({"id": "did:plc:alice", "service": [
+                    {"type": "AtprotoPersonalDataServer", "serviceEndpoint": endpoint}]})
+                .to_string(),
+            ))
+        })
+        .unwrap();
+        (plc, pds)
+    }
+
+    // The PDS's bytes were saved as the original whatever they were: a PDS
+    // that sent something other than the blob the post names had it saved
+    // in place of the picture.
+    #[test]
+    fn an_original_is_kept_only_when_its_bytes_match_the_posts_cid() {
+        let (plc, _pds) = author_servers(b"the real picture");
+        let agent = api::agent();
+        let good = photo_post(&blob_cid(b"the real picture"));
+        assert_eq!(
+            original(&agent, &good, 0, MB, plc.url()).as_deref(),
+            Some(b"the real picture".as_slice())
+        );
+        let other = photo_post(&blob_cid(b"another picture"));
+        assert_eq!(original(&agent, &other, 0, MB, plc.url()), None);
+        let not_a_cid = photo_post("original-cid");
+        assert_eq!(original(&agent, &not_a_cid, 0, MB, plc.url()), None);
+    }
+
+    // A PLC directory that did not answer held the download for three
+    // attempts of 30 s each before the copy on the CDN was tried.
+    #[test]
+    fn a_did_document_that_does_not_come_is_given_up_quickly_and_once() {
+        use terminal_kit::test_support::http::serve_http;
+        let silent = serve_http(|_, _| None).unwrap();
+        let started = std::time::Instant::now();
+        let url = format!("{}/did:plc:alice", silent.url());
+        assert_eq!(
+            did_document(&api::agent(), &url, Duration::from_millis(300)),
+            None
+        );
+        assert!(
+            started.elapsed() < Duration::from_secs(3),
+            "{:?}",
+            started.elapsed()
+        );
+        assert_eq!(silent.calls().len(), 1);
+    }
+
+    #[test]
+    fn a_did_document_is_not_retried_and_stays_small() {
+        use terminal_kit::test_support::http::{reply, serve_http};
+        let busy = serve_http(|_, _| Some(reply(503, "busy"))).unwrap();
+        assert_eq!(did_document(&api::agent(), busy.url(), DID_WITHIN), None);
+        assert_eq!(busy.calls().len(), 1);
+        let huge = format!("{{\"id\":\"{}\"}}", "x".repeat(2 * MB as usize));
+        let big = serve_http(move |_, _| Some(reply(200, &huge))).unwrap();
+        assert_eq!(did_document(&api::agent(), big.url(), DID_WITHIN), None);
     }
 
     fn encoded(format: image::ImageFormat) -> Vec<u8> {
