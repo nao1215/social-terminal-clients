@@ -1,6 +1,10 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "Maximum replies (at least one); ancestors and the requested post do not count.",
+        "返信の最大数（1以上）。祖先と指定した投稿は数えません。",
+    ),
     ("Inline video", "インライン動画"),
     ("Pictures", "画像"),
     ("open search box", "検索ボックスを開く"),

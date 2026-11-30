@@ -1,0 +1,116 @@
+version: '1'
+suite:
+  name: msky CLI parity
+scenarios:
+- name: thread limit counts replies and preserves ancestors and focal post
+  mock_servers:
+  - name: api
+    routes:
+    - method: POST
+      path: /api/notes/show
+      json:
+        id: focal
+        text: focal
+        user:
+          username: alice
+        replyId: ancestor
+        repliesCount: 3
+    - method: POST
+      path: /api/notes/conversation
+      json:
+      - id: ancestor
+        text: ancestor
+        user:
+          username: alice
+    - method: POST
+      path: /api/notes/children
+      json:
+      - id: reply-one
+        text: reply-one
+        user:
+          username: alice
+      - id: reply-two
+        text: reply-two
+        user:
+          username: alice
+      - id: reply-three
+        text: reply-three
+        user:
+          username: alice
+  steps:
+  - run:
+      command: msky thread focal --host ${api.url} -n 1 --json
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: ancestor
+        not_contains: reply-two
+  - assert:
+      stdout:
+        contains: focal
+        not_contains: reply-three
+  - assert:
+      stdout:
+        contains: reply-one
+  - run:
+      command: 'msky thread focal --host ${api.url} -n 1 '
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: ancestor
+        not_contains: reply-two
+  - assert:
+      stdout:
+        contains: focal
+        not_contains: reply-three
+  - assert:
+      stdout:
+        contains: reply-one
+  - run:
+      command: msky thread focal --host ${api.url} -n 0
+      env:
+        MSKY_CONFIG_DIR: ${workdir}/cfg
+  - assert:
+      exit_code: 1
+- name: download info saves shared metadata for the attachment owner and reuses it
+  mock_servers:
+  - name: api
+    routes:
+    - method: POST
+      path: /api/notes/show
+      json:
+        id: outer
+        user: {username: bob}
+        renote:
+          id: n1
+          uri: https://remote.test/notes/n1
+          createdAt: "2026-01-01T00:00:00Z"
+          text: saved text
+          user: {username: alice, host: remote.test}
+          files:
+          - {id: f1, name: photo.png, type: image/png, size: 242, url: "${api.url}/photo"}
+    - {method: GET, path: /photo, body_file: testdata/photo.png}
+  steps:
+  - run: &download
+      command: msky download outer --info -o out --json --host ${api.url}
+      env: {MSKY_CONFIG_DIR: "${workdir}/cfg"}
+  - assert: {exit_code: 0}
+  - assert:
+      file:
+        path: out/alice_remote.test-n1.json
+        json:
+        - {path: "$.uri", equals: "https://remote.test/notes/n1"}
+        - {path: "$.url", equals: "${api.url}/notes/n1"}
+        - {path: "$.author", equals: "alice@remote.test"}
+        - {path: "$.createdAt", equals: "2026-01-01T00:00:00Z"}
+        - {path: "$.text", equals: "saved text"}
+  - run: *download
+  - assert:
+      exit_code: 0
+      stdout: {json: {path: "$.existing", equals: true}}
+  - assert:
+      dir: {path: out, count: 2}

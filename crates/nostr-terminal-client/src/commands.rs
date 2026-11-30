@@ -27,6 +27,31 @@ pub(crate) struct ReadRelays {
     relays: Vec<String>,
 }
 
+impl Command {
+    /// Merge relay overrides before loading any account or opening a connection.
+    pub(crate) fn with_relays(mut self, mut relays: Vec<String>) -> Result<Self> {
+        if relays.is_empty() {
+            return Ok(self);
+        }
+        match &mut self {
+            Self::Author { read_relays, .. }
+            | Self::Note { read_relays, .. }
+            | Self::Thread { read_relays, .. }
+            | Self::Search { read_relays, .. }
+            | Self::Download { read_relays, .. } => {
+                relays.append(&mut read_relays.relays);
+                read_relays.relays = relays;
+            }
+            _ => {
+                return Err(Error::usage(crate::login::localized(terminal_kit::n!(
+                    "--relay cannot be used with this command; put login relays after login"
+                ))));
+            }
+        }
+        Ok(self)
+    }
+}
+
 #[derive(Args, Default)]
 pub(crate) struct ReadFilter {
     /// Omit posts by this npub or hex key (repeatable); keep reading to --limit.
@@ -144,8 +169,9 @@ pub(crate) enum Command {
     /// Read a note's ancestors and replies (at most 32 ancestors).
     Thread {
         id: String,
-        #[command(flatten)]
-        count: Limit,
+        #[arg(short = 'n', long, default_value = "20",
+            help = crate::login::localized(terminal_kit::n!("Maximum replies (at least one); ancestors and the requested post do not count.")))]
+        limit: NonZeroUsize,
         #[command(flatten)]
         read_relays: ReadRelays,
     },
@@ -518,7 +544,7 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             let out = client.note(&id)?;
             Ok((vec![output::post(&out.value)?], out.warnings))
         }
-        Command::Thread { id, count, .. } => client.posts(client.thread(&id, count.limit.get())?),
+        Command::Thread { id, limit, .. } => client.posts(client.thread(&id, limit.get())?),
         Command::Search {
             text,
             count,
@@ -831,5 +857,70 @@ mod continuation_tests {
         ] {
             assert!(crate::Cli::try_parse_from(args).is_ok());
         }
+    }
+}
+
+#[cfg(test)]
+mod relay_position_tests {
+    use super::*;
+    use clap::Parser;
+
+    fn effective(args: &[&str]) -> Command {
+        let cli = crate::Cli::try_parse_from(args).unwrap();
+        cli.command.unwrap().with_relays(cli.relays).unwrap()
+    }
+
+    #[test]
+    fn relay_position_preserves_read_overrides_and_order() {
+        for command in ["note", "thread", "author", "search", "download"] {
+            for args in [
+                vec!["nstr", "--relay", "ws://localhost:1", command, "id"],
+                vec!["nstr", command, "id", "--relay", "ws://localhost:1"],
+            ] {
+                let (Command::Note { read_relays, .. }
+                | Command::Thread { read_relays, .. }
+                | Command::Author { read_relays, .. }
+                | Command::Search { read_relays, .. }
+                | Command::Download { read_relays, .. }) = effective(&args)
+                else {
+                    panic!("expected a read command");
+                };
+                assert_eq!(read_relays.relays, ["ws://localhost:1"]);
+            }
+        }
+        let Command::Note { read_relays, .. } = effective(&[
+            "nstr",
+            "--relay",
+            "ws://localhost:1",
+            "note",
+            "id",
+            "--relay",
+            "ws://localhost:2",
+        ]) else {
+            panic!("expected note")
+        };
+        assert_eq!(read_relays.relays, ["ws://localhost:1", "ws://localhost:2"]);
+    }
+
+    #[test]
+    fn unsupported_top_level_relays_fail_before_loading_an_account() {
+        for args in [
+            vec!["accounts"],
+            vec!["post", "hello", "--dry-run"],
+            vec!["login"],
+            vec!["timeline"],
+        ] {
+            let mut input = vec!["nstr", "--relay", "ws://localhost:1"];
+            input.extend(args);
+            let cli = crate::Cli::try_parse_from(input).unwrap();
+            let Err(error) = cli.command.unwrap().with_relays(cli.relays) else {
+                panic!("relay override was silently discarded");
+            };
+            assert_eq!(error.status, 1);
+        }
+        assert!(matches!(
+            effective(&["nstr", "login", "--relay", "ws://localhost:1"]),
+            Command::Login { .. }
+        ));
     }
 }

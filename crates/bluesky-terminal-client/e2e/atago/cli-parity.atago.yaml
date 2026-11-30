@@ -1,0 +1,128 @@
+version: '1'
+suite:
+  name: bsky CLI parity
+scenarios:
+- name: thread limit counts replies and preserves ancestors and focal post
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/app.bsky.feed.getPostThread
+      json:
+        thread:
+          $type: app.bsky.feed.defs#threadViewPost
+          post:
+            uri: at://did:plc:alice/app.bsky.feed.post/focal
+            cid: focal
+            author:
+              did: did:plc:alice
+              handle: alice.test
+            record:
+              text: focal
+              createdAt: '2026-01-01T00:00:00Z'
+          parent:
+            $type: app.bsky.feed.defs#threadViewPost
+            post:
+              uri: at://did:plc:alice/app.bsky.feed.post/ancestor
+              cid: ancestor
+              author:
+                did: did:plc:alice
+                handle: alice.test
+              record:
+                text: ancestor
+                createdAt: '2026-01-01T00:00:00Z'
+          replies:
+          - $type: app.bsky.feed.defs#threadViewPost
+            post:
+              uri: at://did:plc:alice/app.bsky.feed.post/reply-one
+              cid: reply-one
+              author:
+                did: did:plc:alice
+                handle: alice.test
+              record:
+                text: reply-one
+                createdAt: '2026-01-01T00:00:00Z'
+            replies:
+            - $type: app.bsky.feed.defs#threadViewPost
+              post:
+                uri: at://did:plc:alice/app.bsky.feed.post/reply-two
+                cid: reply-two
+                author:
+                  did: did:plc:alice
+                  handle: alice.test
+                record:
+                  text: reply-two
+                  createdAt: '2026-01-01T00:00:00Z'
+          - $type: app.bsky.feed.defs#threadViewPost
+            post:
+              uri: at://did:plc:alice/app.bsky.feed.post/reply-three
+              cid: reply-three
+              author:
+                did: did:plc:alice
+                handle: alice.test
+              record:
+                text: reply-three
+                createdAt: '2026-01-01T00:00:00Z'
+  steps:
+  - run:
+      command: bsky thread at://did:plc:alice/app.bsky.feed.post/focal --service ${api.url}
+        -n 1 --json
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: ${api.url}
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: ancestor
+        not_contains: reply-two
+  - assert:
+      stdout:
+        contains: focal
+        not_contains: reply-three
+  - assert:
+      stdout:
+        contains: reply-one
+  - run:
+      command: 'bsky thread at://did:plc:alice/app.bsky.feed.post/focal --service
+        ${api.url} -n 1 '
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: ${api.url}
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: ancestor
+        not_contains: reply-two
+  - assert:
+      stdout:
+        contains: focal
+        not_contains: reply-three
+  - assert:
+      stdout:
+        contains: reply-one
+  - run:
+      command: bsky thread at://did:plc:alice/app.bsky.feed.post/focal --service ${api.url}
+        -n 1 --raw
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: ${api.url}
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: ancestor
+        not_contains: reply-two
+  - assert:
+      stdout:
+        contains: focal
+        not_contains: reply-three
+  - assert:
+      stdout:
+        contains: reply-one
+  - run:
+      command: bsky thread at://did:plc:alice/app.bsky.feed.post/focal --service ${api.url}
+        -n 0
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: ${api.url}
+  - assert:
+      exit_code: 1

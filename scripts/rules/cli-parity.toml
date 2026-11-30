@@ -1,0 +1,715 @@
+# Shared commands and their required options. Paths are canonical help paths.
+# Every extra option is checked below, with exact paths and a protocol reason.
+# <VALUE> records arity; aliases and full surfaces remain in doc/cli-surface.
+
+[common]
+"--account" = {short = "-a", value = true}
+"--json" = {value = false}
+
+[[commands]]
+path = ""
+flags = {}
+
+[[commands]]
+path = "accounts"
+flags = {}
+
+[[commands]]
+path = "author"
+flags = {"--cursor" = {value = true}, "--limit" = {short = "-n", value = true}}
+
+[[commands]]
+path = "chat"
+flags = {"--limit" = {short = "-n", value = true}}
+
+[[commands]]
+path = "delete"
+flags = {}
+
+[[commands]]
+path = "download"
+flags = {"--info" = {value = false}, "--output" = {short = "-o", value = true}}
+
+[[commands]]
+path = "follow"
+flags = {}
+
+[[commands]]
+path = "followers"
+flags = {"--limit" = {short = "-n", value = true}}
+
+[[commands]]
+path = "follows"
+flags = {}
+
+[[commands]]
+path = "like"
+flags = {}
+
+[[commands]]
+path = "likes"
+paths = {msky = "reactions"}
+flags = {"--limit" = {short = "-n", value = true}}
+
+[[commands]]
+path = "login"
+flags = {}
+
+[[commands]]
+path = "logout"
+flags = {}
+
+[[commands]]
+path = "mute"
+flags = {}
+
+[[commands]]
+path = "mutes"
+flags = {}
+
+[[commands]]
+path = "note"
+paths = {mstdn = "status"}
+flags = {}
+
+[[commands]]
+path = "notifications"
+flags = {"--limit" = {short = "-n", value = true}}
+
+[[commands]]
+path = "post"
+flags = {"--alt" = {value = true}, "--dry-run" = {value = false}, "--image" = {value = true}, "--quote" = {value = true}, "--reply" = {value = true}, "--video" = {value = true}}
+
+[[commands]]
+path = "profile"
+flags = {}
+
+[[commands]]
+path = "report"
+flags = {"--comment" = {value = true}, "--reason" = {value = true}}
+
+[[commands]]
+path = "repost"
+flags = {}
+
+[[commands]]
+path = "reposts"
+paths = {msky = "renotes"}
+flags = {"--limit" = {short = "-n", value = true}}
+
+[[commands]]
+path = "search"
+flags = {"--cursor" = {value = true}, "--limit" = {short = "-n", value = true}}
+
+[[commands]]
+path = "thread"
+flags = {"--limit" = {short = "-n", value = true}}
+
+[[commands]]
+path = "timeline"
+flags = {"--cursor" = {value = true}, "--limit" = {short = "-n", value = true}}
+
+[[commands]]
+path = "unfollow"
+flags = {}
+
+[[commands]]
+path = "unlike"
+flags = {}
+
+[[commands]]
+path = "unmute"
+flags = {}
+
+[[commands]]
+path = "unrepost"
+flags = {}
+
+[[commands]]
+path = "whoami"
+flags = {}
+
+# The HTTP search endpoint also supports discovering accounts; Nostr requires public keys.
+[[exceptions]]
+client = "bsky"
+paths = ["search"]
+flag = "--accounts"
+value = false
+reason = "The HTTP search endpoint also supports discovering accounts; Nostr requires public keys."
+
+# HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration.
+[[exceptions]]
+client = "bsky"
+paths = ["logout"]
+flag = "--all"
+value = false
+reason = "HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration."
+
+# Bluesky search accepts an author handle or DID filter.
+[[exceptions]]
+client = "bsky"
+paths = ["search"]
+flag = "--author"
+value = true
+reason = "Bluesky search accepts an author handle or DID filter."
+
+# The endpoint returns continuation tokens; Nostr notifications and Mastodon relationship lists do not expose them here.
+[[exceptions]]
+client = "bsky"
+paths = ["followers", "follows", "notifications"]
+flag = "--cursor"
+value = true
+reason = "The endpoint returns continuation tokens; Nostr notifications and Mastodon relationship lists do not expose them here."
+
+# Bluesky retains its optional directory argument for existing author download scripts.
+[[exceptions]]
+client = "bsky"
+paths = ["author"]
+flag = "--download"
+value = true
+reason = "Bluesky author --download accepts an optional directory for existing scripts; the other HTTP clients use a boolean plus --output."
+
+# These clients filter authors while refilling pages; Misskey CLI currently exposes unfiltered note pages.
+[[exceptions]]
+client = "bsky"
+paths = ["search", "timeline"]
+flag = "--exclude-author"
+value = true
+reason = "These clients filter authors while refilling pages; Misskey CLI currently exposes unfiltered note pages."
+
+# The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts.
+[[exceptions]]
+client = "bsky"
+paths = ["author"]
+flag = "--filter"
+value = true
+reason = "The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts."
+
+# Bulk author downloads can also archive each attachment owner metadata.
+[[exceptions]]
+client = "bsky"
+paths = ["author"]
+flag = "--info"
+value = false
+reason = "Bulk author downloads can also archive each attachment owner metadata."
+
+# Bluesky search supports a language filter.
+[[exceptions]]
+client = "bsky"
+paths = ["search"]
+flag = "--lang"
+value = true
+reason = "Bluesky search supports a language filter."
+
+# HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event.
+[[exceptions]]
+client = "bsky"
+paths = ["follows", "mutes"]
+flag = "--limit"
+short = "-n"
+value = true
+reason = "HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event."
+
+# Bluesky can choose a smaller HLS rendition within a download size budget.
+[[exceptions]]
+client = "bsky"
+paths = ["author", "download"]
+flag = "--max-size"
+value = true
+reason = "Bluesky can choose a smaller HLS rendition within a download size budget."
+
+# Bluesky search can select picture posts while refilling pages.
+[[exceptions]]
+client = "bsky"
+paths = ["search"]
+flag = "--media"
+value = false
+reason = "Bluesky search can select picture posts while refilling pages."
+
+# Bluesky and Misskey can suppress link cards when composing; Mastodon controls previews on the server.
+[[exceptions]]
+client = "bsky"
+paths = ["post"]
+flag = "--no-card"
+value = false
+reason = "Bluesky and Misskey can suppress link cards when composing; Mastodon controls previews on the server."
+
+# Bulk author downloads choose a destination directory.
+[[exceptions]]
+client = "bsky"
+paths = ["author"]
+flag = "--output"
+short = "-o"
+value = true
+reason = "Bulk author downloads choose a destination directory."
+
+# Bluesky creates a session with an app password instead of browser authorization.
+[[exceptions]]
+client = "bsky"
+paths = ["login"]
+flag = "--password-stdin"
+value = false
+reason = "Bluesky creates a session with an app password instead of browser authorization."
+
+# Bluesky exposes raw XRPC responses in addition to the shared JSON output.
+[[exceptions]]
+client = "bsky"
+paths = ["", "accounts", "author", "chat", "delete", "download", "follow", "followers", "follows", "like", "likes", "login", "logout", "mute", "mutes", "note", "notifications", "post", "profile", "report", "repost", "reposts", "search", "thread", "timeline", "unfollow", "unlike", "unmute", "unrepost", "whoami"]
+flag = "--raw"
+value = false
+reason = "Bluesky exposes raw XRPC responses in addition to the shared JSON output."
+
+# The HTTP feed can omit boosts or renotes; Nostr home reads kind-1 notes only.
+[[exceptions]]
+client = "bsky"
+paths = ["author"]
+flag = "--reposts"
+value = false
+reason = "The HTTP feed can omit boosts or renotes; Nostr home reads kind-1 notes only."
+
+# These clients track notification reads; Misskey uses its server notification state.
+[[exceptions]]
+client = "bsky"
+paths = ["notifications"]
+flag = "--seen"
+value = false
+reason = "These clients track notification reads; Misskey uses its server notification state."
+
+# Bluesky selects an AT Protocol service; the federated HTTP clients use --host.
+[[exceptions]]
+client = "bsky"
+paths = ["", "accounts", "author", "chat", "delete", "download", "follow", "followers", "follows", "like", "likes", "login", "logout", "mute", "mutes", "note", "notifications", "post", "profile", "report", "repost", "reposts", "search", "thread", "timeline", "unfollow", "unlike", "unmute", "unrepost", "whoami"]
+flag = "--service"
+value = true
+reason = "Bluesky selects an AT Protocol service; the federated HTTP clients use --host."
+
+# Bluesky search accepts a start timestamp.
+[[exceptions]]
+client = "bsky"
+paths = ["search"]
+flag = "--since"
+value = true
+reason = "Bluesky search accepts a start timestamp."
+
+# Bluesky search exposes latest or ranked results.
+[[exceptions]]
+client = "bsky"
+paths = ["search"]
+flag = "--sort"
+value = true
+reason = "Bluesky search exposes latest or ranked results."
+
+# Bluesky search accepts additional hashtag filters.
+[[exceptions]]
+client = "bsky"
+paths = ["search"]
+flag = "--tag"
+value = true
+reason = "Bluesky search accepts additional hashtag filters."
+
+# Bluesky search accepts an end timestamp.
+[[exceptions]]
+client = "bsky"
+paths = ["search"]
+flag = "--until"
+value = true
+reason = "Bluesky search accepts an end timestamp."
+
+# Bluesky search can select video posts while refilling pages.
+[[exceptions]]
+client = "bsky"
+paths = ["search"]
+flag = "--video"
+value = false
+reason = "Bluesky search can select video posts while refilling pages."
+
+# HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration.
+[[exceptions]]
+client = "msky"
+paths = ["logout"]
+flag = "--all"
+value = false
+reason = "HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration."
+
+# The endpoint returns continuation tokens; Nostr notifications and Mastodon relationship lists do not expose them here.
+[[exceptions]]
+client = "msky"
+paths = ["followers", "follows", "notifications"]
+flag = "--cursor"
+value = true
+reason = "The endpoint returns continuation tokens; Nostr notifications and Mastodon relationship lists do not expose them here."
+
+# Misskey, Mastodon and Nostr support content warnings; Bluesky posts have no equivalent field.
+[[exceptions]]
+client = "msky"
+paths = ["post"]
+flag = "--cw"
+value = true
+reason = "Misskey, Mastodon and Nostr support content warnings; Bluesky posts have no equivalent field."
+
+# This author endpoint supports bulk attachment export alongside feed paging.
+[[exceptions]]
+client = "msky"
+paths = ["author"]
+flag = "--download"
+value = false
+reason = "This author endpoint supports bulk attachment export alongside feed paging."
+
+# The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts.
+[[exceptions]]
+client = "msky"
+paths = ["author"]
+flag = "--filter"
+value = true
+reason = "The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts."
+
+# Misskey and Mastodon select an HTTP instance; Bluesky uses --service and Nostr uses relays.
+[[exceptions]]
+client = "msky"
+paths = ["", "accounts", "author", "chat", "delete", "download", "follow", "followers", "follows", "like", "reactions", "login", "logout", "mute", "mutes", "note", "notifications", "post", "profile", "report", "repost", "renotes", "search", "thread", "timeline", "unfollow", "unlike", "unmute", "unrepost", "whoami"]
+flag = "--host"
+value = true
+reason = "Misskey and Mastodon select an HTTP instance; Bluesky uses --service and Nostr uses relays."
+
+# HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event.
+[[exceptions]]
+client = "msky"
+paths = ["follows", "mutes"]
+flag = "--limit"
+short = "-n"
+value = true
+reason = "HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event."
+
+# Bluesky and Misskey can suppress link cards when composing; Mastodon controls previews on the server.
+[[exceptions]]
+client = "msky"
+paths = ["post"]
+flag = "--no-card"
+value = false
+reason = "Bluesky and Misskey can suppress link cards when composing; Mastodon controls previews on the server."
+
+# Bulk author downloads choose a destination directory.
+[[exceptions]]
+client = "msky"
+paths = ["author"]
+flag = "--output"
+short = "-o"
+value = true
+reason = "Bulk author downloads choose a destination directory."
+
+# Federated servers expose pending follow requests.
+[[exceptions]]
+client = "msky"
+paths = ["followers", "follows"]
+flag = "--pending"
+value = false
+reason = "Federated servers expose pending follow requests."
+
+# Misskey and Nostr support a chosen reaction, while Bluesky likes and Mastodon favourites are fixed.
+[[exceptions]]
+client = "msky"
+paths = ["like"]
+flag = "--reaction"
+value = true
+reason = "Misskey and Nostr support a chosen reaction, while Bluesky likes and Mastodon favourites are fixed."
+
+# The HTTP feed can omit boosts or renotes; Nostr home reads kind-1 notes only.
+[[exceptions]]
+client = "msky"
+paths = ["author", "timeline"]
+flag = "--reposts"
+value = false
+reason = "The HTTP feed can omit boosts or renotes; Nostr home reads kind-1 notes only."
+
+# Misskey MiAuth and Mastodon OAuth wait for browser authorization.
+[[exceptions]]
+client = "msky"
+paths = ["login"]
+flag = "--timeout"
+value = true
+reason = "Misskey MiAuth and Mastodon OAuth wait for browser authorization."
+
+# Misskey supports specified-recipient note visibility.
+[[exceptions]]
+client = "msky"
+paths = ["post"]
+flag = "--to"
+value = true
+reason = "Misskey supports specified-recipient note visibility."
+
+# These clients select the default account with --use; bsky uses a positional account name.
+[[exceptions]]
+client = "msky"
+paths = ["accounts"]
+flag = "--use"
+value = true
+reason = "These clients select the default account with --use; bsky uses a positional account name."
+
+# Misskey and Mastodon have per-post visibility; Nostr and Bluesky posts are public.
+[[exceptions]]
+client = "msky"
+paths = ["post"]
+flag = "--visibility"
+value = true
+reason = "Misskey and Mastodon have per-post visibility; Nostr and Bluesky posts are public."
+
+# This command confirms a destructive local or protocol operation before executing it.
+[[exceptions]]
+client = "msky"
+paths = ["report"]
+flag = "--yes"
+short = "-y"
+value = false
+reason = "This command confirms a destructive local or protocol operation before executing it."
+
+# The HTTP search endpoint also supports discovering accounts; Nostr requires public keys.
+[[exceptions]]
+client = "mstdn"
+paths = ["search"]
+flag = "--accounts"
+value = false
+reason = "The HTTP search endpoint also supports discovering accounts; Nostr requires public keys."
+
+# HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration.
+[[exceptions]]
+client = "mstdn"
+paths = ["logout"]
+flag = "--all"
+value = false
+reason = "HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration."
+
+# The endpoint returns continuation tokens; Nostr notifications and Mastodon relationship lists do not expose them here.
+[[exceptions]]
+client = "mstdn"
+paths = ["notifications"]
+flag = "--cursor"
+value = true
+reason = "The endpoint returns continuation tokens; Nostr notifications and Mastodon relationship lists do not expose them here."
+
+# Misskey, Mastodon and Nostr support content warnings; Bluesky posts have no equivalent field.
+[[exceptions]]
+client = "mstdn"
+paths = ["post"]
+flag = "--cw"
+value = true
+reason = "Misskey, Mastodon and Nostr support content warnings; Bluesky posts have no equivalent field."
+
+# This author endpoint supports bulk attachment export alongside feed paging.
+[[exceptions]]
+client = "mstdn"
+paths = ["author"]
+flag = "--download"
+value = false
+reason = "This author endpoint supports bulk attachment export alongside feed paging."
+
+# These clients filter authors while refilling pages; Misskey CLI currently exposes unfiltered note pages.
+[[exceptions]]
+client = "mstdn"
+paths = ["search", "timeline"]
+flag = "--exclude-author"
+value = true
+reason = "These clients filter authors while refilling pages; Misskey CLI currently exposes unfiltered note pages."
+
+# The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts.
+[[exceptions]]
+client = "mstdn"
+paths = ["author"]
+flag = "--filter"
+value = true
+reason = "The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts."
+
+# Misskey and Mastodon select an HTTP instance; Bluesky uses --service and Nostr uses relays.
+[[exceptions]]
+client = "mstdn"
+paths = ["", "accounts", "author", "chat", "delete", "download", "follow", "followers", "follows", "like", "likes", "login", "logout", "mute", "mutes", "status", "notifications", "post", "profile", "report", "repost", "reposts", "search", "thread", "timeline", "unfollow", "unlike", "unmute", "unrepost", "whoami"]
+flag = "--host"
+value = true
+reason = "Misskey and Mastodon select an HTTP instance; Bluesky uses --service and Nostr uses relays."
+
+# Bulk author downloads can also archive each attachment owner metadata.
+[[exceptions]]
+client = "mstdn"
+paths = ["author"]
+flag = "--info"
+value = false
+reason = "Bulk author downloads can also archive each attachment owner metadata."
+
+# HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event.
+[[exceptions]]
+client = "mstdn"
+paths = ["follows", "mutes"]
+flag = "--limit"
+short = "-n"
+value = true
+reason = "HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event."
+
+# Mastodon OAuth supports manual code entry instead of a loopback callback.
+[[exceptions]]
+client = "mstdn"
+paths = ["login"]
+flag = "--oob"
+value = false
+reason = "Mastodon OAuth supports manual code entry instead of a loopback callback."
+
+# Bulk author downloads choose a destination directory.
+[[exceptions]]
+client = "mstdn"
+paths = ["author"]
+flag = "--output"
+short = "-o"
+value = true
+reason = "Bulk author downloads choose a destination directory."
+
+# Federated servers expose pending follow requests.
+[[exceptions]]
+client = "mstdn"
+paths = ["followers"]
+flag = "--pending"
+value = false
+reason = "Federated servers expose pending follow requests."
+
+# The HTTP feed can omit boosts or renotes; Nostr home reads kind-1 notes only.
+[[exceptions]]
+client = "mstdn"
+paths = ["author", "timeline"]
+flag = "--reposts"
+value = false
+reason = "The HTTP feed can omit boosts or renotes; Nostr home reads kind-1 notes only."
+
+# These clients track notification reads; Misskey uses its server notification state.
+[[exceptions]]
+client = "mstdn"
+paths = ["notifications"]
+flag = "--seen"
+value = false
+reason = "These clients track notification reads; Misskey uses its server notification state."
+
+# Mastodon marks media sensitive independently of a content warning.
+[[exceptions]]
+client = "mstdn"
+paths = ["post"]
+flag = "--sensitive"
+value = false
+reason = "Mastodon marks media sensitive independently of a content warning."
+
+# Mastodon can return server-filtered statuses with filter results, which this flag reveals.
+[[exceptions]]
+client = "mstdn"
+paths = ["", "accounts", "author", "chat", "delete", "download", "follow", "followers", "follows", "like", "likes", "login", "logout", "mute", "mutes", "status", "notifications", "post", "profile", "report", "repost", "reposts", "search", "thread", "timeline", "unfollow", "unlike", "unmute", "unrepost", "whoami"]
+flag = "--show-filtered"
+value = false
+reason = "Mastodon can return server-filtered statuses with filter results, which this flag reveals."
+
+# Misskey MiAuth and Mastodon OAuth wait for browser authorization.
+[[exceptions]]
+client = "mstdn"
+paths = ["login"]
+flag = "--timeout"
+value = true
+reason = "Misskey MiAuth and Mastodon OAuth wait for browser authorization."
+
+# These clients select the default account with --use; bsky uses a positional account name.
+[[exceptions]]
+client = "mstdn"
+paths = ["accounts"]
+flag = "--use"
+value = true
+reason = "These clients select the default account with --use; bsky uses a positional account name."
+
+# Misskey and Mastodon have per-post visibility; Nostr and Bluesky posts are public.
+[[exceptions]]
+client = "mstdn"
+paths = ["post"]
+flag = "--visibility"
+value = true
+reason = "Misskey and Mastodon have per-post visibility; Nostr and Bluesky posts are public."
+
+# This command confirms a destructive local or protocol operation before executing it.
+[[exceptions]]
+client = "mstdn"
+paths = ["report"]
+flag = "--yes"
+short = "-y"
+value = false
+reason = "This command confirms a destructive local or protocol operation before executing it."
+
+# Nostr supports a NIP-46 remote signer.
+[[exceptions]]
+client = "nstr"
+paths = ["login"]
+flag = "--bunker"
+value = true
+reason = "Nostr supports a NIP-46 remote signer."
+
+# Misskey, Mastodon and Nostr support content warnings; Bluesky posts have no equivalent field.
+[[exceptions]]
+client = "nstr"
+paths = ["post"]
+flag = "--cw"
+value = true
+reason = "Misskey, Mastodon and Nostr support content warnings; Bluesky posts have no equivalent field."
+
+# These clients filter authors while refilling pages; Misskey CLI currently exposes unfiltered note pages.
+[[exceptions]]
+client = "nstr"
+paths = ["search", "timeline"]
+flag = "--exclude-author"
+value = true
+reason = "These clients filter authors while refilling pages; Misskey CLI currently exposes unfiltered note pages."
+
+# Nostr signs events with a local key file.
+[[exceptions]]
+client = "nstr"
+paths = ["login"]
+flag = "--key-file"
+value = true
+reason = "Nostr signs events with a local key file."
+
+# Nostr can save a read-only identity by public key.
+[[exceptions]]
+client = "nstr"
+paths = ["login"]
+flag = "--public-key"
+value = true
+reason = "Nostr can save a read-only identity by public key."
+
+# Misskey and Nostr support a chosen reaction, while Bluesky likes and Mastodon favourites are fixed.
+[[exceptions]]
+client = "nstr"
+paths = ["like"]
+flag = "--reaction"
+value = true
+reason = "Misskey and Nostr support a chosen reaction, while Bluesky likes and Mastodon favourites are fixed."
+
+# Nostr reads from multiple WebSocket relays rather than one HTTP service. Login stores the relay list.
+[[exceptions]]
+client = "nstr"
+paths = ["", "author", "download", "login", "note", "search", "thread"]
+flag = "--relay"
+value = true
+reason = "Nostr reads from multiple WebSocket relays rather than one HTTP service. Login stores the relay list."
+
+# These clients track notification reads; Misskey uses its server notification state.
+[[exceptions]]
+client = "nstr"
+paths = ["notifications"]
+flag = "--seen"
+value = false
+reason = "These clients track notification reads; Misskey uses its server notification state."
+
+# These clients select the default account with --use; bsky uses a positional account name.
+[[exceptions]]
+client = "nstr"
+paths = ["accounts"]
+flag = "--use"
+value = true
+reason = "These clients select the default account with --use; bsky uses a positional account name."
+
+# This command confirms a destructive local or protocol operation before executing it.
+[[exceptions]]
+client = "nstr"
+paths = ["delete", "logout", "report"]
+flag = "--yes"
+short = "-y"
+value = false
+reason = "This command confirms a destructive local or protocol operation before executing it."

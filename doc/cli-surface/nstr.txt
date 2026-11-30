@@ -1,78 +1,148 @@
 # The commands, aliases and flags of nstr, from its --help.
 # Written by `python3 scripts/rules/cli.py --update`; do not edit by hand.
 # What each is for is in usecases.toml.
---account (-a)
+--account (-a) <VALUE>
 --json
---relay
+--relay <VALUE>
 accounts
-accounts --use
+accounts --account (-a) <VALUE>
+accounts --json
+accounts --use <VALUE>
 author
-author --cursor
-author --limit (-n)
+author --account (-a) <VALUE>
+author --cursor <VALUE>
+author --json
+author --limit (-n) <VALUE>
+author --relay <VALUE>
 chat
-chat --limit (-n)
+chat --account (-a) <VALUE>
+chat --json
+chat --limit (-n) <VALUE>
 delete
+delete --account (-a) <VALUE>
+delete --json
 delete --yes (-y)
 dm-relays
+dm-relays --account (-a) <VALUE>
+dm-relays --json
 download
+download --account (-a) <VALUE>
 download --info
-download --output (-o)
+download --json
+download --output (-o) <VALUE>
+download --relay <VALUE>
 follow
+follow --account (-a) <VALUE>
+follow --json
 followers
-followers --limit (-n)
+followers --account (-a) <VALUE>
+followers --json
+followers --limit (-n) <VALUE>
 follows
+follows --account (-a) <VALUE>
+follows --json
 like
-like --reaction
+like --account (-a) <VALUE>
+like --json
+like --reaction <VALUE>
 likes
-likes --limit (-n)
+likes --account (-a) <VALUE>
+likes --json
+likes --limit (-n) <VALUE>
 login
-login --bunker
-login --key-file
-login --public-key
+login --account (-a) <VALUE>
+login --bunker <VALUE>
+login --json
+login --key-file <VALUE>
+login --public-key <VALUE>
+login --relay <VALUE>
 logout
+logout --account (-a) <VALUE>
+logout --json
 logout --yes (-y)
 mute
+mute --account (-a) <VALUE>
+mute --json
 mute [hidden alias block]
 mutes
+mutes --account (-a) <VALUE>
+mutes --json
 mutes [hidden alias blocks]
 note
+note --account (-a) <VALUE>
+note --json
+note --relay <VALUE>
 notifications
-notifications --limit (-n)
+notifications --account (-a) <VALUE>
+notifications --json
+notifications --limit (-n) <VALUE>
 notifications --seen
 notifications [hidden alias notif]
 post
-post --alt
-post --cw
+post --account (-a) <VALUE>
+post --alt <VALUE>
+post --cw <VALUE>
 post --dry-run
-post --image
-post --quote
-post --reply
-post --video
+post --image <VALUE>
+post --json
+post --quote <VALUE>
+post --reply <VALUE>
+post --video <VALUE>
 profile
+profile --account (-a) <VALUE>
+profile --json
 profile-update
+profile-update --account (-a) <VALUE>
+profile-update --json
 report
-report --comment
-report --reason
+report --account (-a) <VALUE>
+report --comment <VALUE>
+report --json
+report --reason <VALUE>
 report --yes (-y)
 repost
+repost --account (-a) <VALUE>
+repost --json
 reposts
-reposts --limit (-n)
+reposts --account (-a) <VALUE>
+reposts --json
+reposts --limit (-n) <VALUE>
 search
-search --cursor
-search --exclude-author
-search --limit (-n)
+search --account (-a) <VALUE>
+search --cursor <VALUE>
+search --exclude-author <VALUE>
+search --json
+search --limit (-n) <VALUE>
+search --relay <VALUE>
 thread
-thread --limit (-n)
+thread --account (-a) <VALUE>
+thread --json
+thread --limit (-n) <VALUE>
+thread --relay <VALUE>
 timeline
-timeline --cursor
-timeline --exclude-author
-timeline --limit (-n)
+timeline --account (-a) <VALUE>
+timeline --cursor <VALUE>
+timeline --exclude-author <VALUE>
+timeline --json
+timeline --limit (-n) <VALUE>
 timeline [hidden alias tl]
 unfollow
+unfollow --account (-a) <VALUE>
+unfollow --json
 unlike
+unlike --account (-a) <VALUE>
+unlike --json
 unmute
+unmute --account (-a) <VALUE>
+unmute --json
 unmute [hidden alias unblock]
 unrepost
+unrepost --account (-a) <VALUE>
+unrepost --json
 upload
-upload --alt
+upload --account (-a) <VALUE>
+upload --alt <VALUE>
+upload --json
 whoami
+whoami --account (-a) <VALUE>
+whoami --json

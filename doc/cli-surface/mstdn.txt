@@ -1,103 +1,256 @@
 # The commands, aliases and flags of mstdn, from its --help.
 # Written by `python3 scripts/rules/cli.py --update`; do not edit by hand.
 # What each is for is in usecases.toml.
---account (-a)
---host
+--account (-a) <VALUE>
+--host <VALUE>
 --json
 --show-filtered
 accounts
-accounts --use
+accounts --account (-a) <VALUE>
+accounts --host <VALUE>
+accounts --json
+accounts --show-filtered
+accounts --use <VALUE>
 author
-author --cursor
+author --account (-a) <VALUE>
+author --cursor <VALUE>
 author --download
-author --filter
+author --filter <VALUE>
+author --host <VALUE>
 author --info
-author --limit (-n)
-author --output (-o)
+author --json
+author --limit (-n) <VALUE>
+author --output (-o) <VALUE>
 author --reposts
+author --show-filtered
 block
+block --account (-a) <VALUE>
+block --host <VALUE>
+block --json
+block --show-filtered
 blocks
-blocks --limit (-n)
+blocks --account (-a) <VALUE>
+blocks --host <VALUE>
+blocks --json
+blocks --limit (-n) <VALUE>
+blocks --show-filtered
 bookmark
+bookmark --account (-a) <VALUE>
+bookmark --host <VALUE>
+bookmark --json
+bookmark --show-filtered
 bookmarks
-bookmarks --limit (-n)
+bookmarks --account (-a) <VALUE>
+bookmarks --host <VALUE>
+bookmarks --json
+bookmarks --limit (-n) <VALUE>
+bookmarks --show-filtered
 chat
-chat --limit (-n)
+chat --account (-a) <VALUE>
+chat --host <VALUE>
+chat --json
+chat --limit (-n) <VALUE>
+chat --show-filtered
 delete
+delete --account (-a) <VALUE>
+delete --host <VALUE>
+delete --json
+delete --show-filtered
 download
+download --account (-a) <VALUE>
+download --host <VALUE>
 download --info
-download --output (-o)
+download --json
+download --output (-o) <VALUE>
+download --show-filtered
 favourites
-favourites --limit (-n)
+favourites --account (-a) <VALUE>
+favourites --host <VALUE>
+favourites --json
+favourites --limit (-n) <VALUE>
+favourites --show-filtered
 follow
+follow --account (-a) <VALUE>
+follow --host <VALUE>
+follow --json
+follow --show-filtered
 followers
-followers --limit (-n)
+followers --account (-a) <VALUE>
+followers --host <VALUE>
+followers --json
+followers --limit (-n) <VALUE>
 followers --pending
+followers --show-filtered
 follows
-follows --limit (-n)
+follows --account (-a) <VALUE>
+follows --host <VALUE>
+follows --json
+follows --limit (-n) <VALUE>
+follows --show-filtered
 follows [alias following]
 like
+like --account (-a) <VALUE>
+like --host <VALUE>
+like --json
+like --show-filtered
 like [alias favourite]
 likes
-likes --limit (-n)
+likes --account (-a) <VALUE>
+likes --host <VALUE>
+likes --json
+likes --limit (-n) <VALUE>
+likes --show-filtered
 list
-list --cursor
-list --exclude-author
-list --limit (-n)
+list --account (-a) <VALUE>
+list --cursor <VALUE>
+list --exclude-author <VALUE>
+list --host <VALUE>
+list --json
+list --limit (-n) <VALUE>
+list --show-filtered
 lists
-lists --limit (-n)
+lists --account (-a) <VALUE>
+lists --host <VALUE>
+lists --json
+lists --limit (-n) <VALUE>
+lists --show-filtered
 login
+login --account (-a) <VALUE>
+login --host <VALUE>
+login --json
 login --oob
-login --timeout
+login --show-filtered
+login --timeout <VALUE>
 logout
+logout --account (-a) <VALUE>
 logout --all
+logout --host <VALUE>
+logout --json
+logout --show-filtered
 mute
+mute --account (-a) <VALUE>
+mute --host <VALUE>
+mute --json
+mute --show-filtered
 mutes
-mutes --limit (-n)
+mutes --account (-a) <VALUE>
+mutes --host <VALUE>
+mutes --json
+mutes --limit (-n) <VALUE>
+mutes --show-filtered
 notifications
-notifications --cursor
-notifications --limit (-n)
+notifications --account (-a) <VALUE>
+notifications --cursor <VALUE>
+notifications --host <VALUE>
+notifications --json
+notifications --limit (-n) <VALUE>
 notifications --seen
+notifications --show-filtered
 notifications [alias notif]
 post
-post --alt
-post --cw
+post --account (-a) <VALUE>
+post --alt <VALUE>
+post --cw <VALUE>
 post --dry-run
-post --image
-post --quote
-post --reply
+post --host <VALUE>
+post --image <VALUE>
+post --json
+post --quote <VALUE>
+post --reply <VALUE>
 post --sensitive
-post --video
-post --visibility
+post --show-filtered
+post --video <VALUE>
+post --visibility <VALUE>
 profile
+profile --account (-a) <VALUE>
+profile --host <VALUE>
+profile --json
+profile --show-filtered
 report
-report --comment
-report --reason
+report --account (-a) <VALUE>
+report --comment <VALUE>
+report --host <VALUE>
+report --json
+report --reason <VALUE>
+report --show-filtered
 report --yes (-y)
 repost
+repost --account (-a) <VALUE>
+repost --host <VALUE>
+repost --json
+repost --show-filtered
 repost [alias boost]
 reposts
-reposts --limit (-n)
+reposts --account (-a) <VALUE>
+reposts --host <VALUE>
+reposts --json
+reposts --limit (-n) <VALUE>
+reposts --show-filtered
 search
+search --account (-a) <VALUE>
 search --accounts
-search --cursor
-search --exclude-author
-search --limit (-n)
+search --cursor <VALUE>
+search --exclude-author <VALUE>
+search --host <VALUE>
+search --json
+search --limit (-n) <VALUE>
+search --show-filtered
 status
+status --account (-a) <VALUE>
+status --host <VALUE>
+status --json
+status --show-filtered
 status [hidden alias note]
 thread
+thread --account (-a) <VALUE>
+thread --host <VALUE>
+thread --json
+thread --limit (-n) <VALUE>
+thread --show-filtered
 timeline
-timeline --cursor
-timeline --exclude-author
-timeline --limit (-n)
+timeline --account (-a) <VALUE>
+timeline --cursor <VALUE>
+timeline --exclude-author <VALUE>
+timeline --host <VALUE>
+timeline --json
+timeline --limit (-n) <VALUE>
 timeline --reposts
+timeline --show-filtered
 timeline [alias tl]
 unblock
+unblock --account (-a) <VALUE>
+unblock --host <VALUE>
+unblock --json
+unblock --show-filtered
 unbookmark
+unbookmark --account (-a) <VALUE>
+unbookmark --host <VALUE>
+unbookmark --json
+unbookmark --show-filtered
 unfollow
+unfollow --account (-a) <VALUE>
+unfollow --host <VALUE>
+unfollow --json
+unfollow --show-filtered
 unlike
+unlike --account (-a) <VALUE>
+unlike --host <VALUE>
+unlike --json
+unlike --show-filtered
 unlike [alias unfavourite]
 unmute
+unmute --account (-a) <VALUE>
+unmute --host <VALUE>
+unmute --json
+unmute --show-filtered
 unrepost
+unrepost --account (-a) <VALUE>
+unrepost --host <VALUE>
+unrepost --json
+unrepost --show-filtered
 unrepost [alias unboost]
 whoami
+whoami --account (-a) <VALUE>
+whoami --host <VALUE>
+whoami --json
+whoami --show-filtered

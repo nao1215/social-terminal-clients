@@ -1,102 +1,255 @@
 # The commands, aliases and flags of bsky, from its --help.
 # Written by `python3 scripts/rules/cli.py --update`; do not edit by hand.
 # What each is for is in usecases.toml.
---account (-a)
+--account (-a) <VALUE>
 --json
 --raw
---service
+--service <VALUE>
 accounts
+accounts --account (-a) <VALUE>
+accounts --json
+accounts --raw
+accounts --service <VALUE>
 app-passwords
+app-passwords --account (-a) <VALUE>
+app-passwords --json
+app-passwords --raw
+app-passwords --service <VALUE>
 app-passwords add
+app-passwords add --account (-a) <VALUE>
+app-passwords add --json
 app-passwords add --privileged
+app-passwords add --raw
+app-passwords add --service <VALUE>
 app-passwords revoke
+app-passwords revoke --account (-a) <VALUE>
+app-passwords revoke --json
+app-passwords revoke --raw
+app-passwords revoke --service <VALUE>
 author
-author --cursor
-author --download
-author --filter
+author --account (-a) <VALUE>
+author --cursor <VALUE>
+author --download <VALUE>
+author --filter <VALUE>
 author --info
-author --limit (-n)
-author --max-size
-author --output (-o)
+author --json
+author --limit (-n) <VALUE>
+author --max-size <VALUE>
+author --output (-o) <VALUE>
+author --raw
 author --reposts
+author --service <VALUE>
 block
+block --account (-a) <VALUE>
+block --json
+block --raw
+block --service <VALUE>
 blocks
-blocks --limit (-n)
+blocks --account (-a) <VALUE>
+blocks --json
+blocks --limit (-n) <VALUE>
+blocks --raw
+blocks --service <VALUE>
 chat
-chat --limit (-n)
+chat --account (-a) <VALUE>
+chat --json
+chat --limit (-n) <VALUE>
+chat --raw
+chat --service <VALUE>
 delete
+delete --account (-a) <VALUE>
+delete --json
+delete --raw
+delete --service <VALUE>
 download
+download --account (-a) <VALUE>
 download --info
-download --max-size
-download --output (-o)
+download --json
+download --max-size <VALUE>
+download --output (-o) <VALUE>
+download --raw
+download --service <VALUE>
 feed
-feed --cursor
-feed --exclude-author
-feed --limit (-n)
+feed --account (-a) <VALUE>
+feed --cursor <VALUE>
+feed --exclude-author <VALUE>
+feed --json
+feed --limit (-n) <VALUE>
+feed --raw
+feed --service <VALUE>
 follow
+follow --account (-a) <VALUE>
+follow --json
+follow --raw
+follow --service <VALUE>
 followers
-followers --cursor
-followers --limit (-n)
+followers --account (-a) <VALUE>
+followers --cursor <VALUE>
+followers --json
+followers --limit (-n) <VALUE>
+followers --raw
+followers --service <VALUE>
 follows
-follows --cursor
-follows --limit (-n)
+follows --account (-a) <VALUE>
+follows --cursor <VALUE>
+follows --json
+follows --limit (-n) <VALUE>
+follows --raw
+follows --service <VALUE>
 like
+like --account (-a) <VALUE>
+like --json
+like --raw
+like --service <VALUE>
 likes
-likes --limit (-n)
+likes --account (-a) <VALUE>
+likes --json
+likes --limit (-n) <VALUE>
+likes --raw
+likes --service <VALUE>
 list
-list --limit (-n)
+list --account (-a) <VALUE>
+list --json
+list --limit (-n) <VALUE>
+list --raw
+list --service <VALUE>
 lists
-lists --limit (-n)
+lists --account (-a) <VALUE>
+lists --json
+lists --limit (-n) <VALUE>
+lists --raw
+lists --service <VALUE>
 login
+login --account (-a) <VALUE>
+login --json
 login --password-stdin
+login --raw
+login --service <VALUE>
 logout
+logout --account (-a) <VALUE>
 logout --all
+logout --json
+logout --raw
+logout --service <VALUE>
 mute
+mute --account (-a) <VALUE>
+mute --json
+mute --raw
+mute --service <VALUE>
 mutes
-mutes --limit (-n)
+mutes --account (-a) <VALUE>
+mutes --json
+mutes --limit (-n) <VALUE>
+mutes --raw
+mutes --service <VALUE>
 note
+note --account (-a) <VALUE>
+note --json
+note --raw
+note --service <VALUE>
 notifications
-notifications --cursor
-notifications --limit (-n)
+notifications --account (-a) <VALUE>
+notifications --cursor <VALUE>
+notifications --json
+notifications --limit (-n) <VALUE>
+notifications --raw
 notifications --seen
+notifications --service <VALUE>
 notifications [alias notif]
 post
-post --alt
+post --account (-a) <VALUE>
+post --alt <VALUE>
 post --dry-run
-post --image
+post --image <VALUE>
+post --json
 post --no-card
-post --quote
-post --reply
-post --video
+post --quote <VALUE>
+post --raw
+post --reply <VALUE>
+post --service <VALUE>
+post --video <VALUE>
 profile
+profile --account (-a) <VALUE>
+profile --json
+profile --raw
+profile --service <VALUE>
 report
-report --comment
-report --reason
+report --account (-a) <VALUE>
+report --comment <VALUE>
+report --json
+report --raw
+report --reason <VALUE>
+report --service <VALUE>
 repost
+repost --account (-a) <VALUE>
+repost --json
+repost --raw
+repost --service <VALUE>
 reposts
-reposts --limit (-n)
+reposts --account (-a) <VALUE>
+reposts --json
+reposts --limit (-n) <VALUE>
+reposts --raw
+reposts --service <VALUE>
 search
+search --account (-a) <VALUE>
 search --accounts
-search --author
-search --cursor
-search --exclude-author
-search --lang
-search --limit (-n)
+search --author <VALUE>
+search --cursor <VALUE>
+search --exclude-author <VALUE>
+search --json
+search --lang <VALUE>
+search --limit (-n) <VALUE>
 search --media
-search --since
-search --sort
-search --tag
-search --until
+search --raw
+search --service <VALUE>
+search --since <VALUE>
+search --sort <VALUE>
+search --tag <VALUE>
+search --until <VALUE>
 search --video
 thread
+thread --account (-a) <VALUE>
+thread --json
+thread --limit (-n) <VALUE>
+thread --raw
+thread --service <VALUE>
 timeline
-timeline --cursor
-timeline --exclude-author
-timeline --limit (-n)
+timeline --account (-a) <VALUE>
+timeline --cursor <VALUE>
+timeline --exclude-author <VALUE>
+timeline --json
+timeline --limit (-n) <VALUE>
+timeline --raw
+timeline --service <VALUE>
 timeline [alias tl]
 unblock
+unblock --account (-a) <VALUE>
+unblock --json
+unblock --raw
+unblock --service <VALUE>
 unfollow
+unfollow --account (-a) <VALUE>
+unfollow --json
+unfollow --raw
+unfollow --service <VALUE>
 unlike
+unlike --account (-a) <VALUE>
+unlike --json
+unlike --raw
+unlike --service <VALUE>
 unmute
+unmute --account (-a) <VALUE>
+unmute --json
+unmute --raw
+unmute --service <VALUE>
 unrepost
+unrepost --account (-a) <VALUE>
+unrepost --json
+unrepost --raw
+unrepost --service <VALUE>
 whoami
+whoami --account (-a) <VALUE>
+whoami --json
+whoami --raw
+whoami --service <VALUE>

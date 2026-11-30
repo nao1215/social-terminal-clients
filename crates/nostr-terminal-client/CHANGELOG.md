@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Apply top-level `--relay` overrides to search, author, note, thread and download, combining them with overrides after the subcommand. Reject them on unsupported commands. Clarify that `thread -n/--limit` counts replies, excluding ancestors and the requested note.
+
 Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged.
 
 Show the NIP-50 search hint when no relay completes a text search and at least one refuses it for lacking NIP-50, even alongside network failures; keep the existing exit status. A failed full-screen search preserves the previous title and counter as well as its content.

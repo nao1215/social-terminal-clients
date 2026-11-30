@@ -212,7 +212,12 @@ pub(crate) enum Command {
     #[command(alias = "note")]
     Status { status: String },
     /// A post and its thread: what it answers, the post, and its replies.
-    Thread { status: String },
+    Thread {
+        status: String,
+        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one,
+            help = crate::i18n::t("Maximum replies (at least one); ancestors and the requested post do not count."))]
+        limit: usize,
+    },
     /// An account: name, counts and description; yours without ACTOR.
     Profile { actor: Option<String> },
     /// Posts that match QUERY, as the server finds them.
@@ -682,7 +687,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             )
         }
         Command::Status { status } => show_status(ctx, out, &status),
-        Command::Thread { status } => thread(ctx, out, &status),
+        Command::Thread { status, limit } => thread(ctx, out, &status, limit),
         Command::Profile { actor } => profile(ctx, out, actor.as_deref()),
         Command::Search {
             query,
@@ -1161,7 +1166,7 @@ fn show_status(ctx: &Ctx, out: &mut dyn Write, typed: &str) -> Result<()> {
 
 /// `mstdn thread`: what the status answers, oldest first, the status, and
 /// the replies under it, in the order the server sends them.
-fn thread(ctx: &Ctx, out: &mut dyn Write, typed: &str) -> Result<()> {
+fn thread(ctx: &Ctx, out: &mut dyn Write, typed: &str, limit: usize) -> Result<()> {
     let (origin, id) = parse_status(typed)?;
     let client = ctx.client(origin.as_deref())?;
     let s = client.status(&id)?;
@@ -1170,7 +1175,7 @@ fn thread(ctx: &Ctx, out: &mut dyn Write, typed: &str) -> Result<()> {
         .ancestors
         .into_iter()
         .chain(std::iter::once(s))
-        .chain(c.descendants)
+        .chain(c.descendants.into_iter().take(limit))
         .collect();
     print_statuses(ctx, out, client.origin(), &all)
 }

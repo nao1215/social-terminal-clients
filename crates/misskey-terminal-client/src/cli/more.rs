@@ -14,7 +14,7 @@ pub(crate) const LIKE: &str = "❤";
 
 /// `msky thread NOTE`: what the note answers (the first note first), the
 /// note, and the replies to it.
-pub(crate) fn thread(ctx: &Ctx, out: &mut dyn Write, note: &str) -> Result<()> {
+pub(crate) fn thread(ctx: &Ctx, out: &mut dyn Write, note: &str, limit: usize) -> Result<()> {
     let (origin, id) = parse_note(note)?;
     let client = ctx.client(origin.as_deref())?;
     let n = client.note(&id)?;
@@ -27,7 +27,7 @@ pub(crate) fn thread(ctx: &Ctx, out: &mut dyn Write, note: &str) -> Result<()> {
     };
     let replies = if n.replies_count > 0 {
         pages(
-            usize::MAX,
+            limit,
             false,
             |_| true,
             |limit, until| client.children_page(&id, limit, until),
@@ -835,7 +835,7 @@ mod tests {
         }));
         let dir = tempfile::tempdir().unwrap();
         let c = ctx(&url, dir.path(), true);
-        let (result, output) = run(|out| thread(&c, out, &id));
+        let (result, output) = run(|out| thread(&c, out, &id, usize::MAX));
         result.unwrap();
         assert_eq!(output.lines().count(), 201);
         assert_eq!(
@@ -882,7 +882,7 @@ mod tests {
             format!(":blobcat:  @ann@{host}  {url}/@ann\n👍🏽  @bob@x.test  {url}/@bob@x.test\n")
         );
         let cj = ctx(&url, dir.path(), true);
-        let ids: Vec<String> = run(|o| thread(&cj, o, "n"))
+        let ids: Vec<String> = run(|o| thread(&cj, o, "n", 20))
             .1
             .lines()
             .map(|l| {

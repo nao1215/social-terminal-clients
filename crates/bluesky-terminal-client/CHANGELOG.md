@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Changed
 
+Add `thread -n/--limit` to bound replies while retaining ancestors and the requested post, including JSON and raw output. Default to 20 replies and require at least one.
+
 Use `1` Timeline, `2` Notifications, `3` Profile and `4` Chat throughout the full-screen client, including Tab and Shift+Tab navigation. Existing users’ numeric keys for Chat, Notifications and Profile change.
 
 Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged.

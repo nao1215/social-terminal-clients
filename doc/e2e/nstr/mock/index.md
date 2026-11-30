@@ -1,9 +1,10 @@
 # atago Behavior Specs: Index
-22 suites · 76 scenarios
+23 suites · 77 scenarios
 ## Documents
 - [nstr saved accounts](accounts.md): 1 scenario
 - [nstr anonymous reads](anonymous.md): 1 scenario
 - [nstr metadata avatars](avatars.md): 2 scenarios
+- [nstr CLI parity](cli-parity.md): 1 scenario
 - [nstr continuation](continuation.md): 2 scenarios
 - [nstr download location](download.md): 1 scenario
 - [nstr Japanese shared help](help-i18n.md): 1 scenario

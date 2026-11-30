@@ -2,6 +2,10 @@
 
 pub(super) const TABLE: &[(&str, &str)] = &[
     (
+        "Maximum replies (at least one); ancestors and the requested post do not count.",
+        "Máximo de respuestas (al menos una); no cuenta los antecesores ni la publicación solicitada.",
+    ),
+    (
         "Read one public post by its at:// URI or bsky.app URL; no login required.",
         "Lee una publicación pública por URI at:// o URL de bsky.app, sin iniciar sesión.",
     ),

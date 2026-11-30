@@ -151,6 +151,78 @@ class Help(unittest.TestCase):
         self.assertEqual(commands, {"timeline": ["tl"]})
         self.assertEqual(flags, {"--limit": ("-n", True), "--json": (None, False)})
 
+    def test_surface_keeps_child_flags_and_value_arity(self):
+        tree = {(): ([], {"--relay": (None, True)}, {}, []),
+                ("note",): ([], {"--relay": (None, True), "--json": (None, False)}, {}, [])}
+        self.assertEqual(cli.surface(tree), ["--relay <VALUE>", "note", "note --json", "note --relay <VALUE>"])
+
+    def test_parity_checks_command_short_name_and_value(self):
+        contract = {"commands": [{"path": "thread", "flags": {"--limit": {"short": "-n", "value": True}}}]}
+        for tree, fragment in [({}, "missing command"),
+                               ({("thread",): ([], {}, {}, [])}, "missing --limit"),
+                               ({("thread",): ([], {"--limit": (None, True)}, {}, [])}, "expected"),
+                               ({("thread",): ([], {"--limit": ("-n", False)}, {}, [])}, "expected")]:
+            errors = []
+            cli.check_parity({"x": tree}, contract, errors)
+            self.assertTrue(any(fragment in e for e in errors), errors)
+        errors = []
+        cli.check_parity({"x": {("thread",): ([], {"--limit": ("-n", True)}, {}, [])}}, contract, errors)
+        self.assertEqual(errors, [])
+
+    def test_parity_exceptions_are_exact_and_require_reasons(self):
+        tree = {("note",): ([], {"--relay": (None, True)}, {}, [])}
+        contract = {"commands": [{"path": "note", "flags": {}}]}
+        errors = []
+        cli.check_parity({"nstr": tree}, contract, errors)
+        self.assertTrue(any("unexpected --relay" in e for e in errors))
+        exception = {"client": "nstr", "path": "note", "flag": "--relay", "value": True,
+                     "reason": "Nostr reads from user-selected relays"}
+        contract["exceptions"] = [exception]
+        errors = []
+        cli.check_parity({"nstr": tree}, contract, errors)
+        self.assertEqual(errors, [])
+        exception["reason"] = ""
+        errors = []
+        cli.check_parity({"nstr": tree}, contract, errors)
+        self.assertTrue(any("reason" in e for e in errors))
+        exception["reason"] = "Nostr relays"
+        exception["path"] = "thread"
+        errors = []
+        cli.check_parity({"nstr": tree}, contract, errors)
+        self.assertTrue(any("unexpected --relay" in e for e in errors))
+
+    def test_coverage_uses_the_child_flag_arity(self):
+        tree = {(): ([], {"--mode": (None, True)}, {"group": []}, []),
+                ("group",): ([], {"--mode": (None, False)}, {"leaf": []}, []),
+                ("group", "leaf"): ([], {}, {}, [])}
+        with patch.object(cli, "spec_commands", return_value=[("x group --mode leaf", False)]):
+            paths, _ = cli.covered("x", tree, "crate")
+        self.assertIn(("group", "leaf"), paths)
+
+    def test_parity_maps_status_and_checks_download_info(self):
+        contract = {"commands": [
+            {"path": "note", "paths": {"mstdn": "status"}, "flags": {}},
+            {"path": "download", "flags": {"--info": {"value": False}}}]}
+        trees = {"msky": {("note",): ([], {}, {}, []), ("download",): ([], {}, {}, [])},
+                 "mstdn": {("status",): ([], {}, {}, []),
+                           ("download",): ([], {"--info": (None, False)}, {}, [])}}
+        errors = []
+        cli.check_parity(trees, contract, errors)
+        self.assertEqual(errors, ["parity: msky download missing --info"])
+
+    def test_default_checks_include_parity(self):
+        with patch("sys.argv", ["cli.py"]), \
+             patch.object(Path, "exists", return_value=True), \
+             patch.object(cli, "walk", return_value={}), \
+             patch.object(cli, "hidden_items", return_value=[]), \
+             patch.object(cli, "check_surface"), \
+             patch.object(cli, "check_usecases"), \
+             patch.object(cli, "check_e2e"), \
+             patch.object(cli, "check_parity") as parity:
+            self.assertEqual(cli.main(), 0)
+        parity.assert_called_once()
+        self.assertEqual(set(parity.call_args.args[0]), {"bsky", "msky", "mstdn", "nstr"})
+
     def test_an_item_added_without_its_use_fails(self):
         errors, warnings = [], []
         usecases = {"x": {"old": {"usecase": "", "without": ""}, "new": {"usecase": "", "without": ""}}}

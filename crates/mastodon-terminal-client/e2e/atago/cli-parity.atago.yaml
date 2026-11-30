@@ -1,0 +1,75 @@
+version: '1'
+suite:
+  name: mstdn CLI parity
+scenarios:
+- name: thread limit counts replies and preserves ancestors and focal post
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /api/v1/statuses/focal
+      json:
+        id: focal
+        content: <p>focal</p>
+        account:
+          acct: alice
+    - method: GET
+      path: /api/v1/statuses/focal/context
+      json:
+        ancestors:
+        - id: ancestor
+          content: <p>ancestor</p>
+          account:
+            acct: alice
+        descendants:
+        - id: reply-one
+          content: <p>reply-one</p>
+          account:
+            acct: alice
+        - id: reply-two
+          content: <p>reply-two</p>
+          account:
+            acct: alice
+        - id: reply-three
+          content: <p>reply-three</p>
+          account:
+            acct: alice
+  steps:
+  - run:
+      command: mstdn thread focal --host ${api.url} -n 1 --json
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: ancestor
+        not_contains: reply-two
+  - assert:
+      stdout:
+        contains: focal
+        not_contains: reply-three
+  - assert:
+      stdout:
+        contains: reply-one
+  - run:
+      command: 'mstdn thread focal --host ${api.url} -n 1 '
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+  - assert:
+      exit_code: 0
+      stdout:
+        contains: ancestor
+        not_contains: reply-two
+  - assert:
+      stdout:
+        contains: focal
+        not_contains: reply-three
+  - assert:
+      stdout:
+        contains: reply-one
+  - run:
+      command: mstdn thread focal --host ${api.url} -n 0
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+  - assert:
+      exit_code: 1

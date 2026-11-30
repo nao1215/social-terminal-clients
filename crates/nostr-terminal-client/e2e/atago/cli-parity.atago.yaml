@@ -1,0 +1,32 @@
+version: "1"
+suite:
+  name: nstr CLI parity
+scenarios:
+  - name: relay before and after a read command override saved relays
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: {file: ready.txt, store: relay, timeout: 30s}
+    steps:
+      - fixture:
+          file: saved/config.json
+          content: '{"publicKey":"76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", "relays":["ws://127.0.0.1:1"]}'
+      - run:
+          command: nstr --relay ${relay} note 99570b44a0c1be6d814417bb5c02abec44d32c4c25fac68a11a304a98ed53662 --json
+          env: &env {NSTR_CONFIG_DIR: "${workdir}/saved"}
+      - assert:
+          exit_code: 0
+          stdout: {json: {path: "$.text", equals: "はじめての投稿 🐈‍⬛"}}
+      - run:
+          command: nstr note 99570b44a0c1be6d814417bb5c02abec44d32c4c25fac68a11a304a98ed53662 --relay ${relay} --json
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout: {json: {path: "$.text", equals: "はじめての投稿 🐈‍⬛"}}
+      - run:
+          command: nstr --relay ${relay} accounts --json
+          env: *env
+      - assert:
+          exit_code: 1
+          stdout: {json: {path: "$.status", equals: 1}}
+          stderr: {contains: "--relay cannot be used with this command"}

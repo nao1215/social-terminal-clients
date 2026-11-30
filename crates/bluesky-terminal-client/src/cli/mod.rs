@@ -116,7 +116,12 @@ pub(crate) enum Command {
         max_size: Option<u64>,
     },
     /// A post and its replies.
-    Thread { post: String },
+    Thread {
+        post: String,
+        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one,
+            help = crate::i18n::t("Maximum replies (at least one); ancestors and the requested post do not count."))]
+        limit: usize,
+    },
     /// Read one public post by its at:// URI or bsky.app URL; no login required.
     #[command(about = crate::i18n::t("Read one public post by its at:// URI or bsky.app URL; no login required."))]
     Note { post: String },
@@ -531,7 +536,7 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             info,
             max_size.unwrap_or(crate::download::DEFAULT_MAX_SIZE_MB),
         ),
-        Command::Thread { post } => thread(ctx, o, &post),
+        Command::Thread { post, limit } => thread(ctx, o, &post, limit),
         Command::Note { post } => note(ctx, o, &post),
         Command::Notifications {
             limit,
@@ -1206,14 +1211,15 @@ fn note(ctx: &Ctx, out: &mut dyn Write, post: &str) -> Result<()> {
     }
 }
 
-fn thread(ctx: &Ctx, out: &mut dyn Write, post: &str) -> Result<()> {
+fn thread(ctx: &Ctx, out: &mut dyn Write, post: &str, limit: usize) -> Result<()> {
     let client = ctx.public_read_client()?;
     let uri = post_uri(&client, post)?;
     let raw = client.get_value(
         "app.bsky.feed.getPostThread",
         &[("uri", &uri), ("depth", "10"), ("parentHeight", "20")],
     )?;
-    let thread = raw.get("thread").cloned().unwrap_or(Value::Null);
+    let mut thread = raw.get("thread").cloned().unwrap_or(Value::Null);
+    limit_thread_replies(&mut thread, &mut { limit });
     if ctx.raw {
         return json_line(out, &thread);
     }
@@ -1226,6 +1232,22 @@ fn thread(ctx: &Ctx, out: &mut dyn Write, post: &str) -> Result<()> {
         return Ok(());
     }
     text(out, &format::thread(&node))
+}
+
+/// Preserve ancestors and the focal post, sharing one budget across reply depths.
+fn limit_thread_replies(node: &mut Value, remaining: &mut usize) {
+    if let Some(replies) = node.get_mut("replies").and_then(Value::as_array_mut) {
+        replies.retain_mut(|reply| {
+            if *remaining == 0 {
+                return false;
+            }
+            if reply.get("post").is_some() {
+                *remaining -= 1;
+            }
+            limit_thread_replies(reply, remaining);
+            true
+        });
+    }
 }
 
 /// The posts of a thread in the order `thread --json` prints them: those

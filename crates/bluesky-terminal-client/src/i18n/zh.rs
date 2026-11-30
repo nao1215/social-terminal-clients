@@ -2,6 +2,10 @@
 
 pub(super) const TABLE: &[(&str, &str)] = &[
     (
+        "Maximum replies (at least one); ancestors and the requested post do not count.",
+        "最多回复数（至少为1）；不包括祖先帖子和指定帖子。",
+    ),
+    (
         "Read one public post by its at:// URI or bsky.app URL; no login required.",
         "通过 at:// URI 或 bsky.app URL 阅读一条公开帖子，无需登录。",
     ),

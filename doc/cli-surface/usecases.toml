@@ -8,371 +8,845 @@
 # use is known.
 
 [bsky]
-"note" = { usecase = "Read one public Bluesky post by URI or URL, with or without an account", without = "Reading one post requires downloading a thread or parsing an author feed" }
-"author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"feed --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"feed --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
-"followers --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"follows --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"notifications --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"search --author" = { usecase = "Readers restrict search to a handle or DID", without = "Search uses server defaults or requires manual filtering after fetching" }
-"search --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"search --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
-"search --lang" = { usecase = "Readers restrict search to a language", without = "Search uses server defaults or requires manual filtering after fetching" }
-"search --media" = { usecase = "Readers collect posts containing pictures across fetched pages", without = "Search uses server defaults or requires manual filtering after fetching" }
-"search --since" = { usecase = "Readers choose the inclusive start date or datetime", without = "Search uses server defaults or requires manual filtering after fetching" }
-"search --sort" = { usecase = "Readers choose latest or top search order", without = "Search uses server defaults or requires manual filtering after fetching" }
-"search --tag" = { usecase = "Readers require one or more hashtags", without = "Search uses server defaults or requires manual filtering after fetching" }
-"search --until" = { usecase = "Readers choose the exclusive end date or datetime", without = "Search uses server defaults or requires manual filtering after fetching" }
-"search --video" = { usecase = "Readers collect posts containing video across fetched pages", without = "Search uses server defaults or requires manual filtering after fetching" }
-"timeline --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"timeline --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
-"download --max-size" = { usecase = "Save a video larger than the default 200 MB limit or choose a smaller budget", without = "Large videos fail or require a lower HLS quality with no size override" }
-"author --max-size" = { usecase = "Set a per-file size limit while archiving an author feed", without = "Author downloads always use the default 200 MB limit" }
-"download --info" = { usecase = "Keep author, source and text beside saved media", without = "Downloaded files have no post metadata sidecar" }
-"author --info" = { usecase = "Archive post metadata while downloading an author feed", without = "Author downloads save media only" }
-"author --output (-o)" = { usecase = "Choose the author download folder with the same option as download and mstdn", without = "Use --download DIR or the configured download folder" }
-"--account (-a)" = { usecase = "", without = "" }
+"--account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
 "--json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
 "--raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
-"--service" = { usecase = "", without = "" }
+"--service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "accounts" = { usecase = "", without = "" }
+"accounts --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"accounts --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"accounts --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"accounts --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "app-passwords" = { usecase = "", without = "" }
+"app-passwords --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"app-passwords --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"app-passwords --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"app-passwords --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "app-passwords add" = { usecase = "", without = "" }
+"app-passwords add --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"app-passwords add --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
 "app-passwords add --privileged" = { usecase = "", without = "" }
+"app-passwords add --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"app-passwords add --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "app-passwords revoke" = { usecase = "", without = "" }
+"app-passwords revoke --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"app-passwords revoke --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"app-passwords revoke --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"app-passwords revoke --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "author" = { usecase = "", without = "" }
-"author --download" = { usecase = "", without = "" }
-"author --filter" = { usecase = "", without = "" }
-"author --limit (-n)" = { usecase = "", without = "" }
+"author --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"author --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"author --download <VALUE>" = { usecase = "Save an author feed attachments in bulk", without = "Each post must be downloaded separately" }
+"author --filter <VALUE>" = { usecase = "Choose author post types to read", without = "Unwanted post types remain in the author feed" }
+"author --info" = { usecase = "Archive post metadata while downloading an author feed", without = "Author downloads save media only" }
+"author --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"author --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"author --max-size <VALUE>" = { usecase = "Set a per-file size limit while archiving an author feed", without = "Author downloads always use the default 200 MB limit" }
+"author --output (-o) <VALUE>" = { usecase = "Choose the author download folder with the same option as download and mstdn", without = "Use --download DIR or the configured download folder" }
+"author --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
 "author --reposts" = { usecase = "", without = "" }
+"author --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "block" = { usecase = "", without = "" }
+"block --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"block --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"block --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"block --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "blocks" = { usecase = "", without = "" }
-"blocks --limit (-n)" = { usecase = "", without = "" }
+"blocks --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"blocks --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"blocks --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"blocks --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"blocks --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "chat" = { usecase = "", without = "" }
-"chat --limit (-n)" = { usecase = "", without = "" }
+"chat --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"chat --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"chat --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"chat --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"chat --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "delete" = { usecase = "", without = "" }
+"delete --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"delete --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"delete --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"delete --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "download" = { usecase = "", without = "" }
-"download --output (-o)" = { usecase = "", without = "" }
+"download --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"download --info" = { usecase = "Keep author, source and text beside saved media", without = "Downloaded files have no post metadata sidecar" }
+"download --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"download --max-size <VALUE>" = { usecase = "Save a video larger than the default 200 MB limit or choose a smaller budget", without = "Large videos fail or require a lower HLS quality with no size override" }
+"download --output (-o) <VALUE>" = { usecase = "Choose the attachment download directory", without = "Files go to the default download directory" }
+"download --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"download --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "feed" = { usecase = "", without = "" }
-"feed --limit (-n)" = { usecase = "", without = "" }
+"feed --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"feed --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"feed --exclude-author <VALUE>" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"feed --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"feed --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"feed --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"feed --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "follow" = { usecase = "", without = "" }
+"follow --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"follow --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"follow --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"follow --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "followers" = { usecase = "", without = "" }
-"followers --limit (-n)" = { usecase = "", without = "" }
+"followers --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"followers --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"followers --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"followers --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"followers --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"followers --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "follows" = { usecase = "", without = "" }
-"follows --limit (-n)" = { usecase = "", without = "" }
+"follows --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"follows --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"follows --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"follows --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"follows --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"follows --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "like" = { usecase = "", without = "" }
+"like --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"like --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"like --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"like --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "likes" = { usecase = "", without = "" }
-"likes --limit (-n)" = { usecase = "", without = "" }
+"likes --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"likes --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"likes --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"likes --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"likes --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "list" = { usecase = "", without = "" }
-"list --limit (-n)" = { usecase = "", without = "" }
+"list --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"list --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"list --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"list --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"list --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "lists" = { usecase = "", without = "" }
-"lists --limit (-n)" = { usecase = "", without = "" }
+"lists --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"lists --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"lists --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"lists --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"lists --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "login" = { usecase = "debimate's bsky-announce workflow logs the account in from its secrets before posting new articles", without = "the workflow could not log in, and announcements would be posted by hand" }
+"login --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"login --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
 "login --password-stdin" = { usecase = "debimate's bsky-announce workflow pipes the app password from a secret", without = "the password would be on the command line, where other processes and logs see it" }
+"login --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"login --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "logout" = { usecase = "", without = "" }
+"logout --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
 "logout --all" = { usecase = "", without = "" }
+"logout --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"logout --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"logout --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "mute" = { usecase = "", without = "" }
+"mute --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"mute --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"mute --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"mute --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "mutes" = { usecase = "", without = "" }
-"mutes --limit (-n)" = { usecase = "", without = "" }
+"mutes --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"mutes --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"mutes --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"mutes --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"mutes --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
+"note" = { usecase = "Read one public Bluesky post by URI or URL, with or without an account", without = "Reading one post requires downloading a thread or parsing an author feed" }
+"note --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"note --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"note --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"note --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "notifications" = { usecase = "", without = "" }
-"notifications --limit (-n)" = { usecase = "", without = "" }
+"notifications --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"notifications --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"notifications --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"notifications --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"notifications --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
 "notifications --seen" = { usecase = "", without = "" }
+"notifications --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "notifications [alias notif]" = { usecase = "", without = "" }
 "post" = { usecase = "debimate's scripts/bsky_announce.py posts each new article", without = "new articles would be announced by hand" }
-"post --alt" = { usecase = "", without = "" }
+"post --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"post --alt <VALUE>" = { usecase = "Describe uploaded attachments for accessibility", without = "Attachments lack an accessible description" }
 "post --dry-run" = { usecase = "debimate's bsky-announce workflow shows the post and its link card without posting them (its dry_run input), as msky-announce does with msky", without = "the workflow could not be tried without posting to the real account" }
-"post --image" = { usecase = "", without = "" }
+"post --image <VALUE>" = { usecase = "Attach a local image to a post", without = "The post has no uploaded image" }
+"post --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
 "post --no-card" = { usecase = "", without = "" }
-"post --quote" = { usecase = "", without = "" }
-"post --reply" = { usecase = "", without = "" }
-"post --video" = { usecase = "", without = "" }
+"post --quote <VALUE>" = { usecase = "Link the post being quoted", without = "The quote has no protocol reference" }
+"post --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"post --reply <VALUE>" = { usecase = "Link the post being answered", without = "The post starts a new conversation" }
+"post --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
+"post --video <VALUE>" = { usecase = "Attach a local video to a post", without = "The post has no uploaded video" }
 "profile" = { usecase = "", without = "" }
+"profile --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"profile --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"profile --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"profile --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "report" = { usecase = "", without = "" }
-"report --comment" = { usecase = "", without = "" }
-"report --reason" = { usecase = "", without = "" }
+"report --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"report --comment <VALUE>" = { usecase = "Explain a report to moderators", without = "Moderators have no additional explanation" }
+"report --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"report --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"report --reason <VALUE>" = { usecase = "Choose the report reason", without = "The default report reason is used" }
+"report --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "repost" = { usecase = "", without = "" }
+"repost --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"repost --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"repost --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"repost --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "reposts" = { usecase = "", without = "" }
-"reposts --limit (-n)" = { usecase = "", without = "" }
+"reposts --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"reposts --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"reposts --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"reposts --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"reposts --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "search" = { usecase = "the imozuru research skills collect what people write about a person (`bsky search NAME`)", without = "mentions would be read on bsky.app by hand, with nothing saved to cite" }
+"search --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
 "search --accounts" = { usecase = "the imozuru research skills find a person's account by name", without = "the account would be looked up on bsky.app by hand" }
-"search --limit (-n)" = { usecase = "the imozuru research skills read up to 100 posts in one run (`-n 100`)", without = "a search would stop at the first page" }
+"search --author <VALUE>" = { usecase = "Readers restrict search to a handle or DID", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"search --exclude-author <VALUE>" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"search --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"search --lang <VALUE>" = { usecase = "Readers restrict search to a language", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --limit (-n) <VALUE>" = { usecase = "the imozuru research skills read up to 100 posts in one run (`-n 100`)", without = "a search would stop at the first page" }
+"search --media" = { usecase = "Readers collect posts containing pictures across fetched pages", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"search --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
+"search --since <VALUE>" = { usecase = "Readers choose the inclusive start date or datetime", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --sort <VALUE>" = { usecase = "Readers choose latest or top search order", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --tag <VALUE>" = { usecase = "Readers require one or more hashtags", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --until <VALUE>" = { usecase = "Readers choose the exclusive end date or datetime", without = "Search uses server defaults or requires manual filtering after fetching" }
+"search --video" = { usecase = "Readers collect posts containing video across fetched pages", without = "Search uses server defaults or requires manual filtering after fetching" }
 "thread" = { usecase = "", without = "" }
+"thread --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"thread --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"thread --limit (-n) <VALUE>" = { usecase = "Limit replies while retaining ancestors and the requested post", without = "A large thread cannot be bounded without losing context in a pipe" }
+"thread --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"thread --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "timeline" = { usecase = "", without = "" }
-"timeline --limit (-n)" = { usecase = "", without = "" }
+"timeline --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"timeline --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"timeline --exclude-author <VALUE>" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"timeline --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"timeline --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
+"timeline --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"timeline --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "timeline [alias tl]" = { usecase = "", without = "" }
 "unblock" = { usecase = "", without = "" }
+"unblock --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"unblock --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"unblock --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"unblock --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "unfollow" = { usecase = "", without = "" }
+"unfollow --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"unfollow --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"unfollow --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"unfollow --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "unlike" = { usecase = "", without = "" }
+"unlike --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"unlike --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"unlike --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"unlike --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "unmute" = { usecase = "", without = "" }
+"unmute --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"unmute --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"unmute --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"unmute --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "unrepost" = { usecase = "", without = "" }
+"unrepost --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"unrepost --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"unrepost --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"unrepost --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 "whoami" = { usecase = "debimate's scripts/bsky_announce.py can read its own account and then its own posts with bsky author --json to skip an article already announced, as msky_announce.py does", without = "the script keeps calling the public AppView directly to learn whose posts to check" }
+"whoami --account (-a) <VALUE>" = { usecase = "Choose a saved identity for this command", without = "The default account is used" }
+"whoami --json" = { usecase = "the imozuru research skills save search results as JSON lines for their sources", without = "scripts would have to parse the text meant for people" }
+"whoami --raw" = { usecase = "a script written against bsky 0.15.0 --json, which printed the server's own objects, keeps working by switching the flag", without = "those scripts would break on the new --json shape with no way to get the AppView's objects (cid, labels, embeds as sent) from bsky" }
+"whoami --service <VALUE>" = { usecase = "Choose the AT Protocol service for account operations", without = "The default service is used" }
 
 [msky]
-"search --cursor" = { usecase = "resume the previous search page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
-"author --cursor" = { usecase = "resume the previous author page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
-"timeline --cursor" = { usecase = "resume the previous timeline page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
-"notifications --cursor" = { usecase = "resume the previous notifications page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
-"followers --cursor" = { usecase = "resume the previous followers page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
-"follows --cursor" = { usecase = "resume the previous follows page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
-
-"--account (-a)" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
-"post --to" = { usecase = "send a specified-visibility note, reply or quote to named Misskey accounts", without = "the client cannot populate visibleUserIds, so a specified note cannot reach its intended recipients" }
-"--host" = { usecase = "", without = "" }
+"--account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"--host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
 "--json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "accounts" = { usecase = "", without = "" }
-"accounts --use" = { usecase = "", without = "" }
+"accounts --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"accounts --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"accounts --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"accounts --use <VALUE>" = { usecase = "Choose the default saved account", without = "Later commands retain the old default" }
 "author" = { usecase = "debimate's scripts/msky_announce.py reads its own notes to skip an article already announced", without = "articles would be announced twice" }
+"author --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"author --cursor <VALUE>" = { usecase = "resume the previous author page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
 "author --download" = { usecase = "", without = "" }
-"author --filter" = { usecase = "debimate's scripts/msky_announce.py leaves replies out (`--filter no-replies`)", without = "replies would be read too, and a reply quoting the URL would stop an announcement" }
-"author --limit (-n)" = { usecase = "debimate's scripts/msky_announce.py reads as many notes back as it needs", without = "the check for an article already posted would see only one page" }
-"author --output (-o)" = { usecase = "", without = "" }
+"author --filter <VALUE>" = { usecase = "debimate's scripts/msky_announce.py leaves replies out (`--filter no-replies`)", without = "replies would be read too, and a reply quoting the URL would stop an announcement" }
+"author --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"author --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"author --limit (-n) <VALUE>" = { usecase = "debimate's scripts/msky_announce.py reads as many notes back as it needs", without = "the check for an article already posted would see only one page" }
+"author --output (-o) <VALUE>" = { usecase = "Choose the attachment download directory", without = "Files go to the default download directory" }
 "author --reposts" = { usecase = "", without = "" }
 "block" = { usecase = "", without = "" }
+"block --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"block --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"block --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "blocks" = { usecase = "", without = "" }
-"blocks --limit (-n)" = { usecase = "", without = "" }
+"blocks --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"blocks --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"blocks --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"blocks --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "chat" = { usecase = "", without = "" }
-"chat --limit (-n)" = { usecase = "", without = "" }
+"chat --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"chat --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"chat --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"chat --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "delete" = { usecase = "", without = "" }
+"delete --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"delete --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"delete --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "download" = { usecase = "", without = "" }
-"download --output (-o)" = { usecase = "", without = "" }
+"download --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"download --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"download --info" = { usecase = "Archive the attachment owner text and source beside media", without = "Metadata must be retrieved separately" }
+"download --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"download --output (-o) <VALUE>" = { usecase = "Choose the attachment download directory", without = "Files go to the default download directory" }
 "follow" = { usecase = "", without = "" }
+"follow --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"follow --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"follow --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "followers" = { usecase = "", without = "" }
-"followers --limit (-n)" = { usecase = "", without = "" }
+"followers --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"followers --cursor <VALUE>" = { usecase = "resume the previous followers page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"followers --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"followers --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"followers --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "followers --pending" = { usecase = "", without = "" }
 "follows" = { usecase = "", without = "" }
-"follows --limit (-n)" = { usecase = "", without = "" }
+"follows --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"follows --cursor <VALUE>" = { usecase = "resume the previous follows page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"follows --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"follows --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"follows --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "follows --pending" = { usecase = "", without = "" }
 "like" = { usecase = "", without = "" }
-"like --reaction" = { usecase = "", without = "" }
+"like --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"like --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"like --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"like --reaction <VALUE>" = { usecase = "Choose the reaction to publish", without = "The default reaction is published" }
 "like [hidden alias react]" = { usecase = "", without = "" }
 "login" = { usecase = "", without = "" }
-"login --timeout" = { usecase = "", without = "" }
+"login --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"login --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"login --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"login --timeout <VALUE>" = { usecase = "Choose how long browser authorization waits", without = "The fixed authorization timeout is used" }
 "logout" = { usecase = "", without = "" }
+"logout --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
 "logout --all" = { usecase = "", without = "" }
+"logout --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"logout --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "mute" = { usecase = "", without = "" }
+"mute --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"mute --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"mute --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "mutes" = { usecase = "", without = "" }
-"mutes --limit (-n)" = { usecase = "", without = "" }
+"mutes --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"mutes --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"mutes --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"mutes --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "note" = { usecase = "", without = "" }
+"note --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"note --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"note --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "notifications" = { usecase = "", without = "" }
-"notifications --limit (-n)" = { usecase = "", without = "" }
+"notifications --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"notifications --cursor <VALUE>" = { usecase = "resume the previous notifications page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"notifications --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"notifications --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"notifications --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "post" = { usecase = "debimate's scripts/msky_announce.py posts each new article", without = "new articles would be announced by hand" }
-"post --alt" = { usecase = "", without = "" }
-"post --cw" = { usecase = "", without = "" }
+"post --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"post --alt <VALUE>" = { usecase = "Describe uploaded attachments for accessibility", without = "Attachments lack an accessible description" }
+"post --cw <VALUE>" = { usecase = "Warn readers before opening post content", without = "The post has no content warning" }
 "post --dry-run" = { usecase = "debimate's msky-announce workflow shows the note it would post without posting it (its dry_run input)", without = "the workflow could not be tried without posting" }
-"post --image" = { usecase = "", without = "" }
+"post --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"post --image <VALUE>" = { usecase = "Attach a local image to a post", without = "The post has no uploaded image" }
+"post --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "post --no-card" = { usecase = "", without = "" }
-"post --quote" = { usecase = "", without = "" }
-"post --reply" = { usecase = "", without = "" }
-"post --video" = { usecase = "", without = "" }
-"post --visibility" = { usecase = "", without = "" }
+"post --quote <VALUE>" = { usecase = "Link the post being quoted", without = "The quote has no protocol reference" }
+"post --reply <VALUE>" = { usecase = "Link the post being answered", without = "The post starts a new conversation" }
+"post --to <VALUE>" = { usecase = "send a specified-visibility note, reply or quote to named Misskey accounts", without = "the client cannot populate visibleUserIds, so a specified note cannot reach its intended recipients" }
+"post --video <VALUE>" = { usecase = "Attach a local video to a post", without = "The post has no uploaded video" }
+"post --visibility <VALUE>" = { usecase = "Choose the audience for a federated post", without = "The default audience is used" }
 "profile" = { usecase = "", without = "" }
+"profile --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"profile --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"profile --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "reactions" = { usecase = "", without = "" }
-"reactions --limit (-n)" = { usecase = "", without = "" }
+"reactions --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"reactions --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"reactions --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"reactions --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "reactions [hidden alias likes]" = { usecase = "", without = "" }
 "renotes" = { usecase = "", without = "" }
-"renotes --limit (-n)" = { usecase = "", without = "" }
+"renotes --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"renotes --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"renotes --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"renotes --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "renotes [hidden alias reposts]" = { usecase = "", without = "" }
 "report" = { usecase = "", without = "" }
-"report --comment" = { usecase = "", without = "" }
-"report --reason" = { usecase = "", without = "" }
+"report --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"report --comment <VALUE>" = { usecase = "Explain a report to moderators", without = "Moderators have no additional explanation" }
+"report --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"report --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"report --reason <VALUE>" = { usecase = "Choose the report reason", without = "The default report reason is used" }
 "report --yes (-y)" = { usecase = "", without = "" }
 "repost" = { usecase = "", without = "" }
+"repost --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"repost --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"repost --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "repost [hidden alias renote]" = { usecase = "", without = "" }
 "search" = { usecase = "", without = "" }
-"search --limit (-n)" = { usecase = "", without = "" }
+"search --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"search --cursor <VALUE>" = { usecase = "resume the previous search page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"search --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"search --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"search --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "servers" = { usecase = "", without = "" }
-"servers --limit (-n)" = { usecase = "", without = "" }
+"servers --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"servers --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"servers --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"servers --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "thread" = { usecase = "", without = "" }
+"thread --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"thread --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"thread --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"thread --limit (-n) <VALUE>" = { usecase = "Limit replies while retaining ancestors and the requested post", without = "A large thread cannot be bounded without losing context in a pipe" }
 "timeline" = { usecase = "", without = "" }
-"timeline --limit (-n)" = { usecase = "", without = "" }
+"timeline --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"timeline --cursor <VALUE>" = { usecase = "resume the previous timeline page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
+"timeline --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"timeline --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
+"timeline --limit (-n) <VALUE>" = { usecase = "Bound the results of this read", without = "The reader cannot choose the result count" }
 "timeline --reposts" = { usecase = "", without = "" }
 "unblock" = { usecase = "", without = "" }
+"unblock --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unblock --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"unblock --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "unfollow" = { usecase = "", without = "" }
+"unfollow --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unfollow --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"unfollow --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "unlike" = { usecase = "", without = "" }
+"unlike --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unlike --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"unlike --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "unlike [hidden alias unreact]" = { usecase = "", without = "" }
 "unmute" = { usecase = "", without = "" }
+"unmute --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unmute --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"unmute --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "unrepost" = { usecase = "", without = "" }
+"unrepost --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unrepost --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"unrepost --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 "unrepost [hidden alias unrenote]" = { usecase = "", without = "" }
 "whoami" = { usecase = "debimate's scripts/msky_announce.py reads its own account to look for notes it already posted", without = "the script could not tell whose notes to check, and would post an article twice" }
+"whoami --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"whoami --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
+"whoami --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }
 
 [mstdn]
-"author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"list --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"list --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
-"notifications --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"search --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"search --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
-"timeline --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"timeline --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
-"download --info" = { usecase = "Keep author, source and text beside saved media", without = "Downloaded files have no post metadata sidecar" }
-"author --info" = { usecase = "Archive post metadata while downloading an author feed", without = "Author downloads save media only" }
-"--show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
-"--account (-a)" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
-"--host" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"--account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"--host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
 "--json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"--show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "accounts" = { usecase = "inspect saved logins before switching a working session", without = "the user must inspect credential files to identify saved accounts" }
-"accounts --use" = { usecase = "make one saved server account the default", without = "each invocation needs an explicit server" }
+"accounts --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"accounts --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"accounts --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"accounts --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
+"accounts --use <VALUE>" = { usecase = "make one saved server account the default", without = "each invocation needs an explicit server" }
 "author" = { usecase = "read an account's posts or archive its attached files", without = "the account timeline must be read in a browser" }
+"author --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"author --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
 "author --download" = { usecase = "archive the attachments of an account timeline", without = "each post must be downloaded separately" }
-"author --filter" = { usecase = "restrict account posts to media, videos, threads or posts without replies", without = "the caller must filter a larger result set" }
-"author --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
-"author --output (-o)" = { usecase = "save attachments into a specific project folder", without = "files go to the default download folder" }
+"author --filter <VALUE>" = { usecase = "restrict account posts to media, videos, threads or posts without replies", without = "the caller must filter a larger result set" }
+"author --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"author --info" = { usecase = "Archive post metadata while downloading an author feed", without = "Author downloads save media only" }
+"author --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"author --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"author --output (-o) <VALUE>" = { usecase = "save attachments into a specific project folder", without = "files go to the default download folder" }
 "author --reposts" = { usecase = "include boosts while reading a timeline or author", without = "boosts are omitted" }
+"author --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "block" = { usecase = "prevent an account interacting with the logged-in account", without = "the user must open moderation controls in the web client" }
+"block --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"block --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"block --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"block --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "blocks" = { usecase = "audit the accounts currently blocked", without = "the block list cannot be inspected from a terminal" }
-"blocks --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"blocks --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"blocks --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"blocks --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"blocks --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"blocks --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "bookmark" = { usecase = "save a post for later reading without notifying its author", without = "the user must bookmark it in the web client" }
+"bookmark --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"bookmark --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"bookmark --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"bookmark --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "bookmarks" = { usecase = "retrieve saved reading material for a terminal reading session", without = "bookmarked posts must be found in the web client" }
-"bookmarks --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"bookmarks --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"bookmarks --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"bookmarks --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"bookmarks --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"bookmarks --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "chat" = { usecase = "list direct conversations, read history with an account, or send a direct post", without = "direct conversations require opening the full-screen or web client" }
-"chat --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"chat --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"chat --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"chat --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"chat --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"chat --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "delete" = { usecase = "remove an accidental post by its local status ID", without = "the user must locate it in the full-screen or web client" }
+"delete --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"delete --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"delete --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"delete --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "download" = { usecase = "save a post's original attachments without overwriting existing files", without = "each attachment must be downloaded manually" }
-"download --output (-o)" = { usecase = "save attachments into a specific project folder", without = "files go to the default download folder" }
+"download --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"download --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"download --info" = { usecase = "Keep author, source and text beside saved media", without = "Downloaded files have no post metadata sidecar" }
+"download --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"download --output (-o) <VALUE>" = { usecase = "save attachments into a specific project folder", without = "files go to the default download folder" }
+"download --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "favourites" = { usecase = "revisit posts previously favourited by the current account", without = "favourite history requires the web client" }
-"favourites --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"favourites --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"favourites --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"favourites --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"favourites --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"favourites --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "follow" = { usecase = "subscribe to an account from a terminal workflow", without = "the user must open its profile in another interface" }
+"follow --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"follow --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"follow --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"follow --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "followers" = { usecase = "inspect followers or incoming requests awaiting approval", without = "followers and pending requests require the web client" }
-"followers --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"followers --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"followers --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"followers --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"followers --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
 "followers --pending" = { usecase = "review incoming follow requests before using the web client to approve them", without = "only established followers are listed" }
+"followers --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "follows" = { usecase = "inspect the accounts followed by an account", without = "the following list requires the web client" }
-"follows --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"follows --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"follows --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"follows --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"follows --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"follows --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "follows [alias following]" = { usecase = "inspect the accounts followed by an account using the familiar alternative command name", without = "the following list requires the web client" }
 "like" = { usecase = "favourite a post found by a command", without = "the user must find that post again in another interface" }
+"like --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"like --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"like --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"like --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "like [alias favourite]" = { usecase = "favourite a post found by a command using the familiar alternative command name", without = "the user must find that post again in another interface" }
 "likes" = { usecase = "inspect the accounts that favourited a post", without = "the favourite count cannot be explored from the terminal" }
-"likes --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"likes --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"likes --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"likes --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"likes --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"likes --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "list" = { usecase = "read a curated Mastodon list timeline", without = "the list is accessible only through a saved TUI column or web client" }
-"list --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"list --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"list --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"list --exclude-author <VALUE>" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"list --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"list --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"list --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"list --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "lists" = { usecase = "discover IDs and names of the current account's Mastodon lists", without = "the user must obtain list IDs elsewhere" }
-"lists --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"lists --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"lists --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"lists --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"lists --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"lists --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "login" = { usecase = "authorize the terminal client using browser OAuth without sharing a password", without = "authenticated commands cannot use a saved session" }
+"login --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"login --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"login --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
 "login --oob" = { usecase = "authorize using a browser on another machine and paste its code", without = "OAuth requires a local browser callback" }
-"login --timeout" = { usecase = "bound the wait for browser authorization", without = "login waits for its default timeout" }
+"login --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
+"login --timeout <VALUE>" = { usecase = "bound the wait for browser authorization", without = "login waits for its default timeout" }
 "logout" = { usecase = "remove locally saved credentials for an account", without = "the user must delete credential files manually" }
+"logout --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
 "logout --all" = { usecase = "remove every locally saved login", without = "logout removes only the selected account" }
+"logout --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"logout --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"logout --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "mute" = { usecase = "hide unwanted account activity in the logged-in account's timelines", without = "the user must open moderation controls elsewhere" }
+"mute --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"mute --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"mute --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"mute --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "mutes" = { usecase = "audit muted accounts before deciding whether to unmute", without = "the mute list requires the web client" }
-"mutes --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"mutes --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"mutes --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"mutes --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"mutes --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"mutes --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "notifications" = { usecase = "read incoming interactions in a terminal script", without = "notifications require a full-screen or web client" }
-"notifications --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"notifications --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"notifications --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"notifications --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"notifications --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"notifications --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
 "notifications --seen" = { usecase = "synchronize the newest displayed notification as read across clients", without = "reading notifications leaves the server marker unchanged" }
+"notifications --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "notifications [alias notif]" = { usecase = "read incoming interactions in a terminal script using the familiar alternative command name", without = "notifications require a full-screen or web client" }
 "post" = { usecase = "publish text and media from a terminal workflow", without = "publication requires another interface" }
-"post --alt" = { usecase = "describe attached media for readers using assistive technology", without = "the attachment has no supplied description" }
-"post --cw" = { usecase = "hide sensitive post text behind a content warning", without = "the text is shown without that warning" }
+"post --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"post --alt <VALUE>" = { usecase = "describe attached media for readers using assistive technology", without = "the attachment has no supplied description" }
+"post --cw <VALUE>" = { usecase = "hide sensitive post text behind a content warning", without = "the text is shown without that warning" }
 "post --dry-run" = { usecase = "inspect a proposed post before any upload or publication", without = "the command publishes when validation succeeds" }
-"post --image" = { usecase = "attach a picture to a post", without = "the post contains only its text" }
-"post --quote" = { usecase = "comment on another post using Mastodon 4.5 quotes", without = "the post cannot identify the quoted status" }
-"post --reply" = { usecase = "continue an existing discussion under a specific post", without = "the post starts a new discussion" }
+"post --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"post --image <VALUE>" = { usecase = "attach a picture to a post", without = "the post contains only its text" }
+"post --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"post --quote <VALUE>" = { usecase = "comment on another post using Mastodon 4.5 quotes", without = "the post cannot identify the quoted status" }
+"post --reply <VALUE>" = { usecase = "continue an existing discussion under a specific post", without = "the post starts a new discussion" }
 "post --sensitive" = { usecase = "mark attached media as sensitive", without = "media is not explicitly marked sensitive" }
-"post --video" = { usecase = "attach a video to a post", without = "video cannot be included" }
-"post --visibility" = { usecase = "choose who may see a post including direct recipients", without = "the post is public" }
+"post --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
+"post --video <VALUE>" = { usecase = "attach a video to a post", without = "video cannot be included" }
+"post --visibility <VALUE>" = { usecase = "choose who may see a post including direct recipients", without = "the post is public" }
 "profile" = { usecase = "inspect an account biography and counts", without = "the account profile must be opened elsewhere" }
+"profile --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"profile --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"profile --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"profile --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "report" = { usecase = "send an explicitly confirmed report to the current server's moderators", without = "moderation reports require the web client" }
-"report --comment" = { usecase = "give moderators context beyond the report reason", without = "the report contains only its reason" }
-"report --reason" = { usecase = "classify a report using Mastodon spam, violation or other categories", without = "a report cannot communicate its selected reason" }
+"report --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"report --comment <VALUE>" = { usecase = "give moderators context beyond the report reason", without = "the report contains only its reason" }
+"report --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"report --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"report --reason <VALUE>" = { usecase = "classify a report using Mastodon spam, violation or other categories", without = "a report cannot communicate its selected reason" }
+"report --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "report --yes (-y)" = { usecase = "explicitly confirm a report in an unattended script", without = "the command requires interactive confirmation and otherwise sends nothing" }
 "repost" = { usecase = "boost a post for the current account's followers", without = "the user must boost from another interface" }
+"repost --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"repost --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"repost --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"repost --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "repost [alias boost]" = { usecase = "boost a post for the current account's followers using the familiar alternative command name", without = "the user must boost from another interface" }
 "reposts" = { usecase = "inspect the accounts that boosted a post", without = "the boost count cannot be explored from the terminal" }
-"reposts --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"reposts --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"reposts --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"reposts --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"reposts --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"reposts --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "search" = { usecase = "find posts, hashtags, or accounts on the selected Mastodon server", without = "discovery requires the web client" }
+"search --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
 "search --accounts" = { usecase = "find user accounts instead of post text", without = "search returns statuses or hashtag results" }
-"search --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"search --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"search --exclude-author <VALUE>" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"search --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"search --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"search --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"search --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "status" = { usecase = "read a single post by ID or URL", without = "scripts must fetch a whole timeline to find it" }
+"status --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"status --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"status --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"status --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "status [hidden alias note]" = { usecase = "read a single post by ID or URL using the familiar alternative command name", without = "scripts must fetch a whole timeline to find it" }
 "thread" = { usecase = "read the ancestors and replies of a selected post", without = "the discussion must be followed manually in another interface" }
+"thread --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"thread --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"thread --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"thread --limit (-n) <VALUE>" = { usecase = "Limit replies while retaining ancestors and the requested post", without = "A large thread cannot be bounded without losing context in a pipe" }
+"thread --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "timeline" = { usecase = "read home, local or federated posts in a script", without = "timeline reading requires the full-screen or web client" }
-"timeline --limit (-n)" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
+"timeline --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"timeline --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"timeline --exclude-author <VALUE>" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"timeline --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"timeline --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"timeline --limit (-n) <VALUE>" = { usecase = "bound the number of results read and printed", without = "the command uses its default result limit" }
 "timeline --reposts" = { usecase = "include boosts while reading a timeline or author", without = "boosts are omitted" }
+"timeline --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "timeline [alias tl]" = { usecase = "read home, local or federated posts in a script using the familiar alternative command name", without = "timeline reading requires the full-screen or web client" }
 "unblock" = { usecase = "undo an earlier block action from the terminal", without = "taking back block requires another interface" }
+"unblock --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unblock --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"unblock --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"unblock --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "unbookmark" = { usecase = "undo an earlier bookmark action from the terminal", without = "taking back bookmark requires another interface" }
+"unbookmark --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unbookmark --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"unbookmark --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"unbookmark --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "unfollow" = { usecase = "undo an earlier follow action from the terminal", without = "taking back follow requires another interface" }
+"unfollow --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unfollow --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"unfollow --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"unfollow --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "unlike" = { usecase = "undo an earlier like action from the terminal", without = "taking back like requires another interface" }
+"unlike --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unlike --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"unlike --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"unlike --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "unlike [alias unfavourite]" = { usecase = "undo an earlier like action from the terminal using the familiar alternative command name", without = "taking back like requires another interface" }
 "unmute" = { usecase = "undo an earlier mute action from the terminal", without = "taking back mute requires another interface" }
+"unmute --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unmute --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"unmute --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"unmute --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "unrepost" = { usecase = "undo an earlier repost action from the terminal", without = "taking back repost requires another interface" }
+"unrepost --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"unrepost --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"unrepost --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"unrepost --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 "unrepost [alias unboost]" = { usecase = "undo an earlier repost action from the terminal using the familiar alternative command name", without = "taking back repost requires another interface" }
 "whoami" = { usecase = "check which account the selected credentials belong to", without = "scripts cannot verify the posting identity before acting" }
+"whoami --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"whoami --host <VALUE>" = { usecase = "select the server explicitly for an account or local test server", without = "commands use the current account server or the default server" }
+"whoami --json" = { usecase = "consume command output in scripts as shared JSON Lines", without = "scripts must parse display text" }
+"whoami --show-filtered" = { usecase = "Explicitly include hidden Mastodon posts in command output", without = "A user could not inspect a hidden post or export it with JSON" }
 
 [nstr]
-"--relay" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
-
-"author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"search --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"search --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
-"timeline --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
-"timeline --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
-"download --info" = { usecase = "Keep author, source and text beside saved media", without = "Downloaded files have no post metadata sidecar" }
-"search" = { usecase = "find hashtagged notes on normal relays and search text on explicitly configured relays advertising NIP-50", without = "relay capability differences cannot be reported to a caller searching for notes" }
-"search --limit (-n)" = { usecase = "bound search results and page through the local relay catalog", without = "search cannot request the seeded catalog count or a bounded result set" }
+"--account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
 "--json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
-"whoami" = { usecase = "check the configured public identity and its latest profile before posting", without = "the user would need another Nostr client to verify the posting identity" }
-"timeline" = { usecase = "read the account's own notes and the authors in its current contact list from configured relays", without = "the home timeline would need a separate Nostr client" }
-"timeline --limit (-n)" = { usecase = "read a chosen number of unique home timeline notes, including beyond one relay page", without = "a script would be limited to the default twenty notes" }
-"notifications" = { usecase = "collect mentions and replies tagging the configured public key", without = "the user would need another client to find conversations involving the account" }
-"notifications --limit (-n)" = { usecase = "bound a notification check or inspect more than twenty mentions and replies", without = "every notification check would use the fixed default" }
-"post" = { usecase = "publish an announcement as a signed kind-1 note using the user-provided key file", without = "announcements would have to be posted through another client" }
-
-"--account (-a)" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"--relay <VALUE>" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
 "accounts" = { usecase = "inspect saved identities and choose the default configuration", without = "account selection would require manual file editing" }
-"accounts --use" = { usecase = "inspect saved identities and choose the default configuration with an explicitly chosen use value", without = "account selection would require manual file editing" }
+"accounts --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"accounts --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"accounts --use <VALUE>" = { usecase = "inspect saved identities and choose the default configuration with an explicitly chosen use value", without = "account selection would require manual file editing" }
 "author" = { usecase = "read an author’s notes and reposts", without = "each note would have to be found in a timeline" }
-"author --limit (-n)" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
+"author --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"author --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"author --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"author --limit (-n) <VALUE>" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
+"author --relay <VALUE>" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
 "chat" = { usecase = "read or send private NIP-17 messages through published inbox relays", without = "private conversations would require another client" }
-"chat --limit (-n)" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
+"chat --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"chat --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"chat --limit (-n) <VALUE>" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
 "delete" = { usecase = "request deletion of an accidentally published event owned by the account", without = "the terminal could publish but could not request deletion" }
+"delete --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"delete --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "delete --yes (-y)" = { usecase = "confirm the operation from a noninteractive script", without = "scripts would have to supply interactive input" }
 "dm-relays" = { usecase = "publish configured inbox relays for NIP-17 senders", without = "other clients could not discover this account’s inbox" }
+"dm-relays --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"dm-relays --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "download" = { usecase = "save attached files locally without overwriting existing files", without = "users would have to parse URLs and run a downloader" }
-"download --output (-o)" = { usecase = "save attached files locally without overwriting existing files with an explicitly chosen output value", without = "users would have to parse URLs and run a downloader" }
+"download --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"download --info" = { usecase = "Keep author, source and text beside saved media", without = "Downloaded files have no post metadata sidecar" }
+"download --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"download --output (-o) <VALUE>" = { usecase = "save attached files locally without overwriting existing files with an explicitly chosen output value", without = "users would have to parse URLs and run a downloader" }
+"download --relay <VALUE>" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
 "follow" = { usecase = "add a contact while preserving unrelated contact tags", without = "the whole contact list would need reconstruction elsewhere" }
+"follow --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"follow --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "followers" = { usecase = "inspect followers observed on configured relays", without = "reverse kind-3 filters would have to be written manually" }
-"followers --limit (-n)" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
+"followers --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"followers --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"followers --limit (-n) <VALUE>" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
 "follows" = { usecase = "inspect the latest public contact list", without = "users would have to decode kind-3 tags manually" }
+"follows --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"follows --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "like" = { usecase = "react with text or a NIP-30 custom emoji", without = "reactions would require another client" }
-"like --reaction" = { usecase = "react with text or a NIP-30 custom emoji with an explicitly chosen reaction value", without = "reactions would require another client" }
+"like --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"like --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"like --reaction <VALUE>" = { usecase = "react with text or a NIP-30 custom emoji with an explicitly chosen reaction value", without = "reactions would require another client" }
 "likes" = { usecase = "inspect reaction events for a note", without = "users would need a separate relay query tool" }
-"likes --limit (-n)" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
+"likes --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"likes --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"likes --limit (-n) <VALUE>" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
 "login" = { usecase = "save a configuration naming a public identity and its signer", without = "every account file would need manual creation" }
-"login --bunker" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen bunker value", without = "every account file would need manual creation" }
-"login --key-file" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen key-file value", without = "every account file would need manual creation" }
-"login --public-key" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen public-key value", without = "every account file would need manual creation" }
+"login --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"login --bunker <VALUE>" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen bunker value", without = "every account file would need manual creation" }
+"login --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"login --key-file <VALUE>" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen key-file value", without = "every account file would need manual creation" }
+"login --public-key <VALUE>" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen public-key value", without = "every account file would need manual creation" }
+"login --relay <VALUE>" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
 "logout" = { usecase = "remove a saved configuration while retaining its key file", without = "unused identities would remain in the account selector" }
+"logout --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"logout --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "logout --yes (-y)" = { usecase = "confirm the operation from a noninteractive script", without = "scripts would have to supply interactive input" }
 "mute" = { usecase = "add an account to the public NIP-51 mute list", without = "the list would need to be edited in another client" }
+"mute --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"mute --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "mute [hidden alias block]" = { usecase = "add an account to the public NIP-51 mute list", without = "the list would need to be edited in another client" }
 "mutes" = { usecase = "inspect the public portion of the account’s mute list", without = "users would have to decode raw kind-10000 events" }
+"mutes --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"mutes --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "mutes [hidden alias blocks]" = { usecase = "inspect the public portion of the account’s mute list", without = "users would have to decode raw kind-10000 events" }
 "note" = { usecase = "inspect an event directly by its identifier", without = "the event would have to be located in a timeline" }
+"note --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"note --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"note --relay <VALUE>" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
+"notifications" = { usecase = "collect mentions and replies tagging the configured public key", without = "the user would need another client to find conversations involving the account" }
+"notifications --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"notifications --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"notifications --limit (-n) <VALUE>" = { usecase = "bound a notification check or inspect more than twenty mentions and replies", without = "every notification check would use the fixed default" }
 "notifications --seen" = { usecase = "mark returned notification IDs read locally for the current account", without = "CLI reads could not update the local unread state" }
 "notifications [hidden alias notif]" = { usecase = "inspect mentions and other events involving the account", without = "notification checks would require another client" }
-"post --alt" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen alt value", without = "scripts would need to construct the event tags themselves" }
-"post --cw" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen cw value", without = "scripts would need to construct the event tags themselves" }
+"post" = { usecase = "publish an announcement as a signed kind-1 note using the user-provided key file", without = "announcements would have to be posted through another client" }
+"post --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"post --alt <VALUE>" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen alt value", without = "scripts would need to construct the event tags themselves" }
+"post --cw <VALUE>" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen cw value", without = "scripts would need to construct the event tags themselves" }
 "post --dry-run" = { usecase = "inspect a post plan without signing, uploading or contacting relays", without = "the plan could not be reviewed before external effects" }
-"post --image" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen image value", without = "scripts would need to construct the event tags themselves" }
-"post --quote" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen quote value", without = "scripts would need to construct the event tags themselves" }
-"post --reply" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen reply value", without = "scripts would need to construct the event tags themselves" }
-"post --video" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen video value", without = "scripts would need to construct the event tags themselves" }
+"post --image <VALUE>" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen image value", without = "scripts would need to construct the event tags themselves" }
+"post --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"post --quote <VALUE>" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen quote value", without = "scripts would need to construct the event tags themselves" }
+"post --reply <VALUE>" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen reply value", without = "scripts would need to construct the event tags themselves" }
+"post --video <VALUE>" = { usecase = "publish stdin text, replies, quotes, warnings or stripped attachments with an explicitly chosen video value", without = "scripts would need to construct the event tags themselves" }
 "profile" = { usecase = "read metadata by a public account identifier", without = "only the configured account’s metadata would be accessible" }
+"profile --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"profile --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "profile-update" = { usecase = "merge profile fields while preserving unknown metadata", without = "users could lose fields managed by another client" }
+"profile-update --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"profile-update --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "report" = { usecase = "publish a reasoned NIP-56 report after confirmation", without = "public reports would require another client" }
-"report --comment" = { usecase = "publish a reasoned NIP-56 report after confirmation with an explicitly chosen comment value", without = "public reports would require another client" }
-"report --reason" = { usecase = "publish a reasoned NIP-56 report after confirmation with an explicitly chosen reason value", without = "public reports would require another client" }
+"report --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"report --comment <VALUE>" = { usecase = "publish a reasoned NIP-56 report after confirmation with an explicitly chosen comment value", without = "public reports would require another client" }
+"report --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"report --reason <VALUE>" = { usecase = "publish a reasoned NIP-56 report after confirmation with an explicitly chosen reason value", without = "public reports would require another client" }
 "report --yes (-y)" = { usecase = "confirm the operation from a noninteractive script", without = "scripts would have to supply interactive input" }
 "repost" = { usecase = "share a verified note with an explicit relay hint", without = "users could not publish an interoperable repost" }
+"repost --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"repost --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "reposts" = { usecase = "inspect repost events observed for a note", without = "repost discovery would require manual filters" }
-"reposts --limit (-n)" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
+"reposts --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"reposts --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"reposts --limit (-n) <VALUE>" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
+"search" = { usecase = "find hashtagged notes on normal relays and search text on explicitly configured relays advertising NIP-50", without = "relay capability differences cannot be reported to a caller searching for notes" }
+"search --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"search --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"search --exclude-author <VALUE>" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"search --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"search --limit (-n) <VALUE>" = { usecase = "bound search results and page through the local relay catalog", without = "search cannot request the seeded catalog count or a bounded result set" }
+"search --relay <VALUE>" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
 "thread" = { usecase = "inspect a note’s ancestors and replies", without = "conversation context would require manual event lookups" }
-"thread --limit (-n)" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
+"thread --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"thread --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"thread --limit (-n) <VALUE>" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
+"thread --relay <VALUE>" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
+"timeline" = { usecase = "read the account's own notes and the authors in its current contact list from configured relays", without = "the home timeline would need a separate Nostr client" }
+"timeline --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"timeline --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
+"timeline --exclude-author <VALUE>" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
+"timeline --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"timeline --limit (-n) <VALUE>" = { usecase = "read a chosen number of unique home timeline notes, including beyond one relay page", without = "a script would be limited to the default twenty notes" }
 "timeline [hidden alias tl]" = { usecase = "use the familiar short spelling for the command", without = "the full command spelling would be required" }
 "unfollow" = { usecase = "remove a contact without losing unrelated contact metadata", without = "users would have to rebuild the contact list manually" }
+"unfollow --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"unfollow --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "unlike" = { usecase = "request deletion of the account’s reactions", without = "reactions could be sent but not taken back" }
+"unlike --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"unlike --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "unmute" = { usecase = "remove a public key from the mute list", without = "undoing a mute would require another client" }
+"unmute --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"unmute --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "unmute [hidden alias unblock]" = { usecase = "remove a public key from the mute list", without = "undoing a mute would require another client" }
 "unrepost" = { usecase = "request deletion of the account’s repost events", without = "reposts could not be taken back" }
+"unrepost --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"unrepost --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "upload" = { usecase = "upload metadata-stripped media and obtain its imeta tag", without = "attachments would require an external uploader" }
-"upload --alt" = { usecase = "upload metadata-stripped media and obtain its imeta tag with an explicitly chosen alt value", without = "attachments would require an external uploader" }
+"upload --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"upload --alt <VALUE>" = { usecase = "upload metadata-stripped media and obtain its imeta tag with an explicitly chosen alt value", without = "attachments would require an external uploader" }
+"upload --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
+"whoami" = { usecase = "check the configured public identity and its latest profile before posting", without = "the user would need another Nostr client to verify the posting identity" }
+"whoami --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"whoami --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
