@@ -161,11 +161,10 @@ fn account_output_carries_nip05_and_text_shows_it() {
     let account = output::account(&event.pubkey, Some(&event)).unwrap();
     assert_eq!(account["nip05"], "alice@example.com");
     assert_eq!(account["name"], "Alice");
-    let text = output::text(&account);
-    assert!(text.contains("alice@example.com\n"), "{text}");
-    assert!(
-        text.starts_with(account["npub"].as_str().unwrap()),
-        "{text}"
+    let npub = account["npub"].as_str().unwrap();
+    assert_eq!(
+        output::text(&account),
+        format!("{npub}\nAlice\nalice@example.com\nfirst\nsecond\n")
     );
     let bare = output::account(&event.pubkey, None).unwrap();
     assert!(bare["nip05"].is_null());
