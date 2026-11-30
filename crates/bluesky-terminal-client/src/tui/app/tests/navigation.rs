@@ -597,7 +597,9 @@ fn a_failed_profile_reload_does_not_supersede_its_next_page() {
     let reload = app.handle_key(key('R'));
     let reload = app.stamp(&reload[0]);
     app.handle_answer(reload, Event::Profile(Err(Error::api("unavailable"))));
-    app.handle_answer(
+    // The page is taken, and the selection still near its end asks for
+    // the next one at once.
+    let asked = app.handle_answer(
         more,
         Event::More {
             feed: Feed::Author("did:plc:alice".into()),
@@ -606,11 +608,6 @@ fn a_failed_profile_reload_does_not_supersede_its_next_page() {
         },
     );
     assert_eq!(app.profile.posts.items.len(), 60);
-    assert!(!app.profile.posts.more_pending);
-    let mut asked = Vec::new();
-    for _ in 0..40 {
-        asked.extend(app.handle_key(key('j')));
-    }
     assert!(
         matches!(&asked[..], [Job::More { cursor, .. }] if cursor == "c2"),
         "{asked:?}"
