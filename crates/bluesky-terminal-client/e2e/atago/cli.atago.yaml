@@ -1973,6 +1973,51 @@ scenarios:
       - assert:
           mock: { name: api, path: /watch/v1/v/seg0.ts, count: 1 }
 
+  # The card's picture and a linked picture or video are saved. The mock is
+  # on 127.0.0.1, the user's own network, so both are kept as links and
+  # never asked for; saving is covered by terminal-kit's media::linked tests.
+  - name: download of a post with only a link card keeps the card and its link as links
+    mock_servers:
+      - name: api
+        routes:
+          - method: GET
+            path: /xrpc/app.bsky.feed.getPosts
+            json:
+              posts:
+                - uri: at://did:plc:alice/app.bsky.feed.post/l1
+                  cid: cid-l1
+                  author: { did: did:plc:alice, handle: alice.test }
+                  record:
+                    text: "見て 👨‍👩‍👧"
+                    facets:
+                      - index: { byteStart: 0, byteEnd: 6 }
+                        features: [{ $type: app.bsky.richtext.facet#link, uri: "${api.url}/v.mp4" }]
+                  embed:
+                    $type: app.bsky.embed.external#view
+                    external: { uri: "${api.url}/page", title: "動画", description: "", thumb: "${api.url}/card.jpg" }
+          - { method: GET, path: /v.mp4, body_file: testdata/hls/v/seg0.ts, header: { Content-Type: video/mp4 } }
+          - { method: GET, path: /card.jpg, body_file: testdata/hls/v/seg0.ts, header: { Content-Type: image/jpeg } }
+    steps:
+      - *session
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/l1 -o out --info --json
+          env: *env
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            matches: '^\{"postId":"at://did:plc:alice/app\.bsky\.feed\.post/l1","reason":"local","type":"card","url":"http://127\.0\.0\.1:[0-9]+/card\.jpg"\}\n\{"postId":"at://did:plc:alice/app\.bsky\.feed\.post/l1","reason":"local","type":"link","url":"http://127\.0\.0\.1:[0-9]+/page"\}\n\{"postId":"at://did:plc:alice/app\.bsky\.feed\.post/l1","reason":"local","type":"link","url":"http://127\.0\.0\.1:[0-9]+/v\.mp4"\}\n$'
+      - assert:
+          file:
+            path: out/alice.test-l1.json
+            json:
+              - { path: "$.links", equals: ["${api.url}/page", "${api.url}/v.mp4"] }
+      - assert:
+          mock: { name: api, path: /v.mp4, count: 0 }
+      - assert:
+          mock: { name: api, path: /card.jpg, count: 0 }
+
   - name: download of a post without pictures or video is a usage error and writes nothing
     mock_servers:
       - name: api

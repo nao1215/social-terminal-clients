@@ -16,7 +16,7 @@ use crate::error::{Error, Result};
 /// Default and maximum CLI download limits in binary megabytes.
 pub(crate) const DEFAULT_MAX_SIZE_MB: u64 = 200;
 pub(crate) const MAX_SIZE_MB: u64 = 4096;
-const MB: u64 = 1024 * 1024;
+pub(crate) const MB: u64 = 1024 * 1024;
 
 /// How long the author's DID document may take.
 const DID_WITHIN: Duration = Duration::from_secs(5);
@@ -329,7 +329,7 @@ fn original(
 pub(crate) fn save_info(post: &Post, dir: &Path) -> Result<()> {
     let record = post.record();
     let value = serde_json::json!({"uri": post.uri, "url": format!("https://bsky.app/profile/{}/post/{}", post.author.did, post.uri.rsplit('/').next().unwrap_or("")),
-        "author": post.author.handle, "createdAt": record.created_at, "text": record.text});
+        "author": post.author.handle, "createdAt": record.created_at, "text": record.text, "links": post.links()});
     std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
     save_new(
         dir,

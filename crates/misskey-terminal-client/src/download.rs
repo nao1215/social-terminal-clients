@@ -3,19 +3,14 @@
 //! a numbered name, as the other clients do.
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use terminal_kit::download::{CopyError, FileError, SavedFile, save_download, save_file};
+pub(crate) use terminal_kit::download::MAX_DOWNLOAD_BYTES;
+use terminal_kit::download::{
+    CopyError, DOWNLOAD_TIMEOUT, FileError, SavedFile, save_download, save_file,
+};
 
 use crate::api::types::DriveFile;
 use crate::error::{Error, Result};
-
-/// Largest file a download saves, as bsky's.
-pub(crate) const MAX_DOWNLOAD_BYTES: u64 = 200 * 1024 * 1024;
-
-/// How long one download may take: a video of 200 MB on a slow link takes
-/// minutes, where an API call gets 30 s.
-const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// Environment variable naming the folder downloads are saved in.
 pub(crate) const DOWNLOAD_DIR_ENV: &str = "MSKY_DOWNLOAD_DIR";
@@ -55,6 +50,21 @@ pub(crate) fn author(note: &crate::api::types::Note) -> String {
     }
 }
 
+/// The web links of `note` that Misskey's web client previews, in order:
+/// not a silent one, and not the address of the note it quotes.
+pub(crate) fn links(note: &crate::api::types::Note) -> Vec<String> {
+    let skip: Vec<&str> = note
+        .renote
+        .iter()
+        .flat_map(|q| [q.url.as_deref(), q.uri.as_deref()])
+        .flatten()
+        .collect();
+    crate::mfm::previewed(note.text.as_deref().unwrap_or(""), &skip)
+        .into_iter()
+        .filter(|u| is_web_address(u))
+        .collect()
+}
+
 /// Archive the attachment owner's metadata with the media collision policy.
 pub(crate) fn save_info(note: &crate::api::types::Note, origin: &str, dir: &Path) -> Result<()> {
     use std::io::Write;
@@ -65,6 +75,7 @@ pub(crate) fn save_info(note: &crate::api::types::Note, origin: &str, dir: &Path
         "author": author,
         "createdAt": note.created_at,
         "text": note.text,
+        "links": links(note),
     });
     let name = format!(
         "{}.json",

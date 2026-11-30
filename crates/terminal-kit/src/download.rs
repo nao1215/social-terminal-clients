@@ -3,6 +3,14 @@
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// Largest file a download saves unless the client lets the user choose.
+pub const MAX_DOWNLOAD_BYTES: u64 = 200 * 1024 * 1024;
+
+/// How long one download may take: a video of 200 MB on a slow link takes
+/// minutes, where an API call gets 30 s.
+pub const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// The operation that prevented a transfer from finishing.
 #[derive(Debug)]

@@ -76,7 +76,7 @@ nostr:note15xqucfx0e80vhpfg75da26hq60n6jh0sz0v89x2h44zn6agdg45ssqzfc8
 
 `thread POST -n N` (or `--limit N`) prints at most N replies in all four clients, with 20 as the default and a minimum of 1. Ancestors and the requested post are retained and do not count toward N. The server can return fewer replies, and each protocol has its own ancestry and depth bounds. The limit also applies to Bluesky's `--raw` reply tree.
 
-`download POST --info -o DIR` saves attachments and a JSON sidecar named `<author>-<post id>.json` in all four clients. The sidecar contains `uri`, `url`, `author`, `createdAt` and `text` for the attachment owner. Identical metadata reuses the existing file; different content gets a numbered filename. Misskey renotes and quoted attachments keep the original attachment owner's name and metadata.
+`download POST --info -o DIR` saves attachments and a JSON sidecar named `<author>-<post id>.json` in all four clients. The sidecar contains `uri`, `url`, `author`, `createdAt`, `text` and `links` for the attachment owner. Identical metadata reuses the existing file; different content gets a numbered filename. Misskey renotes and quoted attachments keep the original attachment owner's name and metadata.
 
 For Nostr, `nstr --relay URL note ID` and `nstr note ID --relay URL` read from the specified relay. This placement rule also applies to `search`, `author`, `thread` and `download`. Repeated overrides on both sides are combined in command-line order and replace saved or default reading relays. Other subcommands reject a top-level `--relay` with a usage error. To save login relays, put them after `login`. Without a subcommand, the override applies to the full-screen client.
 

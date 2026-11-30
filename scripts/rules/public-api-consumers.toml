@@ -330,3 +330,12 @@ reason = "HELP_KEYS is consumed by client help layouts through a parent module c
 items = [
   "terminal_kit::view::HELP_KEYS",
 ]
+
+[[exception]]
+reason = "Clients loop over the Outcome values save_post_links returns and call line or json on them; the lexical check cannot infer that element type. Debug is derived for test assertions."
+items = [
+  "terminal_kit::media::linked::Outcome",
+  "terminal_kit::media::linked::Outcome::fmt",
+  "terminal_kit::media::linked::Outcome::json",
+  "terminal_kit::media::linked::Outcome::line",
+]

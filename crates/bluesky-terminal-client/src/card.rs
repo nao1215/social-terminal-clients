@@ -7,9 +7,7 @@
 //! card without one. Posts are sent on the thread every write shares, so
 //! each request has a short time limit.
 
-use std::borrow::Cow;
 use std::io::Read;
-use std::net::{IpAddr, ToSocketAddrs};
 use std::time::Duration;
 
 use unicode_segmentation::UnicodeSegmentation;
@@ -18,6 +16,7 @@ use ureq::ResponseExt;
 use crate::api::facets::{self, Target};
 use crate::api::{Client, PostExternal};
 use crate::media::Prepared;
+use terminal_kit::media::linked::{is_local, request_uri};
 
 /// How long the page, and then its picture, may take.
 const TIMEOUT: Duration = Duration::from_secs(5);
@@ -159,27 +158,6 @@ fn utf8_start(bytes: &[u8]) -> Option<String> {
     }
 }
 
-/// `uri` as it goes on the request line. A link may hold text in any
-/// script (a Japanese page name), and the HTTP client sends it as raw UTF-8,
-/// which servers answer with 400; each byte outside printable ASCII, and
-/// the few printable ones an address may not hold, is percent-encoded. An
-/// escape already there stays as it is.
-fn request_uri(uri: &str) -> Cow<'_, str> {
-    let escaped = |b: u8| !b.is_ascii_graphic() || b"\"<>\\^`{|}".contains(&b);
-    if !uri.bytes().any(escaped) {
-        return Cow::Borrowed(uri);
-    }
-    let mut out = String::with_capacity(uri.len() * 3);
-    for b in uri.bytes() {
-        if escaped(b) {
-            out.push_str(&format!("%{b:02X}"));
-        } else {
-            out.push(char::from(b));
-        }
-    }
-    Cow::Owned(out)
-}
-
 /// Whether the page a link was read from is on the user's own network,
 /// given the link and the address it ended at after any redirect; `None`
 /// when the card must not be made from it.
@@ -196,51 +174,6 @@ fn reach(uri: &str, base: &str) -> Option<bool> {
 /// Whether text in `charset` reads as UTF-8: ASCII is a part of it.
 fn is_utf8(charset: &str) -> bool {
     matches!(charset, "utf-8" | "utf8" | "us-ascii" | "ascii")
-}
-
-/// Whether `url` names a host on this machine or its own network: a
-/// loopback, private, link-local or unspecified address, or a name that
-/// resolves to one.
-fn is_local(url: &str) -> bool {
-    let Ok(uri) = url.parse::<ureq::http::Uri>() else {
-        return false;
-    };
-    let Some(host) = uri.host() else {
-        return false;
-    };
-    let host = host.trim_start_matches('[').trim_end_matches(']');
-    if let Ok(ip) = host.parse::<IpAddr>() {
-        return is_local_ip(ip);
-    }
-    let port = uri.port_u16().unwrap_or(80);
-    (host, port)
-        .to_socket_addrs()
-        .is_ok_and(|mut addrs| addrs.any(|a| is_local_ip(a.ip())))
-}
-
-fn is_local_ip(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v4) => {
-            let [a, b, ..] = v4.octets();
-            v4.is_loopback()
-                || v4.is_private()
-                || v4.is_link_local()
-                || v4.is_unspecified()
-                || v4.is_broadcast()
-                // 100.64.0.0/10, shared by carriers and VPNs such as Tailscale.
-                || (a == 100 && (b & 0xc0) == 64)
-        }
-        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
-            Some(v4) => is_local_ip(IpAddr::V4(v4)),
-            None => {
-                let first = v6.segments()[0];
-                v6.is_loopback()
-                    || v6.is_unspecified()
-                    || (first & 0xfe00) == 0xfc00
-                    || (first & 0xffc0) == 0xfe80
-            }
-        },
-    }
 }
 
 /// The picture at `src`, shrunk for a card; not one a redirect took onto
@@ -313,36 +246,6 @@ mod tests {
         assert!(is_utf8("utf-8") && is_utf8("us-ascii") && !is_utf8("shift_jis"));
     }
 
-    // A page may make the card point at the user's own network; those
-    // addresses are known by number and by name.
-    #[test]
-    fn addresses_on_the_users_own_network_are_local() {
-        for url in [
-            "http://127.0.0.1:8080/a.png",
-            "http://10.0.0.1/a",
-            "http://192.168.11.60/a",
-            "http://172.16.0.1/a",
-            "http://169.254.169.254/latest",
-            "http://100.100.1.1/a",
-            "http://0.0.0.0/a",
-            "http://[::1]/a",
-            "http://[fd00::1]/a",
-            "http://[fe80::1]/a",
-            "http://[::ffff:192.168.0.1]/a",
-            "http://localhost/a",
-        ] {
-            assert!(is_local(url), "{url}");
-        }
-        for url in [
-            "https://8.8.8.8/a",
-            "https://[2001:4860:4860::8888]/a",
-            "https://100.128.0.1/a",
-            "not a url",
-        ] {
-            assert!(!is_local(url), "{url}");
-        }
-    }
-
     // A link to a page on the web that a redirect takes onto the user's
     // own network would publish that network's page in the card: it gives
     // none. A link the user wrote to their own network still gives one.
@@ -359,32 +262,6 @@ mod tests {
         #[case] want: Option<bool>,
     ) {
         assert_eq!(reach(uri, base), want);
-    }
-
-    // A link as people write it may hold text in any script; the request
-    // line holds only ASCII, and a server answers raw UTF-8 there with 400.
-    #[rstest::rstest]
-    #[case("https://debimate.jp/notes/x/", "https://debimate.jp/notes/x/")]
-    #[case(
-        "https://debimate.jp/post/ja/2026-11-17-golangアプリ層/",
-        "https://debimate.jp/post/ja/2026-11-17-golang%E3%82%A2%E3%83%97%E3%83%AA%E5%B1%A4/"
-    )]
-    #[case(
-        "https://a.test/%E3%82%A2?q=日本#見出し",
-        "https://a.test/%E3%82%A2?q=%E6%97%A5%E6%9C%AC#%E8%A6%8B%E5%87%BA%E3%81%97"
-    )]
-    #[case(
-        "https://a.test/👨‍👩‍👧‍👦",
-        "https://a.test/%F0%9F%91%A8%E2%80%8D%F0%9F%91%A9%E2%80%8D%F0%9F%91%A7%E2%80%8D%F0%9F%91%A6"
-    )]
-    #[case(
-        "https://a.test/a|b{c}^d`e\\f\"g<h>",
-        "https://a.test/a%7Cb%7Bc%7D%5Ed%60e%5Cf%22g%3Ch%3E"
-    )]
-    #[case("https://a.test/(a)?b=c&d=e", "https://a.test/(a)?b=c&d=e")]
-    fn a_link_is_requested_with_its_text_percent_encoded(#[case] link: &str, #[case] want: &str) {
-        assert_eq!(request_uri(link), want);
-        assert!(want.parse::<ureq::http::Uri>().is_ok(), "{want}");
     }
 
     /// A server on loopback that answers like a strict one: 400 to a request

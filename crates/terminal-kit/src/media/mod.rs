@@ -20,6 +20,7 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
+pub mod linked;
 pub mod metadata;
 pub mod transfer;
 

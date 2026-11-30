@@ -2,19 +2,12 @@
 //! much. Identical files are reused; different bytes get numbered names.
 
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
-use terminal_kit::download::{CopyError, FileError, SavedFile, save_download};
+pub(crate) use terminal_kit::download::MAX_DOWNLOAD_BYTES;
+use terminal_kit::download::{CopyError, DOWNLOAD_TIMEOUT, FileError, SavedFile, save_download};
 
 use crate::api::types::Media;
 use crate::error::{Error, Result};
-
-/// Largest file a download saves, as bsky's and msky's.
-pub(crate) const MAX_DOWNLOAD_BYTES: u64 = 200 * 1024 * 1024;
-
-/// How long one download may take: a video of 200 MB on a slow link takes
-/// minutes, where an API call gets 30 s.
-const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// Environment variable naming the folder downloads are saved in.
 pub(crate) const DOWNLOAD_DIR_ENV: &str = "MSTDN_DOWNLOAD_DIR";

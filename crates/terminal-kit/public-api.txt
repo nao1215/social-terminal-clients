@@ -104,6 +104,8 @@ pub terminal_kit::download::SavedFile::existing: bool
 pub terminal_kit::download::SavedFile::path: std::path::PathBuf
 impl core::fmt::Debug for terminal_kit::download::SavedFile
 pub fn terminal_kit::download::SavedFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub const terminal_kit::download::DOWNLOAD_TIMEOUT: core::time::Duration
+pub const terminal_kit::download::MAX_DOWNLOAD_BYTES: u64
 pub fn terminal_kit::download::detect_download_format(&[u8], core::option::Option<&str>, core::option::Option<&str>) -> &'static str
 pub fn terminal_kit::download::download_mime(&str) -> core::option::Option<&'static str>
 pub fn terminal_kit::download::post_stem(&str, &str) -> alloc::string::String
@@ -366,6 +368,16 @@ pub type terminal_kit::media::images::VideoFactory = fn(ratatui_image::picker::P
 pub mod terminal_kit::media::inline
 pub fn terminal_kit::media::inline::override_value(core::option::Option<&str>) -> core::option::Option<bool>
 pub fn terminal_kit::media::inline::preference(core::option::Option<&str>, core::option::Option<bool>, bool) -> bool
+pub mod terminal_kit::media::linked
+pub struct terminal_kit::media::linked::Outcome
+impl terminal_kit::media::linked::Outcome
+pub fn terminal_kit::media::linked::Outcome::json(&self, &str) -> serde_json::value::Value
+pub fn terminal_kit::media::linked::Outcome::line(&self, &str, bool) -> core::option::Option<alloc::string::String>
+impl core::fmt::Debug for terminal_kit::media::linked::Outcome
+pub fn terminal_kit::media::linked::Outcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub fn terminal_kit::media::linked::is_local(&str) -> bool
+pub fn terminal_kit::media::linked::request_uri(&str) -> alloc::borrow::Cow<'_, str>
+pub fn terminal_kit::media::linked::save_post_links(&std::path::Path, &str, core::option::Option<&str>, &[alloc::string::String], u64) -> alloc::vec::Vec<terminal_kit::media::linked::Outcome>
 pub mod terminal_kit::media::metadata
 pub enum terminal_kit::media::metadata::Format
 pub terminal_kit::media::metadata::Format::Gif
