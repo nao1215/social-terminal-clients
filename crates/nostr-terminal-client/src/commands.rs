@@ -22,7 +22,7 @@ pub(crate) struct Limit {
 }
 #[derive(Args, Default)]
 pub(crate) struct ReadRelays {
-    /// Override relays (repeat for 1 to 16 URLs): wss://, or ws:// on localhost. Without an account: wss://relay.damus.io and wss://nos.lol.
+    /// Override relays (repeat for 1 to 16 URLs): wss://, or ws:// on localhost. Without an account: wss://relay.damus.io and wss://nos.lol, and wss://search.nos.today for text search.
     #[arg(long = "relay", value_name = "URL")]
     relays: Vec<String>,
 }

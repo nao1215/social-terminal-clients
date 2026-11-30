@@ -49,7 +49,7 @@ nstr search "#absent" -n 1 --json
 - after `nstr search words --relay ${relay} --json`:
   - exit code is `5`
   - stdout at `$.hint` matches `/--relay URL/`
-  - stderr contains `hint: text search needs a relay that supports NIP-50; pass one with --relay URL, or search a #hashtag`
+  - stderr contains `hint: text search needs a relay that supports NIP-50, such as wss://search.nos.today; pass one with --relay URL, or search a #hashtag`
 - after `nstr search "#absent" -n 1 --json`:
   - exit code is `0`
   - stdout is empty

@@ -39,7 +39,7 @@ scenarios:
           exit_code: 5
           stdout: { json: { path: "$.hint", matches: "--relay URL" } }
           stderr:
-            contains: "hint: text search needs a relay that supports NIP-50; pass one with --relay URL, or search a #hashtag"
+            contains: "hint: text search needs a relay that supports NIP-50, such as wss://search.nos.today; pass one with --relay URL, or search a #hashtag"
       - run: { command: 'nstr search "#absent" -n 1 --json', env: *env }
       - assert: { exit_code: 0, stdout: { empty: true } }
 

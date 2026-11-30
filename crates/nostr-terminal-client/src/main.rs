@@ -25,7 +25,7 @@ use {api::event::Event, config::Config, serde_json::Value};
     name = "nstr",
     version,
     about,
-    after_help = "Search, author, note, thread and download need no account.\nTheir default relays are wss://relay.damus.io and wss://nos.lol.\nRepeat --relay URL on these commands to override saved or default relays\n(1 to 16; wss://, or ws:// on localhost).\nAccount relays and publicKey come from config.json in NSTR_CONFIG_DIR when non-empty,\notherwise from nstr/config.json in the platform config directory.\nPosting additionally needs keyFile or a bunker URI.\nWithout a command, open the full-screen client; Esc at first login reads without an account.\nExit status: 0 success, 1 usage, 2 terminal, 3 local file, 4 network or relay, 5 unavailable."
+    after_help = "Search, author, note, thread and download need no account.\nTheir default relays are wss://relay.damus.io and wss://nos.lol;\ntext search uses wss://search.nos.today.\nRepeat --relay URL on these commands to override saved or default relays\n(1 to 16; wss://, or ws:// on localhost).\nAccount relays and publicKey come from config.json in NSTR_CONFIG_DIR when non-empty,\notherwise from nstr/config.json in the platform config directory.\nPosting additionally needs keyFile or a bunker URI.\nWithout a command, open the full-screen client; Esc at first login reads without an account.\nExit status: 0 success, 1 usage, 2 terminal, 3 local file, 4 network or relay, 5 unavailable."
 )]
 struct Cli {
     /// Print JSON lines in the shared client format, including errors.
