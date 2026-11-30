@@ -1,5 +1,17 @@
 pub(super) const TABLE: terminal_kit::i18n::Table = &[
     (
+        "Maximum replies (at least one); ancestors and the requested post do not count.",
+        "返信の最大数（1以上）。祖先と指定した投稿は数えません。",
+    ),
+    (
+        "--relay cannot be used with this command; put login relays after login",
+        "このコマンドでは --relay を使えません。ログイン用のリレーは login の後に指定してください",
+    ),
+    (
+        "Override reading relays before or after search, author, note, thread or download, or for the full-screen client (repeat for 1 to 16 URLs).",
+        "search、author、note、thread、download の前後、または全画面表示用に読み取りリレーを指定します（1〜16個のURLを繰り返し指定）。",
+    ),
+    (
         "text search needs a NIP-50 relay; restart with --relay URL or try a #hashtag",
         "文字の検索には NIP-50 のリレーが要ります。--relay URL で起動し直すか #タグを検索してください",
     ),

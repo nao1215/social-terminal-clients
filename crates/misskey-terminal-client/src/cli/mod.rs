@@ -67,7 +67,12 @@ pub(crate) enum Command {
     /// One note: its ID or its address (misskey.io/notes/ID).
     Note { note: String },
     /// A note and its thread: what it answers, the note, and its replies.
-    Thread { note: String },
+    Thread {
+        note: String,
+        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one,
+            help = crate::i18n::t("Maximum replies (at least one); ancestors and the requested post do not count."))]
+        limit: usize,
+    },
     /// An account: name, counts and description; yours without ACTOR.
     Profile { actor: Option<String> },
     /// Who reacted to a note, and with what, newest first (bsky's `likes`).
@@ -164,6 +169,8 @@ pub(crate) enum Command {
         /// The folder to save in instead of the download folder.
         #[arg(short = 'o', long, value_name = "DIR")]
         output: Option<PathBuf>,
+        #[arg(long, help = crate::i18n::t("Write post metadata beside downloaded files."))]
+        info: bool,
     },
     /// A timeline, newest first: home (the default), local, social or
     /// global.
@@ -609,7 +616,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             )
         }
         Command::Note { note } => show_note(ctx, out, &note),
-        Command::Thread { note } => more::thread(ctx, out, &note),
+        Command::Thread { note, limit } => more::thread(ctx, out, &note, limit),
         Command::Profile { actor } => more::profile(ctx, out, actor.as_deref()),
         Command::Reactions { note, limit } => more::reactions(ctx, out, &note, limit),
         Command::Renotes { note, limit } => more::renotes(ctx, out, &note, limit),
@@ -652,8 +659,8 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             limit,
             cursor,
         } => search(ctx, out, &query, limit, cursor.as_deref()),
-        Command::Download { note, output } => {
-            download_note(ctx, out, &note, &download::download_dir(output)?)
+        Command::Download { note, output, info } => {
+            download_note(ctx, out, &note, &download::download_dir(output)?, info)
         }
         Command::Timeline {
             kind,
@@ -1086,7 +1093,13 @@ fn search(
     next_cursor(next.as_deref())
 }
 
-fn download_note(ctx: &Ctx, out: &mut dyn Write, note: &str, dir: &std::path::Path) -> Result<()> {
+fn download_note(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    note: &str,
+    dir: &std::path::Path,
+    info: bool,
+) -> Result<()> {
     let (origin, id) = parse_note(note)?;
     let client = ctx.client(origin.as_deref())?;
     let n = client.note(&id)?;
@@ -1096,7 +1109,16 @@ fn download_note(ctx: &Ctx, out: &mut dyn Write, note: &str, dir: &std::path::Pa
             format::note_url(client.origin(), &n.id)
         )));
     }
-    save_files(ctx, out, &api::agent(), &n, dir)
+    save_files(ctx, out, &api::agent(), &n, dir)?;
+    if info {
+        let mut saved = HashSet::new();
+        for (owner, _, _) in n.attached() {
+            if saved.insert(&owner.id) {
+                download::save_info(owner, client.origin(), dir)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 fn timeline(

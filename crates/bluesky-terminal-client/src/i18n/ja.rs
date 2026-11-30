@@ -2,6 +2,10 @@
 
 pub(super) const TABLE: &[(&str, &str)] = &[
     (
+        "Maximum replies (at least one); ancestors and the requested post do not count.",
+        "返信の最大数（1以上）。祖先と指定した投稿は数えません。",
+    ),
+    (
         "Read one public post by its at:// URI or bsky.app URL; no login required.",
         "at:// URI または bsky.app URL で公開投稿を1件読みます。ログインは不要です。",
     ),

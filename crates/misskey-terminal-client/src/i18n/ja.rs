@@ -1,6 +1,15 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "Write post metadata beside downloaded files.",
+        "ダウンロードしたファイルと同じ場所に投稿情報を保存します。",
+    ),
+    ("cannot save post info: {}", "投稿情報を保存できません: {}"),
+    (
+        "Maximum replies (at least one); ancestors and the requested post do not count.",
+        "返信の最大数（1以上）。祖先と指定した投稿は数えません。",
+    ),
     ("fetch the server list", "サーバー一覧を取得"),
     ("saved {} in {}", "{} を {} に保存しました"),
     (

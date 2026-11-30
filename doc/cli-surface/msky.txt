@@ -1,88 +1,189 @@
 # The commands, aliases and flags of msky, from its --help.
 # Written by `python3 scripts/rules/cli.py --update`; do not edit by hand.
 # What each is for is in usecases.toml.
---account (-a)
---host
+--account (-a) <VALUE>
+--host <VALUE>
 --json
 accounts
-accounts --use
+accounts --account (-a) <VALUE>
+accounts --host <VALUE>
+accounts --json
+accounts --use <VALUE>
 author
-author --cursor
+author --account (-a) <VALUE>
+author --cursor <VALUE>
 author --download
-author --filter
-author --limit (-n)
-author --output (-o)
+author --filter <VALUE>
+author --host <VALUE>
+author --json
+author --limit (-n) <VALUE>
+author --output (-o) <VALUE>
 author --reposts
 block
+block --account (-a) <VALUE>
+block --host <VALUE>
+block --json
 blocks
-blocks --limit (-n)
+blocks --account (-a) <VALUE>
+blocks --host <VALUE>
+blocks --json
+blocks --limit (-n) <VALUE>
 chat
-chat --limit (-n)
+chat --account (-a) <VALUE>
+chat --host <VALUE>
+chat --json
+chat --limit (-n) <VALUE>
 delete
+delete --account (-a) <VALUE>
+delete --host <VALUE>
+delete --json
 download
-download --output (-o)
+download --account (-a) <VALUE>
+download --host <VALUE>
+download --info
+download --json
+download --output (-o) <VALUE>
 follow
+follow --account (-a) <VALUE>
+follow --host <VALUE>
+follow --json
 followers
-followers --cursor
-followers --limit (-n)
+followers --account (-a) <VALUE>
+followers --cursor <VALUE>
+followers --host <VALUE>
+followers --json
+followers --limit (-n) <VALUE>
 followers --pending
 follows
-follows --cursor
-follows --limit (-n)
+follows --account (-a) <VALUE>
+follows --cursor <VALUE>
+follows --host <VALUE>
+follows --json
+follows --limit (-n) <VALUE>
 follows --pending
 like
-like --reaction
+like --account (-a) <VALUE>
+like --host <VALUE>
+like --json
+like --reaction <VALUE>
 like [hidden alias react]
 login
-login --timeout
+login --account (-a) <VALUE>
+login --host <VALUE>
+login --json
+login --timeout <VALUE>
 logout
+logout --account (-a) <VALUE>
 logout --all
+logout --host <VALUE>
+logout --json
 mute
+mute --account (-a) <VALUE>
+mute --host <VALUE>
+mute --json
 mutes
-mutes --limit (-n)
+mutes --account (-a) <VALUE>
+mutes --host <VALUE>
+mutes --json
+mutes --limit (-n) <VALUE>
 note
+note --account (-a) <VALUE>
+note --host <VALUE>
+note --json
 notifications
-notifications --cursor
-notifications --limit (-n)
+notifications --account (-a) <VALUE>
+notifications --cursor <VALUE>
+notifications --host <VALUE>
+notifications --json
+notifications --limit (-n) <VALUE>
 post
-post --alt
-post --cw
+post --account (-a) <VALUE>
+post --alt <VALUE>
+post --cw <VALUE>
 post --dry-run
-post --image
+post --host <VALUE>
+post --image <VALUE>
+post --json
 post --no-card
-post --quote
-post --reply
-post --to
-post --video
-post --visibility
+post --quote <VALUE>
+post --reply <VALUE>
+post --to <VALUE>
+post --video <VALUE>
+post --visibility <VALUE>
 profile
+profile --account (-a) <VALUE>
+profile --host <VALUE>
+profile --json
 reactions
-reactions --limit (-n)
+reactions --account (-a) <VALUE>
+reactions --host <VALUE>
+reactions --json
+reactions --limit (-n) <VALUE>
 reactions [hidden alias likes]
 renotes
-renotes --limit (-n)
+renotes --account (-a) <VALUE>
+renotes --host <VALUE>
+renotes --json
+renotes --limit (-n) <VALUE>
 renotes [hidden alias reposts]
 report
-report --comment
-report --reason
+report --account (-a) <VALUE>
+report --comment <VALUE>
+report --host <VALUE>
+report --json
+report --reason <VALUE>
 report --yes (-y)
 repost
+repost --account (-a) <VALUE>
+repost --host <VALUE>
+repost --json
 repost [hidden alias renote]
 search
-search --cursor
-search --limit (-n)
+search --account (-a) <VALUE>
+search --cursor <VALUE>
+search --host <VALUE>
+search --json
+search --limit (-n) <VALUE>
 servers
-servers --limit (-n)
+servers --account (-a) <VALUE>
+servers --host <VALUE>
+servers --json
+servers --limit (-n) <VALUE>
 thread
+thread --account (-a) <VALUE>
+thread --host <VALUE>
+thread --json
+thread --limit (-n) <VALUE>
 timeline
-timeline --cursor
-timeline --limit (-n)
+timeline --account (-a) <VALUE>
+timeline --cursor <VALUE>
+timeline --host <VALUE>
+timeline --json
+timeline --limit (-n) <VALUE>
 timeline --reposts
 unblock
+unblock --account (-a) <VALUE>
+unblock --host <VALUE>
+unblock --json
 unfollow
+unfollow --account (-a) <VALUE>
+unfollow --host <VALUE>
+unfollow --json
 unlike
+unlike --account (-a) <VALUE>
+unlike --host <VALUE>
+unlike --json
 unlike [hidden alias unreact]
 unmute
+unmute --account (-a) <VALUE>
+unmute --host <VALUE>
+unmute --json
 unrepost
+unrepost --account (-a) <VALUE>
+unrepost --host <VALUE>
+unrepost --json
 unrepost [hidden alias unrenote]
 whoami
+whoami --account (-a) <VALUE>
+whoami --host <VALUE>
+whoami --json

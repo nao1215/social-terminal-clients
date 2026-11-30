@@ -82,7 +82,7 @@ rules:
     python3 scripts/rules/e2e_docs.py
     python3 scripts/rules/test_rules.py
     cargo build --locked --workspace --bins
-    python3 scripts/rules/cli.py
+    python3 scripts/rules/cli.py surface usecases e2e parity
     python3 scripts/rules/docs_features.py --require-built
     cargo machete
     python3 scripts/rules/duplicates.py

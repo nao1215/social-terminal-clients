@@ -710,7 +710,7 @@ fn thread_prints_the_ancestors_the_post_and_the_replies() {
     }));
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx_of(&url, dir.path(), true);
-    let (r, out) = out_of(|o| thread(&ctx, o, "5"));
+    let (r, out) = out_of(|o| thread(&ctx, o, "5", 20));
     r.unwrap();
     let ids: Vec<String> = out
         .lines()

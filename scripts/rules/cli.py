@@ -2,7 +2,7 @@
 """The commands and flags of each client, kept small and tested.
 
 Reads every client's `--help`, and the help of each of its commands, and
-checks three things:
+checks four things:
 
 surface   doc/cli-surface/<client>.txt lists every command, alias and flag
           the client has. A change to them shows in the pull request's
@@ -17,7 +17,10 @@ e2e       every command is run by at least one atago spec in the crate's
           a command has a spec that drives it in a pty. The exceptions are in
           scripts/rules/e2e-allow.toml, each with its reason.
 
-Usage: cli.py [--bin-dir DIR] [--base REF] [--update] [surface|usecases|e2e ...]
+parity    shared command options agree with scripts/rules/cli-parity.toml;
+          protocol-specific differences have exact, reasoned exceptions.
+
+Usage: cli.py [--bin-dir DIR] [--base REF] [--update] [surface|usecases|e2e|parity ...]
 
 DIR holds the built clients (default target/debug). REF is what "added"
 is counted from (default: $RULES_BASE, else origin/main); without the
@@ -165,7 +168,6 @@ def walk(binary, crate):
 
 
 def surface(tree):
-    root_flags = tree[()][1]
     items = []
     for path, (aliases, flags, _, hidden) in tree.items():
         cmd = " ".join(path)
@@ -173,11 +175,10 @@ def surface(tree):
             items.append(cmd)
             items.extend(f"{cmd} [alias {a}]" for a in aliases)
             items.extend(f"{cmd} [hidden alias {a}]" for a in hidden)
-        for name, (short, _) in flags.items():
-            # A global flag shows in every command's help; it is listed once.
-            if path and name in root_flags:
-                continue
+        for name, (short, takes) in flags.items():
             flag = f"{name} ({short})" if short else name
+            if takes:
+                flag += " <VALUE>"
             items.append(f"{cmd} {flag}".strip())
     return sorted(set(items))
 
@@ -288,7 +289,7 @@ def covered(binary, tree, crate):
             path, i = (), start + 1
             while i < len(toks):
                 t = toks[i]
-                flags = tree.get(path, ((), {}, {}, []))[1] | tree[()][1]
+                flags = tree.get(path, ((), {}, {}, []))[1]
                 if t.startswith("-"):
                     name = t.split("=", 1)[0]
                     spec = flags.get(name) or next((v for k, v in flags.items() if v[0] == name), None)
@@ -323,23 +324,65 @@ def check_e2e(client, conf, tree, allow, errors, warnings):
         errors.append(f"e2e: no atago spec in {crate}/e2e/atago drives `{client}` without a command in a pty")
 
 
+def check_parity(trees, contract, errors):
+    """Compare each shared path, including inherited flags, with its explicit contract."""
+    exceptions = {}
+    for entry in contract.get("exceptions", []):
+        for path in entry.get("paths", [entry.get("path", "")]):
+            key = (entry["client"], path, entry["flag"])
+            if not entry.get("reason", "").strip():
+                errors.append(f"parity: {key} exception needs a reason")
+            if key in exceptions:
+                errors.append(f"parity: duplicate exception {key}")
+            exceptions[key] = entry
+    used = set()
+    for command in contract.get("commands", []):
+        for client, tree in trees.items():
+            name = command.get("paths", {}).get(client, command["path"])
+            path = tuple(name.split())
+            if path not in tree:
+                errors.append(f"parity: {client} missing command {name}")
+                continue
+            flags = tree[path][1]
+            expected = dict(contract.get("common", {})) | command.get("flags", {})
+            for key, entry in exceptions.items():
+                if key[:2] == (client, name):
+                    used.add(key)
+                    if entry.get("absent", False):
+                        expected.pop(key[2], None)
+                    else:
+                        expected[key[2]] = entry
+            for flag, spec in expected.items():
+                want = (spec.get("short"), spec["value"])
+                if flag not in flags:
+                    errors.append(f"parity: {client} {name} missing {flag}")
+                elif flags[flag] != want:
+                    errors.append(f"parity: {client} {name} {flag} expected {want}, got {flags[flag]}")
+            for flag in flags.keys() - expected.keys():
+                errors.append(f"parity: {client} {name} unexpected {flag}; add a narrow protocol exception or align the clients")
+    for key in exceptions.keys() - used:
+        errors.append(f"parity: unused exception {key}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bin-dir", default=str(ROOT / "target" / "debug"))
     ap.add_argument("--base", default=os.environ.get("RULES_BASE", "origin/main"))
     ap.add_argument("--update", action="store_true", help="write doc/cli-surface/<client>.txt again")
-    ap.add_argument("checks", nargs="*", default=["surface", "usecases", "e2e"])
+    ap.add_argument("checks", nargs="*", default=["surface", "usecases", "e2e", "parity"])
     args = ap.parse_args()
 
     clients = tomllib.loads(CLIENTS.read_text(encoding="utf-8"))
     usecases = tomllib.loads(USECASES.read_text(encoding="utf-8")) if USECASES.exists() else {}
     allow = tomllib.loads(E2E_ALLOW.read_text(encoding="utf-8")) if E2E_ALLOW.exists() else {}
     errors, warnings = [], []
+    trees = {}
     for client, conf in clients.items():
         exe = Path(args.bin_dir) / (client + (".exe" if os.name == "nt" else ""))
         if not exe.exists():
             sys.exit(f"cli: {exe} is not built; run `cargo build --workspace` first")
         tree = walk(str(exe), conf["crate"])
+        trees[client] = tree
         for place in hidden_items(conf["crate"]):
             errors.append(f"surface: {place} hides a command or flag from --help, so no list sees it; make it visible")
         items = surface(tree)
@@ -349,6 +392,9 @@ def main():
             check_usecases(client, items, args.base, usecases, errors, warnings)
         if "e2e" in args.checks:
             check_e2e(client, conf, tree, allow, errors, warnings)
+    if "parity" in args.checks:
+        contract = tomllib.loads(CLIENTS.with_name("cli-parity.toml").read_text(encoding="utf-8"))
+        check_parity(trees, contract, errors)
     for w in warnings:
         print(f"warning: {w}", file=sys.stderr)
     for e in errors:

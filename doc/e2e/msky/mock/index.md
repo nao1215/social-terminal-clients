@@ -1,9 +1,10 @@
 # atago Behavior Specs: Index
-26 suites · 107 scenarios
+27 suites · 109 scenarios
 ## Documents
 - [msky accounts and follows](accounts.md): 4 scenarios
 - [msky author](author.md): 8 scenarios
 - [msky narrow screen chrome](chrome.md): 1 scenario
+- [msky CLI parity](cli-parity.md): 2 scenarios
 - [msky continuation](continuation.md): 2 scenarios
 - [msky download reuse](download-reuse.md): 2 scenarios
 - [msky download](download.md): 6 scenarios

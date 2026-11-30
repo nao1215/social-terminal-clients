@@ -115,6 +115,35 @@ pub(crate) fn author(note: &crate::api::types::Note) -> String {
     }
 }
 
+/// Archive the attachment owner's metadata with the media collision policy.
+pub(crate) fn save_info(note: &crate::api::types::Note, origin: &str, dir: &Path) -> Result<()> {
+    use std::io::Write;
+    let author = author(note);
+    let value = serde_json::json!({
+        "uri": note.uri,
+        "url": crate::cli::format::note_url(origin, &note.id),
+        "author": author,
+        "createdAt": note.created_at,
+        "text": note.text,
+    });
+    let name = format!(
+        "{}.json",
+        terminal_kit::download::post_stem(&author, &note.id)
+    );
+    std::fs::create_dir_all(dir).map_err(|e| Error::io(e.to_string()))?;
+    save_file(dir, &name, |file| {
+        file.write_all(value.to_string().as_bytes())
+            .map_err(CopyError::Write)
+    })
+    .map_err(|e| {
+        Error::io(crate::i18n::tf(
+            "cannot save post info: {}",
+            &[&format!("{e:?}")],
+        ))
+    })?;
+    Ok(())
+}
+
 /// Whether `url` is an http(s) address with something after the scheme.
 fn is_web_address(url: &str) -> bool {
     let lower = url.to_ascii_lowercase();

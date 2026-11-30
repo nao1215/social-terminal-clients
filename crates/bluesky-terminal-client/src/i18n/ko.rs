@@ -2,6 +2,10 @@
 
 pub(super) const TABLE: &[(&str, &str)] = &[
     (
+        "Maximum replies (at least one); ancestors and the requested post do not count.",
+        "최대 답글 수(1 이상). 상위 게시물과 요청한 게시물은 포함하지 않습니다.",
+    ),
+    (
         "Read one public post by its at:// URI or bsky.app URL; no login required.",
         "at:// URI 또는 bsky.app URL로 공개 게시물 하나를 읽습니다. 로그인은 필요하지 않습니다.",
     ),
