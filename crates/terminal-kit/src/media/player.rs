@@ -450,11 +450,10 @@ impl<'a> Pacer<'a> {
         if cols == 0 || rows == 0 {
             return Ok(true);
         }
-        // Scaled here, off the UI thread, to the pixels of its box, so the
-        // protocol only has to encode it.
+        // Scaled here, off the UI thread, so the protocol only has to encode it.
         let area = Size::new(cols, rows);
-        let img = scale::to_box(&DynamicImage::ImageRgb8(picture), area, self.cell);
-        let Some(p) = encode_picture(self.picker, img, area, self.shown) else {
+        let picture = DynamicImage::ImageRgb8(picture);
+        let Some(p) = encode_picture(self.picker, &picture, area, self.cell, self.shown) else {
             return Ok(true);
         };
         if self.tx.send(Box::new(p)).is_err() {
@@ -478,20 +477,62 @@ impl<'a> Pacer<'a> {
 /// video stayed black but for a strip at its top.
 const VIDEO_IMAGE_IDS: [u32; 2] = [0x00B5_4B59, 0x00B5_4B5A];
 
-/// The protocol for the `nth` picture shown of the video, already scaled
-/// to its box.
-fn encode_picture(picker: &Picker, img: DynamicImage, area: Size, nth: usize) -> Option<Protocol> {
+/// The cells each video image id's picture was last sent for, in the order
+/// of [`VIDEO_IMAGE_IDS`]. kitty is sent a picture no larger than the video
+/// is and scales it to the cells its placement names; ratatui-image names
+/// none (kitty then takes the picture's own size in cells), so
+/// [`place_video`] adds them where the frame is written.
+static PLACED: Mutex<[Option<(u16, u16)>; 2]> = Mutex::new([None, None]);
+
+/// Name, in each video picture's transmission in `frame`, the cells it is
+/// placed in (`c=` and `r=` on its virtual placement), so kitty fits the
+/// picture sent at the video's own size to the box: a 640 x 360 picture
+/// scaled to a full-screen box by bsky was several megabytes a picture,
+/// fifteen a second. A frame without a video picture is left as it is.
+pub(crate) fn place_video(frame: &mut Vec<u8>) {
+    let placed = *PLACED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    for (id, cells) in VIDEO_IMAGE_IDS.iter().zip(placed) {
+        let Some((cols, rows)) = cells else { continue };
+        let head = format!("i={id},a=T,U=1,");
+        let Some(at) = memchr::memmem::find(frame, head.as_bytes()) else {
+            continue;
+        };
+        let at = at + head.len();
+        frame.splice(at..at, format!("c={cols},r={rows},").into_bytes());
+    }
+}
+
+/// The protocol for the `nth` picture shown of the video in `area`.
+fn encode_picture(
+    picker: &Picker,
+    picture: &DynamicImage,
+    area: Size,
+    cell: (u16, u16),
+    nth: usize,
+) -> Option<Protocol> {
     if picker.protocol_type() == ProtocolType::Kitty {
-        // What new_protocol would choose for a picture that fits its box.
-        let size = Resize::natural_size(&img, picker.font_size());
+        let (img, size) = scale::within_box(picture, area, cell);
         let compress = picker
             .capabilities()
             .contains(&Capability::KittyCompression);
-        let id = VIDEO_IMAGE_IDS[nth % 2];
-        return Kitty::new(img, size, id, picker.tmux_detected(), compress)
-            .ok()
-            .map(Protocol::Kitty);
+        let slot = nth % 2;
+        PLACED
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)[slot] =
+            Some((size.width, size.height));
+        return Kitty::new(
+            img,
+            size,
+            VIDEO_IMAGE_IDS[slot],
+            picker.tmux_detected(),
+            compress,
+        )
+        .ok()
+        .map(Protocol::Kitty);
     }
+    let img = scale::to_box(picture, area, cell);
     let f = picker.font_size();
     let img = scale::pad_to_cells(img, area, (f.width, f.height));
     picker
@@ -554,6 +595,50 @@ mod tests {
     /// Prints how long a 1280 x 720 video picture takes to be scaled and
     /// encoded for its box, the work behind every frame shown:
     /// `cargo test --release video_picture -- --ignored --nocapture`.
+    // A 64 x 36 video in a 100 x 30 cell box: the picture goes out at its
+    // own size, and the frame written names the 100 x 29 cells it fills, so
+    // kitty scales it there. Before, bsky scaled it to 1000 x 563 pixels.
+    #[test]
+    fn kitty_is_sent_the_video_at_its_size_and_the_cells_to_fill() {
+        #[allow(
+            deprecated,
+            reason = "a picker of a known cell size, which a test has no terminal to ask for"
+        )]
+        let mut picker = Picker::from_fontsize((10, 20).into());
+        picker.set_protocol_type(ProtocolType::Kitty);
+        let area = Size::new(100, 30);
+        let picture = DynamicImage::ImageRgb8(RgbImage::from_pixel(64, 36, image::Rgb([90; 3])));
+        let p = encode_picture(&picker, &picture, area, (10, 20), 0).unwrap();
+        assert_eq!(p.size(), Size::new(100, 29));
+        let rect = ratatui::layout::Rect::new(0, 0, area.width, area.height);
+        let mut buf = ratatui::buffer::Buffer::empty(rect);
+        ratatui::widgets::Widget::render(ratatui_image::Image::new(&p), rect, &mut buf);
+        let seq: String = buf
+            .content
+            .iter()
+            .map(ratatui::buffer::Cell::symbol)
+            .collect();
+        assert!(seq.contains("s=64,v=36,"), "sent at its own size");
+        let mut out = Vec::new();
+        {
+            let mut w = crate::screen::FrameWriter::new(&mut out);
+            std::io::Write::write_all(&mut w, seq.as_bytes()).unwrap();
+            std::io::Write::flush(&mut w).unwrap();
+        }
+        let written = String::from_utf8_lossy(&out);
+        let id = VIDEO_IMAGE_IDS[0];
+        assert!(
+            written.contains(&format!("i={id},a=T,U=1,c=100,r=29,")),
+            "the cells are named once"
+        );
+        assert_eq!(written.matches("c=100,r=29,").count(), 1);
+        // A frame with no video picture is written as it was.
+        let mut plain = b"text \x1b_Gq=2,i=7,a=T,U=1,f=32;".to_vec();
+        let before = plain.clone();
+        place_video(&mut plain);
+        assert_eq!(plain, before);
+    }
+
     #[test]
     fn kitty_pictures_of_a_video_take_two_images_in_turn_and_redraw_every_cell() {
         #[allow(
@@ -569,8 +654,9 @@ mod tests {
             .enumerate()
             .map(|(nth, shade)| {
                 let picture = RgbImage::from_pixel(640, 360, image::Rgb([shade; 3]));
-                let img = scale::to_box(&DynamicImage::ImageRgb8(picture), area, (10, 20));
-                let p = encode_picture(&picker, img.clone(), area, nth).unwrap();
+                let picture = DynamicImage::ImageRgb8(picture);
+                let img = scale::to_box(&picture, area, (10, 20));
+                let p = encode_picture(&picker, &picture, area, (10, 20), nth).unwrap();
                 // The same box new_protocol gives, so the picture sits where
                 // it did before.
                 let theirs = picker

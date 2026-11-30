@@ -281,7 +281,7 @@ scenarios:
             - expect_screen:
                 contains: "Watch this"
                 images:
-                  contains: [{ width: 360, height: 203 }]
+                  contains: [{ width: 64, height: 36 }]  # the video at its own size; kitty scales it to its box
                 stable_for: 3s
             - send: "3"
             - expect_screen:
@@ -429,7 +429,7 @@ scenarios:
             - expect_screen:
                 contains: "Watch this"
                 images:
-                  contains: [{ width: 360, height: 203 }]
+                  contains: [{ width: 64, height: 36 }]  # the video at its own size; kitty scales it to its box
                 stable_for: 1s
             - send: "3"
             - expect_screen:
@@ -574,7 +574,7 @@ scenarios:
                 not_contains: "╭ Pictures"
                 # The 16:9 video, not its 4:3 thumbnail.
                 images:
-                  contains: [{ width: 360, height: 203 }]
+                  contains: [{ width: 64, height: 36 }]  # the video at its own size; kitty scales it to its box
                 timeout: 1s
             - send: q
       - assert:

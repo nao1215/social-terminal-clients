@@ -69,8 +69,9 @@ scenarios:
           contains: Selected inline clip
           images:
             contains:
-            - width: 360
-              height: 203
+            # The video at its own size; kitty scales it to its box.
+            - width: 64
+              height: 36
           stable_for: 1200ms
       - send: j
       - expect_screen:
@@ -144,8 +145,9 @@ scenarios:
           contains: Selected inline clip
           images:
             contains:
-            - width: 360
-              height: 203
+            # The video at its own size; kitty scales it to its box.
+            - width: 64
+              height: 36
           stable_for: 1200ms
       - send: s
       - send: k

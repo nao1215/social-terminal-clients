@@ -30,6 +30,9 @@ image = { workspace = true, features = ["gif", "jpeg", "png", "webp"] }
 openh264.workspace = true
 ureq.workspace = true
 jiff.workspace = true
+# Finds a video picture's transmission in each frame written; already a
+# dependency of serde_json.
+memchr = "2"
 ratatui.workspace = true
 ratatui-image.workspace = true
 unicode-segmentation.workspace = true

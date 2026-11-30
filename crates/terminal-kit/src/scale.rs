@@ -59,6 +59,29 @@ pub fn to_box(img: &DynamicImage, area: Size, cell: (u16, u16)) -> DynamicImage 
     }
 }
 
+/// The cells `img` takes in `area` (as [`to_box`] would size it) and the
+/// picture to send for them: `img` itself when it is no larger than that,
+/// else [`to_box`]'s smaller copy. For a terminal that scales a picture to
+/// the cells it is placed in (kitty with `c=` and `r=`): a 640 x 360 video
+/// picture sent at its own size is a fraction of the bytes of one blown up
+/// to a full-screen box, and looks the same once the terminal scales it.
+pub(crate) fn within_box(img: &DynamicImage, area: Size, cell: (u16, u16)) -> (DynamicImage, Size) {
+    if img.width() == 0 || img.height() == 0 || area.width == 0 || area.height == 0 {
+        return (img.clone(), Size::new(0, 0));
+    }
+    let (cw, ch) = (u32::from(cell.0.max(1)), u32::from(cell.1.max(1)));
+    let (w, h) = size_in_box(img.width(), img.height(), area, cell);
+    let cells = Size::new(
+        u16::try_from(w.div_ceil(cw)).unwrap_or(u16::MAX),
+        u16::try_from(h.div_ceil(ch)).unwrap_or(u16::MAX),
+    );
+    if img.width() <= w && img.height() <= h {
+        (img.clone(), cells)
+    } else {
+        (to_box(img, area, cell), cells)
+    }
+}
+
 /// `img` (as [`to_box`] made it for `area`) on the transparent canvas of
 /// whole cells that ratatui-image's `Resize::Scale` would lay it on, when
 /// that canvas is larger than the picture.
@@ -422,6 +445,27 @@ mod tests {
         let out = to_box(&rgba, Size::new(20, 10), (10, 20));
         assert!(matches!(out, DynamicImage::ImageRgba8(_)));
         assert!(out.to_rgba8().pixels().all(|p| p[3] == 0));
+    }
+
+    #[test]
+    fn a_picture_within_its_box_is_kept_and_a_larger_one_shrunk() {
+        let cell = (10, 20);
+        // 64 x 36 in a 100 x 30 cell box (1000 x 600 px): fitted, it would be
+        // 1000 x 563, 100 x 29 cells; it is sent as it is.
+        let small = DynamicImage::new_rgb8(64, 36);
+        let (sent, cells) = within_box(&small, Size::new(100, 30), cell);
+        assert_eq!((sent.width(), sent.height()), (64, 36));
+        assert_eq!(cells, Size::new(100, 29));
+        assert_eq!(
+            cells,
+            Resize::natural_size(&to_box(&small, Size::new(100, 30), cell), (10, 20).into())
+        );
+        // 1280 x 720 in a 20 x 10 cell box (200 x 200 px): shrunk as before.
+        let large = DynamicImage::new_rgb8(1280, 720);
+        let (sent, cells) = within_box(&large, Size::new(20, 10), cell);
+        assert_eq!((sent.width(), sent.height()), (200, 113));
+        assert_eq!(cells, Size::new(20, 6));
+        assert_eq!(within_box(&large, Size::new(0, 5), cell).1, Size::new(0, 0));
     }
 
     #[test]
