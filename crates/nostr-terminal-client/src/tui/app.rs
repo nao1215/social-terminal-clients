@@ -509,7 +509,7 @@ impl App {
             Overlay::Settings(selected) => {
                 *selected = moved(key.code, *selected, 5);
                 match key.code {
-                    KeyCode::Esc => keep = false,
+                    KeyCode::Esc | KeyCode::Char('q') => keep = false,
                     KeyCode::Enter if *selected == 4 => {
                         self.settings.mouse = Some(self.settings.mouse == Some(false));
                         self.save_settings();
@@ -572,7 +572,7 @@ impl App {
                         self.close_picker();
                         keep = false;
                     }
-                    KeyCode::Esc => {
+                    KeyCode::Esc | KeyCode::Char('q') => {
                         self.set_theme(*original);
                         self.close_picker();
                         keep = false;

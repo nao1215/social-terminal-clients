@@ -568,11 +568,7 @@ impl App {
             KeyCode::Char('M') => return self.toggle_mute(),
             KeyCode::Char('B') => return self.toggle_block(),
             KeyCode::Char('e') if self.tab == Tab::Profile => return self.edit_profile(),
-            KeyCode::Char('s')
-                if self.tab == Tab::Profile
-                    && self.profile.actor.is_none()
-                    && self.threads.is_empty() =>
-            {
+            KeyCode::Char('s') => {
                 self.overlay = Some(Overlay::Settings {
                     selected: 0,
                     edit: None,

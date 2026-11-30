@@ -1,0 +1,79 @@
+version: '1'
+suite:
+  name: bsky shared screen keys
+scenarios:
+- name: shared screen keys open from the timeline and stay text in editors
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/app.bsky.feed.getTimeline
+      json:
+        feed:
+        - post:
+            uri: at://did:plc:me/app.bsky.feed.post/1
+            cid: cid-1
+            author: {did: 'did:plc:me', handle: me.test}
+            record: {text: Shared keys timeline, createdAt: '2026-11-30T00:00:00Z'}
+    - method: GET
+      path: /xrpc/app.bsky.notification.listNotifications
+      json: {notifications: []}
+    - method: GET
+      path: /xrpc/app.bsky.notification.getUnreadCount
+      json: {count: 0}
+    - method: GET
+      path: /xrpc/app.bsky.actor.getPreferences
+      json: {preferences: []}
+  steps:
+  - fixture:
+      file: cfg/accounts/did_plc_me.json
+      content: '{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"fake","refreshJwt":"fake"}'
+  - fixture:
+      file: cfg/settings.json
+      content: '{"checkNewPosts":false}'
+  - pty:
+      command: bsky
+      rows: 40
+      cols: 120
+      timeout: 25s
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_CACHE_DIR: 'off'
+        BSKY_SERVICE: ${api.url}
+        BSKY_PUBLIC_API: ${api.url}
+        LC_ALL: C.UTF-8
+        TZ: UTC
+      session:
+      - expect_screen: {contains: Shared keys timeline}
+      - send: s
+      - expect_screen: {contains: [Settings, Download folder]}
+      - send: q
+      - expect_screen: {contains: Shared keys timeline, not_contains: Download folder}
+      - send: '?'
+      - expect_screen: {contains: ['Global', 'settings: theme, pictures, folders']}
+      - send: q
+      - expect_screen: {contains: Shared keys timeline, not_contains: Global}
+      - send: A
+      - expect_screen: {contains: Accounts}
+      - send: {key: esc}
+      - expect_screen: {contains: Shared keys timeline, not_contains: Accounts}
+      - send: T
+      - expect_screen: {contains: Theme}
+      - send: q
+      - expect_screen: {contains: Shared keys timeline, not_contains: Theme}
+      - send: n
+      - expect_screen: {contains: New post}
+      - send: 's?ATq'
+      - expect_screen: {contains: ['New post', 's?ATq'], not_contains: Download folder}
+      - send: {key: esc}
+      - expect_screen: {contains: Shared keys timeline, not_contains: New post}
+      - send: /
+      - expect_screen: {contains: Search}
+      - send: 's?ATq'
+      - expect_screen: {contains: ['Search', 's?ATq'], not_contains: Download folder}
+      - send: {key: esc}
+      - expect_screen: {contains: Shared keys timeline, not_contains: 's?ATq'}
+      - send: q
+  - assert: {exit_code: 0}
+  - assert:
+      mock: {name: api, path: /xrpc/app.bsky.actor.getProfile, count: 0}

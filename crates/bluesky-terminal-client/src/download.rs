@@ -254,9 +254,8 @@ pub(crate) fn save(
     max_size_mb: u64,
 ) -> Result<SavedDownload> {
     let dir = dir.ok_or_else(|| {
-        Error::io(crate::i18n::t("there is no download folder")).with_hint(crate::i18n::t(
-            "choose one on the settings screen (s on your Profile tab)",
-        ))
+        Error::io(crate::i18n::t("there is no download folder"))
+            .with_hint(crate::i18n::t("choose one on the settings screen (s)"))
     })?;
     let agent = api::agent();
     let limit = max_size_mb * MB;

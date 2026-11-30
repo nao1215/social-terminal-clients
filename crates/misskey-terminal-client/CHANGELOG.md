@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 Add `thread -n/--limit` to bound replies while retaining ancestors and the requested note. Add `download --info` sidecars with the shared metadata fields, attachment owner names and collision policy.
 
+Check shared full-screen menu keys, return paths, quit and text input against the terminal-kit contract in logged-in and visitor views.
+
 Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged.
 
 Search a single hashtag through Misskey's hashtag endpoint in commands and the full-screen search box, preserving pagination.

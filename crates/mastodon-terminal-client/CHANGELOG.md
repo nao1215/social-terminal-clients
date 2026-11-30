@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 Add `thread -n/--limit` to bound replies while retaining ancestors and the requested status. Default to 20 replies and require at least one.
 
+Check shared full-screen menu keys, return paths, quit and text input against the terminal-kit contract in logged-in and visitor views.
+
 Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged. Prefill the full-screen login Server address with `--host` or `MSTDN_HOST`, allowing edits before Enter. Correct the Saving files README to document `<author>-<post id>-<n>.<ext>`.
 
 Preserve keys typed during startup graphics detection on Unix, and stop waiting after the terminal status reply or a fixed two-second deadline.

@@ -55,6 +55,19 @@ scenarios:
             - expect_screen: { contains: ["Help", "copy nostr:nevent identifier", "send note / message; save profile"] }
             - send: { key: esc }
             - expect_screen: { not_contains: "send note / message; save profile" }
+            - send: s
+            - expect_screen: { contains: "Settings" }
+            - send: q
+            - expect_screen: { contains: "返信です", not_contains: "Settings" }
+            - send: A
+            - expect_screen: { contains: "Saved accounts" }
+            - send: q
+            - expect_screen: { contains: "返信です", not_contains: "Saved accounts" }
+            - send: T
+            - expect_screen: { contains: "Themes" }
+            - send: j
+            - send: q
+            - expect_screen: { contains: "返信です", not_contains: "Themes" }
             - send: T
             - expect_screen: { contains: "Themes" }
             # terminal is index 3; j selects the first editor theme.

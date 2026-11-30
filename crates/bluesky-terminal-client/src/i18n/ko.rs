@@ -244,8 +244,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("choose a color theme", "색상 테마 선택"),
     ("choose avatar", "아바타 선택"),
     (
-        "choose one on the settings screen (s on your Profile tab)",
-        "설정 화면에서 선택하세요 (프로필 탭에서 s)",
+        "choose one on the settings screen (s)",
+        "설정 화면에서 선택하세요 (s)",
     ),
     ("choose this folder", "이 폴더 선택"),
     ("clear to the start of the line", "줄 처음까지 지우기"),
@@ -524,10 +524,7 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "open the thread with every reply",
         "모든 답글이 있는 스레드 열기",
     ),
-    (
-        "open them from your own Profile tab",
-        "내 프로필 탭에서 열기",
-    ),
+    ("open settings", "설정 열기"),
     ("opened {}", "{} 열림"),
     (
         "opening the conversation with @{}…",
@@ -639,8 +636,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{}을(를) 쓰기 가능한 디렉터리로 설정하세요",
     ),
     (
-        "set {}, or Browser on the settings screen (s on your Profile tab), to the program that opens links",
-        "{} 또는 설정 화면(프로필 탭에서 s)의 브라우저를 링크를 여는 프로그램으로 설정하세요",
+        "set {}, or Browser on the settings screen (s), to the program that opens links",
+        "{} 또는 설정 화면(s)의 브라우저를 링크를 여는 프로그램으로 설정하세요",
     ),
     (
         "settings: theme, pictures, folders",

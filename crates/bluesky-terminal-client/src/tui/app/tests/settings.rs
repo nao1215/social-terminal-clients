@@ -99,23 +99,20 @@ fn no_color_keeps_monochrome_and_refuses_the_picker() {
 }
 
 #[test]
-fn s_opens_the_settings_only_on_your_own_profile() {
-    let mut app = logged_in();
-    // Not on another tab: s is nothing there.
-    app.handle_key(key('s'));
-    assert!(app.overlay.is_none());
-    app.handle_key(key('3'));
-    app.handle_key(key('s'));
-    assert!(matches!(
-        app.overlay,
-        Some(Overlay::Settings { selected: 0, .. })
-    ));
-    app.handle_key(code(KeyCode::Esc));
-    assert!(app.overlay.is_none());
-    // Someone else's profile has no settings.
-    app.open_profile(Some("did:plc:alice".into()));
-    app.handle_key(key('s'));
-    assert!(app.overlay.is_none());
+fn settings_close_back_to_the_same_profile() {
+    for actor in [None, Some("did:plc:alice".into())] {
+        let mut app = logged_in();
+        app.open_profile(actor.clone());
+        app.handle_key(key('s'));
+        assert!(matches!(
+            app.overlay,
+            Some(Overlay::Settings { selected: 0, .. })
+        ));
+        app.handle_key(code(KeyCode::Esc));
+        assert!(app.overlay.is_none());
+        assert_eq!(app.tab, Tab::Profile);
+        assert_eq!(app.profile.actor, actor);
+    }
 }
 
 #[test]

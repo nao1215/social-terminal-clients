@@ -31,7 +31,13 @@ All four have the same 42 themes, columns, notifications and direct messages, sh
 
 ## Keys
 
-These keys do the same in all four: `+` `x` add and remove a column, `j` `k` move, `R` or `F5` load new posts, `v` `space` open the thread or the pictures and video, `/` searches, `A` `T` `s` open accounts, themes and settings, and `?` `q` help and quit. The mouse wheel scrolls, and a click selects, opens, or switches tab or column. These differ:
+On lists, these keys are shared by all four: `+` `x` add and remove a column, `j` `k` move, `R` or `F5` load new posts, `v` `space` open the thread or the pictures and video, `/` searches, `A` `T` `s` open accounts, themes and settings, and `?` `q` help and quit. The mouse wheel scrolls, and a click selects, opens, or switches tab or column.
+
+`s`, `A`, `T` and `?` open settings, accounts, themes and key help from the timeline, search results, columns, notifications, profiles, conversation lists and threads. These navigation keys also work as a visitor, including on tabs that show a login hint. No Profile tab visit is needed for settings. A menu or text field takes the keys while it is open: typing `s`, `?`, `A`, `T` or `q` in the search box or composer inserts that character.
+
+`q` quits from content screens, including a thread. In settings, accounts, themes, help and the media viewer, `q` or `Esc` closes the open menu or viewer without quitting. `?` also closes help. `Esc` cancels a search edit or draft, returns from a thread or search results, and leaves the top-level timeline running. A theme preview is discarded when its picker is cancelled. Posting and other write actions require login; login forms and other dialogs use the keys shown in their own hints.
+
+These keys differ:
 
 | Key | bsky | msky | mstdn | nstr |
 |---|---|---|---|---|

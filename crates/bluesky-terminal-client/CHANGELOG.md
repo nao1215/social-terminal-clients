@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Open settings with `s` from content screens, including the timeline, search results, columns, threads and visitor views. Show the shortcut in global help and the footer, and remove Profile tab directions from all nine languages. Check shared navigation and text input with the four-client key contract and a local full-screen E2E scenario.
+
 ### Changed
 
 Add `thread -n/--limit` to bound replies while retaining ancestors and the requested post, including JSON and raw output. Default to 20 replies and require at least one.

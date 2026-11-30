@@ -70,9 +70,18 @@ fn spawn(program: &str, args: &[String]) -> Result<()> {
             std::thread::spawn(move || child.wait());
             Ok(())
         }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(Error::io(crate::i18n::tf("cannot open the link: {} was not found", &[program]))
-        .with_hint(crate::i18n::tf("set {}, or Browser on the settings screen (s on your Profile tab), to the program that opens links", &[BROWSER_ENV]))),
-        Err(e) => Err(Error::io(crate::i18n::tf("cannot open the link with {}: {}", &[program, &e.to_string()]))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(Error::io(crate::i18n::tf(
+            "cannot open the link: {} was not found",
+            &[program],
+        ))
+        .with_hint(crate::i18n::tf(
+            "set {}, or Browser on the settings screen (s), to the program that opens links",
+            &[BROWSER_ENV],
+        ))),
+        Err(e) => Err(Error::io(crate::i18n::tf(
+            "cannot open the link with {}: {}",
+            &[program, &e.to_string()],
+        ))),
     }
 }
 

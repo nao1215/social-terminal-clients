@@ -612,6 +612,9 @@ impl App {
                 }
             }
             Dialog::Accounts { names, selected } => {
+                if key.code == KeyCode::Char('q') {
+                    return vec![];
+                }
                 *selected = super::app::moved(key.code, *selected, names.len());
                 if key.code == KeyCode::Char('a') {
                     let mut form = super::login::Form::new(None);

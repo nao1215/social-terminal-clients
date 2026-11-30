@@ -28,6 +28,7 @@ pub(crate) const HELP: &[Section] = &[
             ("3", n!("Profile")),
             ("4", n!("Chat")),
             ("tab shift+tab", n!("next / previous tab")),
+            ("s", n!("settings: theme, pictures, folders")),
             ("T", n!("choose a color theme")),
             ("A", n!("accounts: switch, add, log out")),
             ("?", n!("this help")),
@@ -99,7 +100,6 @@ pub(crate) const HELP: &[Section] = &[
         keys: &[
             ("e", n!("edit your profile")),
             ("m", n!("message the account shown")),
-            ("s", n!("settings: theme, pictures, folders")),
             ("f", n!("follow / unfollow the account shown")),
             ("M B", n!("mute / block the account shown")),
             ("esc", n!("back to the list it was opened from")),
@@ -183,7 +183,7 @@ pub(crate) const HELP: &[Section] = &[
     Section {
         title: n!("Settings"),
         keys: &[
-            ("s", n!("open them from your own Profile tab")),
+            ("s", n!("open settings")),
             ("j k", n!("move")),
             ("enter space", n!("change the selected setting")),
             ("x", n!("put the setting back to its default")),
@@ -341,6 +341,16 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
         terminal_kit::hints::list(false)
     };
     let mut hints = hints();
+    if app.login.is_none()
+        && app.overlay.is_none()
+        && !app.chat.open.as_ref().is_some_and(|o| o.typing)
+    {
+        let before_help = hints
+            .iter()
+            .position(|(key, _)| *key == "?")
+            .unwrap_or(hints.len());
+        hints.insert(before_help, ("s", n!("Settings")));
+    }
     if !hints.iter().any(|(key, _)| *key == "?") {
         hints.push(("?", n!("help")));
     }
