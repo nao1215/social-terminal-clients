@@ -16,22 +16,15 @@ use std::path::PathBuf;
 use clap::Subcommand;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use terminal_kit::cli::{DownloadArgs, DownloadOutputArgs, LimitArgs};
 
 use crate::api::types::{FeedItem, Media, Notification, Post, Profile};
 use crate::api::{self, Client};
 use crate::compose::{Attachment, PostOptions, send_post};
-use crate::config::{AccountStore, Environment, Session, SettingsStore};
+#[cfg(test)]
+use crate::config::AccountStore;
+use crate::config::{Environment, SettingsStore};
 use crate::error::{Error, Kind, Result};
-
-/// What `-n` takes: how many to list, one at least. `-n 0` asks for
-/// nothing, which is a mistake to say rather than an empty answer.
-fn at_least_one(s: &str) -> std::result::Result<usize, String> {
-    match s.trim().parse::<usize>() {
-        Ok(0) => Err("it is how many to list, so 1 or more".into()),
-        Ok(n) => Ok(n),
-        Err(_) => Err("it is how many to list, a whole number of 1 or more".into()),
-    }
-}
 
 /// The commands besides `logout`, which main handles.
 #[derive(Debug, Subcommand)]
@@ -39,8 +32,8 @@ pub(crate) enum Command {
     /// The following timeline, newest first.
     #[command(visible_alias = "tl")]
     Timeline {
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Resume after the previous page using its next cursor.
         #[arg(long, value_name = "TOKEN")]
         cursor: Option<String>,
@@ -51,8 +44,8 @@ pub(crate) enum Command {
     /// pinned feed.
     Feed {
         feed: String,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Resume after the previous page using its next cursor.
         #[arg(long, value_name = "TOKEN")]
         cursor: Option<String>,
@@ -63,10 +56,11 @@ pub(crate) enum Command {
     ///
     /// Pages are read until there are --limit posts or the account has no
     /// more, so none is left out as a search for "from:ACTOR" can.
+    #[command(mut_arg("output", |arg| arg.help("Save files in this folder (implies --download)")))]
     Author {
         actor: String,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Which of the account's posts.
         #[arg(long, value_enum, default_value_t = AuthorFilter::WithReplies, hide_default_value = true)]
         filter: AuthorFilter,
@@ -78,12 +72,8 @@ pub(crate) enum Command {
         #[arg(long, value_name = "DIR", num_args = 0..=1, action = clap::ArgAction::Set)]
         // Clap keeps an absent flag as None and a flag without DIR as an empty Vec.
         download: Option<Vec<PathBuf>>,
-        /// Save files in this folder (implies --download).
-        #[arg(short = 'o', long, value_name = "DIR")]
-        output: Option<PathBuf>,
-        /// Write post metadata beside downloaded files.
-        #[arg(long)]
-        info: bool,
+        #[command(flatten)]
+        files: DownloadArgs,
         /// Maximum file size in MB (1-4096; default 200). Lower HLS variants
         /// are tried if a larger variant fails or exceeds this limit.
         #[arg(long, value_name = "MB", value_parser = clap::value_parser!(u64).range(1..=crate::download::MAX_SIZE_MB))]
@@ -104,23 +94,19 @@ pub(crate) enum Command {
     Download {
         #[arg(required = true, num_args = 1..)]
         posts: Vec<String>,
-        /// The folder to save in instead of the download folder.
-        #[arg(short = 'o', long, value_name = "DIR")]
-        output: Option<PathBuf>,
-        /// Write post metadata beside downloaded files.
-        #[arg(long)]
-        info: bool,
+        #[command(flatten)]
+        files: DownloadArgs,
         /// Maximum file size in MB (1-4096; default 200). Lower HLS variants
         /// are tried if a larger variant fails or exceeds this limit.
         #[arg(long, value_name = "MB", value_parser = clap::value_parser!(u64).range(1..=crate::download::MAX_SIZE_MB))]
         max_size: Option<u64>,
     },
     /// A post and its replies.
+    #[command(mut_arg("limit", |arg| arg.help(crate::i18n::t("Maximum replies (at least one); ancestors and the requested post do not count."))))]
     Thread {
         post: String,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one,
-            help = crate::i18n::t("Maximum replies (at least one); ancestors and the requested post do not count."))]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
     },
     /// Read one public post by its at:// URI or bsky.app URL; no login required.
     #[command(about = crate::i18n::t("Read one public post by its at:// URI or bsky.app URL; no login required."))]
@@ -128,8 +114,8 @@ pub(crate) enum Command {
     /// Notifications, newest first.
     #[command(visible_alias = "notif")]
     Notifications {
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Mark them seen, which nothing else here does.
         #[arg(long)]
         seen: bool,
@@ -138,14 +124,14 @@ pub(crate) enum Command {
         cursor: Option<String>,
     },
     /// Posts that match QUERY, or accounts with --accounts.
+    #[command(mut_arg("limit", |arg| arg.help("Maximum posts or accounts to print")))]
     Search {
         query: String,
         /// Search accounts instead of posts.
         #[arg(long)]
         accounts: bool,
-        /// Maximum posts or accounts to print.
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Resume after the previous page using its next cursor.
         #[arg(long, value_name = "TOKEN")]
         cursor: Option<String>,
@@ -162,8 +148,8 @@ pub(crate) enum Command {
     /// The accounts that follow ACTOR (you by default).
     Followers {
         actor: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
         /// Resume after the previous page using its next cursor.
         #[arg(long, value_name = "TOKEN")]
         cursor: Option<String>,
@@ -171,8 +157,8 @@ pub(crate) enum Command {
     /// The accounts ACTOR follows (you by default).
     Follows {
         actor: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
         /// Resume after the previous page using its next cursor.
         #[arg(long, value_name = "TOKEN")]
         cursor: Option<String>,
@@ -207,26 +193,26 @@ pub(crate) enum Command {
     /// The accounts that liked a post, newest first.
     Likes {
         post: String,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// The accounts that reposted a post, newest first.
     Reposts {
         post: String,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// The lists ACTOR made (you by default).
     Lists {
         actor: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// The members of a list: its at:// URI or its bsky.app address.
     List {
         list: String,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Like a post.
     Like { post: String },
@@ -246,8 +232,8 @@ pub(crate) enum Command {
     Unmute { actor: String },
     /// The accounts you muted.
     Mutes {
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Block an account.
     Block { actor: String },
@@ -255,8 +241,8 @@ pub(crate) enum Command {
     Unblock { actor: String },
     /// The accounts you blocked.
     Blocks {
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Delete one of your own posts.
     Delete { post: String },
@@ -290,8 +276,8 @@ pub(crate) enum Command {
     Chat {
         actor: Option<String>,
         text: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
     },
 }
 
@@ -418,17 +404,7 @@ pub(crate) enum AppPasswordAction {
     Revoke { name: String },
 }
 
-/// What a command runs with.
-pub(crate) struct Ctx<'a> {
-    pub dir: &'a std::path::Path,
-    pub accounts: &'a AccountStore,
-    /// The account `-a` named, or the one in use.
-    pub session: Option<Session>,
-    pub service: &'a str,
-    pub json: bool,
-    /// Print the server's own objects in place of the shape.
-    pub raw: bool,
-}
+pub(crate) use crate::execution::ExecutionContext as Ctx;
 
 impl Ctx<'_> {
     fn public_read_client(&self) -> Result<Client> {
@@ -451,6 +427,7 @@ impl Ctx<'_> {
 
 /// Run `cmd`, writing to stdout.
 pub(crate) fn run(cmd: Command, ctx: &Ctx) -> Result<()> {
+    crate::i18n::set(ctx.lang);
     ended_by_reader(run_to(cmd, ctx))
 }
 
@@ -475,13 +452,13 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             limit,
             cursor,
             read_filter,
-        } => timeline(ctx, o, limit, cursor.as_deref(), &read_filter),
+        } => timeline(ctx, o, limit.limit, cursor.as_deref(), &read_filter),
         Command::Feed {
             feed,
             limit,
             cursor,
             read_filter,
-        } => custom_feed(ctx, o, &feed, limit, cursor.as_deref(), &read_filter),
+        } => custom_feed(ctx, o, &feed, limit.limit, cursor.as_deref(), &read_filter),
         Command::Author {
             actor,
             cursor,
@@ -489,8 +466,11 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             filter,
             reposts,
             download,
-            output,
-            info,
+            files:
+                DownloadArgs {
+                    directory: DownloadOutputArgs { output },
+                    info,
+                },
             max_size,
         } => {
             let mode = match (output, AuthorOutput::from(download)) {
@@ -517,7 +497,7 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
                 ctx,
                 o,
                 &actor,
-                (limit, cursor.as_deref()),
+                (limit.limit, cursor.as_deref()),
                 filter,
                 reposts,
                 mode,
@@ -525,8 +505,11 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
         }
         Command::Download {
             posts,
-            output,
-            info,
+            files:
+                DownloadArgs {
+                    directory: DownloadOutputArgs { output },
+                    info,
+                },
             max_size,
         } => download(
             ctx,
@@ -536,13 +519,13 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             info,
             max_size.unwrap_or(crate::download::DEFAULT_MAX_SIZE_MB),
         ),
-        Command::Thread { post, limit } => thread(ctx, o, &post, limit),
+        Command::Thread { post, limit } => thread(ctx, o, &post, limit.limit),
         Command::Note { post } => note(ctx, o, &post),
         Command::Notifications {
             limit,
             seen,
             cursor,
-        } => notifications(ctx, o, limit, seen, cursor.as_deref()),
+        } => notifications(ctx, o, limit.limit, seen, cursor.as_deref()),
         Command::Search {
             query,
             accounts,
@@ -555,7 +538,7 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             o,
             &query,
             accounts,
-            (limit, cursor.as_deref()),
+            (limit.limit, cursor.as_deref()),
             &read_filter,
             &search_filter,
         ),
@@ -568,7 +551,7 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             ctx,
             o,
             actor.as_deref(),
-            (limit, cursor.as_deref()),
+            (limit.limit, cursor.as_deref()),
             "app.bsky.graph.getFollowers",
             "followers",
         ),
@@ -580,7 +563,7 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             ctx,
             o,
             actor.as_deref(),
-            (limit, cursor.as_deref()),
+            (limit.limit, cursor.as_deref()),
             "app.bsky.graph.getFollows",
             "follows",
         ),
@@ -608,10 +591,10 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             },
         ),
         Command::Whoami => profile(ctx, o, None),
-        Command::Likes { post, limit } => likes(ctx, o, &post, limit),
-        Command::Reposts { post, limit } => reposts(ctx, o, &post, limit),
-        Command::Lists { actor, limit } => lists(ctx, o, actor.as_deref(), limit),
-        Command::List { list, limit } => list_members(ctx, o, &list, limit),
+        Command::Likes { post, limit } => likes(ctx, o, &post, limit.limit),
+        Command::Reposts { post, limit } => reposts(ctx, o, &post, limit.limit),
+        Command::Lists { actor, limit } => lists(ctx, o, actor.as_deref(), limit.limit),
+        Command::List { list, limit } => list_members(ctx, o, &list, limit.limit),
         Command::Like { post } => like(ctx, o, &post, true),
         Command::Unlike { post } => like(ctx, o, &post, false),
         Command::Repost { post } => repost(ctx, o, &post, true),
@@ -620,10 +603,14 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
         Command::Unfollow { actor } => follow(ctx, o, &actor, false),
         Command::Mute { actor } => mute(ctx, o, &actor, true),
         Command::Unmute { actor } => mute(ctx, o, &actor, false),
-        Command::Mutes { limit } => own_list(ctx, o, limit, "app.bsky.graph.getMutes", "mutes"),
+        Command::Mutes { limit } => {
+            own_list(ctx, o, limit.limit, "app.bsky.graph.getMutes", "mutes")
+        }
         Command::Block { actor } => block(ctx, o, &actor, true),
         Command::Unblock { actor } => block(ctx, o, &actor, false),
-        Command::Blocks { limit } => own_list(ctx, o, limit, "app.bsky.graph.getBlocks", "blocks"),
+        Command::Blocks { limit } => {
+            own_list(ctx, o, limit.limit, "app.bsky.graph.getBlocks", "blocks")
+        }
         Command::Delete { post } => delete(ctx, o, &post),
         Command::Login {
             identifier,
@@ -636,7 +623,7 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             comment,
         } => report(ctx, o, &target, reason, comment.as_deref()),
         Command::AppPasswords { action } => app_passwords(ctx, o, action),
-        Command::Chat { actor, text, limit } => chat(ctx, o, actor.as_deref(), text, limit),
+        Command::Chat { actor, text, limit } => chat(ctx, o, actor.as_deref(), text, limit.limit),
     }
 }
 
@@ -2590,6 +2577,7 @@ mod tests {
     /// for what is refused before anything is asked.
     fn offline_ctx<'a>(dir: &'a std::path::Path, accounts: &'a AccountStore) -> Ctx<'a> {
         Ctx {
+            lang: crate::i18n::Lang::En,
             dir,
             accounts,
             session: Some(crate::config::Session {
@@ -2957,6 +2945,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let accounts = AccountStore::open(dir.path());
         let ctx = Ctx {
+            lang: crate::i18n::Lang::En,
             dir: dir.path(),
             accounts: &accounts,
             session: None,

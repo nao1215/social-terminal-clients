@@ -21,6 +21,7 @@ import docs  # noqa: E402
 import docs_features
 import e2e_docs  # noqa: E402
 import source  # noqa: E402
+import shared_cli
 import trailers  # noqa: E402
 
 
@@ -77,6 +78,37 @@ class Docs(unittest.TestCase):
         self.assertEqual(len(docs_errors("See [bsky](crates/bluesky-terminal-client/README.md).\n")), 1)
         self.assertEqual(len(docs_errors("See [it](https://github.com/nao1215/social-terminal-clients/blob/main/crates/x/README.md).\n")), 1)
         self.assertEqual(docs_errors("See [CONTRIBUTING.md](CONTRIBUTING.md).\n"), [])
+
+
+class SharedCli(unittest.TestCase):
+    def test_implicit_and_explicit_shared_options_fail(self):
+        samples = [
+            ("#[arg(short = 'n', long)] limit: usize,", 'limit'),
+            ('''#[arg(\nlong = "output", short = 'o'\n)] destination: Option<PathBuf>,''', 'output'),
+            ('#[arg(long)] pub(crate) info: bool,', 'info'),
+        ]
+        for text, name in samples:
+            with self.subTest(name=name):
+                self.assertEqual(list(shared_cli.handwritten(text)), [(1, name)])
+
+    def test_builder_and_legacy_derive_cannot_reintroduce_copies(self):
+        for text, name in [
+            ('clap::Arg::new("count").long("limit")', "limit"),
+            ('#[clap(long = "output")] destination: Option<PathBuf>,', "output"),
+        ]:
+            with self.subTest(text=text):
+                self.assertEqual(list(shared_cli.handwritten(text)), [(1, name)])
+
+    def test_groups_protocol_options_comments_and_literals_pass(self):
+        text = '''
+        #[command(flatten)] limit: LimitArgs<usize, 50>,
+        #[command(flatten)] download: DownloadArgs,
+        #[arg(long)] cursor: Option<String>,
+        #[arg(long = "relay")] relays: Vec<String>,
+        // #[arg(long)] info: bool,
+        const EXAMPLE: &str = r#"#[arg(long)] output: String,"#;
+        '''
+        self.assertEqual(list(shared_cli.handwritten(text)), [])
 
 
 class Source(unittest.TestCase):

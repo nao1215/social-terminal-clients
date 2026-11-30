@@ -77,3 +77,6 @@ pub mod accounts;
 pub mod new_posts;
 
 pub mod mouse;
+
+#[cfg(feature = "cli")]
+pub mod cli;

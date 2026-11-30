@@ -665,6 +665,7 @@ mod tests {
             })
             .unwrap();
         Ctx {
+            lang: crate::i18n::Lang::En,
             origin: url.into(),
             json,
             host_given: true,
@@ -944,6 +945,7 @@ mod chat_tests {
             })
             .unwrap();
         let c = Ctx {
+            lang: crate::i18n::Lang::En,
             origin: url.clone(),
             json: false,
             host_given: true,
@@ -1012,6 +1014,7 @@ mod report_tests {
             })
             .unwrap();
         Ctx {
+            lang: crate::i18n::Lang::En,
             origin: url.to_string(),
             json: false,
             host_given: true,

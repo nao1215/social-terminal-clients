@@ -19,6 +19,7 @@ status=0
 python3 "$SCRIPT_DIR/docs.py" || status=1
 python3 "$SCRIPT_DIR/docs_features.py" --committed || status=1
 python3 "$SCRIPT_DIR/source.py" || status=1
+python3 "$SCRIPT_DIR/shared_cli.py" || status=1
 python3 "$SCRIPT_DIR/function_length.py" || status=1
 python3 "$SCRIPT_DIR/layers.py" || status=1
 python3 "$SCRIPT_DIR/public_api_consumers.py" || status=1

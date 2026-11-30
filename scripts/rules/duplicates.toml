@@ -1,8 +1,8 @@
 # Exact jscpd fingerprints; locations describe the reviewed clone at ratchet adoption.
 # Do not raise limits or add fingerprints to approve new copies.
 [limits]
-clones = 88
-duplicated_lines = 1880
+clones = 85
+duplicated_lines = 1830
 
 [[clone]]
 fingerprint = "05c33b34fde41cfc"
@@ -243,13 +243,6 @@ remove_when = "Move the error mapping into terminal-kit behind a per-client mess
 locations = ["crates/mastodon-terminal-client/src/download.rs:139-157", "crates/misskey-terminal-client/src/download.rs:172-190"]
 
 [[clone]]
-fingerprint = "6ca51a5ad236890c"
-owner = "CLI startup"
-reason = "Startup retains client-specific session loading, command help and JSON error policy."
-remove_when = "Extract startup and error rendering after a shared execution context is defined."
-locations = ["crates/bluesky-terminal-client/src/main.rs:213-230", "crates/nostr-terminal-client/src/main.rs:70-87"]
-
-[[clone]]
 fingerprint = "6dbdc3a2219abe4b"
 owner = "File browser"
 reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
@@ -474,13 +467,6 @@ remove_when = "Extract command operations with protocol adapters and shared outp
 locations = ["crates/mastodon-terminal-client/src/cli/mod.rs:1381-1427", "crates/misskey-terminal-client/src/cli/mod.rs:1269-1315"]
 
 [[clone]]
-fingerprint = "c59c8c90a4f08ee5"
-owner = "CLI startup"
-reason = "Startup retains client-specific session loading, command help and JSON error policy."
-remove_when = "Extract startup and error rendering after a shared execution context is defined."
-locations = ["crates/mastodon-terminal-client/src/main.rs:128-144", "crates/misskey-terminal-client/src/main.rs:129-145"]
-
-[[clone]]
 fingerprint = "c67cf4f080db5000"
 owner = "HTTP adapters"
 reason = "HTTP constructors retain protocol-specific authorization and retry configuration."
@@ -514,13 +500,6 @@ owner = "File browser"
 reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
 remove_when = "Extract the directory enumeration and selection core while preserving folder mode."
 locations = ["crates/bluesky-terminal-client/src/tui/view/compose.rs:217-235", "crates/terminal-kit/src/files/view.rs:71-89"]
-
-[[clone]]
-fingerprint = "d93f0c0e317b15c5"
-owner = "CLI startup"
-reason = "Startup retains client-specific session loading, command help and JSON error policy."
-remove_when = "Extract startup and error rendering after a shared execution context is defined."
-locations = ["crates/bluesky-terminal-client/src/main.rs:216-230", "crates/mastodon-terminal-client/src/main.rs:130-144"]
 
 [[clone]]
 fingerprint = "da4646bbd9242694"

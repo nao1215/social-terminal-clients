@@ -719,6 +719,7 @@ mod tests {
 
     fn ctx(origin: &str, dir: &std::path::Path, json: bool) -> Ctx {
         Ctx {
+            lang: crate::i18n::Lang::En,
             origin: origin.into(),
             json,
             host_given: true,
@@ -1211,6 +1212,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         login(dir.path(), &url, &[]);
         let c = Ctx {
+            lang: crate::i18n::Lang::En,
             env_token: Some("env-fake-token".into()),
             selected: None,
             ..ctx(&url, dir.path(), false)

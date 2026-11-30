@@ -19,6 +19,8 @@ mod compose;
 mod config;
 mod download;
 mod error;
+mod execution;
+use execution::ExecutionContext;
 mod hls;
 mod i18n;
 // The keys every client prints with --json (doc/json.md), which the tests
@@ -41,7 +43,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
-use crate::config::{AccountStore, Session, SettingsStore};
+use crate::config::{AccountStore, Session};
 use crate::error::{Error, Kind, Result};
 
 /// Command line: `bsky` opens the client; the commands read and write
@@ -49,6 +51,7 @@ use crate::error::{Error, Kind, Result};
 /// The `--help` text comes from the package description and `AFTER_HELP`.
 #[derive(Debug, Parser)]
 #[command(name = "bsky", version, about, long_about = None, after_help = format!("{AFTER_HELP}\n\n{}", i18n::t(VISITOR_HELP)))]
+#[command(mut_arg("json", |arg| arg.help(JSON_HELP).long_help(JSON_LONG_HELP)))]
 struct Cli {
     /// PDS to log in to.
     #[arg(
@@ -70,15 +73,8 @@ struct Cli {
     )]
     account: Option<String>,
 
-    /// Print JSON, one object per line in the shape msky and mstdn print:
-    /// each post, account or notification, what a write did, and errors as
-    /// {"error": ...} on stdout too.
-    ///
-    /// Posts include active labels and authorLabels, content labels as cw,
-    /// and external card title, description and uri in link. Card-only posts
-    /// retain their empty record text.
-    #[arg(long, global = true)]
-    json: bool,
+    #[command(flatten)]
+    output: terminal_kit::cli::OutputArgs,
 
     /// Print the server's own objects as JSON in place of that shape, as
     /// bsky 0.15.0 and earlier printed with --json. Writes print as with
@@ -88,6 +84,14 @@ struct Cli {
 
     #[command(subcommand)]
     command: Option<Command>,
+}
+// Global output flags remain accessible while their clap definition is shared.
+impl std::ops::Deref for Cli {
+    type Target = terminal_kit::cli::OutputArgs;
+
+    fn deref(&self) -> &Self::Target {
+        &self.output
+    }
 }
 
 #[derive(Debug, Subcommand)]
@@ -101,6 +105,10 @@ enum Command {
     #[command(flatten)]
     Other(cli::Command),
 }
+
+// Preserve the existing JSON contract description when flattening shared flags.
+const JSON_HELP: &str = "Print JSON, one object per line in the shape msky and mstdn print: each post, account or notification, what a write did, and errors as {\"error\": ...} on stdout too";
+const JSON_LONG_HELP: &str = "Print JSON, one object per line in the shape msky and mstdn print: each post, account or notification, what a write did, and errors as {\"error\": ...} on stdout too.\n\nPosts include active labels and authorLabels, content labels as cw, and external card title, description and uri in link. Card-only posts retain their empty record text.";
 
 const AFTER_HELP: &str = "\
 Pictures and videos are drawn with kitty graphics, sixel, or iTerm2 inline
@@ -124,37 +132,18 @@ const VISITOR_HELP: &str = i18n::n!(
 fn run(cli: Cli) -> Result<()> {
     let service = api::normalize_service(&cli.service)?;
     let dir = config::config_dir()?;
+    let accounts = AccountStore::open(&dir);
+    let ctx = ExecutionContext::new(&cli, &dir, &accounts, &service)?;
     match cli.command {
         Some(Command::Logout { all }) => cli::ended_by_reader(logout(
-            &dir,
+            ctx.dir,
             cli.account.as_deref(),
             all,
-            cli.json || cli.raw,
+            ctx.json,
             &mut std::io::stdout().lock(),
         )),
-        Some(Command::Other(cmd)) => {
-            let accounts = AccountStore::open(&dir);
-            // Logging in and listing the accounts act as no account, so an
-            // account named that is not logged in (yet) is no error there.
-            let session = match cmd {
-                cli::Command::Login { .. } | cli::Command::Accounts => accounts.current()?,
-                _ => chosen_account(&accounts, cli.account.as_deref())?,
-            };
-            let ctx = cli::Ctx {
-                dir: &dir,
-                accounts: &accounts,
-                session,
-                service: &service,
-                json: cli.json || cli.raw,
-                raw: cli.raw,
-            };
-            cli::run(cmd, &ctx)
-        }
-        None => {
-            let accounts = AccountStore::open(&dir);
-            let session = chosen_account(&accounts, cli.account.as_deref())?;
-            tui::run(accounts, session, SettingsStore::new(&dir), &service)
-        }
+        Some(Command::Other(cmd)) => cli::run(cmd, &ctx),
+        None => tui::run(&ctx),
     }
 }
 
@@ -221,12 +210,8 @@ fn clap_usage(
     error: &clap::Error,
     args: impl IntoIterator<Item = impl Into<std::ffi::OsString> + Clone>,
 ) -> (String, String) {
-    let matches = <Cli as clap::CommandFactory>::command()
-        .ignore_errors(true)
-        .try_get_matches_from(args)
-        .unwrap_or_default();
-    let subcommands =
-        std::iter::successors(matches.subcommand(), |(_, m)| m.subcommand()).map(|(name, _)| name);
+    let path = terminal_kit::cli::command_path::<Cli>(args);
+    let subcommands = path.iter().map(String::as_str);
     terminal_kit::output::usage_error(&error.to_string(), "bsky", subcommands)
 }
 
@@ -438,3 +423,6 @@ mod invalid_value_regressions {
         assert_eq!(help, "bsky search --help");
     }
 }
+
+#[cfg(test)]
+mod execution_tests;

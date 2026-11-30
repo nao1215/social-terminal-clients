@@ -22,7 +22,7 @@ use crossterm::execute;
 use terminal_kit::screen::{Term, init_terminal, restore_terminal, write_now};
 
 use crate::api::Client;
-use crate::config::{AccountStore, Session};
+use crate::config::AccountStore;
 use crate::error::{Error, Kind, Result};
 use app::App;
 use terminal_kit::media::images::{CACHE_BYTES, DiskCache, Images};
@@ -55,11 +55,12 @@ fn ensure_interactive() -> Result<()> {
 /// Run the client until the user quits, on the server at `origin`, as
 /// `session` when there is one. `accounts` keeps the settings, when there
 /// is a config directory.
-pub(crate) fn run(
-    accounts: Option<&AccountStore>,
-    session: Option<Session>,
-    origin: &str,
-) -> Result<()> {
+pub(crate) fn run(ctx: &crate::execution::ExecutionContext) -> Result<()> {
+    crate::i18n::set(ctx.lang);
+    let session = ctx.session(&ctx.origin)?;
+    let accounts = ctx.accounts.as_ref().ok();
+    let origin = ctx.origin.as_str();
+
     ensure_interactive()?;
     // The first pages are asked for before the terminal is set up: the
     // server's answers need nothing from it.

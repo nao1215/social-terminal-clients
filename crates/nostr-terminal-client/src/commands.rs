@@ -13,13 +13,8 @@ use std::{
     num::NonZeroUsize,
     path::PathBuf,
 };
+use terminal_kit::cli::{DownloadArgs, LimitArgs};
 
-#[derive(Args)]
-pub(crate) struct Limit {
-    /// Maximum results (at least one).
-    #[arg(short = 'n', long, default_value = "20")]
-    limit: NonZeroUsize,
-}
 #[derive(Args, Default)]
 pub(crate) struct ReadRelays {
     /// Override relays (repeat for 1 to 16 URLs): wss://, or ws:// on localhost. Without an account: wss://relay.damus.io and wss://nos.lol.
@@ -28,6 +23,18 @@ pub(crate) struct ReadRelays {
 }
 
 impl Command {
+    /// Move the effective override into the run context after root/child merging.
+    pub(crate) fn take_read_relays(&mut self) -> Vec<String> {
+        match self {
+            Self::Author { read_relays, .. }
+            | Self::Note { read_relays, .. }
+            | Self::Thread { read_relays, .. }
+            | Self::Search { read_relays, .. }
+            | Self::Download { read_relays, .. } => std::mem::take(&mut read_relays.relays),
+            _ => Vec::new(),
+        }
+    }
+
     /// Merge relay overrides before loading any account or opening a connection.
     pub(crate) fn with_relays(mut self, mut relays: Vec<String>) -> Result<Self> {
         if relays.is_empty() {
@@ -133,7 +140,7 @@ pub(crate) enum Command {
     #[command(alias = "tl")]
     Timeline {
         #[command(flatten)]
-        count: Limit,
+        count: LimitArgs<NonZeroUsize>,
         #[command(flatten)]
         continuation: Continuation,
         #[command(flatten)]
@@ -143,7 +150,7 @@ pub(crate) enum Command {
     #[command(alias = "notif")]
     Notifications {
         #[command(flatten)]
-        count: Limit,
+        count: LimitArgs<NonZeroUsize>,
         /// Mark the returned notifications as read locally for this account.
         #[arg(long)]
         seen: bool,
@@ -154,7 +161,7 @@ pub(crate) enum Command {
     Author {
         actor: String,
         #[command(flatten)]
-        count: Limit,
+        count: LimitArgs<NonZeroUsize>,
         #[command(flatten)]
         continuation: Continuation,
         #[command(flatten)]
@@ -167,11 +174,11 @@ pub(crate) enum Command {
         read_relays: ReadRelays,
     },
     /// Read a note's ancestors and replies (at most 32 ancestors).
+    #[command(mut_arg("limit", |arg| arg.help(crate::login::localized(terminal_kit::n!("Maximum replies (at least one); ancestors and the requested post do not count.")))))]
     Thread {
         id: String,
-        #[arg(short = 'n', long, default_value = "20",
-            help = crate::login::localized(terminal_kit::n!("Maximum replies (at least one); ancestors and the requested post do not count.")))]
-        limit: NonZeroUsize,
+        #[command(flatten)]
+        limit: LimitArgs<NonZeroUsize>,
         #[command(flatten)]
         read_relays: ReadRelays,
     },
@@ -183,7 +190,7 @@ pub(crate) enum Command {
         #[command(flatten)]
         read_filter: ReadFilter,
         #[command(flatten)]
-        count: Limit,
+        count: LimitArgs<NonZeroUsize>,
         #[command(flatten)]
         read_relays: ReadRelays,
     },
@@ -211,13 +218,13 @@ pub(crate) enum Command {
     Likes {
         id: String,
         #[command(flatten)]
-        count: Limit,
+        count: LimitArgs<NonZeroUsize>,
     },
     /// List observed reposts of a note.
     Reposts {
         id: String,
         #[command(flatten)]
-        count: Limit,
+        count: LimitArgs<NonZeroUsize>,
     },
     /// Add an author to your kind-3 list.
     Follow { actor: String },
@@ -229,7 +236,7 @@ pub(crate) enum Command {
     Followers {
         actor: Option<String>,
         #[command(flatten)]
-        count: Limit,
+        count: LimitArgs<NonZeroUsize>,
     },
     /// Add an author to the public NIP-51 mute list; block has the same meaning.
     #[command(alias = "block")]
@@ -259,14 +266,11 @@ pub(crate) enum Command {
         alt: String,
     },
     /// Save a note's attachments (never overwrite an existing file).
+    #[command(mut_arg("output", |arg| arg.value_name("OUTPUT").help("Folder to save files in (default: platform Downloads/nstr)")))]
     Download {
         id: String,
-        /// Folder to save files in (default: platform Downloads/nstr).
-        #[arg(short = 'o', long)]
-        output: Option<PathBuf>,
-        /// Write post metadata beside downloaded files.
-        #[arg(long)]
-        info: bool,
+        #[command(flatten)]
+        files: DownloadArgs,
         #[command(flatten)]
         read_relays: ReadRelays,
     },
@@ -306,7 +310,7 @@ pub(crate) enum Command {
         actor: Option<String>,
         text: Option<String>,
         #[command(flatten)]
-        count: Limit,
+        count: LimitArgs<NonZeroUsize>,
     },
     /// Publish configured dmRelays as your kind-10050 inbox list.
     DmRelays,
@@ -347,7 +351,11 @@ fn wrote(
     value["target"] = json!(target);
     Ok((vec![value], out.warnings))
 }
-pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>, Vec<String>)> {
+pub(crate) fn run(
+    command: Command,
+    ctx: &crate::execution::ExecutionContext,
+) -> Result<(Vec<Value>, Vec<String>)> {
+    let account = ctx.account.as_deref();
     match &command {
         Command::Accounts { select } => {
             if accounts::list()?.is_empty() {
@@ -386,7 +394,7 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
                 bunker: bunker.clone(),
                 relays: relay.clone(),
                 search_relays: Vec::new(),
-                lang: crate::login::locale_lang(),
+                lang: ctx.lang,
                 repaired: None,
             };
             use std::io::IsTerminal;
@@ -450,11 +458,11 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
         validate_post(p, &p.text)?;
     }
     let config = match &command {
-        Command::Author { read_relays, .. }
-        | Command::Note { read_relays, .. }
-        | Command::Thread { read_relays, .. }
-        | Command::Search { read_relays, .. }
-        | Command::Download { read_relays, .. } => Config::load_read(account, &read_relays.relays)?,
+        Command::Author { .. }
+        | Command::Note { .. }
+        | Command::Thread { .. }
+        | Command::Search { .. }
+        | Command::Download { .. } => Config::load_read(account, &ctx.relays)?,
         _ => Config::load_account(account)?,
     };
     let client = Client::new(&config);
@@ -549,7 +557,11 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
                 answered: out.answered,
             })
         }
-        Command::Thread { id, limit, .. } => client.posts(client.thread(&id, limit.get())?),
+        Command::Thread {
+            id,
+            limit: LimitArgs { limit },
+            ..
+        } => client.posts(client.thread(&id, limit.get())?),
         Command::Search {
             text,
             count,
@@ -731,20 +743,7 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
         Command::Upload { path, alt } => {
             Ok((vec![json!({"imeta":client.upload(&path,&alt)?})], vec![]))
         }
-        Command::Download {
-            id,
-            output: dir,
-            info,
-            ..
-        } => {
-            let note = client.note(&id)?.value;
-            let dir = media::download_dir(dir)?;
-            let saved = media::download(&note, &dir)?;
-            if info {
-                media::download_info(&note, &dir)?;
-            }
-            Ok((saved, vec![]))
-        }
+        Command::Download { id, files, .. } => download(&client, &id, files),
 
         Command::Chat { actor, text, count } => client.chat(
             actor.as_deref(),
@@ -757,6 +756,16 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
         }
     }
 }
+fn download(client: &Client, id: &str, files: DownloadArgs) -> Result<(Vec<Value>, Vec<String>)> {
+    let note = client.note(id)?.value;
+    let dir = media::download_dir(files.directory.output)?;
+    let saved = media::download(&note, &dir)?;
+    if files.info {
+        media::download_info(&note, &dir)?;
+    }
+    Ok((saved, vec![]))
+}
+
 fn validate_post(p: &Post, text: &str) -> Result<()> {
     if text.trim().is_empty() && p.image.is_empty() && p.video.is_none() {
         return Err(Error::usage("post text must not be empty"));

@@ -59,12 +59,13 @@ const QUIT_WAIT: Duration = Duration::from_secs(3);
 /// Run the client until the user quits.
 /// `session` is the account to start as, if any; `accounts` holds every
 /// logged-in one.
-pub(crate) fn run(
-    accounts: AccountStore,
-    session: Option<Session>,
-    settings: SettingsStore,
-    service: &str,
-) -> Result<()> {
+pub(crate) fn run(ctx: &crate::execution::ExecutionContext<'_>) -> Result<()> {
+    crate::i18n::set(ctx.lang);
+    let accounts = ctx.accounts.clone();
+    let session = ctx.session.clone();
+    let settings = SettingsStore::new(ctx.dir);
+    let service = ctx.service;
+
     terminal::ensure_interactive()?;
     let depth = theme::color_depth(|k| std::env::var(k).ok());
     // The first lists are asked for before the terminal is: its answer

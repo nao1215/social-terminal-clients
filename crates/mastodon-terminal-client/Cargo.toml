@@ -41,7 +41,7 @@ ratatui.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11"
-terminal-kit = { path = "../terminal-kit", version = "0.17.0" }
+terminal-kit = { path = "../terminal-kit", version = "0.17.0", features = ["cli"] }
 unicode-segmentation.workspace = true
 ureq.workspace = true
 

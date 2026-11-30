@@ -16,7 +16,7 @@ flags = {}
 
 [[commands]]
 path = "author"
-flags = {"--cursor" = {value = true}, "--limit" = {short = "-n", value = true}}
+flags = {"--cursor" = {value = true}, "--limit" = {short = "-n", value = true}, "--output" = {short = "-o", value = true}}
 
 [[commands]]
 path = "chat"
@@ -40,7 +40,7 @@ flags = {"--limit" = {short = "-n", value = true}}
 
 [[commands]]
 path = "follows"
-flags = {}
+flags = {"--limit" = {short = "-n", value = true}}
 
 [[commands]]
 path = "like"
@@ -65,7 +65,7 @@ flags = {}
 
 [[commands]]
 path = "mutes"
-flags = {}
+flags = {"--limit" = {short = "-n", value = true}}
 
 [[commands]]
 path = "note"
@@ -201,15 +201,6 @@ flag = "--lang"
 value = true
 reason = "Bluesky search supports a language filter."
 
-# HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event.
-[[exceptions]]
-client = "bsky"
-paths = ["follows", "mutes"]
-flag = "--limit"
-short = "-n"
-value = true
-reason = "HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event."
-
 # Bluesky can choose a smaller HLS rendition within a download size budget.
 [[exceptions]]
 client = "bsky"
@@ -233,15 +224,6 @@ paths = ["post"]
 flag = "--no-card"
 value = false
 reason = "Bluesky and Misskey can suppress link cards when composing; Mastodon controls previews on the server."
-
-# Bulk author downloads choose a destination directory.
-[[exceptions]]
-client = "bsky"
-paths = ["author"]
-flag = "--output"
-short = "-o"
-value = true
-reason = "Bulk author downloads choose a destination directory."
 
 # Bluesky creates a session with an app password instead of browser authorization.
 [[exceptions]]
@@ -371,15 +353,6 @@ flag = "--host"
 value = true
 reason = "Misskey and Mastodon select an HTTP instance; Bluesky uses --service and Nostr uses relays."
 
-# HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event.
-[[exceptions]]
-client = "msky"
-paths = ["follows", "mutes"]
-flag = "--limit"
-short = "-n"
-value = true
-reason = "HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event."
-
 # Bluesky and Misskey can suppress link cards when composing; Mastodon controls previews on the server.
 [[exceptions]]
 client = "msky"
@@ -387,15 +360,6 @@ paths = ["post"]
 flag = "--no-card"
 value = false
 reason = "Bluesky and Misskey can suppress link cards when composing; Mastodon controls previews on the server."
-
-# Bulk author downloads choose a destination directory.
-[[exceptions]]
-client = "msky"
-paths = ["author"]
-flag = "--output"
-short = "-o"
-value = true
-reason = "Bulk author downloads choose a destination directory."
 
 # Federated servers expose pending follow requests.
 [[exceptions]]
@@ -534,15 +498,6 @@ flag = "--info"
 value = false
 reason = "Bulk author downloads can also archive each attachment owner metadata."
 
-# HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event.
-[[exceptions]]
-client = "mstdn"
-paths = ["follows", "mutes"]
-flag = "--limit"
-short = "-n"
-value = true
-reason = "HTTP list endpoints and observed Nostr followers page by count; Nostr follows and mutes are a single replaceable list event."
-
 # Mastodon OAuth supports manual code entry instead of a loopback callback.
 [[exceptions]]
 client = "mstdn"
@@ -550,15 +505,6 @@ paths = ["login"]
 flag = "--oob"
 value = false
 reason = "Mastodon OAuth supports manual code entry instead of a loopback callback."
-
-# Bulk author downloads choose a destination directory.
-[[exceptions]]
-client = "mstdn"
-paths = ["author"]
-flag = "--output"
-short = "-o"
-value = true
-reason = "Bulk author downloads choose a destination directory."
 
 # Federated servers expose pending follow requests.
 [[exceptions]]
@@ -713,3 +659,17 @@ flag = "--yes"
 short = "-y"
 value = false
 reason = "This command confirms a destructive local or protocol operation before executing it."
+
+[[exceptions]]
+client = "nstr"
+paths = ["author"]
+flag = "--output"
+absent = true
+reason = "Nostr author reads an event feed; attachment export uses download for an individual event."
+
+[[exceptions]]
+client = "nstr"
+paths = ["follows", "mutes"]
+flag = "--limit"
+absent = true
+reason = "Nostr follows and mutes read a single replaceable list event, rather than a paged HTTP relationship endpoint."
