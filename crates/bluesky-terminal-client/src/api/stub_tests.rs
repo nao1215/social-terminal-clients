@@ -431,6 +431,57 @@ fn visitor_public_reads_send_no_credentials_and_never_refresh() {
     assert_eq!(calls.lock().unwrap().len(), 1);
 }
 
+/// A server that answers `{}` to every request on a connection kept open,
+/// counting the connections it accepted.
+fn keep_alive_server() -> (String, Arc<AtomicUsize>) {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let accepted = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&accepted);
+    std::thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            counted.fetch_add(1, Ordering::SeqCst);
+            std::thread::spawn(move || {
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut out = stream;
+                loop {
+                    let mut line = String::new();
+                    loop {
+                        line.clear();
+                        if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        if line == "\r\n" {
+                            break;
+                        }
+                    }
+                    let answer = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}";
+                    if out.write_all(answer.as_bytes()).is_err() {
+                        return;
+                    }
+                }
+            });
+        }
+    });
+    (url, accepted)
+}
+
+// The full-screen client makes a visitor client for every read. Each used
+// to bring its own connections, so every page and every search began with
+// a TCP and a TLS handshake; they now share one pool.
+#[test]
+fn visitor_clients_share_their_connections() {
+    let (url, accepted) = keep_alive_server();
+    for _ in 0..3 {
+        Client::public_at(&url)
+            .unwrap()
+            .get_value("app.bsky.actor.searchActors", &[("q", "宮本茂 👨‍👩‍👧")])
+            .unwrap();
+    }
+    assert_eq!(accepted.load(Ordering::SeqCst), 1);
+}
+
 #[test]
 fn visitor_client_refuses_writes_and_private_reads_before_sending() {
     let (url, calls) = serve(Arc::new(|_, _| Some((200, "{}".into(), 0))));
