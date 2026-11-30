@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
 The video player sends a kitty picture at the video's own size when it is smaller than its box and names the box's cells on the virtual placement (`c=` and `r=`, added as the frame is written), so kitty scales it.
 
 ## [0.17.1] - 2026-11-30

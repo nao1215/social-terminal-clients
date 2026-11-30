@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
 ### Added
 
 - `mstdn download` saves a picture or a video that a post links to as `<author>-<post id>-link<n>.<ext>` and the preview card's picture as `<author>-<post id>-card.<ext>`. Other links are listed with `--json` and in the `--info` file, and a post with only links is no longer an error. A link to your own network, directly or through a redirect, is never asked for.
