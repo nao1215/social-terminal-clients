@@ -135,6 +135,10 @@ impl App {
             {
                 return false;
             }
+            // A failed reload of a profile keeps its posts, and their next
+            // page on its way with them. One older still is dropped where
+            // the error is taken, by `profile_asked`.
+            Event::Profile(Err(_)) => return false,
             _ => {}
         }
         // A cursor is opaque and can be reused after refreshing. Compare
