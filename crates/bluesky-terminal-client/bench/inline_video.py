@@ -2,6 +2,11 @@
 """Measure j -> first complete video frame on a kitty-protocol PTY.
 
     python3 bench/inline_video.py /path/to/bsky --delay-ms 150 --runs 5
+    python3 bench/inline_video.py /path/to/bsky --viewer --delay-ms 150
+
+With --viewer, j selects the video post and, after the same wait, Space
+opens it in the full-screen viewer; the time is from Space to the viewer's
+first complete video frame.
 
 Each fresh process starts on a text post, waits one second with a video
 immediately below it, then selects that video. Only video requests have
@@ -37,7 +42,7 @@ class Server(ThreadingHTTPServer):
         pass  # a cancelled read-ahead can close its socket before the reply
 
 
-def measure(binary, delay, dwell):
+def measure(binary, delay, dwell, viewer=False):
     hits = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -99,7 +104,7 @@ def measure(binary, delay, dwell):
             os.execv(binary, [binary])
         out = b""
         started = time.perf_counter()
-        ready_at = pressed_at = None
+        ready_at = selected_at = pressed_at = None
         answered = False
         result = None
         try:
@@ -112,10 +117,16 @@ def measure(binary, delay, dwell):
                     answered = True
                 if ready_at is None and MARK in out:
                     ready_at = now
-                if pressed_at is None and ready_at is not None and now - ready_at >= dwell:
+                if selected_at is None and ready_at is not None and now - ready_at >= dwell:
+                    out = b""
+                    selected_at = time.perf_counter()
+                    os.write(fd, b"j")
+                    if not viewer:
+                        pressed_at = selected_at
+                if viewer and pressed_at is None and selected_at is not None and now - selected_at >= dwell:
                     out = b""
                     pressed_at = time.perf_counter()
-                    os.write(fd, b"j")
+                    os.write(fd, b" ")
                 if pressed_at is not None:
                     video = VIDEO.search(out)
                     if video and b"\x1b[?2026l" in out[video.end():]:
@@ -140,10 +151,13 @@ def main():
     parser.add_argument("--delay-ms", type=int, default=150)
     parser.add_argument("--dwell-ms", type=int, default=1000)
     parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--viewer", action="store_true",
+                        help="time Space (the full-screen viewer) instead of j")
     args = parser.parse_args()
-    results = [measure(str(args.binary.resolve()), args.delay_ms / 1000, args.dwell_ms / 1000)
+    results = [measure(str(args.binary.resolve()), args.delay_ms / 1000, args.dwell_ms / 1000,
+                       args.viewer)
                for _ in range(args.runs)]
-    print(json.dumps({"delay_ms": args.delay_ms, "dwell_ms": args.dwell_ms,
+    print(json.dumps({"delay_ms": args.delay_ms, "dwell_ms": args.dwell_ms, "viewer": args.viewer,
                       "median_ms": statistics.median(r["ms"] for r in results),
                       "runs": results}, indent=2))
 

@@ -6,9 +6,23 @@ impl App {
     /// Only the selected post and its immediate neighbours are worth
     /// fetching video bytes for. Keep this separate from thread read-ahead:
     /// videos must be ready before the next j/k, without waiting for REST.
+    ///
+    /// The viewer keeps the read-ahead of the video it shows: the list read
+    /// its playlists and first segment ahead, and dropping them when Space
+    /// opened it made the first frame wait for all three again.
     pub(crate) fn videos_near_selection(&self, inline: bool) -> Vec<String> {
-        if !inline || !self.pictures || self.login.is_some() || self.overlay.is_some() {
+        if !inline || !self.pictures || self.login.is_some() {
             return Vec::new();
+        }
+        match &self.overlay {
+            None => {}
+            Some(Overlay::Viewer { media, index, .. }) => {
+                return match media.get(*index) {
+                    Some(Media::Video { playlist, .. }) => vec![playlist.clone()],
+                    _ => Vec::new(),
+                };
+            }
+            Some(_) => return Vec::new(),
         }
         fn videos<'a, T>(
             list: &'a List<T>,

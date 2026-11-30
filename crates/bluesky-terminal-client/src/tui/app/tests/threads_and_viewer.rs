@@ -593,6 +593,34 @@ fn the_pictures_of_a_thread_read_ahead_are_downloaded_ahead() {
     );
 }
 
+// Space opens the selected video in the viewer. Its playlists and first
+// segment were read ahead for the list; they are kept while the viewer
+// shows it, instead of being dropped and asked for again before the first
+// frame.
+#[test]
+fn the_video_the_viewer_shows_keeps_its_read_ahead() {
+    let mut app = logged_in();
+    let posts = (0..3)
+        .map(|i| {
+            with_pictures(
+                &format!("at://a/p/{i} 👨‍👩‍👧"),
+                json!({"$type": "app.bsky.embed.video#view", "cid": "c",
+               "playlist": format!("https://video.test/{i}/playlist.m3u8"),
+               "thumbnail": "https://video.test/t.jpg"}),
+            )
+        })
+        .collect::<Vec<_>>();
+    app.handle_event(Event::Timeline(Ok(posts.into())));
+    app.timeline.selected = 1;
+    app.handle_key(key(' '));
+    assert!(app.viewer_open());
+    assert_eq!(
+        app.videos_near_selection(true),
+        ["https://video.test/1/playlist.m3u8"]
+    );
+    assert!(app.videos_near_selection(false).is_empty());
+}
+
 #[test]
 fn only_the_selected_video_and_its_neighbours_are_readied_when_inline_pictures_are_on() {
     let mut app = logged_in();
