@@ -199,35 +199,26 @@ pub(super) fn search_accounts(
     out: &mut dyn Write,
     query: &str,
     limit: usize,
+    cursor: Option<&str>,
 ) -> Result<()> {
     if query.trim().is_empty() {
         return Err(Error::usage("the search query is empty"));
     }
+    let start = super::search_offset(cursor)?;
     let client = ctx.account_client()?;
-    let mut all = Vec::new();
-    let mut seen = HashSet::new();
-    let mut offset = 0;
-    while all.len() < limit {
-        let found = client.search(
-            query,
-            "accounts",
-            false,
-            (limit - all.len()).min(api::MAX_PAGE),
-            offset,
-        )?;
-        offset += found.accounts.len();
-        let before = all.len();
-        for account in found.accounts {
-            if seen.insert(account.id.clone()) {
-                all.push(account);
-            }
-        }
-        if all.len() == before {
-            break;
-        }
-    }
-    all.truncate(limit);
-    print_accounts(ctx, out, &client, &all)
+    let (all, next) = super::offset_pages(
+        limit,
+        start,
+        |a: &Account| a.id.as_str(),
+        |_| true,
+        |want, offset| {
+            client
+                .search(query, "accounts", false, want, offset)
+                .map(|found| found.accounts)
+        },
+    )?;
+    print_accounts(ctx, out, &client, &all)?;
+    super::next_cursor(next.as_deref())
 }
 
 pub(super) fn lists(ctx: &Ctx, out: &mut dyn Write, limit: usize) -> Result<()> {

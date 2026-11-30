@@ -217,7 +217,7 @@ fn every_list_uses_common_json_and_the_matching_endpoint() {
     list(&ctx, &mut out, "9", 1, None, &ReadFilter::default()).unwrap();
     assert_eq!(json_out(&out)["text"], "hello");
     out.clear();
-    search_accounts(&ctx, &mut out, "bob", 1).unwrap();
+    search_accounts(&ctx, &mut out, "bob", 1, None).unwrap();
     assert_eq!(json_out(&out)["username"], "bob");
     assert_eq!(
         calls

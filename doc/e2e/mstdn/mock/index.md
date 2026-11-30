@@ -1,5 +1,5 @@
 # atago Behavior Specs: Index
-32 suites · 149 scenarios
+32 suites · 150 scenarios
 ## Documents
 - [mstdn narrow screen chrome](chrome.md): 1 scenario
 - [mstdn CLI parity](cli-parity.md): 1 scenario
@@ -15,7 +15,7 @@
 - [mstdn CLI parity](parity-cli.md): 40 scenarios
 - [mstdn TUI parity](parity-tui.md): 5 scenarios
 - [mstdn post](post.md): 4 scenarios
-- [mstdn read](read.md): 9 scenarios
+- [mstdn read](read.md): 10 scenarios
 - [mstdn same server accounts](same-server-accounts.md): 1 scenario
 - [mstdn search box](search-box.md): 1 scenario
 - [mstdn startup keys](startup-keys.md): 1 scenario
