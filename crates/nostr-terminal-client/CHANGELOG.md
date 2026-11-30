@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ### Changed
 
 - On kitty, a video plays with a fraction of the data it took: each picture is sent at the size of the video (no larger than its box), and kitty scales it to the box. In a 200 x 60 terminal a 640 x 360 video went from about 50 to 100 MB a second to 19 MB a second, and it kept 15 pictures a second on a busy computer where it had dropped to 0 to 4.
+- `nstr search TEXT` works without an account: text search goes to `wss://search.nos.today`, a relay that offers it (NIP-50), since neither default relay does. The hint when no relay can search now names it.
 
 ## [0.17.1] - 2026-11-30
 

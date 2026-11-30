@@ -54,9 +54,9 @@ impl Client<'_> {
     fn with_search_hint(&self, mut error: Error) -> Error {
         error.hint = Some(
             if self.config.public.is_empty() {
-                "text search needs a relay that supports NIP-50; pass one with --relay URL, or search a #hashtag"
+                "text search needs a relay that supports NIP-50, such as wss://search.nos.today; pass one with --relay URL, or search a #hashtag"
             } else {
-                "text search needs a relay that supports NIP-50; set searchRelays in config.json or pass one with --relay URL"
+                "text search needs a relay that supports NIP-50, such as wss://search.nos.today; set searchRelays in config.json or pass one with --relay URL"
             }
             .into(),
         );
