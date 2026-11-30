@@ -160,6 +160,7 @@ fn report_uses_mastodon_category_and_local_status_author() {
     );
 }
 
+// unused-parameter: The HTTP mock callback supplies a request count; these routes do not need it.
 fn lists_server(c: &Call, _: usize) -> crate::api::stub_tests::Reply {
     match c.path() {
         "/api/v1/accounts/verify_credentials" | "/api/v1/accounts/lookup" => {

@@ -24,6 +24,10 @@ Name downloads by account, status ID and attachment number, reuse identical file
 
 - The composer counts a content warning as Mastodon and `mstdn post` do, at its written length, instead of counting an address in it as a shortened link. A draft near the limit with an address in its warning was refused only in the composer.
 
+### Removed
+
+Remove unused metadata fixture copies, the obsolete shell browser stub and the unused worker argument from new-post checks.
+
 ## [0.16.0] - 2026-11-29
 
 Add mouse support for lists, tabs, columns, new post indicators and the picture viewer. A click selects an item and clicking the selected item performs its Enter action. Mouse capture is on by default and can be turned off in settings. Hold Shift to select terminal text in most terminals while capture is on.

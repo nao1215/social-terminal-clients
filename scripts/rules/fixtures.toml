@@ -1,0 +1,10 @@
+# Exact exceptions for fixture documentation, with its consuming test as owner.
+[[exception]]
+path = "crates/misskey-terminal-client/src/testdata/compat/README.md"
+consumer = "crates/misskey-terminal-client/src/api/compat_tests.rs"
+reason = "Documents the provenance and scope of the compatibility samples."
+
+[[exception]]
+path = "crates/nostr-terminal-client/tests/testdata/README.md"
+consumer = "crates/nostr-terminal-client/src/api/nip44_tests.rs"
+reason = "Documents the provenance and scope of the NIP reference vectors."

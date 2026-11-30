@@ -4,7 +4,7 @@
 # READMEs, CHANGELOGs and doc/ are written (docs.py), feature coverage in
 # website sections (docs_features.py), no lint switched off
 # in the crates' source (source.py), the paths the workflows and the
-# mutation settings name (paths.py), and, given a commit message, that it
+# mutation settings name (paths.py), unused fixtures (fixtures.py), and that a commit
 # carries no co-author or session trailer (trailers.py).
 # A hook can call it before every commit; CI runs the same scripts.
 #
@@ -19,6 +19,7 @@ status=0
 python3 "$SCRIPT_DIR/docs.py" || status=1
 python3 "$SCRIPT_DIR/docs_features.py" --committed || status=1
 python3 "$SCRIPT_DIR/source.py" || status=1
+python3 "$SCRIPT_DIR/fixtures.py" || status=1
 python3 "$SCRIPT_DIR/paths.py" || status=1
 python3 "$SCRIPT_DIR/../test_download_counts.py" || status=1
 python3 "$SCRIPT_DIR/../release/test_version.py" || status=1

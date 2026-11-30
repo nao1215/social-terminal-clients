@@ -1,14 +1,14 @@
 use super::*;
 
 fn save(dir: &Path, name: &str, mut bytes: &[u8]) -> Result<PathBuf, FileError> {
-    create_unique_file(dir, name, |f| copy_within(&mut bytes, f, u64::MAX))
+    save_file(dir, name, |f| copy_within(&mut bytes, f, u64::MAX)).map(|saved| saved.path)
 }
 
 #[rstest::rstest]
-#[case("a.jpg", "a (1).jpg", "a (2).jpg")]
-#[case("a", "a (1)", "a (2)")]
-#[case("a.tar.gz", "a.tar (1).gz", "a.tar (2).gz")]
-#[case("a.", "a (1)", "a (2)")]
+#[case("a.jpg", "a-2.jpg", "a-3.jpg")]
+#[case("a", "a-2", "a-3")]
+#[case("a.tar.gz", "a.tar-2.gz", "a.tar-3.gz")]
+#[case("a.", "a-2", "a-3")]
 fn taken_names_are_preserved(#[case] name: &str, #[case] second: &str, #[case] third: &str) {
     let dir = tempfile::tempdir().unwrap();
     assert_eq!(
@@ -30,7 +30,7 @@ fn dangling_links_are_not_followed() {
     std::os::unix::fs::symlink(&outside, dir.path().join("a.jpg")).unwrap();
     assert_eq!(
         save(dir.path(), "a.jpg", b"new").unwrap(),
-        dir.path().join("a (1).jpg")
+        dir.path().join("a-2.jpg")
     );
     assert!(!outside.exists());
 }
@@ -58,17 +58,19 @@ fn concurrent_creators_get_distinct_files() {
 #[test]
 fn the_last_candidate_is_used_then_names_are_exhausted() {
     let dir = tempfile::tempdir().unwrap();
-    for i in 0..9999 {
-        File::create(candidate_path(dir.path(), "a", i)).unwrap();
+    File::create(dir.path().join("a")).unwrap();
+    for i in 2..10_000 {
+        File::create(dir.path().join(format!("a-{i}"))).unwrap();
     }
     assert_eq!(
         save(dir.path(), "a", b"last").unwrap(),
-        dir.path().join("a (9999)")
+        dir.path().join("a-10000")
     );
     assert!(matches!(
-        create_unique_file(dir.path(), "a", |_| panic!("must not write")),
+        save(dir.path(), "a", b"different"),
         Err(FileError::NoAvailableName)
     ));
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 10_000);
 }
 
 #[test]
@@ -76,7 +78,7 @@ fn creation_failure_does_not_run_the_writer_or_remove_anything() {
     let dir = tempfile::tempdir().unwrap();
     let parent = dir.path().join("file");
     std::fs::write(&parent, b"keep").unwrap();
-    let error = create_unique_file(&parent, "child", |_| panic!("must not write")).unwrap_err();
+    let error = save_file(&parent, "child", |_| panic!("must not write")).unwrap_err();
     assert!(
         matches!(error, FileError::Failed { cause: CopyError::Write(_), cleanup: None, path } if path == parent.join("child"))
     );
@@ -131,9 +133,12 @@ impl<T: Write> Write for InterruptedOnce<T> {
 #[test]
 fn interruptions_and_short_writes_preserve_the_body() {
     let mut source = InterruptedOnce(b"whole".as_slice(), true);
-    let mut destination = InterruptedOnce(Vec::new(), true);
-    copy_within(&mut source, &mut destination, 5).unwrap();
-    assert_eq!(destination.0, b"whole");
+    let dir = tempfile::tempdir().unwrap();
+    let saved = save_file(dir.path(), "short.bin", |file| {
+        copy_within(&mut source, &mut InterruptedOnce(file, true), 5)
+    })
+    .unwrap();
+    assert_eq!(std::fs::read(saved.path).unwrap(), b"whole");
 }
 
 struct BrokenReader;
@@ -147,7 +152,7 @@ impl Read for BrokenReader {
 fn failed_reads_writes_and_limits_remove_partial_files_and_allow_retry() {
     let dir = tempfile::tempdir().unwrap();
     for failure in 0..3 {
-        let error = create_unique_file(dir.path(), "a.jpg", |f| {
+        let error = save_file(dir.path(), "a.jpg", |f| {
             f.write_all(b"half").map_err(CopyError::Write)?;
             match failure {
                 0 => copy_within(&mut BrokenReader, f, 5),
@@ -184,11 +189,9 @@ fn failed_reads_writes_and_limits_remove_partial_files_and_allow_retry() {
 #[test]
 fn sync_failure_removes_the_file() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("a");
-    let file = File::create(&path).unwrap();
-    let error = finish_file(
-        path.clone(),
-        file,
+    let error = save_file_with_sync(
+        dir.path(),
+        "a",
         |f| f.write_all(b"whole").map_err(CopyError::Write),
         |_| Err(io::Error::other("sync failed")),
     )
@@ -196,55 +199,75 @@ fn sync_failure_removes_the_file() {
     assert!(
         matches!(error, FileError::Failed { cause: CopyError::Write(e), cleanup: None, .. } if e.to_string() == "sync failed")
     );
-    assert!(!path.exists());
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
 }
 
-// A directory makes removal fail without depending on permissions or uid.
 #[test]
 fn cleanup_failure_keeps_the_path_and_original_cause() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("a");
-    std::fs::create_dir(&path).unwrap();
-    let error = remove_partial_file(path.clone(), CopyError::Read(io::Error::other("cut")));
+    let mut leftover = PathBuf::new();
+    let error = save_file_with_sync(
+        dir.path(),
+        "a",
+        |f| f.write_all(b"whole").map_err(CopyError::Write),
+        |temp| {
+            leftover = temp.path().to_owned();
+            // Renaming works with an open handle on Windows too. A directory
+            // at the temporary path forces cleanup to fail on every platform.
+            std::fs::rename(&leftover, dir.path().join("moved"))?;
+            std::fs::create_dir(&leftover)?;
+            Err(io::Error::other("sync failed"))
+        },
+    )
+    .unwrap_err();
     assert!(
-        matches!(error, FileError::Failed { path: left, cause: CopyError::Read(e), cleanup: Some(_) }
-        if left == path && e.to_string() == "cut")
+        matches!(error, FileError::Failed { path, cause: CopyError::Write(e), cleanup: Some(_) }
+        if path == leftover && e.to_string() == "sync failed")
     );
-    assert!(path.is_dir());
+    assert!(leftover.is_dir());
+    assert!(!dir.path().join("a").exists());
 }
 
 #[test]
 fn a_missing_partial_file_does_not_mask_the_original_error() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("gone");
-    let error = remove_partial_file(path.clone(), CopyError::Limit(5));
+    let error = save_file_with_sync(
+        dir.path(),
+        "a",
+        |_| Ok(()),
+        |temp| {
+            std::fs::rename(temp.path(), dir.path().join("moved"))?;
+            Err(io::Error::other("sync failed"))
+        },
+    )
+    .unwrap_err();
     assert!(
-        matches!(error, FileError::Failed { path: left, cause: CopyError::Limit(5), cleanup: None } if left == path)
+        matches!(error, FileError::Failed { cause: CopyError::Write(e), cleanup: None, .. }
+        if e.to_string() == "sync failed")
     );
+    assert!(!dir.path().join("a").exists());
 }
 
 #[test]
 fn sync_runs_after_the_writer_and_is_skipped_after_failure() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("a");
-    let file = File::create(&path).unwrap();
     let called = std::cell::Cell::new(false);
-    finish_file(
-        path.clone(),
-        file,
+    save_file_with_sync(
+        dir.path(),
+        "a",
         |f| f.write_all(b"whole").map_err(CopyError::Write),
-        |f| {
-            assert_eq!(f.metadata()?.len(), 5);
+        |temp| {
+            assert_eq!(temp.as_file().metadata()?.len(), 5);
+            assert!(!dir.path().join("a").exists());
             called.set(true);
-            f.sync_all()
+            temp.as_file().sync_all()
         },
     )
     .unwrap();
     assert!(called.get());
-    let file = File::create(&path).unwrap();
-    let error = finish_file(
-        path,
-        file,
+    let error = save_file_with_sync(
+        dir.path(),
+        "a",
         |_| Err(CopyError::Read(io::Error::other("cut"))),
         |_| panic!("must not sync after a failed transfer"),
     )
@@ -257,6 +280,8 @@ fn sync_runs_after_the_writer_and_is_skipped_after_failure() {
             ..
         }
     ));
+    assert_eq!(std::fs::read(dir.path().join("a")).unwrap(), b"whole");
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
 }
 
 #[test]

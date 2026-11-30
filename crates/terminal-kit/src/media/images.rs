@@ -657,7 +657,7 @@ impl Images {
         generation: u32,
     ) -> State {
         if !self.shows {
-            return State::Warning("this terminal cannot show video".into());
+            return State::Warning(crate::n!("this terminal cannot show video").into());
         }
         let area = area.intersection(frame.area());
         if area.is_empty() {

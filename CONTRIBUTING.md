@@ -42,6 +42,8 @@ just release-test  # the release scripts, without a tag
 | The root README sends the reader to the website for details | `docs.py` | a link from it to a crate's README or a doc/ page outside the testing evidence | `doc/e2e/` and `doc/compat.md` are allowed |
 | No co-author or session trailers | `trailers.py` | `Co-Authored-By` (a bot's own excepted), `Claude-Session` or a claude.ai/code link in a commit or the PR description | none |
 | No lint switched off | `source.py` | `allow` or `expect` of dead_code, unused, unreachable_pub or missing_docs in crates/*/src, over several lines or inside `cfg_attr` too | none: remove the code, or keep test-only code under `#[cfg(test)]` |
+| Unused function parameters have a reason | `source.py` | an underscore parameter in a non-trait function has no reason | an adjacent `// unused-parameter: reason` comment; cfg-specific variants are exempt |
+| Every fixture has a consumer | `fixtures.py` | a file under a crate testdata directory has no resolved source or spec reference | an exact entry with consumer and reason in `scripts/rules/fixtures.toml` for dynamic paths or provenance documents; fuzz corpora are excluded |
 | Named paths exist | `paths.py` | a path in `.cargo/mutants.toml` or a fuzz-build watch list of `rust.yml` that is gone, or a source a fuzz target includes that its watch list misses | none |
 | No dependency left unused | cargo-machete | a dependency no code uses | none |
 | No new copy of code | `duplicates.py` | a copy of 10 lines and 100 tokens or more in crates/*/src that `scripts/rules/jscpd-baseline.json` does not list | `python3 scripts/rules/duplicates.py --update`, with the reason in the PR |

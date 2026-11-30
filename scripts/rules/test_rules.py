@@ -104,6 +104,118 @@ class Source(unittest.TestCase):
         self.assertEqual(list(source.silenced(text)), [])
 
 
+class UnusedParameters(unittest.TestCase):
+    def test_free_and_inherent_functions_require_a_reason(self):
+        code = "fn free(_old: u8) {}\nimpl App { fn check(&self, _worker: &Worker) {} }"
+        self.assertEqual([name for _, name in source.unused_parameters(code)], ["_old", "_worker"])
+
+    def test_multiline_generics_and_anonymous_parameters(self):
+        code = "async fn check<T: Copy>(\n _: T, _value: Option<(u8, u8)>,\n) {}"
+        self.assertEqual([name for _, name in source.unused_parameters(code)], ["_", "_value"])
+
+    def test_trait_methods_cfg_variants_and_reason_comments_pass(self):
+        code = """
+        trait Hook { fn call(_value: u8) {} }
+        impl<T> Hook for T { fn call(_value: u8) {} }
+        #[cfg(unix)] fn platform(_value: u8) {}
+        #[cfg(windows)] fn platform(_value: u8) {}
+        #[cfg(feature = "media")] fn feature_variant(_value: u8) {}
+        #[cfg(not(feature = "media"))] fn feature_variant(_value: u8) {}
+        // unused-parameter: Hold the guard until this call returns.
+        fn hold(_guard: Guard) {}
+        """
+        self.assertEqual(list(source.unused_parameters(code)), [])
+
+    def test_comments_strings_and_locals_are_not_parameters(self):
+        code = '\n'.join(['// fn fake(_x: u8) {}', 'const S: &str = r#"fn fake(_x: u8) {}"#;',
+                          'fn real() { let _guard: Guard = lock(); }'])
+        self.assertEqual(list(source.unused_parameters(code)), [])
+
+    def test_test_cfg_and_unrelated_comments_are_not_exemptions(self):
+        code = '#[cfg(test)] fn helper(_x: u8) {}\n// unrelated\nfn other(_y: u8) {}'
+        self.assertEqual(len(list(source.unused_parameters(code))), 2)
+
+
+class Fixtures(unittest.TestCase):
+    def check(self, files, manifest=""):
+        import fixtures
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, content in files.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content)
+            return fixtures.check(root, manifest)
+
+    def test_exact_paths_do_not_keep_another_crates_copy(self):
+        files = {
+            "crates/a/src/testdata/gps.png": "x",
+            "crates/b/src/testdata/gps.png": "x",
+            "crates/a/src/main.rs": 'include_bytes!("testdata/gps.png");',
+        }
+        self.assertEqual(self.check(files), ["crates/b/src/testdata/gps.png: no consumer"])
+
+    def test_workspace_scripts_can_consume_crate_fixtures(self):
+        files = {
+            "crates/a/src/testdata/a": "x",
+            "scripts/read.py": 'open("crates/a/src/testdata/a").read()',
+        }
+        self.assertEqual(self.check(files), [])
+
+    def test_raw_include_is_relative_only_to_its_source(self):
+        files = {
+            "crates/a/src/testdata/a": "x",
+            "crates/a/testdata/a": "x",
+            "crates/a/src/main.rs": 'include_bytes!(r#"testdata/a"#);',
+        }
+        self.assertEqual(self.check(files), ["crates/a/testdata/a: no consumer"])
+
+    def test_atago_paths_imports_and_fuzz_exclusion(self):
+        files = {
+            "crates/a/e2e/atago/testdata/relay.py": "import helper\n",
+            "crates/a/e2e/atago/testdata/helper.py": "pass",
+            "crates/a/e2e/atago/testdata/photo.png": "x",
+            "crates/a/e2e/atago/a.atago.yaml": 'command: python3 "${specdir}/testdata/relay.py"\nbody_file: testdata/photo.png',
+            "crates/a/fuzz/corpus/testdata/unused": "x",
+        }
+        self.assertEqual(self.check(files), [])
+
+    def test_comments_docs_and_bare_names_do_not_keep_files(self):
+        files = {
+            "crates/a/src/testdata/gps.png": "x",
+            "crates/a/src/main.rs": '// include_bytes!("testdata/gps.png");\nconst S: &str = "gps.png";',
+            "crates/a/README.md": "src/testdata/gps.png",
+        }
+        self.assertEqual(len(self.check(files)), 1)
+
+    def test_walked_directories_keep_children_but_named_directories_do_not(self):
+        base = {"crates/a/src/testdata/sub/a": "x"}
+        self.assertEqual(self.check(base | {"crates/a/src/main.rs": 'std::fs::read_dir("src/testdata")'}), [])
+        self.assertEqual(len(self.check(base | {"crates/a/src/main.rs": 'Path::new("src/testdata")'})), 1)
+
+    def test_glob_paths_and_relative_python_imports(self):
+        files = {
+            "crates/a/src/testdata/sub/a.json": "x",
+            "crates/a/src/testdata/sub/b.png": "x",
+            "crates/a/scan.py": 'from pathlib import Path\nfiles = Path("src/testdata").rglob("*.json")',
+        }
+        self.assertEqual(self.check(files), ["crates/a/src/testdata/sub/b.png: no consumer"])
+
+    def test_trailing_comments_cannot_keep_an_orphan(self):
+        files = {
+            "crates/a/e2e/atago/testdata/photo.png": "x",
+            "crates/a/e2e/atago/a.atago.yaml": 'command: echo done # body_file: testdata/photo.png',
+        }
+        self.assertEqual(len(self.check(files)), 1)
+
+    def test_manifest_requires_a_consumer_reason_and_existing_file(self):
+        files = {"crates/a/src/testdata/a": "x", "crates/a/src/main.rs": "fn main() {}"}
+        entry = '[[exception]]\npath = "crates/a/src/testdata/a"\nconsumer = "crates/a/src/main.rs"\nreason = "A generated filename is used by the test."\n'
+        self.assertEqual(self.check(files, entry), [])
+        self.assertTrue(self.check(files, entry.replace('reason = "A generated filename is used by the test."', 'reason = ""')))
+        self.assertTrue(self.check(files, entry.replace('testdata/a', 'testdata/missing')))
+
+
 class TestingLinks(unittest.TestCase):
     def test_root_readme_allows_only_testing_evidence(self):
         self.assertEqual(docs_errors("See [scenarios](doc/e2e/) and [results](doc/compat.md).\n"), [])

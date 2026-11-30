@@ -236,12 +236,39 @@ mod tests {
 
     #[cfg(feature = "test-support")]
     #[test]
-    fn shared_tables_are_complete_including_the_hint_without_account_search() {
+    fn shared_tables_are_complete_and_all_keys_have_production_consumers() {
         let catalog = Catalog::new(&[]);
-        let marked = fallback_table(Lang::Ja)
-            .iter()
+        use crate::test_support::i18n::{SourceRoot, marked_strings};
+        let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut used = std::collections::BTreeSet::new();
+        for entry in std::fs::read_dir(manifest.parent().unwrap()).unwrap() {
+            let root = entry.unwrap().path();
+            if !root.join("src").is_dir() {
+                continue;
+            }
+            used.extend(
+                marked_strings(
+                    &root,
+                    &[SourceRoot {
+                        path: "src",
+                        marks: &["n!(", "t(", "tf(", "translate(", ".t(", ".tf("],
+                    }],
+                    &["i18n", "i18n.rs", "test_support", "tests", "tests.rs"],
+                )
+                .unwrap(),
+            );
+        }
+        let marked = Lang::ALL
+            .into_iter()
+            .flat_map(fallback_table)
             .map(|(en, _)| (*en).to_owned())
             .collect();
+        for en in &marked {
+            assert!(
+                used.contains(en),
+                "shared key not in production source: {en:?}"
+            );
+        }
         let problems =
             crate::test_support::i18n::validate_catalog(&marked, &catalog, &Lang::ALL, 5);
         assert!(problems.is_empty(), "{}", problems.join("\n"));
