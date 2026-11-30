@@ -80,7 +80,7 @@ fn logging_out_the_account_in_use_moves_to_the_next_or_to_the_login_form() {
     let form = app.login.as_ref().expect("login form");
     assert!(
         !form.adding,
-        "the last account out: esc quits, as at the start"
+        "the last account out: esc opens the visitor view, as at the start"
     );
 }
 

@@ -153,6 +153,9 @@ scenarios:
                 not_contains: "logging in"
                 stable_for: 500ms
             - send: { key: esc }
+            - expect_screen:
+                contains: "visitor"
+            - send: q
       - assert:
           exit_code: 0
       - assert:
@@ -195,6 +198,9 @@ scenarios:
             - expect_screen:
                 contains: "fill in all three fields"
             - send: { key: esc }
+            - expect_screen:
+                contains: "visitor"
+            - send: q
       - assert:
           exit_code: 0
       - assert:
@@ -223,6 +229,9 @@ scenarios:
             - expect_screen:
                 contains: "com.atproto.server.createSession: cannot reach the server"
             - send: { key: esc }
+            - expect_screen:
+                contains: "visitor"
+            - send: q
       - assert:
           exit_code: 0
           changes:

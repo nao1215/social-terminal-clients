@@ -1,6 +1,40 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "Read one public post by its at:// URI or bsky.app URL; no login required.",
+        "at:// URI または bsky.app URL で公開投稿を1件読みます。ログインは不要です。",
+    ),
+    (
+        "Public reads: author, profile HANDLE, thread, note, download and search --accounts.\nBSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.\nEsc browses as a visitor; A then a opens login.",
+        "公開データの閲覧: author、profile HANDLE、thread、note、download、search --accounts。\nBSKY_PUBLIC_API でビジター用 AppView を変更できます。投稿検索にはログインが必要です。\nEsc でビジターとして閲覧し、A → a でログイン画面を開きます。",
+    ),
+    ("visitor", "ビジター"),
+    ("browse", "閲覧"),
+    (
+        "enter next/submit  tab switch field  esc browse",
+        "enter 次へ/送信  tab 項目切替  esc 閲覧",
+    ),
+    (
+        "log in with A then a; / search accounts to read public posts",
+        "A → a でログイン。/ でアカウントを検索して公開投稿を閲覧できます",
+    ),
+    (
+        "post search needs login; log in with A then a, or Ctrl+t to search accounts and read their posts",
+        "投稿検索にはログインが必要です。A → a でログインするか、Ctrl+t でアカウントを検索して投稿を閲覧してください",
+    ),
+    (
+        "public post search requires login",
+        "公開投稿の検索にはログインが必要です",
+    ),
+    (
+        "run `bsky login`, or read `bsky author HANDLE` or `bsky thread URL`; use `bsky search --accounts` to find accounts",
+        "`bsky login` を実行するか、`bsky author HANDLE` または `bsky thread URL` で閲覧してください。アカウント検索は `bsky search --accounts` です",
+    ),
+    (
+        "the post could not be read: {}",
+        "投稿を読み取れませんでした: {}",
+    ),
     ("Content warning", "内容の警告"),
     (
         "save all media of the post",
@@ -269,10 +303,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "enter next/submit  tab switch field  esc back",
         "enter 次へ/送信  tab 項目切替  esc 戻る",
-    ),
-    (
-        "enter next/submit  tab switch field  esc quit",
-        "enter 次へ/送信  tab 項目切替  esc 終了",
     ),
     ("enter opens the folder", "enter でフォルダを開く"),
     (

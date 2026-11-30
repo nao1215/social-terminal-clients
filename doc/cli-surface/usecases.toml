@@ -8,6 +8,7 @@
 # use is known.
 
 [bsky]
+"note" = { usecase = "Read one public Bluesky post by URI or URL, with or without an account", without = "Reading one post requires downloading a thread or parsing an author feed" }
 "author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
 "feed --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
 "feed --exclude-author" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }

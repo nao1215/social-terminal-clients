@@ -25,7 +25,8 @@ impl App {
         {
             return self.main_key(key);
         }
-        if self.tab == Tab::Chat
+        if self.session.is_some()
+            && self.tab == Tab::Chat
             && self.threads.is_empty()
             && let Some(jobs) = self.chat_key(key)
         {
@@ -44,7 +45,10 @@ impl App {
         match key.code {
             // Adding an account goes back to the one in use.
             KeyCode::Esc if form.adding => self.login = None,
-            KeyCode::Esc => self.quit = true,
+            KeyCode::Esc => {
+                self.login = None;
+                self.search.mode = SearchMode::Accounts;
+            }
             KeyCode::Tab | KeyCode::Down => form.focus = (form.focus + 1) % 3,
             KeyCode::BackTab | KeyCode::Up => form.focus = (form.focus + 2) % 3,
             KeyCode::Enter if form.focus < 2 => form.focus += 1,
@@ -360,6 +364,12 @@ impl App {
         self.profile.came_from = None;
         self.threads.clear();
         self.leave_search();
+        if self.visitor_needs_login() {
+            self.info(n!(
+                "log in with A then a; / search accounts to read public posts"
+            ));
+            return Vec::new();
+        }
         if tab == Tab::Profile
             && self.profile.profile.is_none()
             && self.profile.actor.is_none()
@@ -392,11 +402,19 @@ impl App {
     }
 
     pub(super) fn open_profile(&mut self, actor: Option<String>) -> Vec<Job> {
-        let Some(session) = &self.session else {
+        let Some(target) = actor
+            .clone()
+            .or_else(|| self.session.as_ref().map(|s| s.did.clone()))
+        else {
+            self.info(n!(
+                "log in with A then a; / search accounts to read public posts"
+            ));
             return Vec::new();
         };
-        let target = actor.clone().unwrap_or_else(|| session.did.clone());
-        let own = target == session.did || target == session.handle;
+        let own = self
+            .session
+            .as_ref()
+            .is_some_and(|s| target == s.did || target == s.handle);
         // Opened from another tab: remember it. Reloaded on the Profile tab
         // itself: keep what it was opened from.
         let came_from = if self.tab == Tab::Profile {
@@ -415,6 +433,19 @@ impl App {
     }
 
     pub(super) fn main_key(&mut self, key: KeyEvent) -> Vec<Job> {
+        if self.session.is_none()
+            && matches!(
+                key.code,
+                KeyCode::Char(
+                    'n' | 'r' | 'l' | 'b' | 'f' | 'M' | 'B' | 'e' | 'm' | '+' | 'Q' | 'D'
+                )
+            )
+        {
+            self.info(n!(
+                "log in with A then a; / search accounts to read public posts"
+            ));
+            return Vec::new();
+        }
         // The question D asked takes the next key, whatever it is: y
         // deletes, and anything else calls it off rather than doing what
         // that key usually does.

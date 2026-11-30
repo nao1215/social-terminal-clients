@@ -22,7 +22,7 @@ fn a_long_login_error_is_shown_whole() {
         screen.contains("Invalid identifier or password"),
         "{screen}"
     );
-    assert!(screen.contains("esc quit"), "{screen}");
+    assert!(screen.contains("esc browse"), "{screen}");
 }
 
 // On a short terminal the introduction gives way, not the form: every
@@ -662,4 +662,21 @@ fn a_picture_fits_an_area_with_no_room() {
         fit(Rect::new(0, 0, 40, 10), (640, 480), (10, 20)).height,
         10
     );
+}
+
+#[test]
+fn visitor_tabs_keep_login_and_search_instructions_visible() {
+    let (mut app, _) = App::new(None, "http://127.0.0.1:9");
+    app.handle_key(crossterm::event::KeyEvent::new(
+        crossterm::event::KeyCode::Esc,
+        crossterm::event::KeyModifiers::NONE,
+    ));
+    for tab in [Tab::Timeline, Tab::Chat, Tab::Notifications, Tab::Profile] {
+        app.tab = tab;
+        app.status = None;
+        let screen = render(&mut app, 110, 24);
+        for text in ["visitor", "/ search", "log in", "A then a"] {
+            assert!(screen.contains(text), "{tab:?}: {screen}");
+        }
+    }
 }

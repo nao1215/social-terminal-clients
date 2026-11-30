@@ -1,0 +1,498 @@
+# Public reads use only local AppView, DID directory and PDS mocks.
+version: '1'
+suite:
+  name: bsky visitor mode
+scenarios:
+- name: visitors read author feeds without credentials
+  mock_servers:
+  - name: api
+    routes:
+    - &id006
+      method: GET
+      path: /xrpc/app.bsky.feed.getAuthorFeed
+      json:
+        feed:
+        - post: &id003
+            uri: at://did:plc:alice/app.bsky.feed.post/p1
+            cid: c1
+            author: &id001
+              did: did:plc:alice
+              handle: alice.test
+              displayName: Alice
+            record:
+              text: Visitor public post
+              createdAt: '2026-11-30T00:00:00Z'
+  steps:
+  - run:
+      command: bsky author alice.test -n 1 --json
+      env: &id002
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: ${api.url}
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+        - path: $.text
+          equals: Visitor public post
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.feed.getAuthorFeed
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+- name: visitors read profiles without credentials
+  mock_servers:
+  - name: api
+    routes:
+    - &id005
+      method: GET
+      path: /xrpc/app.bsky.actor.getProfile
+      json: *id001
+  steps:
+  - run:
+      command: bsky profile alice.test --json
+      env: *id002
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+        - path: $.id
+          equals: did:plc:alice
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.actor.getProfile
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+- name: visitors read threads without credentials
+  mock_servers:
+  - name: api
+    routes:
+    - &id007
+      method: GET
+      path: /xrpc/app.bsky.feed.getPostThread
+      json:
+        thread:
+          $type: app.bsky.feed.defs#threadViewPost
+          post: *id003
+          replies: []
+  steps:
+  - run:
+      command: bsky thread at://did:plc:alice/app.bsky.feed.post/p1 --json
+      env: *id002
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+        - path: $.text
+          equals: Visitor public post
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.feed.getPostThread
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+- name: visitors read single notes without credentials
+  mock_servers:
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/com.atproto.identity.resolveHandle
+      json:
+        did: did:plc:alice
+    - method: GET
+      path: /xrpc/app.bsky.feed.getPosts
+      json:
+        posts:
+        - *id003
+  steps:
+  - run:
+      command: bsky note https://bsky.app/profile/alice.test/post/p1 --json
+      env: *id002
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+        - path: $.text
+          equals: Visitor public post
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/com.atproto.identity.resolveHandle
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.feed.getPosts
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+- name: visitors read account search without credentials
+  mock_servers:
+  - name: api
+    routes:
+    - &id004
+      method: GET
+      path: /xrpc/app.bsky.actor.searchActors
+      json:
+        actors:
+        - *id001
+  steps:
+  - run:
+      command: bsky search alice --accounts -n 1 --json
+      env: *id002
+  - assert:
+      exit_code: 0
+      stdout:
+        json:
+        - path: $.id
+          equals: did:plc:alice
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.actor.searchActors
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+- name: visitor post search explains login and public alternatives
+  steps:
+  - run:
+      command: bsky search rust -n 5 --json
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: http://127.0.0.1:1
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+  - assert:
+      exit_code: 1
+      stderr:
+        contains:
+        - post search
+        - bsky login
+        - author
+        - thread
+      stdout:
+        contains: error
+- name: private commands retain the missing account error
+  steps:
+  - run:
+      command: bsky timeline
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: http://127.0.0.1:1
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+  - assert:
+      exit_code: 1
+      stderr:
+        contains:
+        - no account is logged in
+        - bsky login
+  - run:
+      command: bsky profile
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: http://127.0.0.1:1
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+  - assert:
+      exit_code: 1
+      stderr:
+        contains:
+        - no account is logged in
+        - bsky login
+  - run:
+      command: bsky whoami
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: http://127.0.0.1:1
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+  - assert:
+      exit_code: 1
+      stderr:
+        contains:
+        - no account is logged in
+        - bsky login
+  - run:
+      command: bsky notifications
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: http://127.0.0.1:1
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+  - assert:
+      exit_code: 1
+      stderr:
+        contains:
+        - no account is logged in
+        - bsky login
+  - run:
+      command: bsky post --no-card hello
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: http://127.0.0.1:1
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+  - assert:
+      exit_code: 1
+      stderr:
+        contains:
+        - no account is logged in
+        - bsky login
+  - run:
+      command: bsky like at://did:plc:alice/app.bsky.feed.post/p1
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: http://127.0.0.1:1
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+  - assert:
+      exit_code: 1
+      stderr:
+        contains:
+        - no account is logged in
+        - bsky login
+  - run:
+      command: bsky chat
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: http://127.0.0.1:1
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+  - assert:
+      exit_code: 1
+      stderr:
+        contains:
+        - no account is logged in
+        - bsky login
+- name: visitors download original blobs from the author PDS
+  mock_servers:
+  - name: plc
+    routes:
+    - method: GET
+      path: /did:plc:alice
+      json:
+        id: did:plc:alice
+        service:
+        - id: '#atproto_pds'
+          type: AtprotoPersonalDataServer
+          serviceEndpoint: ${pds.url}
+  - name: pds
+    routes:
+    - method: GET
+      path: /xrpc/com.atproto.sync.getBlob
+      body_file: testdata/photo.png
+      header:
+        Content-Type: image/png
+  - name: api
+    routes:
+    - method: GET
+      path: /xrpc/app.bsky.feed.getPosts
+      json:
+        posts:
+        - uri: at://did:plc:alice/app.bsky.feed.post/p1
+          cid: post-cid
+          author:
+            did: did:plc:alice
+            handle: alice.test
+          record:
+            text: Original photo
+            createdAt: '2026-11-30T00:00:00Z'
+            embed:
+              $type: app.bsky.embed.images
+              images:
+              - image:
+                  ref:
+                    $link: original-cid
+                  mimeType: image/png
+          embed:
+            $type: app.bsky.embed.images#view
+            images:
+            - fullsize: ${api.url}/cdn.png
+              thumb: ''
+              alt: ''
+    - method: GET
+      path: /cdn.png
+      status: 500
+  steps:
+  - fixture:
+      file: expected
+      from: testdata/photo.png
+  - run:
+      command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --info --json
+      env:
+        BSKY_CONFIG_DIR: ${workdir}/cfg
+        BSKY_PUBLIC_API: ${api.url}
+        BSKY_SERVICE: http://127.0.0.1:1
+        BSKY_CACHE_DIR: 'off'
+        TZ: UTC
+        BSKY_PLC_DIRECTORY: ${plc.url}
+  - assert:
+      exit_code: 0
+  - assert:
+      file:
+        path: out/alice.test-p1-1.png
+        equals_file: expected
+  - assert:
+      mock:
+        name: pds
+        path: /xrpc/com.atproto.sync.getBlob
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.feed.getPosts
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+  - assert:
+      mock:
+        name: api
+        path: /cdn.png
+        count: 0
+- name: visitor view opens authors and threads and keeps login reachable
+  skip:
+    os: windows
+  mock_servers:
+  - name: api
+    routes:
+    - *id004
+    - *id005
+    - *id006
+    - *id007
+  steps:
+  - pty:
+      command: bsky
+      graphics: kitty
+      rows: 35
+      cols: 110
+      env: *id002
+      timeout: 20s
+      session:
+      - expect_screen:
+          contains: Log in to Bluesky
+      - send:
+          key: esc
+      - expect_screen:
+          contains:
+          - visitor
+          - / search
+          - A then a
+      - send: /
+      - expect_screen:
+          contains: Search · Accounts
+      - send:
+          key: ctrl-t
+      - send: alice
+      - send:
+          key: enter
+      - expect_screen:
+          contains:
+          - Search · Posts
+          - log in
+      - send:
+          key: ctrl-t
+      - expect_screen:
+          contains: Search · Accounts
+      - send:
+          key: enter
+      - expect_screen:
+          contains: alice.test
+      - send:
+          key: enter
+      - expect_screen:
+          contains: Visitor public post
+      - send: v
+      - expect_screen:
+          contains:
+          - Thread
+          - Visitor public post
+      - send:
+          key: esc
+      - send: '2'
+      - expect_screen:
+          contains:
+          - log in
+          - A then a
+      - send: '3'
+      - expect_screen:
+          contains:
+          - log in
+          - A then a
+      - send: A
+      - send: a
+      - expect_screen:
+          contains:
+          - Log in to Bluesky
+          - http://127.0.0.1:1
+      - send:
+          key: esc
+      - expect_screen:
+          contains: visitor
+      - send: q
+  - assert:
+      exit_code: 0
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.actor.searchActors
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.actor.getProfile
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.feed.getAuthorFeed
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.feed.getPostThread
+        count: 1
+        header:
+          name: Authorization
+          equals: ''
+  - assert:
+      mock:
+        name: api
+        path: /xrpc/app.bsky.feed.searchPosts
+        count: 0

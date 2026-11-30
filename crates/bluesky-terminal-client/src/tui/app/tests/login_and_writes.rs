@@ -486,3 +486,70 @@ fn deleting_a_reply_counts_it_gone_from_its_parent_once() {
     app.handle_answer(again, Event::Timeline(Ok(page(1, false))));
     assert_eq!(count(&app), 1);
 }
+
+#[test]
+fn visitor_can_leave_login_browse_and_return_to_login() {
+    let (mut app, _) = App::new(None, "http://127.0.0.1:9");
+    assert!(app.handle_key(code(KeyCode::Esc)).is_empty());
+    assert!(!app.quit);
+    assert!(app.login.is_none());
+    assert_eq!(app.search.mode, SearchMode::Accounts);
+    app.handle_key(key('/'));
+    type_str(&mut app, "alice.test");
+    assert!(
+        matches!(&app.handle_key(code(KeyCode::Enter))[..], [Job::SearchActors(q)] if q == "alice.test")
+    );
+    assert!(
+        matches!(&app.open_profile(Some("did:plc:alice".into()))[..], [Job::OpenProfile(a)] if a == "did:plc:alice")
+    );
+    app.handle_key(key('A'));
+    app.handle_key(key('a'));
+    assert!(app.login.is_some());
+    app.handle_key(code(KeyCode::Esc));
+    assert!(app.login.is_none());
+    app.handle_key(key('q'));
+    assert!(app.quit);
+}
+
+#[test]
+fn visitor_private_tabs_and_actions_send_no_jobs() {
+    let (mut app, _) = App::new(None, "http://127.0.0.1:9");
+    app.handle_key(code(KeyCode::Esc));
+    for k in ['1', '2', '3', '4', 'R', 'n', 'l', 'b', 'f', 'm', 'e', '+'] {
+        assert!(app.handle_key(key(k)).is_empty(), "key {k}");
+        assert!(
+            app.status
+                .as_ref()
+                .is_some_and(|s| s.text.contains("log in")),
+            "key {k}"
+        );
+        assert!(app.overlay.is_none(), "key {k}");
+    }
+}
+
+#[test]
+fn visitor_post_search_explains_alternatives_without_sending() {
+    let (mut app, _) = App::new(None, "http://127.0.0.1:9");
+    app.handle_key(code(KeyCode::Esc));
+    app.search.mode = SearchMode::Posts;
+    app.search.input = TextInput::single("rust");
+    assert!(app.run_search().is_empty());
+    assert!(app.status.as_ref().unwrap().text.contains("log in"));
+    assert!(matches!(app.overlay, Some(Overlay::Search)));
+    app.handle_key(KeyEvent::new(KeyCode::Char('t'), KeyModifiers::CONTROL));
+    assert!(
+        matches!(&app.handle_key(code(KeyCode::Enter))[..], [Job::SearchActors(q)] if q == "rust")
+    );
+}
+
+#[test]
+fn visitor_login_keeps_the_selected_service() {
+    let (mut app, _) = App::new(None, "http://127.0.0.1:9");
+    app.handle_key(code(KeyCode::Esc));
+    app.handle_key(key('A'));
+    app.handle_key(key('a'));
+    assert_eq!(
+        app.login.as_ref().unwrap().fields[0].text(),
+        "http://127.0.0.1:9"
+    );
+}

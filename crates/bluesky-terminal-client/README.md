@@ -48,7 +48,7 @@ gh attestation verify <archive> --repo nao1215/social-terminal-clients
 
 ## Use
 
-Run `bsky` and log in. An [app password](https://bsky.app/settings/app-passwords) is safer than your password. `?` lists every key, `.` what the keys do to the selected post.
+Run `bsky` and log in, or press Esc on the first login form to browse as a visitor. An [app password](https://bsky.app/settings/app-passwords) is safer than your password. `?` lists every key, `.` what the keys do to the selected post.
 
 | Pictures with | Terminals |
 |---|---|
@@ -81,6 +81,8 @@ bsky speaks English, 日本語, 简体中文, 한국어, Русский, Españo
 Only the selected post's video plays in the timeline, and its thumbnail comes back when the selection moves on
 
 ![two video posts in the timeline, each playing while selected](doc/img/timeline-video.gif)
+
+Without an account, `/` searches accounts; Enter opens a profile, `v` opens a post thread, and `A` then `a` returns to login. Private tabs and write actions explain how to log in. Public post search is unavailable; use account search and read an author instead.
 
 `/` opens a search box over the list. Enter searches for posts or accounts and shows the results in the timeline area. Results use the same post keys and inline video playback as the timeline. Esc returns to the timeline with its selection and scroll position intact. In account results, Enter or `v` opens a profile, and Esc returns to the results.
 
@@ -141,6 +143,7 @@ bsky download https://bsky.app/profile/alice.bsky.social/post/3l... -o pics
 | `BSKY_GRAPHICS` | `kitty`, `sixel` or `iterm2` |
 | `BSKY_INLINE_VIDEO` | Override timeline playback: `0` off, `1` on |
 | `BSKY_BROWSER` | Program that opens links |
+| `BSKY_PUBLIC_API` | Visitor AppView URL (default `https://public.api.bsky.app`) |
 | `BSKY_SERVICE` | PDS to log in to (also `--service`) |
 | `BSKY_VIDEO_SERVICE` | Video upload service |
 | `BSKY_LINK_CARDS` | `off` for posts without a link card |
@@ -225,3 +228,5 @@ Everyone who reports a bug, suggests a feature, sends a pull request, or package
 [MIT](LICENSE). Not made by or affiliated with Bluesky Social PBC.
 
 The timeline’s playback lifetime and bounded startup scheduler are shared with msky, mstdn and nstr in terminal-kit. Bluesky’s HLS playlist and segment loading remain in bsky.
+
+Without a saved account, `bsky author HANDLE`, `bsky profile HANDLE`, `bsky note URL`, `bsky thread URL`, `bsky download URL` and `bsky search QUERY --accounts` read public data. URLs may be at:// URIs or bsky.app post URLs. Downloads still try original blobs from the author PDS before CDN/HLS fallback. `bsky search QUERY` requires login because public post search is unavailable. `post` writes a post; `note` reads one. Commands that act as an account, including `profile` without a handle, still require login.

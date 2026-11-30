@@ -57,6 +57,11 @@ impl App {
     }
 
     fn request_search(&mut self, mode: SearchMode, query: String) -> Vec<Job> {
+        if self.session.is_none() && mode == SearchMode::Posts {
+            self.overlay = Some(Overlay::Search);
+            self.info(n!("post search needs login; log in with A then a, or Ctrl+t to search accounts and read their posts"));
+            return Vec::new();
+        }
         // Keep the displayed list, query and cursor together until success.
         // A failure must leave even the previous mode's content intact.
         self.search.requested = Some((mode, query.clone()));

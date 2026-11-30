@@ -47,7 +47,7 @@ use crate::error::{Error, Kind, Result};
 /// Bluesky from scripts (see `cli`).
 /// The `--help` text comes from the package description and `AFTER_HELP`.
 #[derive(Debug, Parser)]
-#[command(name = "bsky", version, about, long_about = None, after_help = AFTER_HELP)]
+#[command(name = "bsky", version, about, long_about = None, after_help = format!("{AFTER_HELP}\n\n{}", i18n::t(VISITOR_HELP)))]
 struct Cli {
     /// PDS to log in to.
     #[arg(
@@ -113,6 +113,12 @@ prints the JSON msky and mstdn print, --raw the server's own objects.
 Exit status: 0 success, 1 usage error, 2 not an interactive terminal,
 3 local file error, 4 network or server error (a command's; the client
 shows them and keeps running).";
+
+const VISITOR_HELP: &str = i18n::n!(
+    "Public reads: author, profile HANDLE, thread, note, download and search --accounts.
+BSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.
+Esc browses as a visitor; A then a opens login."
+);
 
 fn run(cli: Cli) -> Result<()> {
     let service = api::normalize_service(&cli.service)?;

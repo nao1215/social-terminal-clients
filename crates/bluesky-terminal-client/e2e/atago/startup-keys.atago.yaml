@@ -19,6 +19,9 @@ scenarios:
             - expect_screen:
                 contains: ["Log in to Bluesky", "startup.test"]
             - send: { key: esc }
+            - expect_screen:
+                contains: "visitor"
+            - send: q
       - assert:
           exit_code: 0
           changes:

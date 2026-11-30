@@ -310,6 +310,17 @@ fn draw_error(frame: &mut Frame, area: Rect, text: &str, t: &Theme) {
 }
 
 fn draw_tab(frame: &mut Frame, body: Rect, app: &mut App, images: &mut Images, t: &Theme) {
+    if app.visitor_needs_login() {
+        frame.render_widget(
+            Paragraph::new(i18n::t(
+                "log in with A then a; / search accounts to read public posts",
+            ))
+            .wrap(ratatui::widgets::Wrap { trim: false })
+            .style(t.dim()),
+            body,
+        );
+        return;
+    }
     let t = *t;
     match app.tab {
         Tab::Timeline if app.search.active.is_some() => {
@@ -355,7 +366,7 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
         .session
         .as_ref()
         .map(|s| format!("@{}", s.handle))
-        .unwrap_or_default();
+        .unwrap_or_else(|| i18n::t("visitor").to_string());
     let rest =
         terminal_kit::chrome::new_posts(frame, area, app.new_posts_count(), i18n::t("{} new"), t);
     terminal_kit::chrome::header(frame, rest, "bsky", spans, &account, t);
