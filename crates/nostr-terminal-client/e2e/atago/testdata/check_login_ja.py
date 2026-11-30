@@ -12,6 +12,7 @@ assert account == {
     "keyFile": str(key),
     "bunker": None,
     "relays": [relay],
+    "searchRelays": [relay],
 }, account
 assert Path("login/active-account").read_text(encoding="utf-8").strip() == "main"
 # Both callers skip Windows: Unix permission repair is part of these flows.

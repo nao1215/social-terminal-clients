@@ -15,7 +15,7 @@ scenarios:
       - assert:
           exit_code: 5
           stdout: { json: { path: "$.status", equals: 5 } }
-          stderr: { contains: "unsupported: NIP-50 search" }
+          stderr: { contains: ["unsupported: NIP-50 search", "nstr search TEXT --relay URL"] }
       - assert:
           stdout: { json: { path: "$.hint", matches: "searchRelays" } }
           stderr: { contains: "hint: text search needs a relay that supports NIP-50" }

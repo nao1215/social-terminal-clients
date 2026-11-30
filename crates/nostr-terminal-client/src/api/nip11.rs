@@ -1,10 +1,10 @@
-//! Optional relay information, fetched once per URL for the process lifetime.
+//! Cache successful relay information; retry failed fetches after a short backoff.
 
 use serde::Deserialize;
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex, OnceLock},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -25,8 +25,44 @@ struct Information {
     limitation: Limits,
 }
 
+const FAILURE_BACKOFF: Duration = Duration::from_secs(5);
+
+enum Cached {
+    Ready(Limits),
+    Failed(Instant),
+}
+
+#[derive(Default)]
+struct Entry(Mutex<Option<Cached>>);
+
+impl Entry {
+    fn get(&self, clock: impl Fn() -> Instant, fetch: impl FnOnce() -> Option<Limits>) -> Limits {
+        // Serialize fetches per URL without holding the global map lock.
+        let mut cached = self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        match &*cached {
+            Some(Cached::Ready(limits)) => return limits.clone(),
+            Some(Cached::Failed(at))
+                if clock().saturating_duration_since(*at) < FAILURE_BACKOFF =>
+            {
+                return Limits::default();
+            }
+            _ => {}
+        }
+        if let Some(limits) = fetch() {
+            *cached = Some(Cached::Ready(limits.clone()));
+            limits
+        } else {
+            *cached = Some(Cached::Failed(clock()));
+            Limits::default()
+        }
+    }
+}
+
 pub(super) fn limits(address: &str, timeout: Duration) -> Limits {
-    type Cache = Mutex<HashMap<String, Arc<OnceLock<Limits>>>>;
+    type Cache = Mutex<HashMap<String, Arc<Entry>>>;
     static CACHE: OnceLock<Cache> = OnceLock::new();
     let entry = Arc::clone(
         CACHE
@@ -36,9 +72,7 @@ pub(super) fn limits(address: &str, timeout: Duration) -> Limits {
             .entry(address.into())
             .or_default(),
     );
-    entry
-        .get_or_init(|| fetch(address, timeout).unwrap_or_default())
-        .clone()
+    entry.get(Instant::now, || fetch(address, timeout))
 }
 
 fn fetch(address: &str, timeout: Duration) -> Option<Limits> {
@@ -81,6 +115,57 @@ fn fetch(address: &str, timeout: Duration) -> Option<Limits> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contract_failed_information_is_retried_after_short_backoff() {
+        let entry = Entry::default();
+        let now = Instant::now();
+        assert!(entry.get(|| now, || None).supported_nips.is_empty());
+        assert!(
+            entry
+                .get(
+                    || now + Duration::from_millis(4999),
+                    || panic!("retry too early")
+                )
+                .supported_nips
+                .is_empty()
+        );
+        let recovered = entry.get(
+            || now + Duration::from_secs(5),
+            || {
+                Some(Limits {
+                    supported_nips: vec![1, 11, 50],
+                    ..Limits::default()
+                })
+            },
+        );
+        assert!(recovered.supported_nips.contains(&50));
+        assert!(
+            entry
+                .get(
+                    || now + Duration::from_secs(60),
+                    || panic!("recovered information was fetched again")
+                )
+                .supported_nips
+                .contains(&50)
+        );
+    }
+
+    #[test]
+    fn contract_success_without_nip50_is_not_a_fetch_failure() {
+        let entry = Entry::default();
+        let now = Instant::now();
+        entry.get(|| now, || Some(Limits::default()));
+        assert!(
+            entry
+                .get(
+                    || now + Duration::from_secs(60),
+                    || panic!("successful information was fetched again")
+                )
+                .supported_nips
+                .is_empty()
+        );
+    }
 
     #[test]
     fn optional_limits_and_unknown_fields() {

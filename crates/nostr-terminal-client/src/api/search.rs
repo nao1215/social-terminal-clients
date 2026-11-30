@@ -27,7 +27,7 @@ impl Client<'_> {
         } else {
             if self.config.search_relays.is_empty() {
                 return Err(self.with_search_hint(Error::unavailable(
-                    "unsupported: NIP-50 search requires searchRelays in config.json",
+                    crate::login::localized(terminal_kit::n!("unsupported: NIP-50 search requires searchRelays in config.json; set searchRelays to NIP-50 relay URLs or run nstr search TEXT --relay URL")),
                 )));
             }
             filter.search = Some(text.into());

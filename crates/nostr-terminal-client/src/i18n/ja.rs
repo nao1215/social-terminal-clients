@@ -1,5 +1,17 @@
 pub(super) const TABLE: terminal_kit::i18n::Table = &[
     (
+        "Search relays (optional, comma separated; empty uses {}): ",
+        "検索リレー（任意、カンマ区切り。空欄なら {} を使用）: ",
+    ),
+    (
+        "Search relays (optional; empty uses reading relays)",
+        "検索リレー（任意。空欄なら読み取りリレーを使用）",
+    ),
+    (
+        "unsupported: NIP-50 search requires searchRelays in config.json; set searchRelays to NIP-50 relay URLs or run nstr search TEXT --relay URL",
+        "未対応: NIP-50 検索には config.json の searchRelays が必要です。searchRelays に NIP-50 対応リレーの URL を設定するか、nstr search TEXT --relay URL を実行してください",
+    ),
+    (
         "Maximum replies (at least one); ancestors and the requested post do not count.",
         "返信の最大数（1以上）。祖先と指定した投稿は数えません。",
     ),

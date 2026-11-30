@@ -385,6 +385,7 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
                 key_file: key_file.clone(),
                 bunker: bunker.clone(),
                 relays: relay.clone(),
+                search_relays: Vec::new(),
                 lang: crate::login::locale_lang(),
                 repaired: None,
             };
@@ -542,7 +543,11 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
         }
         Command::Note { id, .. } => {
             let out = client.note(&id)?;
-            Ok((vec![output::post(&out.value)?], out.warnings))
+            client.posts(crate::api::relay::Outcome {
+                value: vec![out.value],
+                warnings: out.warnings,
+                answered: out.answered,
+            })
         }
         Command::Thread { id, limit, .. } => client.posts(client.thread(&id, limit.get())?),
         Command::Search {

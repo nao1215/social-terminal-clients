@@ -19,6 +19,8 @@ pub(crate) struct Details {
     pub key_file: Option<PathBuf>,
     pub bunker: Option<String>,
     pub relays: Vec<String>,
+    /// Empty input uses the reading relays, matching anonymous reading.
+    pub search_relays: Vec<String>,
     /// The language prompts and messages are written in.
     pub lang: Lang,
     pub repaired: Option<PathBuf>,
@@ -144,6 +146,7 @@ impl Default for Details {
             key_file: None,
             bunker: None,
             relays: Vec::new(),
+            search_relays: Vec::new(),
             lang: Lang::En,
             repaired: None,
         }
@@ -204,10 +207,19 @@ impl Details {
             Bunker::parse(uri)?;
         }
         let relays = relay_urls(self.relays.clone())?;
+        let search_relays = self.search_urls()?;
         Ok((
             name.into(),
-            json!({"publicKey":public,"keyFile":path,"bunker":self.bunker,"relays":relays}),
+            json!({"publicKey":public,"keyFile":path,"bunker":self.bunker,"relays":relays,"searchRelays":search_relays}),
         ))
+    }
+
+    fn search_urls(&self) -> Result<Vec<String>> {
+        relay_urls(if self.search_relays.is_empty() {
+            self.relays.clone()
+        } else {
+            self.search_relays.clone()
+        })
     }
 
     /// Missing values are prompted only for a terminal; redirected stdin is never read.
@@ -376,6 +388,21 @@ impl Details {
                 }
             }
         }
+        if self.search_relays.is_empty() {
+            loop {
+                let prompt = crate::i18n::CATALOG.tf(
+                    self.lang,
+                    n!("Search relays (optional, comma separated; empty uses {}): "),
+                    &[&self.relays.join(", ")],
+                );
+                let value = ask(reader, writer, self.lang, &prompt, false)?;
+                self.search_relays = relays(&value);
+                match self.search_urls() {
+                    Ok(_) => break,
+                    Err(e) => message(writer, self.lang, &e.error)?,
+                }
+            }
+        }
         Ok(())
     }
 }
@@ -488,6 +515,34 @@ mod tests {
     use crate::api::nip19::Identifier;
     use std::io::Cursor;
 
+    #[test]
+    fn contract_login_defaults_search_to_reading_relays() {
+        let details = Details {
+            name: Some("reader".into()),
+            public: Some("76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742".into()),
+            relays: vec!["ws://127.0.0.1:1234".into()],
+            ..Details::default()
+        };
+        let (_, value) = details.validate().unwrap();
+        assert_eq!(value["searchRelays"], value["relays"]);
+    }
+
+    #[test]
+    fn contract_prompt_saves_validated_search_relays() {
+        let mut details = Details {
+            name: Some("reader".into()),
+            public: Some("76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742".into()),
+            relays: vec!["ws://127.0.0.1:1234".into()],
+            ..Details::default()
+        };
+        let output = run_prompt(&mut details, "\nhttps://invalid\nws://127.0.0.1:5678\n");
+        assert!(output.contains("Search relays"), "{output}");
+        assert_eq!(
+            details.validate().unwrap().1["searchRelays"],
+            json!(["ws://127.0.0.1:5678/"])
+        );
+    }
+
     fn fixture() -> (tempfile::TempDir, PathBuf, String, String) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("key");
@@ -522,7 +577,7 @@ mod tests {
             };
             let output = run_prompt(
                 &mut details,
-                &format!("\n{}\nws://127.0.0.1:1\n\n", path.display()),
+                &format!("\n{}\nws://127.0.0.1:1\n\n\n", path.display()),
             );
             assert_eq!(
                 std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
@@ -566,7 +621,7 @@ mod tests {
         let output = run_prompt(
             &mut details,
             &format!(
-                "bad name\nmain\nnsec1refused\n{}\ninvalid\nws://127.0.0.1:1\n\n",
+                "bad name\nmain\nnsec1refused\n{}\ninvalid\nws://127.0.0.1:1\n\n\n",
                 path.display()
             ),
         );
@@ -590,7 +645,7 @@ mod tests {
         let output = run_prompt(
             &mut details,
             &format!(
-                "\n{}\nws://127.0.0.1:1\nws://127.0.0.1:2,ws://127.0.0.1:3\n\n",
+                "\n{}\nws://127.0.0.1:1\nws://127.0.0.1:2,ws://127.0.0.1:3\n\n\n",
                 path.display()
             ),
         );
@@ -615,7 +670,7 @@ mod tests {
         let mut details = Details::default();
         run_prompt(
             &mut details,
-            &format!("crlf\r\n{}\r\nws://127.0.0.1:1\r\n\r\n", path.display()),
+            &format!("crlf\r\n{}\r\nws://127.0.0.1:1\r\n\r\n\r\n", path.display()),
         );
         let (name, value) = details.validate().unwrap();
         assert_eq!(name, "crlf");
@@ -629,7 +684,7 @@ mod tests {
         let mut details = Details::default();
         let output = run_prompt(
             &mut details,
-            &format!("reader\n\n{public}\nws://127.0.0.1:1\n\n"),
+            &format!("reader\n\n{public}\nws://127.0.0.1:1\n\n\n"),
         );
         assert!(output.contains("Read only"), "{output}");
         let (name, value) = details.validate().unwrap();
@@ -646,7 +701,7 @@ mod tests {
         let output = run_prompt(
             &mut details,
             &format!(
-                "bad name\nbunker\n{uri}\ninvalid\n{public}\n\nhttps://invalid\nws://127.0.0.1:1\n\n"
+                "bad name\nbunker\n{uri}\ninvalid\n{public}\n\nhttps://invalid\nws://127.0.0.1:1\n\n\n"
             ),
         );
         assert!(output.find("Key file").unwrap() < output.find("Public key (").unwrap());
@@ -667,7 +722,7 @@ mod tests {
             relays: vec!["ws://127.0.0.1:1".into()],
             ..Details::default()
         };
-        assert_eq!(run_prompt(&mut details, ""), "");
+        assert!(run_prompt(&mut details, "\n").contains("Search relays"));
         assert_eq!(details.public.as_deref(), Some(public.as_str()));
         let mut reader = Cursor::new("must not be read");
         let mut writer = Vec::new();
@@ -691,7 +746,7 @@ mod tests {
         let output = run_prompt(
             &mut details,
             &format!(
-                "\n{nsec}\n{secret}\n{}\nws://127.0.0.1:1\n\n",
+                "\n{nsec}\n{secret}\n{}\nws://127.0.0.1:1\n\n\n",
                 path.display()
             ),
         );
@@ -727,6 +782,7 @@ mod tests {
             public: Some(public.to_uppercase()),
             relays: vec!["ws://127.0.0.1:1".into()],
             bunker: None,
+            search_relays: Vec::new(),
             lang: Lang::En,
             repaired: None,
         };

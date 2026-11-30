@@ -35,7 +35,7 @@ nstr search "#absent" -n 1 --json
 - after `nstr search words --json`:
   - exit code is `5`
   - stdout at `$.status` equals `5`
-  - stderr contains `unsupported: NIP-50 search`
+  - stderr contains `unsupported: NIP-50 search`, `nstr search TEXT --relay URL`
   - stdout at `$.hint` matches `/searchRelays/`
   - stderr contains `hint: text search needs a relay that supports NIP-50`
 - after `python3 -c 'import json,pathlib; p=pathlib.Path("cfg/config.json"); c=json.loads(p.read_text()); c["searchRelays"]=c["relays"]; p.write_text(json.dumps(c))'`:
