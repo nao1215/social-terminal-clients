@@ -40,7 +40,8 @@ def load_surfaces(root, clients, bin_dir, committed=False, require_built=False):
             if require_built:
                 raise ValueError(f"{binary} is not built; run cargo build --workspace --bins")
             items = cli.read_items((root / "doc/cli-surface" / f"{name}.txt").read_text(encoding="utf-8"))
-            items = {re.sub(r" \(-\w\)$", "", item) for item in items if "[" not in item}
+            # Drop the short name and the <VALUE> arity marker cli.py records.
+            items = {re.sub(r"( \(-\w\))?( <VALUE>)?$", "", item) for item in items if "[" not in item}
         surfaces[name] = items
     return surfaces
 
