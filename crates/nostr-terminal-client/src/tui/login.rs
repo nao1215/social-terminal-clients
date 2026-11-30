@@ -20,7 +20,7 @@ use terminal_kit::{
 
 pub(super) struct Form {
     pub(super) visitor: bool,
-    fields: [TextInput; 4],
+    fields: [TextInput; 5],
     focus: usize,
     message: String,
     repaired: Option<std::path::PathBuf>,
@@ -48,6 +48,7 @@ impl Form {
                 TextInput::single(""),
                 TextInput::single(""),
                 TextInput::single(""),
+                TextInput::single(""),
             ],
             focus: 0,
             message: String::new(),
@@ -70,6 +71,7 @@ impl Form {
         let mut details = Details {
             name: Some(self.fields[0].text().trim().into()),
             relays: crate::login::relays(&self.fields[3].text()),
+            search_relays: crate::login::relays(&self.fields[4].text()),
             ..Details::default()
         };
         if !self.read_only() {
@@ -109,9 +111,13 @@ impl Form {
             2 => {
                 crate::login::public(&self.fields[2].text())?;
             }
-            _ => {
+            3 => {
                 crate::config::relay_urls(crate::login::relays(&self.fields[3].text()))?;
             }
+            _ if !self.fields[4].text().trim().is_empty() => {
+                crate::config::relay_urls(crate::login::relays(&self.fields[4].text()))?;
+            }
+            _ => {}
         }
         Ok(())
     }
@@ -125,7 +131,7 @@ impl Form {
             self.message = e.error;
             return;
         }
-        let value = if self.focus == 3 {
+        let value = if self.focus >= 3 {
             value.replace(['\r', '\n'], ",")
         } else {
             value.to_owned()
@@ -187,7 +193,7 @@ impl Form {
             return Action::Cancel;
         }
         if (key.code == KeyCode::Char('s') && key.modifiers.contains(KeyModifiers::CONTROL))
-            || (key.code == KeyCode::Enter && self.focus == 3)
+            || (key.code == KeyCode::Enter && self.focus >= 3)
         {
             let result = self
                 .details()
@@ -203,7 +209,7 @@ impl Form {
         } else if matches!(key.code, KeyCode::Tab | KeyCode::Enter | KeyCode::Down) {
             match self.validate_field() {
                 Ok(()) => {
-                    self.focus = (self.focus + 1) % 4;
+                    self.focus = (self.focus + 1) % self.fields.len();
                     if self.focus == 2 && !self.needs_public() {
                         self.focus = 3;
                     }
@@ -212,7 +218,7 @@ impl Form {
                 Err(e) => self.message = e.error,
             }
         } else if matches!(key.code, KeyCode::BackTab | KeyCode::Up) {
-            self.focus = (self.focus + 3) % 4;
+            self.focus = (self.focus + self.fields.len() - 1) % self.fields.len();
             if self.focus == 2 && !self.needs_public() {
                 self.focus = 1;
             }
@@ -249,7 +255,7 @@ impl Form {
         let t = |s| crate::i18n::CATALOG.t(lang, s);
         let outer = area;
         let width = area.width.min(100);
-        let height = area.height.min(28);
+        let height = area.height.min(30);
         let area = Rect::new(
             area.x + (area.width - width) / 2,
             area.y + (area.height - height) / 2,
@@ -273,10 +279,10 @@ impl Form {
             .lines()
             .flat_map(|line| terminal_kit::text::wrap(line, usize::from(inner.width.max(1))))
             .collect();
-        let room = inner.height.saturating_sub(13);
+        let room = inner.height.saturating_sub(15);
         let [intro, fields, message, hints] = Layout::vertical([
             Constraint::Length((intro_lines.len() as u16 + 1).min(room)),
-            Constraint::Length(8),
+            Constraint::Length(10),
             Constraint::Min(2),
             Constraint::Length(3),
         ])
@@ -296,6 +302,7 @@ impl Form {
                 n!("Public key (derived from key file)")
             },
             n!("Relays (1–16, comma separated, such as wss://relay.damus.io)"),
+            n!("Search relays (optional; empty uses reading relays)"),
         ];
         for (i, label) in labels.iter().enumerate() {
             let y = fields.y + i as u16 * 2;
@@ -417,6 +424,44 @@ pub(super) fn configure(account: Option<&str>) -> Result<Action> {
 mod tests {
     use super::*;
     use ratatui::{Terminal, backend::TestBackend};
+
+    #[test]
+    fn contract_form_offers_optional_search_relays() {
+        let form = Form::new(Some("reader"));
+        assert!(
+            screen(&form, "en", 120, 32)
+                .contains("Search relays (optional; empty uses reading relays)")
+        );
+        assert!(screen(&form, "ja", 120, 32).contains("検索リレー"));
+    }
+
+    #[test]
+    fn contract_form_and_cli_details_save_the_same_search_relays() {
+        let public = "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742";
+        let mut form = Form::new(Some("reader"));
+        form.fields[2] = TextInput::single(public);
+        form.fields[3] = TextInput::single("ws://127.0.0.1:1234");
+        form.focus = 3;
+        form.key(KeyEvent::from(KeyCode::Tab));
+        assert_eq!(form.focus, 4);
+        form.paste("ws://127.0.0.1:5678\nws://127.0.0.1:5679");
+        let details = Details {
+            name: Some("reader".into()),
+            public: Some(public.into()),
+            relays: vec!["ws://127.0.0.1:1234".into()],
+            search_relays: vec!["ws://127.0.0.1:5678".into(), "ws://127.0.0.1:5679".into()],
+            ..Details::default()
+        };
+        assert_eq!(
+            form.details().unwrap().validate().unwrap(),
+            details.validate().unwrap()
+        );
+        form.fields[4] = TextInput::single("https://invalid");
+        assert!(form.details().unwrap().validate().is_err());
+        form.fields[4] = TextInput::single("");
+        let (_, saved) = form.details().unwrap().validate().unwrap();
+        assert_eq!(saved["searchRelays"], saved["relays"]);
+    }
 
     fn screen(form: &Form, language: &str, width: u16, height: u16) -> String {
         let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
@@ -627,6 +672,8 @@ mod tests {
         assert_eq!(form.focus, 3);
         form.paste("ws://127.0.0.1:1");
         assert!(form.details().unwrap().validate().is_ok());
+        form.key(KeyEvent::from(KeyCode::Tab));
+        assert_eq!(form.focus, 4);
         form.key(KeyEvent::from(KeyCode::Tab));
         next(&mut form);
         next(&mut form);

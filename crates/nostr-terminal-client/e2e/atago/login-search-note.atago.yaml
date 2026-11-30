@@ -1,0 +1,82 @@
+version: "1"
+suite:
+  name: nstr login and author contracts
+scenarios:
+  - name: contract first login searches without editing saved configuration
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --parity --no-key
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - run:
+          command: nstr login reader --public-key 76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742 --relay ${relay}
+          env: &env { NSTR_CONFIG_DIR: "${workdir}/login", LC_ALL: C.UTF-8 }
+      - assert: { exit_code: 0 }
+      - run: { command: nstr search carol --json, env: *env }
+      - assert:
+          exit_code: 0
+          stdout: { json: { path: $.text, equals: carol is not followed } }
+      - assert:
+          file: { path: login/accounts/reader.json, json: { path: '$.searchRelays[0]', equals: "${relay}" } }
+
+  - name: contract note and thread show the same nonnull author in JSON and text
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --no-key
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - run:
+          command: python3 "${specdir}/testdata/check_note_author.py"
+          env: { NSTR_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert: { exit_code: 0 }
+
+  - name: contract CLI prompt accepts optional search relays and searches immediately
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --parity --no-key
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - pty:
+          command: nstr login reader --public-key 76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742 --relay ${relay} --json
+          env: *env
+          rows: 30
+          cols: 120
+          timeout: 20s
+          session:
+            - expect_screen: { contains: "Key file path or bunker URI" }
+            - send: { key: enter }
+            - expect_screen: { contains: "Search relays (optional," }
+            - send: "${relay}"
+            - send: { key: enter }
+            - expect: '"name":"reader"'
+      - assert: { exit_code: 0 }
+      - run: { command: nstr search carol --json, env: *env }
+      - assert: { exit_code: 0, stdout: { json: { path: $.text, equals: carol is not followed } } }
+
+  - name: contract full-screen optional search relays are saved for the next command
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --parity --no-key
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - pty:
+          command: nstr
+          env: *env
+          rows: 32
+          cols: 120
+          timeout: 30s
+          session:
+            - expect_screen: { contains: "Search relays (optional; empty uses reading relays)" }
+            - send: { key: enter }
+            - send: { key: enter }
+            - send: "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742"
+            - send: { key: enter }
+            - send: "${relay}"
+            - send: { key: tab }
+            - send: "${relay}"
+            - send: { key: ctrl-s }
+            - expect_screen: { contains: ["1 Home", "返信です"], not_contains: "Log in to Nostr" }
+            - send: q
+      - assert: { exit_code: 0 }
+      - run: { command: nstr search carol --json, env: *env }
+      - assert: { exit_code: 0, stdout: { json: { path: $.text, equals: carol is not followed } } }
