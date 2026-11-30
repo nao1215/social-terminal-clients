@@ -850,7 +850,7 @@ scenarios:
             - expect_screen:
                 contains: "▌      Timeline selected video"
                 images:
-                  contains: [{ width: 360, height: 203 }]
+                  contains: [{ width: 64, height: 36 }]  # the video at its own size; kitty scales it to its box
             - send: "/"
             - send: "videos"
             - send: { key: enter }
@@ -862,13 +862,13 @@ scenarios:
                 contains: "▌      Search selected video"
                 not_contains: "╭ Pictures"
                 images:
-                  contains: [{ width: 360, height: 203 }]
+                  contains: [{ width: 64, height: 36 }]  # the video at its own size; kitty scales it to its box
             - send: { key: esc }
             - expect_screen:
                 contains: ["1 Timeline", "▌      Timeline selected video"]
                 not_contains: "Search: videos"
                 images:
-                  contains: [{ width: 360, height: 203 }]
+                  contains: [{ width: 64, height: 36 }]  # the video at its own size; kitty scales it to its box
             - send: q
       - assert:
           exit_code: 0

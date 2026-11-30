@@ -181,6 +181,7 @@ impl<W: io::Write> io::Write for FrameWriter<W> {
 
     fn flush(&mut self) -> io::Result<()> {
         if self.frame.len() > BEGIN_UPDATE.len() {
+            crate::media::player::place_video(&mut self.frame);
             self.frame.extend_from_slice(END_UPDATE);
             let written = self.out.write_all(&self.frame);
             self.frame.truncate(BEGIN_UPDATE.len());

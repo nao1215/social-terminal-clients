@@ -74,9 +74,11 @@ scenarios:
           contains: Selected inline clip
           images:
             min_count: 2
-            # The playing frame is wider than either cached thumbnail.
+            # The playing frame, sent at the video's own size (kitty scales
+            # it to its box), unlike either cached thumbnail.
             contains:
-            - min_width: 221
+            - width: 64
+              height: 36
           stable_for: 1200ms
       - send: j
       - expect_screen:
@@ -148,9 +150,11 @@ scenarios:
           contains: Selected inline clip
           images:
             min_count: 2
-            # The playing frame is wider than either cached thumbnail.
+            # The playing frame, sent at the video's own size (kitty scales
+            # it to its box), unlike either cached thumbnail.
             contains:
-            - min_width: 221
+            - width: 64
+              height: 36
           stable_for: 1200ms
       - send: s
       - expect_screen:
