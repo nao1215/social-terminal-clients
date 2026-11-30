@@ -1,11 +1,11 @@
 //! Saving the files attached to notes: where, under what name, and how
-//! much. A file is never written over: each is created new, and a name
-//! that is taken gets ` (1)`, ` (2)`... as bsky's downloads do.
+//! much. Identical bytes reuse the existing file; different bytes get
+//! a numbered name, as the other clients do.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use terminal_kit::download::{CopyError, FileError, copy_within, create_unique_file};
+use terminal_kit::download::{CopyError, FileError, SavedFile, copy_within, save_file};
 
 use crate::api::types::DriveFile;
 use crate::error::{Error, Result};
@@ -98,23 +98,21 @@ fn extension(file: &DriveFile) -> &'static str {
         .unwrap_or("bin")
 }
 
-/// Longest note ID kept in a name, in bytes; Misskey's are under 30.
-const MAX_STEM_BYTES: usize = 100;
+/// `<author>-<note id>-<n>.<ext>`, with portable shared component rules.
+pub(crate) fn file_name(author: &str, note_id: &str, n: usize, file: &DriveFile) -> String {
+    format!(
+        "{}-{n}.{}",
+        terminal_kit::download::post_stem(author, note_id),
+        extension(file)
+    )
+}
 
-/// `<note id>-<n>.<ext>`: the note the file came from, its place among the
-/// note's files from 1, and its extension. Only ASCII letters, digits, `-`
-/// and `_` of the ID are kept, so the name works on every system and never
-/// leaves the folder.
-pub(crate) fn file_name(note_id: &str, n: usize, file: &DriveFile) -> String {
-    let mut stem: String = note_id
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'))
-        .collect();
-    stem.truncate(MAX_STEM_BYTES);
-    if stem.is_empty() {
-        stem = "note".to_string();
+/// Keep a remote author's server in the name, as the account handle does.
+pub(crate) fn author(note: &crate::api::types::Note) -> String {
+    match note.user.host.as_deref().filter(|h| !h.is_empty()) {
+        Some(host) => format!("{}@{host}", note.user.username),
+        None => note.user.username.clone(),
     }
-    format!("{stem}-{n}.{}", extension(file))
 }
 
 /// Whether `url` is an http(s) address with something after the scheme.
@@ -130,13 +128,13 @@ fn megabytes(n: u64) -> u64 {
     n.div_ceil(1024 * 1024)
 }
 
-/// Save `file` in `dir` as `name` (or `name (1)`...), and say where.
+/// Save `file`, reusing identical bytes and reporting the resulting path.
 pub(crate) fn save(
     agent: &ureq::Agent,
     file: &DriveFile,
     dir: &Path,
     name: &str,
-) -> Result<PathBuf> {
+) -> Result<SavedFile> {
     let url = file
         .url
         .as_deref()
@@ -188,7 +186,7 @@ pub(crate) fn save(
         .with_config()
         .limit(MAX_DOWNLOAD_BYTES + 1)
         .reader();
-    create_unique_file(dir, name, |f| copy_within(&mut body, f, MAX_DOWNLOAD_BYTES))
+    save_file(dir, name, |f| copy_within(&mut body, f, MAX_DOWNLOAD_BYTES))
         .map_err(|e| download_error(e, dir, name, url))
 }
 
@@ -241,29 +239,35 @@ mod tests {
     }
 
     #[rstest]
-    #[case::kept("cat.PNG", "image/png", "9abc-1.png")]
-    #[case::jpeg_spelled_long("写真.jpeg", "image/jpeg", "9abc-1.jpeg")]
-    #[case::no_extension("noname", "image/jpeg", "9abc-1.jpg")]
-    #[case::disagrees_with_the_type("cat.exe", "image/png", "9abc-1.png")]
-    #[case::type_with_parameters("clip.webm", "video/webm; codecs=vp9", "9abc-1.webm")]
-    #[case::unknown_type("tool.exe", "application/x-msdownload", "9abc-1.bin")]
-    #[case::empty_type("data.csv", "", "9abc-1.bin")]
-    #[case::emoji_name("👨‍👩‍👧.mp4", "video/mp4", "9abc-1.mp4")]
+    #[case::kept("cat.PNG", "image/png", "alice-9abc-1.png")]
+    #[case::jpeg_spelled_long("写真.jpeg", "image/jpeg", "alice-9abc-1.jpeg")]
+    #[case::no_extension("noname", "image/jpeg", "alice-9abc-1.jpg")]
+    #[case::disagrees_with_the_type("cat.exe", "image/png", "alice-9abc-1.png")]
+    #[case::type_with_parameters("clip.webm", "video/webm; codecs=vp9", "alice-9abc-1.webm")]
+    #[case::unknown_type("tool.exe", "application/x-msdownload", "alice-9abc-1.bin")]
+    #[case::empty_type("data.csv", "", "alice-9abc-1.bin")]
+    #[case::emoji_name("👨‍👩‍👧.mp4", "video/mp4", "alice-9abc-1.mp4")]
     fn a_file_is_named_after_its_note_and_its_type(
         #[case] name: &str,
         #[case] mime: &str,
         #[case] want: &str,
     ) {
-        assert_eq!(file_name("9abc", 1, &file(name, mime)), want);
+        assert_eq!(file_name("alice", "9abc", 1, &file(name, mime)), want);
     }
 
-    #[rstest]
-    #[case("../../etc/passwd", "etcpasswd-2.png")]
-    #[case("a/b\\c:d", "abcd-2.png")]
-    #[case("", "note-2.png")]
-    #[case("ノート", "note-2.png")]
-    fn a_name_never_leaves_the_folder(#[case] id: &str, #[case] want: &str) {
-        assert_eq!(file_name(id, 2, &file("x.png", "image/png")), want);
+    #[test]
+    fn author_and_note_components_are_portable() {
+        let picture = file("x.png", "image/png");
+        for (author, id, expected) in [
+            ("alice", "../../etc/shadow", "alice-etcshadow-2.png"),
+            ("alice", "a/b\\c:d", "alice-abcd-2.png"),
+            ("bob@remote.example", "n1", "bob_remote.example-n1-2.png"),
+            ("../bad/user", "../note", "baduser-note-2.png"),
+            ("", "", "author-post-2.png"),
+            ("著者", "ノート", "author-post-2.png"),
+        ] {
+            assert_eq!(file_name(author, id, 2, &picture), expected);
+        }
     }
 
     #[rstest]

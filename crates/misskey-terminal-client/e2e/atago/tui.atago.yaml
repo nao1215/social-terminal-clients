@@ -233,7 +233,7 @@ scenarios:
               json:
                 - { path: "$.markAsRead", equals: false }
       - assert:
-          file: { path: dl/a1-1.png, equals_file: expected/photo.png }
+          file: { path: dl/alice-a1-1.png, equals_file: expected/photo.png }
       - assert:
           mock: { name: api, path: /img/photo.png, count: 2 }
 
@@ -273,6 +273,9 @@ scenarios:
           timeout: 20s
           session:
             - expect_screen:
+                contains: ["Log in", "http://127.0.0.1:${api.port}"]
+            - send: s
+            - expect_screen:
                 contains: ["Log in", "hub-one.test  ハブいち 🐈  1234 accounts", "j k move  enter log in  / other server  esc back"]
                 not_contains: fork.test
             # The home timeline's message shows behind the box: the box
@@ -282,7 +285,7 @@ scenarios:
                 not_contains: "Log in"
                 contains:
                   - "127.0.0.1:${api.port} (visitor)"
-                  - "no account is logged in on 127.0.0.1:${api.port}"
+                  - "訪問者にも見えるノート"
             - send: "2"
             - expect_screen:
                 contains: "訪問者にも見えるノート"
@@ -330,7 +333,7 @@ scenarios:
           timeout: 20s
           session:
             - expect_screen:
-                contains: ["Log in", "misskey.io  Misskey.io"]
+                contains: ["Log in", "http://127.0.0.1:${api.port}"]
             - send: /
             - send: "http://127.0.0.1:${api.port}"
             - send: { key: enter }
@@ -1148,7 +1151,7 @@ scenarios:
         - expect_screen:
             contains:
             - Log in
-            - misskey.io  Misskey.io
+            - http://127.0.0.1:${api.port}
         - send:
             key: esc
         - expect_screen:
@@ -1161,7 +1164,7 @@ scenarios:
         - expect_screen:
             contains:
             - Log in
-            - misskey.io  Misskey.io
+            - http://127.0.0.1:${api.port}
         - send: /
         - send: http://127.0.0.1:${api.port}
         - expect_screen:

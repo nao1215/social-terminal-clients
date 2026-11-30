@@ -1,0 +1,65 @@
+version: "1"
+suite:
+  name: msky explicit login host
+scenarios:
+  - name: the explicit host is selected and skips the directory
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/miauth/local-session/check
+            json: {ok: true, token: mock-login-token, user: {id: mock-user, username: mock-user}}
+          - {method: POST, path: /api/notes/timeline, json: [{id: h1, user: {username: alice}, text: "requested host timeline"}]}
+          - {method: POST, path: /api/i/notifications, json: []}
+      - name: hub
+        routes:
+          - {method: GET, path: /instances.json, json: {instancesInfos: []}}
+    steps:
+      - pty:
+          command: msky --host ${api.url}
+          rows: 30
+          cols: 100
+          env:
+            MSKY_CONFIG_DIR: ${workdir}/cfg
+            MSKY_CACHE_DIR: "off"
+            MSKY_SERVERS_URL: ${hub.url}/instances.json
+            MSKY_MIAUTH_SESSION: local-session
+            MSKY_BROWSER: msky-e2e-no-browser
+          timeout: 15s
+          session:
+            - expect_screen: {contains: "▶ http://127.0.0.1:${api.port}"}
+            - send: {key: enter}
+            - expect_screen: {contains: "requested host timeline"}
+            - send: q
+      - assert: {exit_code: 0}
+      - assert:
+          mock: {name: hub, path: /instances.json, count: 0}
+      - assert:
+          mock: {name: api, path: /api/miauth/local-session/check, count: 1}
+  - name: MSKY_HOST also selects the explicit server without reading the directory
+    mock_servers:
+      - name: api
+        routes:
+          - {method: POST, path: /api/notes/local-timeline, json: []}
+      - name: hub
+        routes:
+          - {method: GET, path: /instances.json, json: {instancesInfos: []}}
+    steps:
+      - pty:
+          command: msky
+          rows: 30
+          cols: 100
+          env:
+            MSKY_HOST: ${api.url}
+            MSKY_CONFIG_DIR: ${workdir}/cfg
+            MSKY_CACHE_DIR: "off"
+            MSKY_SERVERS_URL: ${hub.url}/instances.json
+          timeout: 15s
+          session:
+            - expect_screen: {contains: "▶ http://127.0.0.1:${api.port}"}
+            - send: {key: esc}
+            - expect_screen: {not_contains: "Log in"}
+            - send: q
+      - assert: {exit_code: 0}
+      - assert:
+          mock: {name: hub, path: /instances.json, count: 0}

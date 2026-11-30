@@ -68,7 +68,7 @@ _Fixture `cfg/accounts.json`:_
 - mock `api` received `/api/notes/children` exactly 0 time(s)
 - mock `api` received `/api/notes/local-timeline` exactly 1 time(s)
 - mock `api` received `/api/i/notifications`
-- file `dl/a1-1.png` is byte-identical to `expected/photo.png`
+- file `dl/alice-a1-1.png` is byte-identical to `expected/photo.png`
 - mock `api` received `/img/photo.png` exactly 2 time(s)
 
 ### Scenario: without an account the login form lists the servers, and esc reads as a visitor

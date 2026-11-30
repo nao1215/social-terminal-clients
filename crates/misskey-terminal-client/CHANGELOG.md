@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Search a single hashtag through Misskey's hashtag endpoint in commands and the full-screen search box, preserving pagination.
+
+Accept `--cursor` on search, author, timeline, notifications, followers and follows; keep search's `--until-id` alias. Print continuation hints on stderr when the requested count is reached, keeping JSON stdout clean.
+
+Use shared download saving and author-prefixed filenames for commands and full-screen downloads. Reuse identical files, report `existing` in JSON, and number different content without spaces. Show the saved filename before its folder in English and Japanese.
+
+Open Local after leaving the first login screen as a visitor, falling back to Global when Local is disabled. Preselect `--host` or `MSKY_HOST` and fetch the public server directory only when the user asks for the server list with `s`.
+
 ## [0.16.0] - 2026-11-29
 
 Add mouse support for lists, tabs, columns, new post indicators and the picture viewer. A click selects an item and clicking the selected item performs its Enter action. Mouse capture is on by default and can be turned off in settings. Hold Shift to select terminal text in most terminals while capture is on.

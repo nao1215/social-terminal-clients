@@ -51,7 +51,7 @@ On kitty, the selected timeline post’s MP4/H.264 video plays without sound. Mo
 
 ## Use
 
-Run `msky`, pick a server, and allow msky in the browser that opens. MiAuth logs you in, so msky never sees your password, and `esc` reads the server as a visitor. `?` lists every key, `.` what the keys do to the selected note or account.
+Run `msky`, pick a server, and allow msky in the browser that opens. MiAuth logs you in, so msky never sees your password, and `esc` opens Local as a visitor, falling back to Global if Local is disabled. `--host` or `MSKY_HOST` selects that server on the login screen and skips the public server directory; `s` fetches the list when you want to choose another server. `?` lists every key, `.` what the keys do to the selected note or account.
 
 | Pictures with | Terminals |
 |---|---|
@@ -123,6 +123,10 @@ msky timeline -n 5
 msky post "hello" --image cat.jpg
 msky search Misskey --json | jq -r .url
 ```
+
+A query consisting of one hashtag, such as `#空`, searches that tag in both `msky search` and the full-screen search box. Other queries search note text. `search`, `author`, `timeline`, `notifications`, `followers` and `follows` accept `--cursor TOKEN`; a full result page prints `next: --cursor TOKEN` on stderr, leaving JSON stdout clean. Search still accepts `--until-id`.
+
+`download`, `author --download` and full-screen `d` use `author-ID-n.ext` names. Identical bytes reuse the existing file; different bytes get `-2`, `-3` and so on without overwriting anything. Download JSON includes `existing`, and the full-screen message shows the filename before the folder.
 
 `msky --help` lists them all. [doc/commands.md](doc/commands.md) covers logging in and its permissions, posting from CI, saving files, the JSON shape and the exit codes.
 

@@ -46,6 +46,8 @@ https://misskey.io/notes/9xyz0abc12
 
 An account is `name`, `@name@host` or its address; a note is its ID or its address. `--host` (or `MSKY_HOST`) picks the server, else the server of the account in use, else misskey.io. `-n` sets how many to print (20 by default); msky reads up to 100 a page. `msky <command> --help` has the rest.
 
+`search`, `author`, `timeline`, `notifications`, `followers` and `follows` accept `--cursor TOKEN`. When the requested count is reached, stderr prints `next: --cursor TOKEN`; stdout retains its text or JSON format. Search also accepts the older `--until-id` spelling. A single hashtag such as `#空` uses hashtag search; other queries use text search. This also applies to the full-screen search box.
+
 ## Logging in
 
 `msky login` lists the Misskey servers from [Misskey Hub](https://misskey-hub.net/servers/), or takes any host. It prints the MiAuth address, opens it, and saves the token once you allow it. msky asks for these permissions and no others:
@@ -86,7 +88,7 @@ For a job with no one at the keyboard, set `MSKY_TOKEN` to an access token. msky
 
 ## Saving files
 
-`msky download NOTE` and `msky author ACTOR --download` save each file as `<note ID>-<n>.<ext>` in `-o`, `MSKY_DOWNLOAD_DIR`, or `msky` in your Downloads folder. msky never writes over a file, names the extension after the file's real type, and skips files over 200 MB.
+`msky download NOTE` and `msky author ACTOR --download` save each file as `<author>-<note ID>-<n>.<ext>` in `-o`, `MSKY_DOWNLOAD_DIR`, or `msky` in your Downloads folder. Identical bytes reuse the existing file; different bytes get `-2`, `-3` and so on. msky never writes over a file, names the extension after the file's real type, and skips files over 200 MB.
 
 ## JSON
 
@@ -96,7 +98,7 @@ For a job with no one at the keyboard, set `MSKY_TOKEN` to an access token. msky
 {"createdAt":"2026-11-26T10:54:49.672Z","cw":null,"files":[{"description":null,"id":"9xyz0f0001","isSensitive":false,"mime":"image/jpeg","name":"mountain.jpg","previewUrl":"https://media.misskey.example/files/thumbnail-mountain.webp","size":204800,"type":"image","url":"https://media.misskey.example/files/mountain.jpg"}],"id":"9xyz0abc12","likeCount":19,"quoteId":null,"reactions":{":blobcat@misskey.design:":2,":igyo@.:":12,"👍":5},"repliesCount":1,"replyId":null,"repostCount":3,"repostOf":null,"text":"山の写真 🏔️","uri":null,"url":"https://misskey.io/notes/9xyz0abc12","user":{"host":"misskey.io","id":"9u0000abcd","name":"Alice","username":"alice"},"visibility":"public"}
 ```
 
-`likeCount` counts the reactions of every kind, and `reactions` each of them. A renote with nothing of its own is a repost: its note is in `repostOf`, whole; one with words quotes the note named by `quoteId`. `notifications` prints `{"id", "createdAt", "type", "user", "postId", "post", "reaction"}`, a reaction as the `type` `like`. A write prints `{"action", "target", "id", "url", "already"}`: `post` the note it made, `follow` the account followed, with `requested` when the account has to accept. `download` prints one line a file, `{"postId", "type", "url", "path"}`. An error is `{"error", "hint", "status"}`, on stdout as well as stderr.
+`likeCount` counts the reactions of every kind, and `reactions` each of them. A renote with nothing of its own is a repost: its note is in `repostOf`, whole; one with words quotes the note named by `quoteId`. `notifications` prints `{"id", "createdAt", "type", "user", "postId", "post", "reaction"}`, a reaction as the `type` `like`. A write prints `{"action", "target", "id", "url", "already"}`: `post` the note it made, `follow` the account followed, with `requested` when the account has to accept. `download` prints one line a file, `{"postId", "type", "url", "path", "existing"}`. An error is `{"error", "hint", "status"}`, on stdout as well as stderr.
 
 When a server says it is busy (429, 502, 503, 504), msky asks up to three more times, after its `Retry-After` or after 1, 2 and 4 seconds.
 
@@ -113,6 +115,8 @@ When a server says it is busy (429, 502, 503, 504), msky asks up to three more t
 ## In the client
 
 In the composer, `ctrl+s` sends, `ctrl+o` attaches up to four pictures or one video (up to 100 MB), `ctrl+w` adds a content warning, and `ctrl+p` chooses who sees the note (public, home, followers). A write is sent once; `D`, `B`, `x`, `!` and logging out wait for `y`. A thread is read ahead when the selection rests on a note, and the Notifications tab counts what is unread. MFM shows its text: `$[x2 大きい]` shows `大きい`, `$[ruby 漢字 かんじ]` shows `漢字(かんじ)`, and a file marked sensitive has a `⚠ sensitive` mark. `s` sets the theme (bsky's themes, `T` previews them), the language, the download folder and the browser in `settings.json`.
+
+With `--host` or `MSKY_HOST`, the login screen selects that server and does not fetch the public server directory. Press `s` in the login list to fetch other servers, or `/` to type a host. Esc opens Local for a visitor, falling back to Global when Local is disabled.
 
 ## Environment
 

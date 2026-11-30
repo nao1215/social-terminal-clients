@@ -1,0 +1,80 @@
+version: "1"
+suite:
+  name: msky download reuse
+scenarios:
+  - name: repeated downloads reuse bytes and changed bytes use numbered author names
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/notes/show
+            json:
+              id: n1
+              user: {username: alice}
+              files:
+                - {id: f1, name: photo.png, type: image/png, size: 242, url: "${api.url}/photo"}
+          - {method: GET, path: /photo, body_file: testdata/photo.png}
+    steps:
+      - fixture: {file: out/alice-n1-1.png, content: "different bytes"}
+      - run: &download
+          command: msky download n1 -o out --json --host ${api.url}
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - {path: "$.path", matches: 'alice-n1-1-2\.png$'}
+              - {path: "$.existing", equals: false}
+      - run: *download
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - {path: "$.path", matches: 'alice-n1-1-2\.png$'}
+              - {path: "$.existing", equals: true}
+      - assert:
+          file: {path: out/alice-n1-1.png, equals: "different bytes"}
+      - assert:
+          file: {path: out/alice-n1-1-2.png, size: 242}
+      - assert:
+          dir: {path: out, count: 2}
+  - name: full screen downloads name the file and reuse it across visits
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/notes/local-timeline
+            json:
+              - id: n1
+                user: {username: alice}
+                text: picture to save
+                files:
+                  - {id: f1, name: photo.png, type: image/png, size: 242, url: "${api.url}/photo"}
+          - {method: GET, path: /photo, body_file: testdata/photo.png}
+    steps:
+      - fixture: {file: cfg/settings.json, content: '{"checkNewPosts":false}'}
+      - pty: &visit
+          command: msky --host ${api.url}
+          rows: 30
+          cols: 100
+          env:
+            MSKY_CONFIG_DIR: ${workdir}/cfg
+            MSKY_CACHE_DIR: "off"
+            MSKY_SERVERS_URL: "off"
+            MSKY_DOWNLOAD_DIR: dl
+          timeout: 15s
+          session:
+            - expect_screen: {contains: "Log in"}
+            - send: {key: esc}
+            - expect_screen: {not_contains: "Log in"}
+            - send: "2"
+            - expect_screen: {contains: "picture to save"}
+            - send: d
+            - expect_screen: {contains: "saved alice-n1-1.png in dl"}
+            - send: q
+      - assert: {exit_code: 0}
+      - pty: *visit
+      - assert: {exit_code: 0}
+      - assert:
+          file: {path: dl/alice-n1-1.png, size: 242}
+      - assert:
+          dir: {path: dl, count: 1}

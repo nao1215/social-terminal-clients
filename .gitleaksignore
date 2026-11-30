@@ -34,3 +34,8 @@ a0cbd655cb4aa189e4cc3006fe44e187d125eb29:crates/nostr-terminal-client/tests/test
 # The same made-up, expired access token, copied into the scenario list that
 # atago doc generates from timeline.atago.yaml.
 4f50a92ff994bf094f166218559244ddadf3993b:doc/e2e/bsky/mock/timeline.md:generic-api-key:856
+
+# The same download file-name test case ("../../etc/passwd" read as
+# "etcpasswd-2.png") in the commit that moved msky to author-first names;
+# the next commit changed the case to a path the rule does not match.
+96c3b64c9eaabc5e7b1f6a5c93044d57ecb7125e:crates/misskey-terminal-client/src/download.rs:generic-api-key:262
