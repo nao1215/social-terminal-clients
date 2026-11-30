@@ -1,6 +1,7 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("[hidden by a filter]", "[フィルターにより非表示]"),
     (
         "Maximum replies (at least one); ancestors and the requested post do not count.",
         "返信の最大数（1以上）。祖先と指定した投稿は数えません。",

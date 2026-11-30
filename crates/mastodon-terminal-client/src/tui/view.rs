@@ -593,7 +593,7 @@ fn status_lines_nested(
 ) -> Vec<Line<'static>> {
     let th = &ctx.t;
     if item.hidden() {
-        return vec![Line::styled("[hidden by a filter]", th.dim())];
+        return vec![Line::styled(t("[hidden by a filter]"), th.dim())];
     }
     let width = usize::from(width.max(1));
     let s = item.shown();
@@ -810,6 +810,13 @@ fn post_model(
 ) -> terminal_kit::post::Post {
     let mut emoji = Vec::new();
     let mut lines = status_lines_nested(item, width, ctx, 0, cell.is_some(), &mut emoji);
+    if item.hidden() {
+        // Hidden statuses have only a placeholder, without a header or counts.
+        return terminal_kit::post::Post {
+            body: lines,
+            ..Default::default()
+        };
+    }
     let stats = lines.pop();
     let context = if item.reblog.is_some() {
         vec![lines.remove(0)]

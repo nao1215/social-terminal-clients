@@ -77,6 +77,202 @@ fn press(app: &mut App, c: char) {
     app.handle_key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
 }
 
+fn hidden_status() -> Status {
+    serde_json::from_value(serde_json::json!({
+        "id": "hidden", "content": "HIDDEN BODY",
+        "account": {"acct": "hidden-author", "avatar": "http://127.0.0.1:9/avatar.png"},
+        "media_attachments": [{"type": "video", "url": "http://127.0.0.1:9/video.mp4"}],
+        "filtered": [{"filter": {"filter_action": "hide", "title": "Topic"}}]
+    }))
+    .unwrap()
+}
+
+fn assert_hidden_model(item: Status) {
+    let mut app = app_with(vec![]);
+    app.opened.insert(item.shown().id.clone());
+    let ctx = Ctx {
+        opened: &app.opened,
+        t: app.theme,
+    };
+    for cell in [None, Some((8, 16))] {
+        let model = post_model(&item, 73, cell, &ctx);
+        assert_eq!(
+            model.body,
+            vec![Line::styled(t("[hidden by a filter]"), ctx.t.dim())]
+        );
+        assert!(model.author.is_none() && model.avatar.is_none());
+        assert!(model.video.is_none() && model.files.is_empty());
+        assert!(model.counts.is_empty() && model.stats.is_none());
+        assert!(model.context.is_empty() && model.emoji.is_empty());
+        assert!(model.warning.is_none() && model.header == Line::default());
+    }
+}
+
+#[test]
+fn post_model_safely_hides_a_filtered_status() {
+    assert_hidden_model(hidden_status());
+}
+
+#[test]
+fn post_model_safely_hides_a_reblog_of_a_filtered_status() {
+    assert_hidden_model(Status {
+        reblog: Some(Box::new(hidden_status())),
+        ..status("boost", "")
+    });
+}
+
+#[test]
+fn hidden_thread_rows_are_omitted_when_read_ahead_finishes_before_or_after_opening() {
+    use crate::tui::worker::{Job, Thread};
+    use std::time::{Duration, Instant};
+    for cached in [true, false] {
+        for hidden_focus in [false, true] {
+            let focus = status("focus", "FOCUS BODY");
+            let mut app = app_with(vec![focus.clone()]);
+            let now = Instant::now();
+            app.poll_read_ahead(now);
+            let jobs = app.poll_read_ahead(now + Duration::from_millis(401));
+            let seq = jobs
+                .iter()
+                .find(|(_, j)| matches!(j, Job::Thread { .. }))
+                .unwrap()
+                .0;
+            if !cached {
+                assert!(
+                    app.handle_key(KeyEvent::from(KeyCode::Char('v')))
+                        .is_empty()
+                );
+            }
+            let mut updated = focus;
+            if hidden_focus {
+                updated.filtered = hidden_status().filtered;
+            }
+            app.handle_answer(
+                seq,
+                Event::Thread {
+                    id: "focus".into(),
+                    result: Ok(Box::new(Thread {
+                        status: updated,
+                        ancestors: vec![hidden_status()],
+                        descendants: vec![
+                            Status {
+                                reblog: Some(Box::new(hidden_status())),
+                                ..status("boost", "")
+                            },
+                            status("reply", "VISIBLE REPLY"),
+                        ],
+                    })),
+                },
+            );
+            if cached {
+                assert!(
+                    app.handle_key(KeyEvent::from(KeyCode::Char('v')))
+                        .is_empty()
+                );
+            }
+            let drawn = screen(&mut app, 100, 40);
+            assert!(!drawn.contains("HIDDEN BODY") && !drawn.contains("hidden-author"));
+            assert!(!drawn.contains("[hidden by a filter]"));
+            assert!(drawn.contains("VISIBLE REPLY"));
+            assert_eq!(drawn.contains("FOCUS BODY"), !hidden_focus);
+            let rows = &app.threads.last().unwrap().rows;
+            assert!(rows.items.iter().all(Keyed::visible));
+            assert_eq!(rows.items.len(), if hidden_focus { 1 } else { 2 });
+            assert_eq!(
+                app.selected().unwrap().id,
+                if hidden_focus { "reply" } else { "focus" }
+            );
+        }
+    }
+}
+
+#[test]
+fn hidden_chat_post_response_is_not_inserted_or_selected() {
+    let mut app = app_with(vec![]);
+    app.tab = Tab::Profile;
+    app.profile.account = Some(status("profile", "").account);
+    press(&mut app, 'm');
+    app.handle_paste("Private hello");
+    let jobs = app.handle_key(KeyEvent::from(KeyCode::Enter));
+    app.handle_answer(jobs[0].0, Event::ChatPosted(Ok(Box::new(hidden_status()))));
+    let drawn = screen(&mut app, 100, 30);
+    assert!(!drawn.contains("HIDDEN BODY") && !drawn.contains("[hidden by a filter]"));
+    let open = app.chat.open.as_ref().unwrap();
+    assert!(open.posts.items.is_empty());
+    assert!(open.posts.current().is_none());
+    assert_eq!(open.posts.selected, 0);
+    assert!(open.input.text().is_empty() && open.sending.is_none());
+}
+
+#[test]
+fn hidden_conversation_preview_is_not_listed_or_opened() {
+    let mut app = app_with(vec![]);
+    let jobs = app.handle_key(KeyEvent::from(KeyCode::Char('6')));
+    let mut last = hidden_status();
+    last.visibility = "direct".into();
+    app.handle_answer(
+        jobs[0].0,
+        Event::Conversations {
+            first: true,
+            result: Ok(Page {
+                items: vec![crate::api::types::Conversation {
+                    id: "conversation".into(),
+                    last_status: Some(last),
+                    ..Default::default()
+                }],
+                next: Next::End,
+            }),
+        },
+    );
+    app.handle_key(KeyEvent::from(KeyCode::Enter));
+    let drawn = screen(&mut app, 100, 30);
+    assert!(!drawn.contains("HIDDEN BODY"));
+    assert!(app.chat.conversations.items.is_empty());
+    assert!(app.chat.open.is_none());
+    assert!(app.selected().is_none());
+}
+
+#[test]
+fn refreshing_a_selected_status_to_hidden_removes_it_and_repairs_selection() {
+    for in_thread in [false, true] {
+        let focus = status("focus", "OLD BODY");
+        let reply = status("reply", "VISIBLE REPLY");
+        let mut app = app_with(vec![focus.clone(), reply.clone()]);
+        if in_thread {
+            press(&mut app, 'v');
+        }
+        let jobs = app.handle_key(KeyEvent::from(KeyCode::Char('R')));
+        let hidden = Status {
+            filtered: hidden_status().filtered,
+            ..focus
+        };
+        let event = if in_thread {
+            Event::Thread {
+                id: "focus".into(),
+                result: Ok(Box::new(crate::tui::worker::Thread {
+                    status: hidden,
+                    descendants: vec![reply],
+                    ..Default::default()
+                })),
+            }
+        } else {
+            Event::Timeline {
+                kind: TimelineKind::Home,
+                max_id: None,
+                result: Ok(Page {
+                    items: vec![hidden, reply],
+                    next: Next::End,
+                }),
+            }
+        };
+        app.handle_answer(jobs[0].0, event);
+        let drawn = screen(&mut app, 100, 30);
+        assert!(!drawn.contains("OLD BODY") && !drawn.contains("[hidden by a filter]"));
+        assert!(drawn.contains("VISIBLE REPLY"));
+        assert_eq!(app.selected().unwrap().id, "reply");
+    }
+}
+
 #[test]
 fn the_home_timeline_draws_its_tabs_status_and_keys() {
     let mut boost = status("b", "");

@@ -6,6 +6,14 @@ use crate::tui::list::Keyed;
 use crate::tui::worker::Thread;
 
 impl Keyed for Conversation {
+    fn prepare(&mut self) {
+        if let Some(status) = &mut self.last_status {
+            status.prepare_filters();
+        }
+    }
+    fn visible(&self) -> bool {
+        !self.last_status.as_ref().is_some_and(Status::hidden)
+    }
     fn key(&self) -> &str {
         &self.id
     }
@@ -291,9 +299,12 @@ impl App {
         }
         open.sending = None;
         match result {
-            Ok(s) => {
-                open.posts.items.push(*s);
-                open.posts.select(open.posts.items.len() - 1);
+            Ok(mut s) => {
+                s.prepare_filters();
+                if s.visible() {
+                    open.posts.items.push(*s);
+                    open.posts.select(open.posts.items.len() - 1);
+                }
                 open.input = TextInput::single("");
                 self.say(t("message sent"));
             }
