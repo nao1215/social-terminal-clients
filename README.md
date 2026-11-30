@@ -97,13 +97,15 @@ Run a client without a command to open the full-screen client.
 | Client | Logs in with | Without a login |
 |---|---|---|
 | bsky | `bsky login`, the first start, or `A` then `a` in the client: your handle and an [app password](https://bsky.app/settings/app-passwords) | Nothing; bsky needs an account |
-| msky | `msky login`, the first start, or `A` then `a` in the client: MiAuth in the browser | `esc` on the login screen reads a server's local and global timelines |
+| msky | `msky login`, the first start, or `A` then `a` in the client: MiAuth in the browser | `esc` opens Local, falling back to Global when Local is disabled |
 | mstdn | `mstdn login`, or `A` then `a` in the client: the server name, then OAuth in the browser | `mstdn` reads the local and federated timelines |
 | nstr | `nstr login`, the first start, or `A` then `a` in the client: an account name, your key file (or a NIP-46 bunker URI and your public key, or only your npub to read) and relays | Search, author, note, thread and download; use `--relay URL` to choose relays |
 
 nstr can search, read an author, note or thread, and download attachments without an account. These commands default to `wss://relay.damus.io` and `wss://nos.lol`; when an account exists they use its relays. Repeat `--relay URL` to override either list for one command (1–16 URLs, `wss://` or `ws://` on localhost). Text search requires the relay to advertise NIP-50, and when none completes the search and at least one lacks NIP-50 the error's hint says to pass one with `--relay`; saved accounts keep their separate `searchRelays` unless `--relay` is supplied. Author identifiers accept npub, hex or nprofile. The timeline, notifications and account actions still require login. nstr checks the ID and signature of every event it reads.
 
 For an account, choose one to sixteen relays. If you already use Nostr, export the secret key (nsec) from your app; if not, create an account in a Nostr app first. Save the nsec as one line in a file. Login makes the file private on Unix; ctrl+o in the login form browses for it.
+
+When `--host` or `MSKY_HOST` is supplied, msky's login screen preselects that server and fetches the public server list only when requested with `s`. A single `#tag` searches hashtags in its CLI and full-screen search. Its search, author, timeline, notifications, followers and follows commands accept `--cursor`; full pages print the next cursor on stderr. Downloads use author-prefixed filenames, reuse identical bytes, and report `existing` in JSON.
 
 All four keep several accounts. `-a` picks one for a run (`-a alice.example` for bsky, `-a @alice@host` for msky and mstdn, `-a NAME` for nstr), and `A` switches in the full-screen client.
 

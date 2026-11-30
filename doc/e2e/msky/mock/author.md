@@ -265,11 +265,11 @@ msky author alice -n 2 --download --json --host ${api.url}
 #### Then
 - after `msky author alice -n 2 -o out --host ${api.url}`:
   - exit code is `0`
-  - stdout matches `/^out[/\\]9c-1\.png\nout[/\\]9c-2\.mp4\n$/`
-  - dir `out` contains `9c-1.png`, contains `9c-2.mp4`, has 2 entries
-  - file `out/9c-1.png` is byte-identical to `expected/photo.png`
+  - stdout matches `/^out[/\\]alice-9c-1\.png\nout[/\\]alice-9c-2\.mp4\n$/`
+  - dir `out` contains `alice-9c-1.png`, contains `alice-9c-2.mp4`, has 2 entries
+  - file `out/alice-9c-1.png` is byte-identical to `expected/photo.png`
 - after `msky author alice -n 2 --download --json --host ${api.url}`:
   - exit code is `0`
-  - stdout matches `/^\{"path":"out[/\\]+9c-1 \(1\)\.png","postId":"9c","type":"image","url":"[^"]*/files/f1\.png"\}\n\{"path":"out[/\\]+9c-2 \(1\)\.mp4","postId":"9c","type":"video","url":"[^"]*/files/f2"\}\n$/`
-  - dir `out` contains `9c-1 (1).png`, contains `9c-2 (1).mp4`, has 4 entries
-  - file `out/9c-1.png` is exactly 242 bytes
+  - stdout matches `/^\{"existing":true,"path":"out[/\\]+alice-9c-1\.png","postId":"9c","type":"image","url":"[^"]*/files/f1\.png"\}\n\{"existing":true,"path":"out[/\\]+alice-9c-2\.mp4","postId":"9c","type":"video","url":"[^"]*/files/f2"\}\n$/`
+  - dir `out` contains `alice-9c-1.png`, contains `alice-9c-2.mp4`, has 2 entries
+  - file `out/alice-9c-1.png` is exactly 242 bytes

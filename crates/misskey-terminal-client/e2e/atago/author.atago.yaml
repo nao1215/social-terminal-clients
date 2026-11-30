@@ -394,7 +394,7 @@ scenarios:
   # --download saves the files of the notes read instead of printing
   # them, as download does: each named after its note, its place among the
   # note's files and its type, a note without files skipped, nothing
-  # written over (a second run takes the next names).
+  # written over (a second run reuses identical files).
   - name: author --download saves the notes' files instead of printing them, and never writes over one
     mock_servers:
       - name: api
@@ -423,11 +423,11 @@ scenarios:
       - assert:
           exit_code: 0
           stdout:
-            matches: '^out[/\\]9c-1\.png\nout[/\\]9c-2\.mp4\n$'
+            matches: '^out[/\\]alice-9c-1\.png\nout[/\\]alice-9c-2\.mp4\n$'
       - assert:
-          dir: { path: out, count: 2, contains: [9c-1.png, 9c-2.mp4] }
+          dir: { path: out, count: 2, contains: [alice-9c-1.png, alice-9c-2.mp4] }
       - assert:
-          file: { path: out/9c-1.png, equals_file: expected/photo.png }
+          file: { path: out/alice-9c-1.png, equals_file: expected/photo.png }
       - run:
           command: msky author alice -n 2 --download --json --host ${api.url}
           env:
@@ -436,8 +436,8 @@ scenarios:
       - assert:
           exit_code: 0
           stdout:
-            matches: '^\{"path":"out[/\\]+9c-1 \(1\)\.png","postId":"9c","type":"image","url":"[^"]*/files/f1\.png"\}\n\{"path":"out[/\\]+9c-2 \(1\)\.mp4","postId":"9c","type":"video","url":"[^"]*/files/f2"\}\n$'
+            matches: '^\{"existing":true,"path":"out[/\\]+alice-9c-1\.png","postId":"9c","type":"image","url":"[^"]*/files/f1\.png"\}\n\{"existing":true,"path":"out[/\\]+alice-9c-2\.mp4","postId":"9c","type":"video","url":"[^"]*/files/f2"\}\n$'
       - assert:
-          dir: { path: out, count: 4, contains: ["9c-1 (1).png", "9c-2 (1).mp4"] }
+          dir: { path: out, count: 2, contains: ["alice-9c-1.png", "alice-9c-2.mp4"] }
       - assert:
-          file: { path: out/9c-1.png, size: 242 }
+          file: { path: out/alice-9c-1.png, size: 242 }

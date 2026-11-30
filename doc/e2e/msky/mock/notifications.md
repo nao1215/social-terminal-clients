@@ -40,7 +40,7 @@ msky notifications -n 1 --json --host ${api.url}
 - after `msky notifications -n 4 --host ${api.url}`:
   - exit code is `0`
   - stdout equals an exact value
-  - stderr is empty
+  - stderr equals an exact value
   - mock `api` received `/api/i/notifications` exactly 1 time(s)
 - after `msky notifications -n 10 --json --host ${api.url}`:
   - exit code is `0`
@@ -68,6 +68,12 @@ ${api.url}/notes/9b
 ${api.url}/@dave@other.example
 
 achievement earned: notes1 · 2026-11-26 07:00
+```
+
+_expected stderr:_
+
+```text
+next: --cursor n1
 ```
 
 ### Scenario: notifications without a login are a usage error before anything is asked

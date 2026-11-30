@@ -673,7 +673,7 @@ impl Client {
         notes(self.call("users/notes", &body)?)
     }
 
-    /// `notes/search`: a page of the notes that match `query`, newest
+    /// Search a single hashtag by tag, otherwise search text, newest
     /// first, older than `until` when given.
     pub(crate) fn search(
         &self,
@@ -681,11 +681,19 @@ impl Client {
         limit: usize,
         until: Option<&str>,
     ) -> Result<Vec<Note>> {
-        let mut body = json!({"query": query, "limit": limit.clamp(1, MAX_PAGE)});
+        let tag = query
+            .trim()
+            .strip_prefix('#')
+            .filter(|tag| !tag.is_empty() && tag.chars().all(|c| c.is_alphanumeric() || c == '_'));
+        let (endpoint, mut body) = match tag {
+            Some(tag) => ("notes/search-by-tag", json!({"tag": tag})),
+            None => ("notes/search", json!({"query": query})),
+        };
+        body["limit"] = json!(limit.clamp(1, MAX_PAGE));
         if let Some(u) = until {
             body["untilId"] = json!(u);
         }
-        notes(self.call("notes/search", &body)?)
+        notes(self.call(endpoint, &body)?)
     }
 
     /// `i`: the account the token is of.
