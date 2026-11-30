@@ -1,6 +1,12 @@
 //! Translations into Japanese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    ("fetch the server list", "サーバー一覧を取得"),
+    ("saved {} in {}", "{} を {} に保存しました"),
+    (
+        "saved {} files in {}",
+        "{} 件のファイルを {} に保存しました",
+    ),
     (
         "enter toggles it; kitty only, without sound",
         "enterで切り替え・kittyのみ・音声なし",
@@ -408,8 +414,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "ほか {} 枚: space で全部を表示",
     ),
     (
-        "/ another server  enter log in  esc back",
-        "/ 他のサーバー  enter ログイン  esc 戻る",
+        "/ type host  s server list  enter log in  esc back",
+        "/ ホスト入力  s サーバー一覧  enter ログイン  esc 戻る",
     ),
     ("1 file", "ファイル 1 件"),
     ("1 picture", "画像 1 枚"),

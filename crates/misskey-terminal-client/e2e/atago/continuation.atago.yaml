@@ -1,0 +1,97 @@
+version: "1"
+suite:
+  name: msky continuation
+scenarios:
+  - name: search author and timeline resume and keep JSON stdout clean
+    mock_servers:
+      - name: api
+        routes:
+          - {method: POST, path: /api/users/show, json: {id: alice, username: alice}}
+          - method: POST
+            path: /api/notes/search
+            json: [{id: n2, user: {username: alice}, text: older}]
+          - method: POST
+            path: /api/users/notes
+            json: [{id: n2, user: {username: alice}, text: older}]
+          - method: POST
+            path: /api/notes/local-timeline
+            json: [{id: n2, user: {username: alice}, text: older}]
+    steps:
+      - run:
+          command: msky search sky -n 1 --cursor n3 --json --host ${api.url}
+      - assert: &page
+          exit_code: 0
+          stdout:
+            json: {path: "$.id", equals: n2}
+          stderr: {equals: "next: --cursor n2\n"}
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/search
+            body:
+              json: {path: "$.untilId", equals: n3}
+      - run:
+          command: msky author alice -n 1 --cursor n3 --json --host ${api.url}
+      - assert: *page
+      - assert:
+          mock:
+            name: api
+            path: /api/users/notes
+            body:
+              json: {path: "$.untilId", equals: n3}
+      - run:
+          command: msky timeline local -n 1 --cursor n3 --json --host ${api.url}
+      - assert: *page
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/local-timeline
+            body:
+              json: {path: "$.untilId", equals: n3}
+  - name: notifications and follow lists resume with relation IDs and short pages have no hint
+    mock_servers:
+      - name: api
+        routes:
+          - {method: POST, path: /api/users/show, json: {id: alice, username: alice}}
+          - {method: POST, path: /api/i/notifications, json: [{id: nt2, type: follow, user: {username: bob}}]}
+          - {method: POST, path: /api/users/followers, json: [{id: rel2, follower: {id: bob, username: bob}}]}
+          - {method: POST, path: /api/users/following, json: [{id: rel2, followee: {id: bob, username: bob}}]}
+          - {method: POST, path: /api/notes/search, json: [{id: last, user: {username: alice}, text: last}]}
+    steps:
+      - run:
+          command: msky notifications -n 1 --cursor nt3 --json --host ${api.url}
+          env: {MSKY_TOKEN: mock-token}
+      - assert:
+          exit_code: 0
+          stdout: {json: {path: "$.id", equals: nt2}}
+          stderr: {equals: "next: --cursor nt2\n"}
+      - assert:
+          mock:
+            name: api
+            path: /api/i/notifications
+            body: {json: {path: "$.untilId", equals: nt3}}
+      - run:
+          command: msky followers alice -n 1 --cursor rel3 --json --host ${api.url}
+      - assert: &relation
+          exit_code: 0
+          stdout: {json: {path: "$.id", equals: bob}}
+          stderr: {equals: "next: --cursor rel2\n"}
+      - assert:
+          mock:
+            name: api
+            path: /api/users/followers
+            body: {json: {path: "$.untilId", equals: rel3}}
+      - run:
+          command: msky follows alice -n 1 --cursor rel3 --json --host ${api.url}
+      - assert: *relation
+      - assert:
+          mock:
+            name: api
+            path: /api/users/following
+            body: {json: {path: "$.untilId", equals: rel3}}
+      - run:
+          command: msky search sky -n 5 --cursor n3 --json --host ${api.url}
+      - assert:
+          exit_code: 0
+          stdout: {json: {path: "$.id", equals: last}}
+          stderr: {empty: true}

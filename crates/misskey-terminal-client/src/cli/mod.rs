@@ -60,6 +60,9 @@ pub(crate) enum Command {
         /// saves the files as --download does.
         #[arg(short = 'o', long, value_name = "DIR")]
         output: Option<PathBuf>,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// One note: its ID or its address (misskey.io/notes/ID).
     Note { note: String },
@@ -141,21 +144,21 @@ pub(crate) enum Command {
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
     },
-    /// Notes that match QUERY, newest first.
+    /// Notes that match QUERY, newest first; a single #tag searches hashtags.
     Search {
         query: String,
         /// Continue with notes older than this note ID (exclusive).
-        #[arg(long)]
-        until_id: Option<String>,
+        #[arg(long, visible_alias = "until-id", value_name = "TOKEN")]
+        cursor: Option<String>,
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
     },
     /// Save the files attached to a note in the download folder.
     ///
     /// NOTE is its ID or its address. The files of the note it renotes or
-    /// quotes are saved too, each named after the note it is attached to,
-    /// its place there and its type (9abc-1.png); a name already taken gets
-    /// a number, so nothing is overwritten. Each saved file is printed.
+    /// quotes are saved too, named author-ID-n.ext (alice-9abc-1.png).
+    /// Identical files are reused; different bytes get -2, -3 and so on.
+    /// Nothing is overwritten. Each path is printed; JSON includes existing.
     Download {
         note: String,
         /// The folder to save in instead of the download folder.
@@ -176,11 +179,17 @@ pub(crate) enum Command {
         /// Keep the renotes too.
         #[arg(long)]
         reposts: bool,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// Your notifications, newest first. They are left unread.
     Notifications {
         #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
         limit: usize,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// The account logged in on the server.
     Whoami,
@@ -236,6 +245,9 @@ pub(crate) enum Command {
         /// The requests to follow you not yet approved.
         #[arg(long)]
         pending: bool,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// The accounts ACTOR follows (you by default).
     ///
@@ -250,6 +262,9 @@ pub(crate) enum Command {
         /// Your requests to follow not yet accepted.
         #[arg(long)]
         pending: bool,
+        /// Resume after the previous page using its next cursor.
+        #[arg(long, value_name = "TOKEN")]
+        cursor: Option<String>,
     },
     /// Follow an account: name, @name, @name@host, or its address.
     Follow { actor: String },
@@ -576,13 +591,22 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             reposts,
             download,
             output,
+            cursor,
         } => {
             let save_in = if download || output.is_some() {
                 Some(download::download_dir(output)?)
             } else {
                 None
             };
-            author(ctx, out, &actor, limit, filter, reposts, save_in)
+            author(
+                ctx,
+                out,
+                &actor,
+                (limit, cursor.as_deref()),
+                filter,
+                reposts,
+                save_in,
+            )
         }
         Command::Note { note } => show_note(ctx, out, &note),
         Command::Thread { note } => more::thread(ctx, out, &note),
@@ -626,8 +650,8 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
         Command::Search {
             query,
             limit,
-            until_id,
-        } => search(ctx, out, &query, limit, until_id.as_deref()),
+            cursor,
+        } => search(ctx, out, &query, limit, cursor.as_deref()),
         Command::Download { note, output } => {
             download_note(ctx, out, &note, &download::download_dir(output)?)
         }
@@ -635,8 +659,11 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             kind,
             limit,
             reposts,
-        } => timeline(ctx, out, kind, limit, reposts),
-        Command::Notifications { limit } => notifications(ctx, out, limit),
+            cursor,
+        } => timeline(ctx, out, kind, (limit, cursor.as_deref()), reposts),
+        Command::Notifications { limit, cursor } => {
+            notifications(ctx, out, (limit, cursor.as_deref()))
+        }
         Command::Whoami => whoami(ctx, out),
         Command::Post {
             text,
@@ -672,12 +699,28 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             actor,
             limit,
             pending,
-        } => relations(ctx, out, actor.as_deref(), limit, pending, Side::Followers),
+            cursor,
+        } => relations(
+            ctx,
+            out,
+            actor.as_deref(),
+            (limit, cursor.as_deref()),
+            pending,
+            Side::Followers,
+        ),
         Command::Follows {
             actor,
             limit,
             pending,
-        } => relations(ctx, out, actor.as_deref(), limit, pending, Side::Follows),
+            cursor,
+        } => relations(
+            ctx,
+            out,
+            actor.as_deref(),
+            (limit, cursor.as_deref()),
+            pending,
+            Side::Follows,
+        ),
         Command::Accounts { use_host } => accounts(ctx, out, use_host.as_deref()),
         Command::Servers { limit } => {
             let (list, failed) = crate::servers::list();
@@ -771,12 +814,31 @@ fn pages<T: Paged>(
     limit: usize,
     full_pages: bool,
     keep: impl Fn(&T) -> bool,
-    mut fetch: impl FnMut(usize, Option<&str>) -> Result<Vec<T>>,
+    fetch: impl FnMut(usize, Option<&str>) -> Result<Vec<T>>,
 ) -> Result<Vec<T>> {
+    Ok(continued_pages(limit, full_pages, None, keep, fetch)?.0)
+}
+
+fn next_cursor(cursor: Option<&str>) -> Result<()> {
+    cursor.map_or(Ok(()), |token| {
+        terminal_kit::output::write_next_cursor(&mut io::stderr().lock(), token).map_err(write_err)
+    })
+}
+
+fn continued_pages<T: Paged>(
+    limit: usize,
+    full_pages: bool,
+    start: Option<&str>,
+    keep: impl Fn(&T) -> bool,
+    mut fetch: impl FnMut(usize, Option<&str>) -> Result<Vec<T>>,
+) -> Result<(Vec<T>, Option<String>)> {
     let mut notes = Vec::new();
     let mut seen = HashSet::new();
     let mut untils = HashSet::new();
-    let mut until: Option<String> = None;
+    let mut until = start.map(str::to_string);
+    if let Some(id) = &until {
+        untils.insert(id.clone());
+    }
     while notes.len() < limit {
         let want = if full_pages {
             api::MAX_PAGE
@@ -789,10 +851,14 @@ fn pages<T: Paged>(
         };
         let mut new = false;
         for n in page {
-            if seen.insert(n.id().to_string()) {
+            let id = n.id().to_string();
+            if seen.insert(id.clone()) {
                 new = true;
-                if keep(&n) && notes.len() < limit {
+                if keep(&n) {
                     notes.push(n);
+                    if notes.len() == limit {
+                        return Ok((notes, Some(id)));
+                    }
                 }
             }
         }
@@ -801,7 +867,7 @@ fn pages<T: Paged>(
         }
         until = Some(last);
     }
-    Ok(notes)
+    Ok((notes, None))
 }
 
 /// An account as typed: on which server to ask, its name, and the server it
@@ -905,7 +971,7 @@ fn author(
     ctx: &Ctx,
     out: &mut dyn Write,
     actor: &str,
-    limit: usize,
+    (limit, start): (usize, Option<&str>),
     filter: AuthorFilter,
     reposts: bool,
     save_in: Option<PathBuf>,
@@ -917,14 +983,15 @@ fn author(
         .host
         .as_deref()
         .filter(|h| !h.eq_ignore_ascii_case(client.host()));
-    let notes = if limit == 0 {
-        Vec::new()
+    let (notes, next) = if limit == 0 {
+        (Vec::new(), None)
     } else {
         let account = client.user(&who.username, host)?;
         let asked = filter.asked(reposts);
-        pages(
+        continued_pages(
             limit,
             filter.narrows(),
+            start,
             |n| filter.keeps(n, &account.id),
             |n, until| client.user_notes(&account.id, asked, n, until),
         )?
@@ -934,9 +1001,10 @@ fn author(
         for n in &notes {
             save_files(ctx, out, &agent, n, &dir)?;
         }
-        return Ok(());
+        return next_cursor(next.as_deref());
     }
-    print_notes(ctx, out, client.origin(), &notes)
+    print_notes(ctx, out, client.origin(), &notes)?;
+    next_cursor(next.as_deref())
 }
 
 /// Print notes: one JSON line each, or text with a blank line between.
@@ -964,8 +1032,13 @@ fn save_files(
     dir: &std::path::Path,
 ) -> Result<()> {
     for (owner, i, f) in n.attached() {
-        let path = download::save(agent, f, dir, &download::file_name(&owner.id, i, f))?;
-        let shown = path.to_string_lossy();
+        let saved = download::save(
+            agent,
+            f,
+            dir,
+            &download::file_name(&download::author(owner), &owner.id, i, f),
+        )?;
+        let shown = saved.path.to_string_lossy();
         if ctx.json {
             json_line(
                 out,
@@ -974,6 +1047,7 @@ fn save_files(
                     "type": format::file_type(&f.mime),
                     "url": f.url,
                     "path": shown,
+                    "existing": saved.existing,
                 }),
             )?;
         } else {
@@ -1001,13 +1075,15 @@ fn search(
         return Err(Error::usage("the search query is empty"));
     }
     let client = ctx.client(None)?;
-    let notes = pages(
+    let (notes, next) = continued_pages(
         limit,
         false,
+        until_id,
         |_| true,
-        |n, until| client.search(query, n, until.or(until_id)),
+        |n, until| client.search(query, n, until),
     )?;
-    print_notes(ctx, out, client.origin(), &notes)
+    print_notes(ctx, out, client.origin(), &notes)?;
+    next_cursor(next.as_deref())
 }
 
 fn download_note(ctx: &Ctx, out: &mut dyn Write, note: &str, dir: &std::path::Path) -> Result<()> {
@@ -1027,7 +1103,7 @@ fn timeline(
     ctx: &Ctx,
     out: &mut dyn Write,
     kind: TimelineKind,
-    limit: usize,
+    (limit, start): (usize, Option<&str>),
     reposts: bool,
 ) -> Result<()> {
     let client = if kind.needs_login() {
@@ -1035,20 +1111,27 @@ fn timeline(
     } else {
         ctx.client(None)?
     };
-    let notes = pages(
+    let (notes, next) = continued_pages(
         limit,
         false,
+        start,
         |_| true,
         |n, until| client.timeline(kind.endpoint(), reposts, n, until),
     )?;
-    print_notes(ctx, out, client.origin(), &notes)
+    print_notes(ctx, out, client.origin(), &notes)?;
+    next_cursor(next.as_deref())
 }
 
-fn notifications(ctx: &Ctx, out: &mut dyn Write, limit: usize) -> Result<()> {
+fn notifications(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    (limit, start): (usize, Option<&str>),
+) -> Result<()> {
     let client = ctx.account_client()?;
-    let all = pages(
+    let (all, next) = continued_pages(
         limit,
         false,
+        start,
         |_| true,
         |n, until| client.notifications(n, until),
     )?;
@@ -1062,7 +1145,7 @@ fn notifications(ctx: &Ctx, out: &mut dyn Write, limit: usize) -> Result<()> {
         }
         text(out, &format::notification(n, client.origin()))?;
     }
-    Ok(())
+    next_cursor(next.as_deref())
 }
 
 /// Which side of a follow `follows` and `followers` list.
@@ -1081,7 +1164,7 @@ fn relations(
     ctx: &Ctx,
     out: &mut dyn Write,
     actor: Option<&str>,
-    limit: usize,
+    (limit, start): (usize, Option<&str>),
     pending: bool,
     side: Side,
 ) -> Result<()> {
@@ -1125,9 +1208,10 @@ fn relations(
         };
         (client, endpoint, json!({"userId": id}))
     };
-    let all = pages(
+    let (all, next) = continued_pages(
         limit,
         false,
+        start,
         |_| true,
         |n, until| client.relations(endpoint, body.clone(), n, until),
     )
@@ -1144,7 +1228,7 @@ fn relations(
             text(out, &format::account_line(u, client.origin()))?;
         }
     }
-    Ok(())
+    next_cursor(next.as_deref())
 }
 
 /// `msky accounts`: the accounts logged in, by host, the one in use
@@ -1525,6 +1609,65 @@ mod tests {
                 ..Default::default()
             })
             .collect()
+    }
+
+    #[test]
+    fn a_filtered_cursor_resumes_after_the_last_printed_note() {
+        let fetch = |_: usize, until: Option<&str>| {
+            Ok(match until {
+                Some("start") => page(&["9x", "8v", "7v", "6x"]),
+                Some("8v") => page(&["7v", "6x"]),
+                _ => Vec::new(),
+            })
+        };
+        let (first, cursor) = continued_pages(
+            1,
+            true,
+            Some("start"),
+            |n: &Note| n.id.ends_with('v'),
+            fetch,
+        )
+        .unwrap();
+        assert_eq!(first[0].id, "8v");
+        assert_eq!(cursor.as_deref(), Some("8v"));
+        let (rest, cursor) = continued_pages(
+            10,
+            true,
+            cursor.as_deref(),
+            |n: &Note| n.id.ends_with('v'),
+            fetch,
+        )
+        .unwrap();
+        assert_eq!(
+            rest.iter().map(|n| n.id.as_str()).collect::<Vec<_>>(),
+            ["7v"]
+        );
+        assert!(cursor.is_none());
+    }
+
+    #[test]
+    fn exhausted_and_repeated_pages_do_not_offer_a_cursor() {
+        for repeat in [false, true] {
+            let mut calls = 0;
+            let (notes, cursor) = continued_pages(
+                3,
+                false,
+                Some("start"),
+                |_| true,
+                |_, until| {
+                    calls += 1;
+                    Ok(if until == Some("start") || repeat {
+                        page(&["b", "a"])
+                    } else {
+                        Vec::new()
+                    })
+                },
+            )
+            .unwrap();
+            assert_eq!(notes.len(), 2);
+            assert_eq!(calls, 2);
+            assert!(cursor.is_none());
+        }
     }
 
     // Pages are asked for until -n notes came, each older than the last
@@ -1980,9 +2123,16 @@ mod tests {
         let ctx = ctx_of(&url, dir.path(), false);
         let host = api::authority(&url).to_string();
         for e in [
-            timeline(&ctx, &mut Vec::new(), TimelineKind::Home, 5, false).unwrap_err(),
-            timeline(&ctx, &mut Vec::new(), TimelineKind::Social, 5, false).unwrap_err(),
-            notifications(&ctx, &mut Vec::new(), 5).unwrap_err(),
+            timeline(&ctx, &mut Vec::new(), TimelineKind::Home, (5, None), false).unwrap_err(),
+            timeline(
+                &ctx,
+                &mut Vec::new(),
+                TimelineKind::Social,
+                (5, None),
+                false,
+            )
+            .unwrap_err(),
+            notifications(&ctx, &mut Vec::new(), (5, None)).unwrap_err(),
             whoami(&ctx, &mut Vec::new()).unwrap_err(),
         ] {
             assert_eq!(e.kind(), crate::error::Kind::Usage);
@@ -1993,8 +2143,15 @@ mod tests {
             );
         }
         assert!(log.lock().unwrap().is_empty());
-        timeline(&ctx, &mut Vec::new(), TimelineKind::Local, 5, true).unwrap();
-        timeline(&ctx, &mut Vec::new(), TimelineKind::Global, 5, false).unwrap();
+        timeline(&ctx, &mut Vec::new(), TimelineKind::Local, (5, None), true).unwrap();
+        timeline(
+            &ctx,
+            &mut Vec::new(),
+            TimelineKind::Global,
+            (5, None),
+            false,
+        )
+        .unwrap();
         let log = log.lock().unwrap();
         assert_eq!(log[0].0, "/api/notes/local-timeline");
         assert_eq!(
@@ -2025,7 +2182,7 @@ mod tests {
         save(dir.path(), &url, "alice");
         let ctx = ctx_of(&url, dir.path(), true);
         let mut out = Vec::new();
-        notifications(&ctx, &mut out, 3).unwrap();
+        notifications(&ctx, &mut out, (3, None)).unwrap();
         let ids: Vec<String> = String::from_utf8(out)
             .unwrap()
             .lines()
@@ -2102,7 +2259,7 @@ mod tests {
         side: Side,
     ) -> (Result<()>, String) {
         let mut out = Vec::new();
-        let r = relations(ctx, &mut out, actor, 10, pending, side);
+        let r = relations(ctx, &mut out, actor, (10, None), pending, side);
         (r, String::from_utf8(out).unwrap())
     }
 
@@ -2300,5 +2457,28 @@ mod tests {
             v,
             json!({"host": "big.test", "name": "大きい🐈", "users": 9000, "langs": ["ja"], "openRegistrations": false})
         );
+    }
+}
+
+#[cfg(test)]
+mod continuation_regressions {
+    use clap::Parser;
+
+    #[test]
+    fn listing_commands_accept_continuation_tokens() {
+        for command in [
+            vec!["search", "#空"],
+            vec!["author", "alice"],
+            vec!["timeline", "local"],
+            vec!["notifications"],
+            vec!["followers", "alice"],
+            vec!["follows", "alice"],
+        ] {
+            let args = std::iter::once("msky")
+                .chain(command.iter().copied())
+                .chain(["--cursor", "n3"]);
+            assert!(crate::Cli::try_parse_from(args).is_ok(), "{command:?}");
+        }
+        assert!(crate::Cli::try_parse_from(["msky", "search", "text", "--until-id", "n3"]).is_ok());
     }
 }

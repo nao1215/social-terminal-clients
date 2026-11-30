@@ -50,7 +50,7 @@ scenarios:
       - assert:
           exit_code: 0
           stderr:
-            empty: true
+            equals: "next: --cursor n1\n"
           stdout:
             equals: |
               ボブ 🐈‍⬛ @bob@misskey.design reacted :blobcat: to your note · 2026-11-26 10:00

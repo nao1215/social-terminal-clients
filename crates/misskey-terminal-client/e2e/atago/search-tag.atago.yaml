@@ -1,0 +1,49 @@
+version: "1"
+suite:
+  name: msky hashtag search
+scenarios:
+  - name: a single hashtag uses tag search in CLI and full screen
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/notes/search-by-tag
+            json: [{id: tag1, user: {username: alice}, text: "tag result"}]
+          - {method: POST, path: /api/notes/search, json: []}
+          - {method: POST, path: /api/notes/local-timeline, json: []}
+    steps:
+      - run:
+          command: msky search '#空' -n 1 --until-id tag2 --json --host ${api.url}
+      - assert:
+          exit_code: 0
+          stdout:
+            json: {path: "$.id", equals: tag1}
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/search-by-tag
+            body:
+              json:
+                - {path: "$.tag", equals: 空}
+                - {path: "$.untilId", equals: tag2}
+      - pty:
+          command: msky --host ${api.url}
+          rows: 30
+          cols: 100
+          env:
+            MSKY_CONFIG_DIR: ${workdir}/cfg
+            MSKY_CACHE_DIR: "off"
+            MSKY_SERVERS_URL: "off"
+          timeout: 15s
+          session:
+            - expect_screen: {contains: "Log in"}
+            - send: {key: esc}
+            - expect_screen: {not_contains: "Log in"}
+            - send: "/"
+            - send: "#空"
+            - send: {key: enter}
+            - expect_screen: {contains: "tag result"}
+            - send: q
+      - assert: {exit_code: 0}
+      - assert:
+          mock: {name: api, path: /api/notes/search, count: 0}

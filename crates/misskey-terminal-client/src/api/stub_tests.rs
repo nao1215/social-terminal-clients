@@ -204,13 +204,15 @@ fn a_file_is_saved_whole_and_never_over_another() {
         size: 100_008,
         ..Default::default()
     };
-    let name = crate::download::file_name("9abc", 1, &f);
+    let name = crate::download::file_name("alice", "9abc", 1, &f);
     let first = crate::download::save(&agent(), &f, &out, &name).unwrap();
     let second = crate::download::save(&agent(), &f, &out, &name).unwrap();
-    assert_eq!(first, out.join("9abc-1.png"));
-    assert_eq!(second, out.join("9abc-1 (1).png"));
-    assert_eq!(std::fs::read(&first).unwrap(), png());
-    assert_eq!(std::fs::read(&second).unwrap(), png());
+    assert_eq!(first.path, out.join("alice-9abc-1.png"));
+    assert!(!first.existing);
+    assert!(second.existing);
+    assert_eq!(second.path, first.path);
+    assert_eq!(std::fs::read(&first.path).unwrap(), png());
+    assert_eq!(std::fs::read(&second.path).unwrap(), png());
 }
 
 // A file the server answers with an error, or says is over the limit,
@@ -323,4 +325,28 @@ fn a_miauth_check_tells_a_refusal_from_an_answer() {
     let r = c.miauth_check("s2").unwrap().unwrap_err();
     assert_eq!((r.status, r.said()), (403, "ACCESS_DENIED: denied".into()));
     assert_eq!(log.lock().unwrap()[0].1, "{}");
+}
+
+#[test]
+fn single_hashtag_search_uses_tag_endpoint_and_preserves_cursor() {
+    let (url, log) = serve(Arc::new(|_, _, _| reply(200, "[]")));
+    let (c, _) = client(&url);
+    for query in ["#空", " #rust_lang "] {
+        c.search(query, 5, Some("older")).unwrap();
+    }
+    for query in ["#", "#空 sky", "text #空", "##空"] {
+        c.search(query, 5, None).unwrap();
+    }
+    let log = log.lock().unwrap();
+    for (i, tag) in ["空", "rust_lang"].iter().enumerate() {
+        assert_eq!(log[i].0, "/api/notes/search-by-tag");
+        assert_eq!(
+            serde_json::from_str::<Value>(&log[i].1).unwrap(),
+            json!({"tag": tag, "limit": 5, "untilId": "older"})
+        );
+    }
+    for (path, body) in &log[2..] {
+        assert_eq!(path, "/api/notes/search");
+        assert!(serde_json::from_str::<Value>(body).unwrap()["query"].is_string());
+    }
 }

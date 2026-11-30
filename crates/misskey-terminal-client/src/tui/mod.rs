@@ -84,6 +84,7 @@ pub(crate) fn run(
     accounts: Option<AccountStore>,
     session: Option<Session>,
     origin: &str,
+    host_given: bool,
 ) -> Result<()> {
     terminal::ensure_interactive()?;
     // The first lists are asked for before the terminal is: its answer
@@ -91,6 +92,7 @@ pub(crate) fn run(
     let worker = Worker::spawn(client_for(origin, session.as_ref()))
         .map_err(|e| Error::new(Kind::Terminal, format!("cannot start the client: {e}")))?;
     let (mut app, jobs) = App::new(session, origin);
+    app.host_given = host_given;
     for (seq, job) in jobs {
         worker.send(seq, job);
     }

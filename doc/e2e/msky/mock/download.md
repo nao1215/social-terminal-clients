@@ -27,22 +27,22 @@ msky download ${api.url}/notes/9abc -o 写真👨‍👩‍👧 --host 127.0.0.1
 
 #### Then
 - exit code is `0`
-- stdout matches `/^[^\n]*9abc-1\.png\n[^\n]*9abc-2\.mp4\n[^\n]*9abc-3\.bin\n$/`
+- stdout matches `/^[^\n]*alice-9abc-1\.png\n[^\n]*alice-9abc-2\.mp4\n[^\n]*alice-9abc-3\.bin\n$/`
 - stderr is empty
-- dir `写真👨‍👩‍👧` contains `9abc-1.png`, contains `9abc-2.mp4`, contains `9abc-3.bin`, has 3 entries
-- file `写真👨‍👩‍👧/9abc-1.png` is byte-identical to `expected/photo.png`
-- file `写真👨‍👩‍👧/9abc-2.mp4` is byte-identical to `expected/clip.mp4`
+- dir `写真👨‍👩‍👧` contains `alice-9abc-1.png`, contains `alice-9abc-2.mp4`, contains `alice-9abc-3.bin`, has 3 entries
+- file `写真👨‍👩‍👧/alice-9abc-1.png` is byte-identical to `expected/photo.png`
+- file `写真👨‍👩‍👧/alice-9abc-2.mp4` is byte-identical to `expected/clip.mp4`
 - mock `api` received `/api/notes/show`
 
 ### Scenario: download writes over nothing, and --json says what each saved file is
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
-- Fixture file `out/9abc-1.png` is created.
+- Fixture file `out/alice-9abc-1.png` is created.
 - Environment variables are set: MSKY_DOWNLOAD_DIR.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### Inputs
-_Fixture `out/9abc-1.png`:_
+_Fixture `out/alice-9abc-1.png`:_
 
 ```text
 already here
@@ -56,9 +56,9 @@ msky download 9abc --json --host ${api.url}
 
 #### Then
 - exit code is `0`
-- stdout at `$.postId` equals `9abc`; at `$.type` equals `image`; at `$.url` equals `${api.url}/files/f1`; at `$.path` matches `/9abc-1 \(1\)\.png$/`
-- file `out/9abc-1.png` equals exact bytes
-- file `out/9abc-1 (1).png` is exactly 242 bytes
+- stdout at `$.postId` equals `9abc`; at `$.type` equals `image`; at `$.url` equals `${api.url}/files/f1`; at `$.path` matches `/alice-9abc-1-2\.png$/`
+- file `out/alice-9abc-1.png` equals exact bytes
+- file `out/alice-9abc-1-2.png` is exactly 242 bytes
 
 ### Scenario: download saves the files of the note a renote or a quote carries
 #### Given
@@ -73,8 +73,8 @@ msky download qt1 -o out --json --host ${api.url}
 
 #### Then
 - exit code is `0`
-- stdout matches `/"path":"[^"]*qt1-1\.png","postId":"qt1","type":"image"[^\n]*\n[^\n]*"path":"[^"]*orig-1\.png","postId":"orig","type":"image"[^\n]*\n[^\n]*orig-2\.mp4","postId":"orig","type":"video"/`
-- dir `out` contains `qt1-1.png`, contains `orig-1.png`, contains `orig-2.mp4`, has 3 entries
+- stdout matches `/"path":"[^"]*alice-qt1-1\.png","postId":"qt1","type":"image"[^\n]*\n[^\n]*"path":"[^"]*bob_other.example-orig-1\.png","postId":"orig","type":"image"[^\n]*\n[^\n]*bob_other.example-orig-2\.mp4","postId":"orig","type":"video"/`
+- dir `out` contains `alice-qt1-1.png`, contains `bob_other.example-orig-1.png`, contains `bob_other.example-orig-2.mp4`, has 3 entries
 
 ### Scenario: a file not at a web address, too large, or missing is an error and leaves nothing
 #### Given
