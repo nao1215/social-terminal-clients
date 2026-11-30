@@ -40,9 +40,12 @@ fi
 now="$(cargo "+$TOOLCHAIN" public-api --manifest-path "$ROOT/crates/terminal-kit/Cargo.toml" --all-features -ss 2>/dev/null)"
 if [ "${1:-}" = "--update" ]; then
 	printf '%s\n' "$now" >"$LIST"
+	python3 "$SCRIPT_DIR/public_api_consumers.py"
 	exit 0
 fi
 if ! diff -u "$LIST" <(printf '%s\n' "$now") >&2; then
 	echo "error: public-api: what terminal-kit lets other crates reach changed (above); if the change is wanted, run scripts/rules/public_api.sh --update and say in the pull request why a client needs it" >&2
 	exit 1
 fi
+
+python3 "$SCRIPT_DIR/public_api_consumers.py"

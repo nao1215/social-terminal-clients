@@ -1,0 +1,621 @@
+# Exact jscpd fingerprints; locations describe the reviewed clone at ratchet adoption.
+# Do not raise limits or add fingerprints to approve new copies.
+[limits]
+clones = 88
+duplicated_lines = 1865
+
+[[clone]]
+fingerprint = "05c33b34fde41cfc"
+owner = "TUI dispatch"
+reason = "Each App dispatches into its own jobs, composer and persistence model."
+remove_when = "Share action contracts before extracting dispatch."
+locations = ["crates/bluesky-terminal-client/src/tui/app/settings.rs:67-87", "crates/misskey-terminal-client/src/tui/app/settings.rs:508-528"]
+
+[[clone]]
+fingerprint = "10db39f93c94f676"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:432-442", "crates/misskey-terminal-client/src/tui/view.rs:1118-1128"]
+
+[[clone]]
+fingerprint = "12faabf603b72634"
+owner = "Account storage adapters"
+reason = "Client settings and session models adapt the shared storage with different migrations and diagnostics."
+remove_when = "Share account operations once session adapters preserve the current migration contracts."
+locations = ["crates/bluesky-terminal-client/src/config.rs:275-289", "crates/bluesky-terminal-client/src/config.rs:581-595"]
+
+[[clone]]
+fingerprint = "18c9f129b738ab5e"
+owner = "TUI dispatch"
+reason = "Each App dispatches into its own jobs, composer and persistence model."
+remove_when = "Share action contracts before extracting dispatch."
+locations = ["crates/bluesky-terminal-client/src/tui/app/mod.rs:347-363", "crates/misskey-terminal-client/src/tui/app.rs:243-259"]
+
+[[clone]]
+fingerprint = "20b290fca6635c52"
+owner = "Terminal protocol selection"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/bluesky-terminal-client/src/terminal.rs:56-85", "crates/misskey-terminal-client/src/terminal.rs:54-83"]
+
+[[clone]]
+fingerprint = "246757e55f26b33c"
+owner = "Timeline arrivals"
+reason = "Each client adapts subscriptions and identity to its own App and timeline model."
+remove_when = "Move subscription setup into service workers and share the scheduling contract."
+locations = ["crates/mastodon-terminal-client/src/tui/app/arrivals.rs:200-223", "crates/misskey-terminal-client/src/tui/app/arrivals.rs:216-239"]
+
+[[clone]]
+fingerprint = "259b1033650b51ab"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/overlays.rs:513-524", "crates/misskey-terminal-client/src/tui/view/settings.rs:142-153"]
+
+[[clone]]
+fingerprint = "2d3d5436a8faae40"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:104-117", "crates/mastodon-terminal-client/src/tui/view.rs:54-67"]
+
+[[clone]]
+fingerprint = "2df6a6552697dcf1"
+owner = "TUI event loops"
+reason = "Each event loop owns its App jobs, account switch and terminal cleanup policy."
+remove_when = "Share lifecycle handling after App event and job contracts converge."
+locations = ["crates/bluesky-terminal-client/src/tui/mod.rs:136-154", "crates/mastodon-terminal-client/src/tui/mod.rs:161-179"]
+
+[[clone]]
+fingerprint = "30935b8c77047fed"
+owner = "Misskey text parser"
+reason = "Block and inline MFM parsing contain matching center handling with different parser state."
+remove_when = "Extract the common parsing step with block and inline boundary tests."
+locations = ["crates/misskey-terminal-client/src/mfm.rs:379-398", "crates/misskey-terminal-client/src/mfm.rs:436-454"]
+
+[[clone]]
+fingerprint = "3282e1a61f4a81ae"
+owner = "CLI startup"
+reason = "Startup retains client-specific session loading, command help and JSON error policy."
+remove_when = "Extract startup and error rendering after a shared execution context is defined."
+locations = ["crates/bluesky-terminal-client/src/main.rs:263-290", "crates/mastodon-terminal-client/src/main.rs:175-202"]
+
+[[clone]]
+fingerprint = "32f6ea033f5a7156"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/tabs.rs:530-544", "crates/misskey-terminal-client/src/tui/view/browse.rs:216-230"]
+
+[[clone]]
+fingerprint = "3529d9cb6fce4812"
+owner = "TUI event loops"
+reason = "Each event loop owns its App jobs, account switch and terminal cleanup policy."
+remove_when = "Share lifecycle handling after App event and job contracts converge."
+locations = ["crates/mastodon-terminal-client/src/tui/mod.rs:89-120", "crates/misskey-terminal-client/src/tui/mod.rs:96-127"]
+
+[[clone]]
+fingerprint = "364d3bf72e452701"
+owner = "CLI adapters"
+reason = "Protocol commands retain their own account selection, output shapes and error classification."
+remove_when = "Extract command operations with protocol adapters and shared output contracts."
+locations = ["crates/mastodon-terminal-client/src/cli/mod.rs:1369-1380", "crates/misskey-terminal-client/src/cli/mod.rs:1257-1268"]
+
+[[clone]]
+fingerprint = "48618887d74c6eb8"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/overlays.rs:364-385", "crates/misskey-terminal-client/src/tui/view/settings.rs:111-132"]
+
+[[clone]]
+fingerprint = "4892d05d7283f540"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/overlays.rs:319-335", "crates/misskey-terminal-client/src/tui/view.rs:1322-1338"]
+
+[[clone]]
+fingerprint = "4acb5ad724c1d3d4"
+owner = "TUI views"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/bluesky-terminal-client/src/tui/theme.rs:56-73", "crates/misskey-terminal-client/src/tui/theme.rs:96-113"]
+
+[[clone]]
+fingerprint = "4eab83a94ec5f7e1"
+owner = "Download adapters"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/mastodon-terminal-client/src/download.rs:324-337", "crates/misskey-terminal-client/src/download.rs:328-341"]
+
+[[clone]]
+fingerprint = "5085bc8b3b01fd0d"
+owner = "TUI event loops"
+reason = "Each event loop owns its App jobs, account switch and terminal cleanup policy."
+remove_when = "Share lifecycle handling after App event and job contracts converge."
+locations = ["crates/bluesky-terminal-client/src/tui/mod.rs:143-158", "crates/misskey-terminal-client/src/tui/mod.rs:150-165"]
+
+[[clone]]
+fingerprint = "54e43dce8ef683a6"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:288-312", "crates/misskey-terminal-client/src/tui/view.rs:284-308"]
+
+[[clone]]
+fingerprint = "558341bd3711fe5e"
+owner = "CLI startup"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/mastodon-terminal-client/src/main.rs:160-236", "crates/misskey-terminal-client/src/main.rs:160-236"]
+
+[[clone]]
+fingerprint = "5685dcf9d7af83c5"
+owner = "Timeline columns"
+reason = "Bluesky tracks column generations while Misskey does not; collection operations remain duplicated (R8)."
+remove_when = "Share collection operations with state transition tests for removal and reordering."
+locations = ["crates/bluesky-terminal-client/src/tui/columns.rs:65-148", "crates/misskey-terminal-client/src/tui/columns.rs:45-128"]
+
+[[clone]]
+fingerprint = "57f2314398076ddf"
+owner = "Timeline arrivals"
+reason = "Each client adapts subscriptions and identity to its own App and timeline model."
+remove_when = "Move subscription setup into service workers and share the scheduling contract."
+locations = ["crates/bluesky-terminal-client/src/tui/app/arrivals.rs:40-54", "crates/nostr-terminal-client/src/tui/app/arrivals.rs:173-187"]
+
+[[clone]]
+fingerprint = "591ce5cbe7373e3d"
+owner = "Timeline arrivals"
+reason = "Each client adapts subscriptions and identity to its own App and timeline model."
+remove_when = "Move subscription setup into service workers and share the scheduling contract."
+locations = ["crates/mastodon-terminal-client/src/tui/app/arrivals.rs:151-163", "crates/misskey-terminal-client/src/tui/app/arrivals.rs:160-172"]
+
+[[clone]]
+fingerprint = "597c7ffe26ef2bfb"
+owner = "File browser"
+reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
+remove_when = "Extract the directory enumeration and selection core while preserving folder mode."
+locations = ["crates/bluesky-terminal-client/src/tui/view/compose.rs:260-274", "crates/terminal-kit/src/files/view.rs:121-135"]
+
+[[clone]]
+fingerprint = "5f9221acb38376db"
+owner = "CLI adapters"
+reason = "Protocol commands retain their own account selection, output shapes and error classification."
+remove_when = "Extract command operations with protocol adapters and shared output contracts."
+locations = ["crates/mastodon-terminal-client/src/cli/post.rs:240-251", "crates/misskey-terminal-client/src/cli/post.rs:214-225"]
+
+[[clone]]
+fingerprint = "603e9bfafd611172"
+owner = "Download adapters"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/mastodon-terminal-client/src/download.rs:298-310", "crates/misskey-terminal-client/src/download.rs:300-312"]
+
+[[clone]]
+fingerprint = "613d9b94e24692b3"
+owner = "File browser"
+reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
+remove_when = "Extract the directory enumeration and selection core while preserving folder mode."
+locations = ["crates/bluesky-terminal-client/src/tui/files.rs:139-167", "crates/terminal-kit/src/files.rs:158-186"]
+
+[[clone]]
+fingerprint = "6186ef8dc3d28f21"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/overlays.rs:293-310", "crates/misskey-terminal-client/src/tui/view.rs:1298-1315"]
+
+[[clone]]
+fingerprint = "642685b63e0c3109"
+owner = "TUI dispatch"
+reason = "Each App dispatches into its own jobs, composer and persistence model."
+remove_when = "Share action contracts before extracting dispatch."
+locations = ["crates/bluesky-terminal-client/src/tui/app/deck.rs:187-200", "crates/misskey-terminal-client/src/tui/app/deck.rs:241-254"]
+
+[[clone]]
+fingerprint = "655ce42d850f75ab"
+owner = "CLI startup"
+reason = "Startup retains client-specific session loading, command help and JSON error policy."
+remove_when = "Extract startup and error rendering after a shared execution context is defined."
+locations = ["crates/mastodon-terminal-client/src/main.rs:103-118", "crates/misskey-terminal-client/src/main.rs:105-120"]
+
+[[clone]]
+fingerprint = "672cf5103a7b79b8"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:263-280", "crates/mastodon-terminal-client/src/tui/view.rs:308-325"]
+
+[[clone]]
+fingerprint = "68de19c108b68a8c"
+owner = "Account storage adapters"
+reason = "Client settings and session models adapt the shared storage with different migrations and diagnostics."
+remove_when = "Share account operations once session adapters preserve the current migration contracts."
+locations = ["crates/mastodon-terminal-client/src/config.rs:239-260", "crates/misskey-terminal-client/src/config.rs:352-373"]
+
+[[clone]]
+fingerprint = "6c19631ccbe647ca"
+owner = "Download adapters"
+reason = "MIME tables, protocol diagnostics and URL-policy tests remain client-owned after shared storage extraction."
+remove_when = "Share the MIME or diagnostic contract while retaining protocol-specific error classification."
+locations = ["crates/mastodon-terminal-client/src/download.rs:201-219", "crates/misskey-terminal-client/src/download.rs:219-237"]
+
+[[clone]]
+fingerprint = "6ca51a5ad236890c"
+owner = "CLI startup"
+reason = "Startup retains client-specific session loading, command help and JSON error policy."
+remove_when = "Extract startup and error rendering after a shared execution context is defined."
+locations = ["crates/bluesky-terminal-client/src/main.rs:213-230", "crates/nostr-terminal-client/src/main.rs:70-87"]
+
+[[clone]]
+fingerprint = "6dbdc3a2219abe4b"
+owner = "File browser"
+reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
+remove_when = "Extract the directory enumeration and selection core while preserving folder mode."
+locations = ["crates/bluesky-terminal-client/src/tui/files.rs:206-225", "crates/terminal-kit/src/files.rs:218-238"]
+
+[[clone]]
+fingerprint = "6e5d348aa7313363"
+owner = "TUI dispatch"
+reason = "Each App dispatches into its own jobs, composer and persistence model."
+remove_when = "Share action contracts before extracting dispatch."
+locations = ["crates/bluesky-terminal-client/src/tui/app/deck.rs:200-215", "crates/misskey-terminal-client/src/tui/app/deck.rs:254-269"]
+
+[[clone]]
+fingerprint = "7518f39533cb3e97"
+owner = "File browser"
+reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
+remove_when = "Extract the directory enumeration and selection core while preserving folder mode."
+locations = ["crates/bluesky-terminal-client/src/tui/files.rs:313-325", "crates/terminal-kit/src/files.rs:290-302"]
+
+[[clone]]
+fingerprint = "78abb7321781b7d6"
+owner = "Account storage adapters"
+reason = "Client settings and session models adapt the shared storage with different migrations and diagnostics."
+remove_when = "Share account operations once session adapters preserve the current migration contracts."
+locations = ["crates/bluesky-terminal-client/src/config.rs:301-312", "crates/misskey-terminal-client/src/config.rs:285-296"]
+
+[[clone]]
+fingerprint = "78df642ce7ce8c63"
+owner = "Terminal protocol selection"
+reason = "Bluesky and Misskey preserve their own validation errors and startup detector policies."
+remove_when = "Share protocol parsing with caller-supplied errors and detector choices."
+locations = ["crates/bluesky-terminal-client/src/terminal.rs:31-54", "crates/misskey-terminal-client/src/terminal.rs:31-54"]
+
+[[clone]]
+fingerprint = "796ec0be700aa9bb"
+owner = "Browser launcher"
+reason = "Bluesky retains its existing launcher wrapper alongside the shared implementation."
+remove_when = "Route the wrapper through terminal-kit after its launch and error contracts are aligned."
+locations = ["crates/bluesky-terminal-client/src/browser.rs:15-30", "crates/terminal-kit/src/browser.rs:6-21"]
+
+[[clone]]
+fingerprint = "7a7e3c72d97c378e"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:257-280", "crates/misskey-terminal-client/src/tui/view.rs:253-276"]
+
+[[clone]]
+fingerprint = "7dd7b0c3ea1fc745"
+owner = "Background workers"
+reason = "Jobs and answers have protocol-specific payloads and cancellation contracts."
+remove_when = "Share worker lifecycle helpers once typed event adapters are available."
+locations = ["crates/mastodon-terminal-client/src/tui/worker.rs:515-533", "crates/misskey-terminal-client/src/tui/worker.rs:929-947"]
+
+[[clone]]
+fingerprint = "7e1eedfd4f95bb8f"
+owner = "TUI event loops"
+reason = "Each event loop owns its App jobs, account switch and terminal cleanup policy."
+remove_when = "Share lifecycle handling after App event and job contracts converge."
+locations = ["crates/mastodon-terminal-client/src/tui/mod.rs:203-224", "crates/misskey-terminal-client/src/tui/mod.rs:241-262"]
+
+[[clone]]
+fingerprint = "80a40be110cbbf6f"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/mastodon-terminal-client/src/tui/view.rs:313-329", "crates/misskey-terminal-client/src/tui/view.rs:264-280"]
+
+[[clone]]
+fingerprint = "83a6d61964f5731a"
+owner = "CLI adapters"
+reason = "Protocol commands retain their own account selection, output shapes and error classification."
+remove_when = "Extract command operations with protocol adapters and shared output contracts."
+locations = ["crates/mastodon-terminal-client/src/cli/mod.rs:487-518", "crates/misskey-terminal-client/src/cli/mod.rs:481-512"]
+
+[[clone]]
+fingerprint = "885a0d1bd93463fc"
+owner = "TUI views"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/bluesky-terminal-client/src/tui/theme.rs:33-55", "crates/misskey-terminal-client/src/tui/theme.rs:73-95"]
+
+[[clone]]
+fingerprint = "88d5c78204b52927"
+owner = "TUI key tables"
+reason = "Help tables keep translation marks beside client-specific key actions."
+remove_when = "Generate key tables from shared contracts while retaining per-client translation catalogs."
+locations = ["crates/mastodon-terminal-client/src/tui/keys.rs:9-29", "crates/misskey-terminal-client/src/tui/keys.rs:6-27"]
+
+[[clone]]
+fingerprint = "96733b70e8795c9b"
+owner = "TUI event loops"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/mastodon-terminal-client/src/tui/mod.rs:354-369", "crates/misskey-terminal-client/src/tui/mod.rs:391-406"]
+
+[[clone]]
+fingerprint = "98493ba656162bd0"
+owner = "CLI startup"
+reason = "Startup retains client-specific session loading, command help and JSON error policy."
+remove_when = "Extract startup and error rendering after a shared execution context is defined."
+locations = ["crates/bluesky-terminal-client/src/main.rs:290-311", "crates/mastodon-terminal-client/src/main.rs:202-223"]
+
+[[clone]]
+fingerprint = "9bc3aa6787eede16"
+owner = "TUI views"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/bluesky-terminal-client/src/tui/theme.rs:79-103", "crates/misskey-terminal-client/src/tui/theme.rs:128-152"]
+
+[[clone]]
+fingerprint = "a056448452cdd9e2"
+owner = "CLI startup"
+reason = "Startup retains client-specific session loading, command help and JSON error policy."
+remove_when = "Extract startup and error rendering after a shared execution context is defined."
+locations = ["crates/mastodon-terminal-client/src/main.rs:82-101", "crates/misskey-terminal-client/src/main.rs:84-103"]
+
+[[clone]]
+fingerprint = "a1e4a647b4456c49"
+owner = "File browser"
+reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
+remove_when = "Extract the directory enumeration and selection core while preserving folder mode."
+locations = ["crates/bluesky-terminal-client/src/tui/files.rs:189-200", "crates/terminal-kit/src/files.rs:205-216"]
+
+[[clone]]
+fingerprint = "a305d60d5b70ec6e"
+owner = "Translation facades"
+reason = "Clients own their supported language lists and thread-local language selection."
+remove_when = "Share facade generation without merging client vocabularies."
+locations = ["crates/bluesky-terminal-client/src/i18n/mod.rs:52-90", "crates/misskey-terminal-client/src/i18n/mod.rs:27-65"]
+
+[[clone]]
+fingerprint = "ac65a1f4169ee99c"
+owner = "CLI startup"
+reason = "Startup retains client-specific session loading, command help and JSON error policy."
+remove_when = "Extract startup and error rendering after a shared execution context is defined."
+locations = ["crates/bluesky-terminal-client/src/main.rs:230-256", "crates/misskey-terminal-client/src/main.rs:145-169"]
+
+[[clone]]
+fingerprint = "aca494be85ecb018"
+owner = "Account storage adapters"
+reason = "Client settings and session models adapt the shared storage with different migrations and diagnostics."
+remove_when = "Share account operations once session adapters preserve the current migration contracts."
+locations = ["crates/mastodon-terminal-client/src/config.rs:198-219", "crates/misskey-terminal-client/src/config.rs:327-348"]
+
+[[clone]]
+fingerprint = "b29b7c3c6e099574"
+owner = "Download adapters"
+reason = "MIME tables, protocol diagnostics and URL-policy tests remain client-owned after shared storage extraction."
+remove_when = "Share the MIME or diagnostic contract while retaining protocol-specific error classification."
+locations = ["crates/mastodon-terminal-client/src/download.rs:45-55", "crates/misskey-terminal-client/src/download.rs:46-56"]
+
+[[clone]]
+fingerprint = "b2c78e8e609bb91e"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:411-423", "crates/misskey-terminal-client/src/tui/view.rs:387-399"]
+
+[[clone]]
+fingerprint = "b587cb950d116d33"
+owner = "CLI adapters"
+reason = "Protocol commands retain their own account selection, output shapes and error classification."
+remove_when = "Extract command operations with protocol adapters and shared output contracts."
+locations = ["crates/mastodon-terminal-client/src/cli/mod.rs:1524-1578", "crates/misskey-terminal-client/src/cli/mod.rs:1485-1539"]
+
+[[clone]]
+fingerprint = "b5df8c2950dd1e6b"
+owner = "Translation facades"
+reason = "Clients own their supported language lists and thread-local language selection."
+remove_when = "Share facade generation without merging client vocabularies."
+locations = ["crates/bluesky-terminal-client/src/i18n/mod.rs:54-90", "crates/mastodon-terminal-client/src/i18n/mod.rs:35-71"]
+
+[[clone]]
+fingerprint = "b830bab53dfdc7fb"
+owner = "TUI dispatch"
+reason = "Each App dispatches into its own jobs, composer and persistence model."
+remove_when = "Share action contracts before extracting dispatch."
+locations = ["crates/bluesky-terminal-client/src/tui/app/key_map.rs:177-191", "crates/misskey-terminal-client/src/tui/app/write.rs:293-307"]
+
+[[clone]]
+fingerprint = "be34213e974b6e1f"
+owner = "File browser"
+reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
+remove_when = "Extract the directory enumeration and selection core while preserving folder mode."
+locations = ["crates/bluesky-terminal-client/src/tui/files.rs:326-338", "crates/terminal-kit/src/files.rs:302-314"]
+
+[[clone]]
+fingerprint = "be3f20c86d756d85"
+owner = "Timeline arrivals"
+reason = "Each client adapts subscriptions and identity to its own App and timeline model."
+remove_when = "Move subscription setup into service workers and share the scheduling contract."
+locations = ["crates/bluesky-terminal-client/src/tui/app/arrivals.rs:39-52", "crates/misskey-terminal-client/src/tui/app/arrivals.rs:157-170"]
+
+[[clone]]
+fingerprint = "bfbda02fc342a788"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:387-403", "crates/misskey-terminal-client/src/tui/view.rs:365-381"]
+
+[[clone]]
+fingerprint = "c0d840dbfe75f37e"
+owner = "CLI adapters"
+reason = "Protocol commands retain their own account selection, output shapes and error classification."
+remove_when = "Extract command operations with protocol adapters and shared output contracts."
+locations = ["crates/mastodon-terminal-client/src/cli/mod.rs:972-986", "crates/misskey-terminal-client/src/cli/mod.rs:941-955"]
+
+[[clone]]
+fingerprint = "c29b4fd01d2ea2eb"
+owner = "CLI text"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/mastodon-terminal-client/src/text.rs:8-34", "crates/misskey-terminal-client/src/text.rs:8-34"]
+
+[[clone]]
+fingerprint = "c3ad6d56c591ec78"
+owner = "CLI adapters"
+reason = "Protocol commands retain their own account selection, output shapes and error classification."
+remove_when = "Extract command operations with protocol adapters and shared output contracts."
+locations = ["crates/mastodon-terminal-client/src/cli/mod.rs:1381-1427", "crates/misskey-terminal-client/src/cli/mod.rs:1269-1315"]
+
+[[clone]]
+fingerprint = "c59c8c90a4f08ee5"
+owner = "CLI startup"
+reason = "Startup retains client-specific session loading, command help and JSON error policy."
+remove_when = "Extract startup and error rendering after a shared execution context is defined."
+locations = ["crates/mastodon-terminal-client/src/main.rs:128-144", "crates/misskey-terminal-client/src/main.rs:129-145"]
+
+[[clone]]
+fingerprint = "c67cf4f080db5000"
+owner = "HTTP adapters"
+reason = "HTTP constructors retain protocol-specific authorization and retry configuration."
+remove_when = "Extract transport construction with explicit protocol policy inputs."
+locations = ["crates/mastodon-terminal-client/src/api/mod.rs:90-102", "crates/misskey-terminal-client/src/api/mod.rs:77-89"]
+
+[[clone]]
+fingerprint = "cb5a779fd05ca29f"
+owner = "Media adapters"
+reason = "Client video selection and MP4 inspection adapt the shared media engine."
+remove_when = "Use shared metadata adapters after preserving protocol-specific video fallback behavior."
+locations = ["crates/bluesky-terminal-client/src/video.rs:240-251", "crates/terminal-kit/src/media/mp4.rs:43-54"]
+
+[[clone]]
+fingerprint = "d3dfd3b3821e4279"
+owner = "TUI key tables"
+reason = "Help tables keep translation marks beside client-specific key actions."
+remove_when = "Generate key tables from shared contracts while retaining per-client translation catalogs."
+locations = ["crates/bluesky-terminal-client/src/tui/keys.rs:33-49", "crates/misskey-terminal-client/src/tui/keys.rs:32-48"]
+
+[[clone]]
+fingerprint = "d4bb4d953c9b1be6"
+owner = "TUI event loops"
+reason = "Each event loop owns its App jobs, account switch and terminal cleanup policy."
+remove_when = "Share lifecycle handling after App event and job contracts converge."
+locations = ["crates/mastodon-terminal-client/src/tui/mod.rs:160-179", "crates/misskey-terminal-client/src/tui/mod.rs:142-161"]
+
+[[clone]]
+fingerprint = "d57d39e97586a6d6"
+owner = "File browser"
+reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
+remove_when = "Extract the directory enumeration and selection core while preserving folder mode."
+locations = ["crates/bluesky-terminal-client/src/tui/view/compose.rs:217-235", "crates/terminal-kit/src/files/view.rs:71-89"]
+
+[[clone]]
+fingerprint = "d93f0c0e317b15c5"
+owner = "CLI startup"
+reason = "Startup retains client-specific session loading, command help and JSON error policy."
+remove_when = "Extract startup and error rendering after a shared execution context is defined."
+locations = ["crates/bluesky-terminal-client/src/main.rs:216-230", "crates/mastodon-terminal-client/src/main.rs:130-144"]
+
+[[clone]]
+fingerprint = "da4646bbd9242694"
+owner = "CLI startup"
+reason = "Startup retains client-specific session loading, command help and JSON error policy."
+remove_when = "Extract startup and error rendering after a shared execution context is defined."
+locations = ["crates/bluesky-terminal-client/src/main.rs:234-256", "crates/mastodon-terminal-client/src/main.rs:149-169"]
+
+[[clone]]
+fingerprint = "e362d6195995495b"
+owner = "Translation facades"
+reason = "Clients own their supported language lists and thread-local language selection."
+remove_when = "Share facade generation without merging client vocabularies."
+locations = ["crates/mastodon-terminal-client/src/i18n/mod.rs:21-33", "crates/misskey-terminal-client/src/i18n/mod.rs:18-30"]
+
+[[clone]]
+fingerprint = "e81c081bc36fcf38"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/mastodon-terminal-client/src/tui/view.rs:53-67", "crates/misskey-terminal-client/src/tui/view.rs:63-77"]
+
+[[clone]]
+fingerprint = "ebe502cb5008991e"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:105-118", "crates/misskey-terminal-client/src/tui/view.rs:65-78"]
+
+[[clone]]
+fingerprint = "ecdb858b6684634f"
+owner = "File browser"
+reason = "Bluesky also selects and creates download folders; the shared browser serves composer attachments."
+remove_when = "Extract the directory enumeration and selection core while preserving folder mode."
+locations = ["crates/bluesky-terminal-client/src/tui/view/compose.rs:278-298", "crates/terminal-kit/src/files/view.rs:139-159"]
+
+[[clone]]
+fingerprint = "efa70daf34efdca5"
+owner = "HTTP adapters"
+reason = "HTTP constructors retain protocol-specific authorization and retry configuration."
+remove_when = "Extract transport construction with explicit protocol policy inputs."
+locations = ["crates/mastodon-terminal-client/src/api/mod.rs:195-216", "crates/misskey-terminal-client/src/api/mod.rs:171-192"]
+
+[[clone]]
+fingerprint = "f2c57c62dfe8c74d"
+owner = "Background workers"
+reason = "Jobs and answers have protocol-specific payloads and cancellation contracts."
+remove_when = "Share worker lifecycle helpers once typed event adapters are available."
+locations = ["crates/mastodon-terminal-client/src/tui/worker.rs:490-514", "crates/misskey-terminal-client/src/tui/worker.rs:903-927"]
+
+[[clone]]
+fingerprint = "f3711d5611814de8"
+owner = "Account storage adapters"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/mastodon-terminal-client/src/config.rs:451-474", "crates/misskey-terminal-client/src/config.rs:466-489"]
+
+[[clone]]
+fingerprint = "f51d810abc2fd8c6"
+owner = "Timeline columns"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/bluesky-terminal-client/src/tui/columns.rs:192-218", "crates/misskey-terminal-client/src/tui/columns.rs:174-200"]
+
+[[clone]]
+fingerprint = "f5ba2b59d7aeafac"
+owner = "TUI views"
+reason = "Client views keep their translated labels, fallback content and popup layout."
+remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
+locations = ["crates/mastodon-terminal-client/src/tui/view.rs:560-580", "crates/misskey-terminal-client/src/tui/view.rs:626-646"]
+
+[[clone]]
+fingerprint = "f60f3ab09f38e771"
+owner = "CLI adapters"
+reason = "Protocol commands retain their own account selection, output shapes and error classification."
+remove_when = "Extract command operations with protocol adapters and shared output contracts."
+locations = ["crates/mastodon-terminal-client/src/cli/mod.rs:934-949", "crates/misskey-terminal-client/src/cli/mod.rs:903-918"]
+
+[[clone]]
+fingerprint = "f766835903648588"
+owner = "CLI adapters"
+reason = "Protocol commands retain their own account selection, output shapes and error classification."
+remove_when = "Extract command operations with protocol adapters and shared output contracts."
+locations = ["crates/mastodon-terminal-client/src/cli/mod.rs:773-794", "crates/misskey-terminal-client/src/cli/mod.rs:764-785"]
+
+[[clone]]
+fingerprint = "fca096fbc4a2057e"
+owner = "Background workers"
+reason = "Jobs and answers have protocol-specific payloads and cancellation contracts."
+remove_when = "Share worker lifecycle helpers once typed event adapters are available."
+locations = ["crates/bluesky-terminal-client/src/tui/worker.rs:498-508", "crates/mastodon-terminal-client/src/tui/worker.rs:494-504"]
+
+[[clone]]
+fingerprint = "fff9ce0d43fdd5aa"
+owner = "TUI views"
+reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
+remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
+locations = ["crates/bluesky-terminal-client/src/tui/theme.rs:100-126", "crates/misskey-terminal-client/src/tui/theme.rs:158-184"]

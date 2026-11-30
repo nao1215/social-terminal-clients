@@ -1,0 +1,43 @@
+# Existing arrivals adapters run in background threads; move them to service workers later.
+
+[[exception]]
+path = "crates/mastodon-terminal-client/src/tui/app/arrivals.rs"
+rule = "ui-transport"
+reference = "crate::api::Client::new"
+count = 1
+reason = "Arrivals currently owns background subscription and reconnect setup; move it into a service worker in the later arrivals refactor."
+
+[[exception]]
+path = "crates/mastodon-terminal-client/src/tui/app/arrivals.rs"
+rule = "ui-transport"
+reference = "new_posts::websocket"
+count = 1
+reason = "Arrivals currently owns background subscription and reconnect setup; move it into a service worker in the later arrivals refactor."
+
+[[exception]]
+path = "crates/misskey-terminal-client/src/tui/app/arrivals.rs"
+rule = "ui-transport"
+reference = "crate::api::Client::new"
+count = 1
+reason = "Arrivals currently owns background subscription and reconnect setup; move it into a service worker in the later arrivals refactor."
+
+[[exception]]
+path = "crates/misskey-terminal-client/src/tui/app/arrivals.rs"
+rule = "ui-transport"
+reference = "new_posts::websocket"
+count = 1
+reason = "Arrivals currently owns background subscription and reconnect setup; move it into a service worker in the later arrivals refactor."
+
+[[exception]]
+path = "crates/nostr-terminal-client/src/tui/app/arrivals.rs"
+rule = "ui-transport"
+reference = "crate::api::Client::new"
+count = 1
+reason = "Arrivals currently owns background subscription and reconnect setup; move it into a service worker in the later arrivals refactor."
+
+[[exception]]
+path = "crates/nostr-terminal-client/src/tui/app/arrivals.rs"
+rule = "ui-transport"
+reference = "new_posts::websocket"
+count = 1
+reason = "Arrivals currently owns background subscription and reconnect setup; move it into a service worker in the later arrivals refactor."

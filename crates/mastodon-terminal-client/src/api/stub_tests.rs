@@ -57,7 +57,7 @@ impl Call {
         q.split('&')
             .filter_map(|kv| kv.split_once('='))
             .find(|(k, _)| *k == name)
-            .map(|(_, v)| percent_decode(v))
+            .map(|(_, v)| decode_query_component(v))
     }
 }
 

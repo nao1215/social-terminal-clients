@@ -18,6 +18,7 @@ use crate::api::{Client, percent_encode};
 use crate::config::{AccountStore, App};
 use crate::error::{Error, Kind, Result};
 use crate::i18n::t;
+use crate::query::decode_query_component;
 
 /// The name the server shows on its page that asks for the access.
 pub(crate) const APP_NAME: &str = "mstdn";
@@ -223,7 +224,7 @@ fn answer(stream: TcpStream, state: &str, host: &str) -> Option<Result<String>> 
             .split('&')
             .filter_map(|kv| kv.split_once('='))
             .find(|(k, _)| *k == name)
-            .map(|(_, v)| decode_query(v))
+            .map(|(_, v)| decode_query_component(v))
     };
     let mut out = &stream;
     if path != "/callback" {
@@ -292,29 +293,6 @@ fn reply(out: &mut dyn Write, status: u16, text: &str) {
         "HTTP/1.1 {status} {reason}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
-}
-
-/// A query value decoded: `+` as a space, `%XX` as its byte.
-fn decode_query(v: &str) -> String {
-    let b = v.as_bytes();
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        let hex = |c: u8| (c as char).to_digit(16);
-        if b[i] == b'%'
-            && let (Some(h), Some(l)) = (
-                b.get(i + 1).copied().and_then(hex),
-                b.get(i + 2).copied().and_then(hex),
-            )
-        {
-            out.push((h * 16 + l) as u8);
-            i += 3;
-            continue;
-        }
-        out.push(if b[i] == b'+' { b' ' } else { b[i] });
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 /// The code pasted on `input`, as the page with `--oob` shows it.

@@ -67,6 +67,15 @@ jobs:
       - name: Lints left on in the source
         run: python3 scripts/rules/source.py
 
+      - name: Function length ratchet
+        run: python3 scripts/rules/function_length.py
+
+      - name: Dependency directions
+        run: python3 scripts/rules/layers.py
+
+      - name: Public API product consumers
+        run: python3 scripts/rules/public_api_consumers.py
+
       - name: Fixture consumers
         run: python3 scripts/rules/fixtures.py
 

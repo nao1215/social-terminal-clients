@@ -46,7 +46,7 @@ just release-test  # the release scripts, without a tag
 | Every fixture has a consumer | `fixtures.py` | a file under a crate testdata directory has no resolved source or spec reference | an exact entry with consumer and reason in `scripts/rules/fixtures.toml` for dynamic paths or provenance documents; fuzz corpora are excluded |
 | Named paths exist | `paths.py` | a path in `.cargo/mutants.toml` or a fuzz-build watch list of `rust.yml` that is gone, or a source a fuzz target includes that its watch list misses | none |
 | No dependency left unused | cargo-machete | a dependency no code uses | none |
-| No new copy of code | `duplicates.py` | a copy of 10 lines and 100 tokens or more in crates/*/src that `scripts/rules/jscpd-baseline.json` does not list | `python3 scripts/rules/duplicates.py --update`, with the reason in the PR |
+| No new copy or increased duplicate budget | `duplicates.py` | a new clone, increased count or duplicated lines, stale fingerprint, or missing clone reason | remove copies and lower `duplicates.toml` limits; `--update` only removes fingerprints |
 | terminal-kit's API changes only on purpose | `public_api.sh` | what terminal-kit lets other crates reach is not `crates/terminal-kit/public-api.txt` | `scripts/rules/public_api.sh --update`, with the reason a client needs it in the PR |
 | Every command and flag is listed | `cli.py` | `doc/cli-surface/<client>.txt` is not what `--help` says, or the source hides a command or flag from `--help` | `python3 scripts/rules/cli.py --update surface` |
 | A command or flag is added for a use | `cli.py` | an entry added to `doc/cli-surface/<client>.txt` without its `usecase` and `without` in `doc/cli-surface/usecases.toml` | none: say who uses it and what happens without it, or leave it out |
@@ -54,7 +54,17 @@ just release-test  # the release scripts, without a tag
 | Shared commands keep their option contracts | `cli.py parity` | a shared command, short option or value arity differs from `scripts/rules/cli-parity.toml` | an exact client and path exception with a protocol reason |
 | Every command has an E2E spec | `cli.py` | no atago spec in the crate's `e2e/atago/` runs a command, or a client with a full-screen client has no pty spec for it | an entry in `scripts/rules/e2e-allow.toml` with the reason |
 
-`terminal-kit` also denies `missing_docs`, so clippy fails on an undocumented public item. `just rules-update` writes the three lists again, and the pull request explains each line it changes. `scripts/rules/fast.sh [COMMIT_MESSAGE_FILE]` runs the rules that need no build, for a hook before a commit.
+`duplicates.py` fails on a new clone, a clone that appears more often, a clone count or duplicated line count above the limits in `scripts/rules/duplicates.toml`, a fingerprint that no longer matches, and a fingerprint without owner, reason or removal condition. On failure it prints every clone location. After removing a copy, run `python3 scripts/rules/duplicates.py --update`, delete its entry from `duplicates.toml` and lower the limits to the new counts. `--update` only removes fingerprints and never accepts a new clone. The thresholds stay at 10 lines and 100 tokens.
+
+`function_length.py` counts the lines from `fn` to the closing brace, comments and tests included. It fails when a function longer than 200 lines is not in `scripts/rules/function-length.toml`, when a listed function grows past its count, and on an entry whose function is gone or now short. `--inventory` prints the current counts. Lower or remove entries; do not raise them.
+
+`public_api_consumers.py`, which `public_api.sh` also runs, fails when a public terminal-kit item is used by no client's product code and has no reason in `scripts/rules/public-api-consumers.toml`, and on a reason whose item is now used or removed. It reads source text, so it follows aliases and re-exports but not type inference or macros; list items reached only that way with the reason.
+
+`layers.py` fails when CLI code refers to a client's TUI, when App or view code builds an HTTP or relay client, and when API code refers to CLI output. `scripts/rules/layers.toml` lists today's references with their counts and reasons, including the arrivals setup. Remove an entry when its reference goes away; do not add entries for new references.
+
+The workspace also turns on `unused_crate_dependencies`. Fix an unused dependency by moving it to the right section (build, dev or target-specific) or removing it, not by allowing the lint.
+
+`terminal-kit` also denies `missing_docs`, so clippy fails on an undocumented public item. `just rules-update` writes the CLI and API lists again and removes vanished duplicate fingerprints, and the pull request explains each line it changes. `scripts/rules/fast.sh [COMMIT_MESSAGE_FILE]` runs the rules that need no build, for a hook before a commit.
 
 ## Commits and pull requests
 

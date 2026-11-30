@@ -479,5 +479,143 @@ class RunnerVersion(unittest.TestCase):
         self.assertEqual(self.check("atago dev", "atago v0.29.0-dev"), (1, False))
 
 
+
+class DuplicateRatchet(unittest.TestCase):
+    def check(self, current=None, limits=None, entries=None):
+        import duplicates
+        clone = {"fingerprint": "known", "lines": 12,
+                 "firstFile": {"name": "a.rs", "start": 1, "end": 13},
+                 "secondFile": {"name": "b.rs", "start": 4, "end": 16}}
+        return duplicates.check(
+            {"duplicates": [clone], "statistics": {"total": {"clones": 1, "duplicatedLines": 12}}},
+            {"known": 1}, {fp: 1 for fp in ({"known"} if current is None else current)},
+            {"limits": limits or {"clones": 1, "duplicated_lines": 12},
+             "clone": entries if entries is not None else [{"fingerprint": "known", "owner": "CLI", "reason": "Protocol adapters", "remove_when": "Adapters share a contract"}]})
+
+    def test_new_clone(self):
+        self.assertTrue(any("new" in e for e in self.check({"known", "new"})))
+
+    def test_grown_count(self):
+        self.assertTrue(any("clones" in e for e in self.check(limits={"clones": 0, "duplicated_lines": 12})))
+
+    def test_grown_lines(self):
+        self.assertTrue(any("duplicated_lines" in e for e in self.check(limits={"clones": 1, "duplicated_lines": 11})))
+
+    def test_stale_fingerprint(self):
+        self.assertTrue(any("stale" in e for e in self.check(set())))
+
+    def test_missing_reason(self):
+        self.assertTrue(any("reason" in e for e in self.check(entries=[{"fingerprint": "known", "owner": "CLI", "remove_when": "Shared contract"}])))
+
+    def test_an_existing_fingerprint_cannot_gain_an_occurrence(self):
+        import duplicates
+        report = {"duplicates": [], "statistics": {"total": {"clones": 2, "duplicatedLines": 24}}}
+        manifest = {"limits": {"clones": 10, "duplicated_lines": 100}, "clone": [
+            {"fingerprint": "known", "owner": "CLI", "reason": "Adapters", "remove_when": "Shared contract"}]}
+        self.assertTrue(any("occurrence" in e for e in duplicates.check(report, {"known": 1}, {"known": 2}, manifest)))
+
+    def test_unchanged_passes(self):
+        self.assertEqual(self.check(), [])
+
+
+class FunctionRatchet(unittest.TestCase):
+    def test_new_and_growing_functions_fail(self):
+        import function_length
+        self.assertTrue(function_length.check({"a::f": 201}, {}))
+        self.assertTrue(function_length.check({"a::f": 202}, {"a::f": 201}))
+        self.assertEqual(function_length.check({"a::f": 200}, {}), [])
+        self.assertEqual(function_length.check({"a::f": 201}, {"a::f": 202}), [])
+
+    def test_stale_entry_fails(self):
+        import function_length
+        self.assertTrue(function_length.check({}, {"gone": 201}))
+
+    def test_parser_ignores_braces_in_literals_and_counts_physical_lines(self):
+        import function_length
+        text = 'impl A {\nfn f() {\nlet s = r#"}"#; /* { */\n}\n}\nimpl B { fn f() {} }'
+        found = function_length.functions(text)
+        self.assertEqual(sorted(found.values()), [1, 3])
+        self.assertEqual(len(found), 2)
+
+    def test_const_generic_braces_do_not_hide_a_long_function(self):
+        import function_length
+        text = 'fn f<const N: usize = { 1 }>() {\n' + 'run();\n' * 200 + '}\n'
+        self.assertEqual(function_length.functions(text), {"f": 202})
+
+
+
+class LayerRules(unittest.TestCase):
+    def check(self, text, exceptions=(), name="crates/demo/src/cli/mod.rs"):
+        import layers
+        return layers.check({name: text}, list(exceptions))
+
+    def test_forbidden_import_and_qualified_reference(self):
+        for text in ["use crate::tui::text;", "fn f() { crate::tui::text::drawable(s); }", "use crate::{tui::text as t, api};"]:
+            self.assertTrue(self.check(text), text)
+
+    def test_allowed_import_and_tests(self):
+        self.assertEqual(self.check('use terminal_kit::text; // crate::tui::text\n#[cfg(test)] mod tests { use crate::tui::text; }'), [])
+
+    def test_listed_and_stale_exception(self):
+        import layers
+        files = {"crates/demo/src/tui/app/arrivals.rs": "fn run() { Client::new(config); }"}
+        violation = layers.violations(files)[0]
+        entry = {**violation, "reason": "Move arrivals into a worker later"}
+        self.assertEqual(layers.check(files, [entry]), [])
+        self.assertTrue(any("stale" in e for e in layers.check({}, [entry])))
+        self.assertTrue(layers.check(files, [{**entry, "reason": ""}]))
+
+    def test_http_constructor_alias_and_api_output(self):
+        self.assertTrue(self.check('use ureq::Agent as Http; fn f() { Http::new_with_defaults(); }', name="crates/demo/src/tui/view.rs"))
+        self.assertTrue(self.check('use crate::cli::output;', name="crates/demo/src/api/mod.rs"))
+        self.assertEqual(self.check('use crate::api::Client; fn f(c: &Client) {}', name="crates/demo/src/tui/app.rs"), [])
+
+    def test_app_impl_outside_app_file_and_relative_tui_import(self):
+        self.assertTrue(self.check('impl App { fn f() { ureq::Agent::new_with_defaults(); } }', name="crates/demo/src/tui/extras.rs"))
+        self.assertTrue(self.check('use super::tui::text;', name="crates/demo/src/cli.rs"))
+
+
+
+class PublicConsumers(unittest.TestCase):
+    def check(self, code, exceptions=()):
+        import public_api_consumers
+        return public_api_consumers.check(
+            "pub fn terminal_kit::download::save_file()", {"crates/demo/src/main.rs": code}, list(exceptions))
+
+    def test_product_consumer_and_alias(self):
+        self.assertEqual(self.check("fn f() { terminal_kit::download::save_file(); }"), [])
+        self.assertEqual(self.check("use terminal_kit::download::{save_file as save}; fn f() { save(); }"), [])
+
+    def test_test_only_and_unrelated_names_do_not_count(self):
+        for code in ['#[cfg(test)] mod tests { fn f() { terminal_kit::download::save_file(); } }', 'fn save_file() {}', '// terminal_kit::download::save_file()', 'use unrelated::download; fn f() { download::save_file(); }']:
+            self.assertTrue(self.check(code), code)
+
+    def test_reason_and_stale_exception(self):
+        entry = {"item": "terminal_kit::download::save_file", "reason": "External compatibility until next major release"}
+        self.assertEqual(self.check("", [entry]), [])
+        self.assertTrue(self.check("", [{**entry, "reason": ""}]))
+        self.assertTrue(self.check("terminal_kit::download::save_file();", [entry]))
+
+    def test_aliases_do_not_leak_between_files(self):
+        import public_api_consumers as p
+        files = {"crates/demo/src/a.rs": "use terminal_kit::download::save_file;",
+                 "crates/demo/src/b.rs": "fn save_file() {} fn f() { save_file(); }"}
+        self.assertTrue(p.check("pub fn terminal_kit::download::save_file()", files, []))
+
+    def test_reexport_in_client_module(self):
+        import public_api_consumers as p
+        files = {"crates/demo/src/shared.rs": "pub(crate) use terminal_kit::download as files;",
+                 "crates/demo/src/main.rs": "fn f() { crate::shared::files::save_file(); }"}
+        self.assertEqual(p.check("pub fn terminal_kit::download::save_file()", files, []), [])
+
+    def test_struct_fields_are_product_use(self):
+        import public_api_consumers as p
+        self.assertEqual(p.check("pub terminal_kit::post::Post::emoji: Vec<String>",
+            {"crates/demo/src/main.rs": "fn f() { terminal_kit::post::Post { emoji: vec![] }; }"}, []), [])
+
+    def test_dead_import_does_not_count(self):
+        self.assertTrue(self.check("use terminal_kit::download::save_file;"))
+
+
 if __name__ == "__main__":
     unittest.main()

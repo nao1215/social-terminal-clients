@@ -5,7 +5,7 @@
 use crate::api::types::{ChatMessage, Convo, Media, Notification, Post, Profile, ThreadNode};
 
 pub(super) use crate::clock::local_time as time;
-use crate::tui::text::drawable;
+use terminal_kit::text::drawable;
 
 /// Text someone wrote, as text only: a control character in it would reach
 /// the terminal as a command (an escape sequence can set the clipboard or
