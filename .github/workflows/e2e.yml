@@ -72,8 +72,18 @@ jobs:
           version: v0.29.1
           verify-attestation: "true"
 
+      # atago runs four scenarios per CPU by default. Sixteen ConPTY sessions
+      # on a four-core Windows runner garbled screens (rows shifted, escape
+      # sequences printed as text) in four of ten main runs; one per CPU did
+      # not in a probe. macOS runners have fewer cores, so they get the same.
       - name: Run atago E2E tests
         shell: bash
         env:
           RUN: ${{ matrix.run }}
-        run: '"${RUN}"'
+        run: |
+          args=()
+          if [[ "${RUNNER_OS}" != Linux ]]; then
+            cpus="$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
+            args=(--parallel "${cpus}")
+          fi
+          "${RUN}" ${args[@]+"${args[@]}"}
