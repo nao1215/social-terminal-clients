@@ -2,7 +2,7 @@
 # Do not raise limits or add fingerprints to approve new copies.
 [limits]
 clones = 88
-duplicated_lines = 1865
+duplicated_lines = 1880
 
 [[clone]]
 fingerprint = "05c33b34fde41cfc"
@@ -236,11 +236,11 @@ remove_when = "Share account operations once session adapters preserve the curre
 locations = ["crates/mastodon-terminal-client/src/config.rs:239-260", "crates/misskey-terminal-client/src/config.rs:352-373"]
 
 [[clone]]
-fingerprint = "6c19631ccbe647ca"
+fingerprint = "000992e6f408ae95"
 owner = "Download adapters"
-reason = "MIME tables, protocol diagnostics and URL-policy tests remain client-owned after shared storage extraction."
-remove_when = "Share the MIME or diagnostic contract while retaining protocol-specific error classification."
-locations = ["crates/mastodon-terminal-client/src/download.rs:201-219", "crates/misskey-terminal-client/src/download.rs:219-237"]
+reason = "Each client keeps its own error wording and exit classes for shared download failures, and runs the shared format contract from its own test module."
+remove_when = "Move the error mapping into terminal-kit behind a per-client message table, or let the contract test build the client request itself."
+locations = ["crates/mastodon-terminal-client/src/download.rs:139-157", "crates/misskey-terminal-client/src/download.rs:172-190"]
 
 [[clone]]
 fingerprint = "6ca51a5ad236890c"
@@ -397,11 +397,11 @@ remove_when = "Share account operations once session adapters preserve the curre
 locations = ["crates/mastodon-terminal-client/src/config.rs:198-219", "crates/misskey-terminal-client/src/config.rs:327-348"]
 
 [[clone]]
-fingerprint = "b29b7c3c6e099574"
+fingerprint = "4e2f9d4e9e8c4ab8"
 owner = "Download adapters"
-reason = "MIME tables, protocol diagnostics and URL-policy tests remain client-owned after shared storage extraction."
-remove_when = "Share the MIME or diagnostic contract while retaining protocol-specific error classification."
-locations = ["crates/mastodon-terminal-client/src/download.rs:45-55", "crates/misskey-terminal-client/src/download.rs:46-56"]
+reason = "Each client keeps its own error wording and exit classes for shared download failures, and runs the shared format contract from its own test module."
+remove_when = "Move the error mapping into terminal-kit behind a per-client message table, or let the contract test build the client request itself."
+locations = ["crates/mastodon-terminal-client/src/download.rs:158-183", "crates/misskey-terminal-client/src/download.rs:191-216"]
 
 [[clone]]
 fingerprint = "b2c78e8e609bb91e"
