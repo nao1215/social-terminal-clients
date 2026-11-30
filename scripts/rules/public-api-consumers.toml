@@ -148,6 +148,8 @@ items = [
 reason = "Deliberately feature-gated test infrastructure for client unit and E2E contracts; product references would defeat its purpose."
 items = [
   "terminal_kit::test_support",
+  "terminal_kit::test_support::download",
+  "terminal_kit::test_support::download::format_contract",
   "terminal_kit::test_support::http",
   "terminal_kit::test_support::http::MockServer",
   "terminal_kit::test_support::http::MockServer::calls",

@@ -104,7 +104,6 @@ pub terminal_kit::download::SavedFile::existing: bool
 pub terminal_kit::download::SavedFile::path: std::path::PathBuf
 impl core::fmt::Debug for terminal_kit::download::SavedFile
 pub fn terminal_kit::download::SavedFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub fn terminal_kit::download::copy_within(&mut dyn alloc::io::read::Read, &mut dyn core::io::write::Write, u64) -> core::result::Result<(), terminal_kit::download::CopyError>
 pub fn terminal_kit::download::detect_download_format(&[u8], core::option::Option<&str>, core::option::Option<&str>) -> &'static str
 pub fn terminal_kit::download::download_mime(&str) -> core::option::Option<&'static str>
 pub fn terminal_kit::download::post_stem(&str, &str) -> alloc::string::String
