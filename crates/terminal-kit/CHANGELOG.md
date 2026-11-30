@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-11-30
+
+No changes.
+
 ## [0.17.0] - 2026-11-30
 
 Add `test_support::keys::common_keys_contract` and a small client adapter trait to check shared full-screen navigation, menu dismissal, quit and text input across logged-in and visitor states.

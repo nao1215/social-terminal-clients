@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-11-30
+
 ### Fixed
 
 - The full-screen client no longer crashes when a thread loaded ahead of time or a direct message holds a post that a filter hides. Such posts are left out of threads and conversations, and the hidden-post placeholder is translated into Japanese.

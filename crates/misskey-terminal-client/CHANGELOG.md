@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-11-30
+
+No changes.
+
 ## [0.17.0] - 2026-11-30
 
 Add `thread -n/--limit` to bound replies while retaining ancestors and the requested note. Add `download --info` sidecars with the shared metadata fields, attachment owner names and collision policy.
