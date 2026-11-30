@@ -70,6 +70,29 @@ Finished the trail before the rain, and earned this. The new burger place by the
 at://did:plc:alice/app.bsky.feed.post/t1
 ```
 
+## Screens
+
+The same keys open the same screens on every client: `space` shows a post's pictures and video, `v` its thread, and `n` the composer, where `ctrl+o` browses pictures to attach. [Full screen](https://nao1215.github.io/social-terminal-clients/full-screen/) lists every key.
+
+<table>
+  <tr>
+    <th width="50%">bsky: <code>space</code></th>
+    <th width="50%">msky: <code>v</code></th>
+  </tr>
+  <tr>
+    <td><img src="crates/bluesky-terminal-client/doc/img/viewer.gif" width="100%" alt="bsky: two pictures, then a video, full screen"></td>
+    <td><img src="crates/misskey-terminal-client/doc/img/thread.png" width="100%" alt="msky: a note and its reply"></td>
+  </tr>
+  <tr>
+    <th width="50%">mstdn: <code>n</code> <code>ctrl+o</code></th>
+    <th width="50%">nstr: <code>space</code></th>
+  </tr>
+  <tr>
+    <td><img src="crates/mastodon-terminal-client/doc/demo/compose.png" width="100%" alt="mstdn: the picture browser of the composer"></td>
+    <td><img src="crates/nostr-terminal-client/doc/demo/viewer.gif" width="100%" alt="nstr: two pictures, then a video, full screen"></td>
+  </tr>
+</table>
+
 ## Documentation
 
 [nao1215.github.io/social-terminal-clients](https://nao1215.github.io/social-terminal-clients/) has the details: [commands](https://nao1215.github.io/social-terminal-clients/commands/), [downloads](https://nao1215.github.io/social-terminal-clients/downloads/), [full-screen keys](https://nao1215.github.io/social-terminal-clients/full-screen/), [environment variables](https://nao1215.github.io/social-terminal-clients/environment/), [tested servers](https://nao1215.github.io/social-terminal-clients/servers/), [other clients](https://nao1215.github.io/social-terminal-clients/comparison/) and [testing](https://nao1215.github.io/social-terminal-clients/testing/).
