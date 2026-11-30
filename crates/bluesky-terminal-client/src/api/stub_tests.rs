@@ -180,6 +180,44 @@ fn an_access_token_past_its_expiry_is_refreshed_before_it_is_sent() {
     assert_eq!(calls[1].1, format!("Bearer {FRESH_JWT}"));
 }
 
+// Refreshed tokens that cannot be saved (a full disk, a folder made
+// read-only) still serve the command that refreshed them; the client given
+// a hook hands it the error to say, and one without fails as before.
+#[test]
+fn tokens_that_cannot_be_saved_still_serve_the_read_when_asked_to() {
+    let (url, _) = serve(Arc::new(move |path, _| {
+        if path.contains("refreshSession") {
+            return Some((
+                200,
+                format!(
+                    r#"{{"did":"did:plc:a","handle":"a.test","accessJwt":"{FRESH_JWT}","refreshJwt":"r2"}}"#
+                ),
+                0,
+            ));
+        }
+        Some((200, r#"{"feed":[]}"#.into(), 0))
+    }));
+    let dir = tempfile::tempdir().unwrap();
+    let accounts = crate::config::AccountStore::open(dir.path());
+    let store = accounts.store_for("did:plc:a");
+    // The session file is a folder: writing it fails on every system.
+    std::fs::create_dir_all(store.path()).unwrap();
+    let mut s = session(&url);
+    s.access_jwt = EXPIRED_JWT.into();
+    let told: Arc<Mutex<Vec<String>>> = Arc::default();
+    let kept = Arc::clone(&told);
+    let c = Client::new(s.clone(), Some(accounts.store_for("did:plc:a"))).on_unsaved(Arc::new(
+        move |e: &Error| kept.lock().unwrap().push(e.message().to_owned()),
+    ));
+    c.timeline(None).unwrap();
+    c.timeline(None).unwrap();
+    let told = told.lock().unwrap().clone();
+    assert_eq!(told.len(), 1, "said once: {told:?}");
+    assert!(told[0].contains("cannot write"), "{told:?}");
+    let e = Client::new(s, Some(store)).timeline(None).unwrap_err();
+    assert!(e.message().contains("cannot write"), "{e:?}");
+}
+
 // A computer whose clock runs ahead of the server's sees every new token as
 // expired already; it refreshes once, and then leaves expiry to the server
 // instead of refreshing before every request.

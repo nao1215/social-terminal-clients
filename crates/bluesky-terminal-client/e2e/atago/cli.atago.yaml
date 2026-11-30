@@ -92,6 +92,48 @@ scenarios:
   # name would otherwise reach the terminal as a command (OSC 52 sets the
   # clipboard, OSC 0 the window title, CSI 2J clears the screen). --json
   # prints the server's objects as they are, escaped by JSON.
+  # Refreshed tokens that cannot be saved (here a read-only accounts
+  # folder) still serve the command that refreshed them, with a warning on
+  # stderr; the read is not lost.
+  - name: a read goes on with refreshed tokens it cannot save, and says so
+    skip:
+      os: windows  # chmod does not make a folder read-only on Windows.
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /xrpc/com.atproto.server.refreshSession
+            json: { did: "did:plc:me", handle: "me.test", accessJwt: "acc-2", refreshJwt: "ref-2" }
+          - method: GET
+            path: /xrpc/app.bsky.feed.getTimeline
+            json: { feed: [] }
+    steps:
+      - run:
+          command: python3 "${specdir}/testdata/expired_session.py" ${api.url}
+      - assert:
+          exit_code: 0
+      - run:
+          command: python3 -c "from pathlib import Path; Path('cfg/accounts').chmod(0o555)"
+      - assert:
+          exit_code: 0
+      - run:
+          command: bsky tl -n 5 --json
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            empty: true
+          stderr:
+            matches: '^warning: cannot write [^\n]*did_plc_me\.json: [^\n]*\nhint: the new login works for this command only; the next command will ask you to log in again\n$'
+      - assert:
+          mock:
+            name: api
+            path: /xrpc/app.bsky.feed.getTimeline
+            count: 1
+            header: { name: Authorization, equals: "Bearer acc-2" }
+      - run:
+          command: python3 -c "from pathlib import Path; Path('cfg/accounts').chmod(0o755)"
+
   - name: timeline leaves out the control characters others wrote, and --json keeps them escaped
     mock_servers:
       - name: api
