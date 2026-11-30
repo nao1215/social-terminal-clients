@@ -1,6 +1,40 @@
 //! Translations into Russian, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "Read one public post by its at:// URI or bsky.app URL; no login required.",
+        "Читать один открытый пост по at:// URI или URL bsky.app без входа.",
+    ),
+    (
+        "Public reads: author, profile HANDLE, thread, note, download and search --accounts.\nBSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.\nEsc browses as a visitor; A then a opens login.",
+        "Открытое чтение: author, profile HANDLE, thread, note, download и search --accounts.\nBSKY_PUBLIC_API заменяет гостевой AppView. Поиск постов требует входа.\nEsc открывает гостевой просмотр; A затем a открывает вход.",
+    ),
+    ("visitor", "гость"),
+    ("browse", "читать"),
+    (
+        "enter next/submit  tab switch field  esc browse",
+        "enter далее/отправить  tab сменить поле  esc читать",
+    ),
+    (
+        "log in with A then a; / search accounts to read public posts",
+        "Вход: A затем a; / ищет аккаунты для чтения открытых постов",
+    ),
+    (
+        "post search needs login; log in with A then a, or Ctrl+t to search accounts and read their posts",
+        "Поиск постов требует входа; A затем a, либо Ctrl+t для поиска аккаунтов и чтения их постов",
+    ),
+    (
+        "public post search requires login",
+        "Поиск открытых постов требует входа",
+    ),
+    (
+        "run `bsky login`, or read `bsky author HANDLE` or `bsky thread URL`; use `bsky search --accounts` to find accounts",
+        "Выполните `bsky login` или читайте `bsky author HANDLE` либо `bsky thread URL`; поиск аккаунтов: `bsky search --accounts`",
+    ),
+    (
+        "the post could not be read: {}",
+        "Не удалось прочитать пост: {}",
+    ),
     ("Content warning", "Предупреждение"),
     (
         "save all media of the post",
@@ -290,10 +324,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "enter next/submit  tab switch field  esc back",
         "enter далее/войти  tab другое поле  esc назад",
-    ),
-    (
-        "enter next/submit  tab switch field  esc quit",
-        "enter далее/войти  tab другое поле  esc выход",
     ),
     ("enter opens the folder", "enter — открыть папку"),
     (

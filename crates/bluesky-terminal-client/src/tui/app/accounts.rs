@@ -65,7 +65,7 @@ impl App {
                     .session
                     .as_ref()
                     .map(|s| s.service.clone())
-                    .unwrap_or_else(|| crate::api::DEFAULT_SERVICE.to_string());
+                    .unwrap_or_else(|| self.login_service.clone());
                 let mut form = LoginForm::new(&service);
                 form.adding = true;
                 self.login = Some(form);

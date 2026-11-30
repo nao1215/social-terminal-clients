@@ -224,7 +224,14 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
             return vec![
                 ("enter", n!("next / log in")),
                 ("tab", n!("switch field")),
-                ("esc", if form.adding { n!("back") } else { n!("quit") }),
+                (
+                    "esc",
+                    if form.adding {
+                        n!("back")
+                    } else {
+                        n!("browse")
+                    },
+                ),
             ];
         }
         match &app.overlay {

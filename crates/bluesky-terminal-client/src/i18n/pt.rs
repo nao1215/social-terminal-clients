@@ -1,6 +1,40 @@
 //! Translations into Portuguese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "Read one public post by its at:// URI or bsky.app URL; no login required.",
+        "Leia uma publicação pública por URI at:// ou URL bsky.app, sem login.",
+    ),
+    (
+        "Public reads: author, profile HANDLE, thread, note, download and search --accounts.\nBSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.\nEsc browses as a visitor; A then a opens login.",
+        "Leituras públicas: author, profile HANDLE, thread, note, download e search --accounts.\nBSKY_PUBLIC_API substitui o AppView de visitantes. Buscar publicações exige login.\nEsc abre a vista de visitante; A e a abrem o login.",
+    ),
+    ("visitor", "visitante"),
+    ("browse", "ler"),
+    (
+        "enter next/submit  tab switch field  esc browse",
+        "enter próximo/enviar  tab mudar campo  esc ler",
+    ),
+    (
+        "log in with A then a; / search accounts to read public posts",
+        "Entre com A e a; / busca contas para ler publicações públicas",
+    ),
+    (
+        "post search needs login; log in with A then a, or Ctrl+t to search accounts and read their posts",
+        "Buscar publicações exige login; A e a, ou Ctrl+t para buscar contas e ler suas publicações",
+    ),
+    (
+        "public post search requires login",
+        "A busca de publicações públicas exige login",
+    ),
+    (
+        "run `bsky login`, or read `bsky author HANDLE` or `bsky thread URL`; use `bsky search --accounts` to find accounts",
+        "Execute `bsky login` ou leia `bsky author HANDLE` ou `bsky thread URL`; busque contas com `bsky search --accounts`",
+    ),
+    (
+        "the post could not be read: {}",
+        "Não foi possível ler a publicação: {}",
+    ),
     ("Content warning", "Aviso de conteúdo"),
     ("save all media of the post", "salvar mídias da publicação"),
     ("open the search box", "abrir a caixa de busca"),
@@ -287,10 +321,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "enter next/submit  tab switch field  esc back",
         "enter próximo/enviar  tab trocar campo  esc voltar",
-    ),
-    (
-        "enter next/submit  tab switch field  esc quit",
-        "enter próximo/enviar  tab trocar campo  esc sair",
     ),
     ("enter opens the folder", "enter abre a pasta"),
     (

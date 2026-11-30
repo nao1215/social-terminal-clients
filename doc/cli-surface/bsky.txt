@@ -54,6 +54,7 @@ logout --all
 mute
 mutes
 mutes --limit (-n)
+note
 notifications
 notifications --cursor
 notifications --limit (-n)

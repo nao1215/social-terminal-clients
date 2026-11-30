@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Allow visitors to read authors, profiles, threads, single posts with `note`, account search and downloads through the public AppView (`BSKY_PUBLIC_API` overrides its URL). Keep original PDS blob downloads unauthenticated. Explain that post search needs login and suggest public alternatives. Esc on the first login form opens a visitor view with account search, profiles and threads; private tabs and write actions show login instructions, and `A` then `a` opens login. Translate the visitor messages into every supported language.
+
 Preserve keys typed during startup graphics detection on Unix, and stop waiting after the terminal status reply or a fixed two-second deadline.
 
 Show active post and author moderation labels in text and JSON, derive `cw` from content labels, and display a translated content-warning badge without hiding posts or media. Include link-card metadata in JSON while preserving empty record text, and print the card title and URL in text output. Translate the help hint, picture capability description and mouse text-selection guidance in the full-screen client using the selected language. Use the app language for search-edit hints.

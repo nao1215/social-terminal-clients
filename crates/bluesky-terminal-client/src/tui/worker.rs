@@ -606,7 +606,7 @@ impl Worker {
             Some(Client::new(session, Some(store)));
     }
 
-    /// Act as nobody: every job fails until an account is used or logged in.
+    /// Drop the account so subsequent public reads carry no credentials.
     pub(crate) fn use_no_account(&self) {
         *self.client.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
@@ -677,6 +677,10 @@ impl State {
             .ok_or_else(|| Error::api(crate::i18n::t("not logged in")))
     }
 
+    fn public_read_client(&self) -> Result<Client> {
+        self.acting.clone().map_or_else(Client::public, Ok)
+    }
+
     fn run(&mut self, job: Job) -> Event {
         match job {
             Job::Login {
@@ -709,11 +713,11 @@ impl State {
             }
             Job::UpdateSeen(at) => Event::Seen(self.client().and_then(|c| c.update_seen(&at))),
             Job::Thread(uri) => Event::Thread {
-                result: self.client().and_then(|c| c.post_thread(&uri)),
+                result: self.public_read_client().and_then(|c| c.post_thread(&uri)),
                 uri,
             },
             Job::ReadAhead(uri) => Event::ReadAhead {
-                result: self.client().and_then(|c| c.post_thread(&uri)),
+                result: self.public_read_client().and_then(|c| c.post_thread(&uri)),
                 uri,
             },
             Job::More { feed, cursor } => Event::More {
@@ -922,7 +926,7 @@ impl State {
     }
 
     fn search_actors(&self, q: &str, cursor: Option<&str>) -> Result<Page<Profile>> {
-        let r = self.client()?.search_actors(q, cursor)?;
+        let r = self.public_read_client()?.search_actors(q, cursor)?;
         Ok(Page {
             items: r.actors,
             cursor: r.cursor,
@@ -931,7 +935,9 @@ impl State {
 
     /// An account's own posts: reposts are left out, as on the timeline.
     fn author_feed(&self, did: &str, cursor: Option<&str>) -> Result<Page<Post>> {
-        Ok(author_page(self.client()?.author_feed(did, cursor)?))
+        Ok(author_page(
+            self.public_read_client()?.author_feed(did, cursor)?,
+        ))
     }
 
     /// A page of notifications, joined with the posts they are about.
@@ -988,7 +994,7 @@ impl State {
     /// The profile and its posts, asked for at once: getAuthorFeed takes a
     /// handle as well as a DID, so it need not wait for the profile.
     fn open_profile(&self, actor: &str) -> Result<(Profile, Page<Post>)> {
-        let client = self.client()?;
+        let client = self.public_read_client()?;
         let (profile, posts) = thread::scope(|s| {
             let posts = s.spawn(|| client.author_feed(actor, None));
             let profile = client.profile(actor);

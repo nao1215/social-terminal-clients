@@ -96,10 +96,12 @@ Run a client without a command to open the full-screen client.
 
 | Client | Logs in with | Without a login |
 |---|---|---|
-| bsky | `bsky login`, the first start, or `A` then `a` in the client: your handle and an [app password](https://bsky.app/settings/app-passwords) | Nothing; bsky needs an account |
+| bsky | `bsky login`, the first start, or `A` then `a` in the client: your handle and an [app password](https://bsky.app/settings/app-passwords) | Public authors, profiles, notes, threads, downloads and account search; Esc on the first login form opens the visitor view |
 | msky | `msky login`, the first start, or `A` then `a` in the client: MiAuth in the browser | `esc` opens Local, falling back to Global when Local is disabled |
 | mstdn | `mstdn login`, or `A` then `a` in the client: the server name, then OAuth in the browser | `mstdn` reads the local and federated timelines |
 | nstr | `nstr login`, the first start, or `A` then `a` in the client: an account name, your key file (or a NIP-46 bunker URI and your public key, or only your npub to read) and relays | Search, author, note, thread and download; use `--relay URL` to choose relays |
+
+bsky uses `https://public.api.bsky.app` without a saved account (`BSKY_PUBLIC_API` overrides it). `author`, `profile HANDLE`, `note`, `thread`, `download` and `search --accounts` support visitors. Public post search is unavailable: log in or read an author or thread instead. In the visitor view, `/` searches accounts, Enter opens a profile, `v` opens a thread, and `A` then `a` opens login. Private tabs explain how to log in. `post` still writes a post and requires an account.
 
 nstr can search, read an author, note or thread, and download attachments without an account. These commands default to `wss://relay.damus.io` and `wss://nos.lol`; when an account exists they use its relays. Repeat `--relay URL` to override either list for one command (1–16 URLs, `wss://` or `ws://` on localhost). Text search requires the relay to advertise NIP-50, and when none completes the search and at least one lacks NIP-50 the error's hint says to pass one with `--relay`; saved accounts keep their separate `searchRelays` unless `--relay` is supplied. Author identifiers accept npub, hex or nprofile. The timeline, notifications and account actions still require login. nstr checks the ID and signature of every event it reads.
 
@@ -285,7 +287,7 @@ These keys do the same in all four: `+` `x` add and remove a column, `j` `k` mov
 | Timeline video; `0` off, `1` on | `BSKY_INLINE_VIDEO` | `MSKY_INLINE_VIDEO` | `MSTDN_INLINE_VIDEO` | `NSTR_INLINE_VIDEO` |
 | Program that opens links | `BSKY_BROWSER` | `MSKY_BROWSER` | `MSTDN_BROWSER` | System default |
 
-bsky also reads `BSKY_SERVICE` (the PDS to log in to, also `--service`), `BSKY_VIDEO_SERVICE` and `BSKY_LINK_CARDS=off`. `LANG` picks the language unless the settings choose one (mstdn and nstr read `LC_ALL` and `LC_MESSAGES` first), and `NO_COLOR` turns color off.
+bsky also reads `BSKY_PUBLIC_API` (visitor AppView), `BSKY_SERVICE` (the PDS to log in to, also `--service`), `BSKY_VIDEO_SERVICE` and `BSKY_LINK_CARDS=off`. `LANG` picks the language unless the settings choose one (mstdn and nstr read `LC_ALL` and `LC_MESSAGES` first), and `NO_COLOR` turns color off.
 
 ## Compatible servers
 

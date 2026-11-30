@@ -7,7 +7,10 @@ impl App {
     /// The Timeline tab shows the columns when there are any, the timeline
     /// alone when there are none; the columns not asked for yet are loaded.
     pub(crate) fn settle_timeline(&mut self) -> Vec<Job> {
-        if self.search_mode().is_some() || !matches!(self.tab, Tab::Timeline | Tab::Columns) {
+        if self.session.is_none()
+            || self.search_mode().is_some()
+            || !matches!(self.tab, Tab::Timeline | Tab::Columns)
+        {
             return Vec::new();
         }
         if self.columns.items.is_empty() {

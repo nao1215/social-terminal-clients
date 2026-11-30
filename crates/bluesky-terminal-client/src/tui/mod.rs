@@ -122,7 +122,7 @@ pub(crate) fn run(
         return setup_failed(e);
     }
     let result = event_loop(
-        &mut term, picker, &mut app, &worker, accounts, settings, depth, service,
+        &mut term, picker, &mut app, &worker, accounts, settings, depth,
     );
     restored(result)
 }
@@ -150,10 +150,6 @@ fn with_restore(result: Result<()>, restore: std::result::Result<(), String>) ->
     })
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the loop owns what the client runs with; a struct for them would only be unpacked here"
-)]
 fn event_loop(
     term: &mut Term,
     picker: Option<ratatui_image::picker::Picker>,
@@ -162,7 +158,6 @@ fn event_loop(
     accounts: AccountStore,
     settings: SettingsStore,
     depth: theme::ColorDepth,
-    service: &str,
 ) -> Result<()> {
     let env = crate::config::Environment::read();
     let (loaded, warning) = settings.load();
@@ -176,7 +171,7 @@ fn event_loop(
         without_threads(make_images(
             picker.as_ref(),
             crate::config::cache_dir(&env, &loaded).0,
-            picture_server(service, app.session.as_ref()),
+            picture_server(app.session.as_ref()),
         ))
     };
     for s in accounts.list().unwrap_or_default() {
@@ -278,7 +273,7 @@ fn event_loop(
                 let (made, failed) = without_threads(make_images(
                     picker.as_ref(),
                     app.cache_dir(),
-                    picture_server(service, app.session.as_ref()),
+                    picture_server(app.session.as_ref()),
                 ));
                 images = made;
                 match failed {
@@ -398,14 +393,14 @@ fn make_images(
     Ok(images)
 }
 
-/// Bluesky's picture server, to connect to at the start, for a service
+/// Bluesky's picture server, to connect to at the start, for an account
 /// reached over the internet. A local one (a test's stand-in server) gets
 /// its pictures elsewhere, and a run against it must not reach out at all.
-fn picture_server(service: &str, session: Option<&Session>) -> Option<&'static str> {
+fn picture_server(session: Option<&Session>) -> Option<&'static str> {
     // The CLI service is only the login default. Warming its CDN while a
     // saved account uses another service can occupy every picture loader,
     // leaving even that account's local thumbnails waiting for the CDN.
-    let service = session.map_or(service, |s| s.service.as_str());
+    let service = session?.service.as_str();
     let host = service.strip_prefix("https://")?;
     let host = host.split(['/', ':']).next().unwrap_or("");
     let local = host == "localhost" || host.starts_with("127.") || host.starts_with('[');
@@ -539,9 +534,8 @@ mod tests {
         .unwrap();
         let mut saved = session("did:plc:me", "me.test");
         saved.service = server.url().into();
-        let default_service = "https://bsky.social";
-        let (app, _) = App::new(Some(saved), default_service);
-        let cdn = picture_server(default_service, app.session.as_ref());
+        let (app, _) = App::new(Some(saved), "https://bsky.social");
+        let cdn = picture_server(app.session.as_ref());
         // Redirect any wrongly selected public CDN to our blocked mock:
         // the regression must never contact a real server.
         let mut images = make_images(
@@ -568,18 +562,7 @@ mod tests {
 
     #[test]
     fn the_picture_server_is_warmed_only_for_a_service_on_the_internet() {
-        assert_eq!(
-            picture_server("https://bsky.social", None),
-            Some("https://cdn.bsky.app/")
-        );
-        assert_eq!(
-            picture_server("https://pds.example.com:2583", None),
-            Some("https://cdn.bsky.app/")
-        );
-        assert_eq!(picture_server("http://127.0.0.1:4000", None), None);
-        assert_eq!(picture_server("https://127.0.0.1:4000", None), None);
-        assert_eq!(picture_server("https://localhost", None), None);
-        assert_eq!(picture_server("https://[::1]:8080", None), None);
+        assert_eq!(picture_server(None), None);
         let mut saved = session("did:plc:me", "me.test");
         for service in [
             "http://127.0.0.1:4000",
@@ -587,12 +570,9 @@ mod tests {
             "https://[::1]:8080",
         ] {
             saved.service = service.into();
-            assert_eq!(picture_server("https://bsky.social", Some(&saved)), None);
+            assert_eq!(picture_server(Some(&saved)), None);
         }
         saved.service = "https://bsky.social".into();
-        assert_eq!(
-            picture_server("http://127.0.0.1:4000", Some(&saved)),
-            Some("https://cdn.bsky.app/")
-        );
+        assert_eq!(picture_server(Some(&saved)), Some("https://cdn.bsky.app/"));
     }
 }

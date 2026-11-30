@@ -1,6 +1,40 @@
 //! Translations into Korean, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "Read one public post by its at:// URI or bsky.app URL; no login required.",
+        "at:// URI 또는 bsky.app URL로 공개 게시물 하나를 읽습니다. 로그인은 필요하지 않습니다.",
+    ),
+    (
+        "Public reads: author, profile HANDLE, thread, note, download and search --accounts.\nBSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.\nEsc browses as a visitor; A then a opens login.",
+        "공개 데이터 읽기: author, profile HANDLE, thread, note, download, search --accounts.\nBSKY_PUBLIC_API로 방문자 AppView를 변경합니다. 게시물 검색에는 로그인이 필요합니다.\nEsc로 방문자 화면을 열고 A 다음 a로 로그인 화면을 엽니다.",
+    ),
+    ("visitor", "방문자"),
+    ("browse", "읽기"),
+    (
+        "enter next/submit  tab switch field  esc browse",
+        "enter 다음/전송  tab 필드 전환  esc 읽기",
+    ),
+    (
+        "log in with A then a; / search accounts to read public posts",
+        "A 다음 a로 로그인; /로 계정을 검색하여 공개 게시물 읽기",
+    ),
+    (
+        "post search needs login; log in with A then a, or Ctrl+t to search accounts and read their posts",
+        "게시물 검색에는 로그인이 필요합니다. A 다음 a로 로그인하거나 Ctrl+t로 계정을 검색하여 게시물을 읽으세요",
+    ),
+    (
+        "public post search requires login",
+        "공개 게시물 검색에는 로그인이 필요합니다",
+    ),
+    (
+        "run `bsky login`, or read `bsky author HANDLE` or `bsky thread URL`; use `bsky search --accounts` to find accounts",
+        "`bsky login`을 실행하거나 `bsky author HANDLE` 또는 `bsky thread URL`로 읽으세요. 계정 검색은 `bsky search --accounts`입니다",
+    ),
+    (
+        "the post could not be read: {}",
+        "게시물을 읽을 수 없습니다: {}",
+    ),
     ("Content warning", "콘텐츠 경고"),
     (
         "save all media of the post",
@@ -275,10 +309,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "enter next/submit  tab switch field  esc back",
         "enter 다음/제출  tab 입력란 전환  esc 뒤로",
-    ),
-    (
-        "enter next/submit  tab switch field  esc quit",
-        "enter 다음/제출  tab 입력란 전환  esc 종료",
     ),
     ("enter opens the folder", "enter로 폴더 열기"),
     (

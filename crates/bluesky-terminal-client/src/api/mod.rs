@@ -1,6 +1,6 @@
 //! A small blocking XRPC client for the calls bsky makes.
 //!
-//! Every request goes to the account's PDS, which answers `com.atproto.*`
+//! Authenticated requests go to the account's PDS, which answers `com.atproto.*`
 //! itself and proxies `app.bsky.*` to the AppView. An access token past the
 //! expiry it carries is refreshed before it is sent; one the server still
 //! finds expired is refreshed once and the request retried. The new tokens
@@ -408,14 +408,14 @@ pub(crate) fn login(service: &str, identifier: &str, password: &str) -> Result<S
 /// GIFs) and prepares them for playback.
 pub(crate) const DEFAULT_VIDEO_SERVICE: &str = "https://video.bsky.app";
 
-/// An authenticated client bound to one session. Clones share the tokens,
+/// A visitor client or a client bound to one session. Clones share the tokens,
 /// so requests can run on several threads and one refresh serves them all.
 #[derive(Clone)]
 pub(crate) struct Client {
     agent: ureq::Agent,
     did: String,
     service: String,
-    session: Arc<Mutex<Session>>,
+    session: Option<Arc<Mutex<Session>>>,
     store: Option<SessionStore>,
     /// The PDS the account lives on (from its DID document), once looked
     /// up: the entryway logged in through answers the chat calls with
@@ -556,12 +556,34 @@ impl Client {
             agent: agent(),
             did: session.did.clone(),
             service: session.service.clone(),
-            session: Arc::new(Mutex::new(session)),
+            session: Some(Arc::new(Mutex::new(session))),
             store,
             pds: Arc::default(),
             proxy: None,
             clock_off: Arc::default(),
         }
+    }
+
+    /// Public reads use the AppView directly, without a saved account.
+    pub(crate) fn public() -> Result<Self> {
+        Self::public_at(
+            &std::env::var("BSKY_PUBLIC_API")
+                .unwrap_or_else(|_| "https://public.api.bsky.app".into()),
+        )
+    }
+
+    /// A visitor client for an explicitly selected AppView.
+    pub(crate) fn public_at(service: &str) -> Result<Self> {
+        Ok(Self {
+            agent: agent(),
+            did: String::new(),
+            service: normalize_service(service)?,
+            session: None,
+            store: None,
+            pds: Arc::default(),
+            proxy: None,
+            clock_off: Arc::default(),
+        })
     }
 
     /// The same client, its requests passed on to the chat service. The
@@ -575,8 +597,13 @@ impl Client {
 
     /// The tokens. A thread that panicked holding them left them whole: they
     /// are only replaced together.
-    fn tokens(&self) -> MutexGuard<'_, Session> {
-        self.session.lock().unwrap_or_else(PoisonError::into_inner)
+    fn tokens(&self) -> Result<MutexGuard<'_, Session>> {
+        Ok(self
+            .session
+            .as_ref()
+            .ok_or_else(|| Error::new(Kind::Usage, crate::i18n::t("not logged in")))?
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner))
     }
 
     /// The `did:web` of the account's PDS: from its DID document, which
@@ -819,7 +846,30 @@ impl Client {
         query: &[(&str, &str)],
         payload: Payload<'_>,
     ) -> Result<T> {
-        let mut token = self.tokens().access_jwt.clone();
+        if self.session.is_none() {
+            // An explicit allowlist keeps accidental private reads and writes off the wire.
+            if !matches!(payload, Payload::None)
+                || !matches!(
+                    nsid,
+                    "app.bsky.feed.getAuthorFeed"
+                        | "app.bsky.actor.getProfile"
+                        | "app.bsky.feed.getPostThread"
+                        | "app.bsky.feed.getPosts"
+                        | "app.bsky.actor.searchActors"
+                        | "com.atproto.identity.resolveHandle"
+                )
+            {
+                return Err(Error::new(Kind::Usage, crate::i18n::t("not logged in")));
+            }
+            let resp = self
+                .agent
+                .get(xrpc_url(&self.service, nsid))
+                .query_pairs(query.iter().copied())
+                .call()
+                .map_err(|e| transport(nsid, e))?;
+            return decode(nsid, resp);
+        }
+        let mut token = self.tokens()?.access_jwt.clone();
         // An access token lasts a couple of hours, so the one saved when bsky
         // last ran has usually run out: sent anyway, it costs a round trip
         // only to be refused before the refresh and the request again.
@@ -872,7 +922,7 @@ impl Client {
     /// that finds its token expired too waits and takes the new one instead
     /// of refreshing again with the spent one.
     fn refresh(&self, expired: &str) -> Result<String> {
-        let mut session = self.tokens();
+        let mut session = self.tokens()?;
         if session.access_jwt != expired {
             return Ok(session.access_jwt.clone());
         }

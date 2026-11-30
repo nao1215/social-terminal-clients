@@ -1,6 +1,40 @@
 //! Translations into German, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "Read one public post by its at:// URI or bsky.app URL; no login required.",
+        "Einen öffentlichen Beitrag per at:// URI oder bsky.app URL ohne Anmeldung lesen.",
+    ),
+    (
+        "Public reads: author, profile HANDLE, thread, note, download and search --accounts.\nBSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.\nEsc browses as a visitor; A then a opens login.",
+        "Öffentlich lesen: author, profile HANDLE, thread, note, download und search --accounts.\nBSKY_PUBLIC_API ersetzt die Besucher-AppView. Beitragssuche erfordert Anmeldung.\nEsc öffnet die Besucheransicht; A dann a öffnet die Anmeldung.",
+    ),
+    ("visitor", "Besucher"),
+    ("browse", "lesen"),
+    (
+        "enter next/submit  tab switch field  esc browse",
+        "enter weiter/senden  tab Feld wechseln  esc lesen",
+    ),
+    (
+        "log in with A then a; / search accounts to read public posts",
+        "Mit A dann a anmelden; / sucht Konten zum Lesen öffentlicher Beiträge",
+    ),
+    (
+        "post search needs login; log in with A then a, or Ctrl+t to search accounts and read their posts",
+        "Beitragssuche erfordert Anmeldung; A dann a, oder Ctrl+t für Konten und deren Beiträge",
+    ),
+    (
+        "public post search requires login",
+        "Öffentliche Beitragssuche erfordert Anmeldung",
+    ),
+    (
+        "run `bsky login`, or read `bsky author HANDLE` or `bsky thread URL`; use `bsky search --accounts` to find accounts",
+        "`bsky login` ausführen oder `bsky author HANDLE` oder `bsky thread URL` lesen; Konten mit `bsky search --accounts` suchen",
+    ),
+    (
+        "the post could not be read: {}",
+        "Der Beitrag konnte nicht gelesen werden: {}",
+    ),
     ("Content warning", "Inhaltswarnung"),
     (
         "save all media of the post",
@@ -296,10 +330,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "enter next/submit  tab switch field  esc back",
         "enter weiter/absenden  tab Feld wechseln  esc zurück",
-    ),
-    (
-        "enter next/submit  tab switch field  esc quit",
-        "enter weiter/absenden  tab Feld wechseln  esc beenden",
     ),
     ("enter opens the folder", "enter öffnet den Ordner"),
     (

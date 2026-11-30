@@ -362,3 +362,42 @@ fn tokens_another_bsky_rotated_are_taken_from_the_file() {
     );
     assert!(r.is_ok(), "the file held valid tokens");
 }
+
+#[test]
+fn visitor_public_reads_send_no_credentials_and_never_refresh() {
+    let (url, calls) = serve(Arc::new(|_, _| Some((200, "{}".into(), 0))));
+    let client = Client::public_at(&url).unwrap();
+    for nsid in [
+        "app.bsky.feed.getAuthorFeed",
+        "app.bsky.actor.getProfile",
+        "app.bsky.feed.getPostThread",
+        "app.bsky.feed.getPosts",
+        "app.bsky.actor.searchActors",
+        "com.atproto.identity.resolveHandle",
+    ] {
+        client.get_value(nsid, &[]).unwrap();
+    }
+    assert_eq!(calls.lock().unwrap().len(), 6);
+    assert!(
+        calls
+            .lock()
+            .unwrap()
+            .iter()
+            .all(|(_, auth)| auth.is_empty())
+    );
+    let (url, calls) = serve(Arc::new(|_, _| {
+        Some((401, r#"{"error":"ExpiredToken"}"#.into(), 0))
+    }));
+    let client = Client::public_at(&url).unwrap();
+    assert!(client.get_value("app.bsky.feed.getPosts", &[]).is_err());
+    assert_eq!(calls.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn visitor_client_refuses_writes_and_private_reads_before_sending() {
+    let (url, calls) = serve(Arc::new(|_, _| Some((200, "{}".into(), 0))));
+    let client = Client::public_at(&url).unwrap();
+    assert!(client.update_seen("2026-11-30T00:00:00Z").is_err());
+    assert!(client.timeline(None).is_err());
+    assert!(calls.lock().unwrap().is_empty());
+}

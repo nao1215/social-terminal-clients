@@ -1,6 +1,40 @@
 //! Translations into Spanish, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "Read one public post by its at:// URI or bsky.app URL; no login required.",
+        "Lee una publicación pública por URI at:// o URL de bsky.app, sin iniciar sesión.",
+    ),
+    (
+        "Public reads: author, profile HANDLE, thread, note, download and search --accounts.\nBSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.\nEsc browses as a visitor; A then a opens login.",
+        "Lecturas públicas: author, profile HANDLE, thread, note, download y search --accounts.\nBSKY_PUBLIC_API cambia el AppView de visitantes. Buscar publicaciones requiere sesión.\nEsc abre la vista de visitante; A y a abren el inicio de sesión.",
+    ),
+    ("visitor", "visitante"),
+    ("browse", "leer"),
+    (
+        "enter next/submit  tab switch field  esc browse",
+        "enter siguiente/enviar  tab cambiar campo  esc leer",
+    ),
+    (
+        "log in with A then a; / search accounts to read public posts",
+        "Inicia sesión con A y a; / busca cuentas para leer publicaciones públicas",
+    ),
+    (
+        "post search needs login; log in with A then a, or Ctrl+t to search accounts and read their posts",
+        "Buscar publicaciones requiere sesión; A y a, o Ctrl+t para buscar cuentas y leer sus publicaciones",
+    ),
+    (
+        "public post search requires login",
+        "La búsqueda de publicaciones públicas requiere sesión",
+    ),
+    (
+        "run `bsky login`, or read `bsky author HANDLE` or `bsky thread URL`; use `bsky search --accounts` to find accounts",
+        "Ejecuta `bsky login` o lee `bsky author HANDLE` o `bsky thread URL`; busca cuentas con `bsky search --accounts`",
+    ),
+    (
+        "the post could not be read: {}",
+        "No se pudo leer la publicación: {}",
+    ),
     ("Content warning", "Aviso de contenido"),
     (
         "save all media of the post",
@@ -293,10 +327,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "enter next/submit  tab switch field  esc back",
         "enter siguiente/enviar  tab cambiar campo  esc atrás",
-    ),
-    (
-        "enter next/submit  tab switch field  esc quit",
-        "enter siguiente/enviar  tab cambiar campo  esc salir",
     ),
     ("enter opens the folder", "enter abre la carpeta"),
     (

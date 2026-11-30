@@ -74,6 +74,12 @@ impl App {
     }
 
     pub(super) fn refresh(&mut self) -> Vec<Job> {
+        if self.visitor_needs_login() && self.threads.is_empty() {
+            self.info(n!(
+                "log in with A then a; / search accounts to read public posts"
+            ));
+            return Vec::new();
+        }
         if self.load_new_posts() {
             return Vec::new();
         }

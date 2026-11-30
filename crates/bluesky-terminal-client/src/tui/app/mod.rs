@@ -676,6 +676,7 @@ pub(crate) struct App {
 
     pub session: Option<Session>,
     pub login: Option<LoginForm>,
+    login_service: String,
     pub tab: Tab,
     /// The following timeline: what the Timeline tab shows without columns.
     pub timeline: List<Post>,
@@ -936,6 +937,7 @@ impl App {
             new_posts: Default::default(),
             session,
             login,
+            login_service: service.to_string(),
             tab: Tab::Timeline,
             timeline: List::default(),
             feeds: Vec::new(),
@@ -1064,6 +1066,16 @@ impl App {
             }
             _ => false,
         }
+    }
+
+    /// Whether the selected tab has no public content to show.
+    pub(crate) fn visitor_needs_login(&self) -> bool {
+        self.session.is_none()
+            && match self.tab {
+                Tab::Timeline => self.search.active.is_none(),
+                Tab::Profile => self.profile.actor.is_none(),
+                Tab::Chat | Tab::Notifications | Tab::Columns => true,
+            }
     }
 
     /// Handle a key press. A key also closes an error on screen, and still

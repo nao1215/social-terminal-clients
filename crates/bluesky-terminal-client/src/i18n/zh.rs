@@ -1,6 +1,34 @@
 //! Translations into Simplified Chinese, by the English they translate.
 
 pub(super) const TABLE: &[(&str, &str)] = &[
+    (
+        "Read one public post by its at:// URI or bsky.app URL; no login required.",
+        "通过 at:// URI 或 bsky.app URL 阅读一条公开帖子，无需登录。",
+    ),
+    (
+        "Public reads: author, profile HANDLE, thread, note, download and search --accounts.\nBSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.\nEsc browses as a visitor; A then a opens login.",
+        "公开读取：author、profile HANDLE、thread、note、download 和 search --accounts。\nBSKY_PUBLIC_API 可更改访客 AppView。搜索帖子需要登录。\nEsc 以访客身份浏览；按 A 再按 a 打开登录。",
+    ),
+    ("visitor", "访客"),
+    ("browse", "浏览"),
+    (
+        "enter next/submit  tab switch field  esc browse",
+        "enter 下一项/提交  tab 切换字段  esc 浏览",
+    ),
+    (
+        "log in with A then a; / search accounts to read public posts",
+        "按 A 再按 a 登录；/ 搜索账号以阅读公开帖子",
+    ),
+    (
+        "post search needs login; log in with A then a, or Ctrl+t to search accounts and read their posts",
+        "搜索帖子需要登录；按 A 再按 a 登录，或 Ctrl+t 搜索账号并阅读其帖子",
+    ),
+    ("public post search requires login", "搜索公开帖子需要登录"),
+    (
+        "run `bsky login`, or read `bsky author HANDLE` or `bsky thread URL`; use `bsky search --accounts` to find accounts",
+        "运行 `bsky login`，或用 `bsky author HANDLE` 或 `bsky thread URL` 阅读；用 `bsky search --accounts` 搜索账号",
+    ),
+    ("the post could not be read: {}", "无法读取帖子：{}"),
     ("Content warning", "内容警告"),
     ("save all media of the post", "保存所选帖子的所有媒体"),
     ("open the search box", "打开搜索框"),
@@ -248,10 +276,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     (
         "enter next/submit  tab switch field  esc back",
         "enter 下一步/提交  tab 切换字段  esc 返回",
-    ),
-    (
-        "enter next/submit  tab switch field  esc quit",
-        "enter 下一步/提交  tab 切换字段  esc 退出",
     ),
     ("enter opens the folder", "enter 打开文件夹"),
     (

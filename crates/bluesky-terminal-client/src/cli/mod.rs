@@ -117,6 +117,9 @@ pub(crate) enum Command {
     },
     /// A post and its replies.
     Thread { post: String },
+    /// Read one public post by its at:// URI or bsky.app URL; no login required.
+    #[command(about = crate::i18n::t("Read one public post by its at:// URI or bsky.app URL; no login required."))]
+    Note { post: String },
     /// Notifications, newest first.
     #[command(visible_alias = "notif")]
     Notifications {
@@ -423,6 +426,14 @@ pub(crate) struct Ctx<'a> {
 }
 
 impl Ctx<'_> {
+    fn public_read_client(&self) -> Result<Client> {
+        if self.session.is_some() {
+            self.client()
+        } else {
+            Client::public()
+        }
+    }
+
     fn client(&self) -> Result<Client> {
         let session = self.session.clone().ok_or_else(|| {
             Error::new(Kind::Usage, "no account is logged in")
@@ -521,6 +532,7 @@ fn run_to(cmd: Command, ctx: &Ctx) -> Result<()> {
             max_size.unwrap_or(crate::download::DEFAULT_MAX_SIZE_MB),
         ),
         Command::Thread { post } => thread(ctx, o, &post),
+        Command::Note { post } => note(ctx, o, &post),
         Command::Notifications {
             limit,
             seen,
@@ -880,7 +892,7 @@ fn author(
     reposts: bool,
     output: AuthorOutput,
 ) -> Result<()> {
-    let client = ctx.client()?;
+    let client = ctx.public_read_client()?;
     // getAuthorFeed takes a handle as it is, without a resolveHandle first.
     let actor = actor.trim().trim_start_matches('@');
     let (items, next) = author_page(
@@ -1000,7 +1012,7 @@ fn download(
             Error::new(Kind::Usage, "no posts to download").with_hint("bsky download --help")
         );
     }
-    let client = ctx.client()?;
+    let client = ctx.public_read_client()?;
     let dir = download_dir(ctx, output)?;
     for input in inputs {
         let p = fetch_post(&client, &input).map_err(|e| {
@@ -1169,8 +1181,33 @@ fn fetch_post(client: &Client, post: &str) -> Result<Post> {
         .ok_or_else(|| Error::api(format!("{uri} was not found")))
 }
 
+fn note(ctx: &Ctx, out: &mut dyn Write, post: &str) -> Result<()> {
+    let client = ctx.public_read_client()?;
+    let uri = post_uri(&client, post)?;
+    let raw = client.get_value("app.bsky.feed.getPosts", &[("uris", &uri)])?;
+    let value = raw
+        .get("posts")
+        .and_then(Value::as_array)
+        .and_then(|p| p.first())
+        .ok_or_else(|| Error::api(format!("{uri} was not found")))?;
+    if ctx.raw {
+        return json_line(out, value);
+    }
+    let post: Post = serde_json::from_value(value.clone()).map_err(|e| {
+        Error::api(crate::i18n::tf(
+            "the post could not be read: {}",
+            &[&e.to_string()],
+        ))
+    })?;
+    if ctx.json {
+        json_line(out, &json::post(&post))
+    } else {
+        text(out, &format::post(&post))
+    }
+}
+
 fn thread(ctx: &Ctx, out: &mut dyn Write, post: &str) -> Result<()> {
-    let client = ctx.client()?;
+    let client = ctx.public_read_client()?;
     let uri = post_uri(&client, post)?;
     let raw = client.get_value(
         "app.bsky.feed.getPostThread",
@@ -1278,7 +1315,11 @@ fn search(
     read: &ReadFilter,
     filter: &SearchFilter,
 ) -> Result<()> {
-    let client = ctx.client()?;
+    if ctx.session.is_none() && !accounts {
+        return Err(Error::new(Kind::Usage, crate::i18n::t("public post search requires login"))
+            .with_hint(crate::i18n::t("run `bsky login`, or read `bsky author HANDLE` or `bsky thread URL`; use `bsky search --accounts` to find accounts")));
+    }
+    let client = ctx.public_read_client()?;
     let mut query = vec![("q", q)];
     for (key, value) in [
         ("sort", &filter.sort),
@@ -1455,7 +1496,11 @@ fn list_members(ctx: &Ctx, out: &mut dyn Write, list: &str, limit: usize) -> Res
 }
 
 fn profile(ctx: &Ctx, out: &mut dyn Write, actor: Option<&str>) -> Result<()> {
-    let client = ctx.client()?;
+    let client = if actor.is_some() {
+        ctx.public_read_client()?
+    } else {
+        ctx.client()?
+    };
     let actor = actor
         .map(|a| a.trim().trim_start_matches('@').to_string())
         .unwrap_or_else(|| client.did().to_string());
@@ -2497,6 +2542,26 @@ mod tests {
             ])),
             "2026-09-22T00:59:59.999Z"
         );
+    }
+
+    #[test]
+    fn visitor_post_search_has_a_useful_login_hint() {
+        let dir = tempfile::tempdir().unwrap();
+        let accounts = AccountStore::open(dir.path());
+        let mut ctx = offline_ctx(dir.path(), &accounts);
+        ctx.session = None;
+        let error = search(
+            &ctx,
+            &mut Vec::new(),
+            "rust",
+            false,
+            (5, None),
+            &ReadFilter::default(),
+            &SearchFilter::default(),
+        )
+        .unwrap_err();
+        assert!(error.message().contains("post search"), "{error}");
+        assert!(error.to_string().contains("author"), "{error}");
     }
 
     /// A context logged in as did:plc:me on a server nothing answers on:

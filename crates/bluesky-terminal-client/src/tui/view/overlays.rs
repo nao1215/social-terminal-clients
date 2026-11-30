@@ -482,7 +482,7 @@ pub(super) fn draw_login(frame: &mut Frame, area: Rect, form: &LoginForm, t: &Th
                 if form.adding {
                     i18n::t("enter next/submit  tab switch field  esc back")
                 } else {
-                    i18n::t("enter next/submit  tab switch field  esc quit")
+                    i18n::t("enter next/submit  tab switch field  esc browse")
                 },
                 usize::from(rows[10].width.saturating_sub(1))
             )
