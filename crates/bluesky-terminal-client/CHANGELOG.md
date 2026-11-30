@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - `bsky download` saves a picture or a video that a post links to as `<author>-<post id>-link<n>.<ext>` and the link card's picture as `<author>-<post id>-card.<ext>`. Other links are listed with `--json` and in the `--info` file, and a post with only links is no longer an error. A link to your own network, directly or through a redirect, is never asked for.
 
+### Fixed
+
+- A command whose refreshed login cannot be saved (a read-only or full disk) goes on with it and prints a warning, instead of failing. The next command asks you to log in again. The full-screen client still shows the error.
+
 ## [0.17.1] - 2026-11-30
 
 ### Fixed

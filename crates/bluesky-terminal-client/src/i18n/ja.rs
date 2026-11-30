@@ -999,4 +999,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "--info and --max-size require --download or -o",
         "--info と --max-size には --download または -o が必要です",
     ),
+    (
+        "the new login works for this command only; the next command will ask you to log in again",
+        "新しいログインはこのコマンドでだけ使えます。次のコマンドでは再ログインを求められます",
+    ),
 ];

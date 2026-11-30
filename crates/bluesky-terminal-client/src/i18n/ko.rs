@@ -990,4 +990,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "--info and --max-size require --download or -o",
         "--info 및 --max-size에는 --download 또는 -o가 필요합니다",
     ),
+    (
+        "the new login works for this command only; the next command will ask you to log in again",
+        "새 로그인은 이 명령에서만 사용됩니다. 다음 명령에서는 다시 로그인해야 합니다",
+    ),
 ];
