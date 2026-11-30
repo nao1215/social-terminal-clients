@@ -237,6 +237,10 @@ impl ThreadView {
                 focus: false,
             });
         }
+        // Cached threads bypass List::take, so prepare and filter here too.
+        // Compute depths first to keep replies indented through hidden parents.
+        rows.iter_mut().for_each(Keyed::prepare);
+        rows.retain(Keyed::visible);
         rows
     }
 }
