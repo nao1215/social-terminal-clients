@@ -3,7 +3,10 @@ import json
 import sys
 from pathlib import Path
 
-messages = [] if sys.argv[1] == "download-name" else [json.loads(line) for line in Path("requests.jsonl").read_text(encoding="utf-8").splitlines()]
+# The relay writes requests.jsonl on its first message, so a client that quits
+# before asking anything leaves no file: that is no writes, not a failure.
+log = Path("requests.jsonl")
+messages = [] if sys.argv[1] == "download-name" or not log.exists() else [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
 writes = [message[1] for message in messages if message[0] == "EVENT"]
 seed = json.loads(Path("seed.json").read_text(encoding="utf-8"))
 parent = next(event for event in seed if event["content"] == "返信です")
