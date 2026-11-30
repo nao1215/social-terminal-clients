@@ -152,7 +152,7 @@ Theme and language choices are kept in `settings.json` beside `config.json`. The
 | `nstr post TEXT` | Sign a public kind-1 note; `-` reads stdin |
 | `nstr profile [ACTOR]` / `author ACTOR [-n LIMIT]` | Read metadata or an author’s notes and reposts |
 | `nstr note ID` / `thread ID [-n LIMIT]` | Read one event or its ancestors and replies |
-| `nstr search TEXT [-n LIMIT]` | Search #hashtags on normal relays, or text on configured NIP-50 search relays |
+| `nstr search TEXT [-n LIMIT]` | Search #hashtags on normal relays, or text on configured NIP-50 search relays; `--accounts` finds profiles (npub, name, NIP-05) by text |
 | `nstr like ID [--reaction TEXT]` / `unlike ID` | Publish a reaction or request its deletion |
 | `nstr repost ID` / `unrepost ID` / `delete ID [--yes]` | Repost or publish NIP-09 deletion requests |
 | `nstr likes ID` / `reposts ID` | Read observed reaction/repost events |

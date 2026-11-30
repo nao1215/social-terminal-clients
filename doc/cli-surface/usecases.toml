@@ -813,6 +813,7 @@
 "reposts --limit (-n) <VALUE>" = { usecase = "bound the number of returned events", without = "every read would use the fixed default" }
 "search" = { usecase = "find hashtagged notes on normal relays and search text on explicitly configured relays advertising NIP-50", without = "relay capability differences cannot be reported to a caller searching for notes" }
 "search --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
+"search --accounts" = { usecase = "find a person's public key (npub) by name with a NIP-50 profile search, including without an account", without = "a reader had no way from nstr to learn the npub that profile, author and follow take" }
 "search --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
 "search --exclude-author <VALUE>" = { usecase = "Readers omit selected authors for one search or feed read while retaining the requested number of posts", without = "Filtering in a pipe leaves fewer posts and loses a reliable continuation position" }
 "search --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }

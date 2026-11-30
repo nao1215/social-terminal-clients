@@ -99,7 +99,7 @@ flags = {"--limit" = {short = "-n", value = true}}
 
 [[commands]]
 path = "search"
-flags = {"--cursor" = {value = true}, "--limit" = {short = "-n", value = true}}
+flags = {"--accounts" = {value = false}, "--cursor" = {value = true}, "--limit" = {short = "-n", value = true}}
 
 [[commands]]
 path = "thread"
@@ -128,14 +128,6 @@ flags = {}
 [[commands]]
 path = "whoami"
 flags = {}
-
-# The HTTP search endpoint also supports discovering accounts; Nostr requires public keys.
-[[exceptions]]
-client = "bsky"
-paths = ["search"]
-flag = "--accounts"
-value = false
-reason = "The HTTP search endpoint also supports discovering accounts; Nostr requires public keys."
 
 # HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration.
 [[exceptions]]
@@ -426,14 +418,6 @@ short = "-y"
 value = false
 reason = "This command confirms a destructive local or protocol operation before executing it."
 
-# The HTTP search endpoint also supports discovering accounts; Nostr requires public keys.
-[[exceptions]]
-client = "mstdn"
-paths = ["search"]
-flag = "--accounts"
-value = false
-reason = "The HTTP search endpoint also supports discovering accounts; Nostr requires public keys."
-
 # HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration.
 [[exceptions]]
 client = "mstdn"
@@ -659,6 +643,13 @@ flag = "--yes"
 short = "-y"
 value = false
 reason = "This command confirms a destructive local or protocol operation before executing it."
+
+[[exceptions]]
+client = "msky"
+paths = ["search"]
+flag = "--accounts"
+absent = true
+reason = "msky search reads notes only; account search through Misskey's users/search is not added yet."
 
 [[exceptions]]
 client = "nstr"

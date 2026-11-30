@@ -54,7 +54,7 @@ What `whoami`, `profile` and the commands that list accounts (`followers`, `foll
 | `followersCount`, `followingCount`, `postsCount` | Its counts, or `null` when the server does not say |
 | `following` | Whether you follow it, or `null` when the server does not say |
 
-More keys: msky and mstdn `locked`, mstdn `bot`, nstr `npub`, `nprofile`, `picture`. Nostr accounts have `null` for `url`, counts and `following`; `whoami` reads their name and description from kind-0 metadata.
+More keys: msky and mstdn `locked`, mstdn `bot`, nstr `npub`, `nprofile`, `picture`, `nip05`. Nostr accounts have `null` for `url`, counts and `following`; `whoami` reads their name and description from kind-0 metadata.
 
 The commands that list who liked or reposted a post, or who is on a list, print accounts too, with bsky's `likedAt` and msky's `reaction` and `reactedAt` beside.
 
@@ -158,7 +158,7 @@ Mastodon `follow` adds `requested` for pending approval. `report` adds the submi
 
 ## Nostr additions
 
-`nstr note`, `author`, `thread` and `search` emit the shared post shape. A repost has empty `text` and `files`. A verified embedded kind-1 event in a kind-6/16 repost becomes `repostOf`; absent or invalid embedded events leave it null. `files` normalizes NIP-92 imeta into `id`, `type`, `mime`, `url`, `previewUrl` and `description`, with optional `sha256`, `size` and `dimensions`. Recognized image/video URLs in the content are also included, deduplicated by URL. Unknown values and network-wide counts remain null. A content-warning tag without a reason produces an empty `cw` string.
+`nstr search --accounts` prints common account objects, one per public key from its newest profile; `id` is the hex public key and `npub` its NIP-19 form. `nstr note`, `author`, `thread` and `search` emit the shared post shape. A repost has empty `text` and `files`. A verified embedded kind-1 event in a kind-6/16 repost becomes `repostOf`; absent or invalid embedded events leave it null. `files` normalizes NIP-92 imeta into `id`, `type`, `mime`, `url`, `previewUrl` and `description`, with optional `sha256`, `size` and `dimensions`. Recognized image/video URLs in the content are also included, deduplicated by URL. Unknown values and network-wide counts remain null. A content-warning tag without a reason produces an empty `cw` string.
 
 Nostr notifications classify kind 7 as `like`, kind 6/16 as `repost`, q-tagged notes as `quote`, and other tagged notes as `reply` or `mention`. `isRead` uses locally stored IDs for the selected public key; `notifications --seen` updates those IDs. A public deletion request is an action result, not a guarantee of removal from relays.
 

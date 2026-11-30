@@ -1,5 +1,9 @@
 pub(super) const TABLE: terminal_kit::i18n::Table = &[
     (
+        "--accounts searches profile text, not #hashtags; drop the # or the --accounts",
+        "--accounts はプロフィールの文字を検索します。#ハッシュタグは検索できません。# か --accounts を外してください",
+    ),
+    (
         "Search relays (optional, comma separated; empty uses {}): ",
         "検索リレー（任意、カンマ区切り。空欄なら {} を使用）: ",
     ),

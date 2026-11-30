@@ -44,6 +44,7 @@ pub(crate) fn account(public: &str, metadata: Option<&Event>) -> Result<Value> {
         .encode()?
     );
     value["picture"] = json!(text("picture"));
+    value["nip05"] = json!(text("nip05"));
     Ok(value)
 }
 
@@ -279,8 +280,13 @@ pub(crate) fn text(value: &Value) -> String {
             value["username"].as_str().unwrap_or("")
         );
     }
+    let nip05 = value["nip05"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .map(|s| format!("{}\n", one_line(s)))
+        .unwrap_or_default();
     format!(
-        "{}\n{}\n{}\n",
+        "{}\n{}\n{nip05}{}\n",
         value["username"].as_str().unwrap_or(""),
         value["name"].as_str().unwrap_or(""),
         value["description"].as_str().unwrap_or("")

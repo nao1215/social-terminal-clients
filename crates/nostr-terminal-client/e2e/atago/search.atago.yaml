@@ -56,3 +56,49 @@ scenarios:
           exit_code: 4
           stdout: { json: { path: "$.hint", matches: "NIP-50" } }
           stderr: { contains: "not advertised" }
+
+  - name: account search finds profiles on a NIP-50 relay and keeps the newest profile of each key
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --parity --no-key
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      # Both of alice's kind-0 events contain "name"; only the newer one is printed.
+      - run: { command: nstr search name --accounts --json, env: &cfg { NSTR_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 } }
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: ['"name":"Alice 🐈‍⬛"', '"npub":"npub1', '"id":"']
+            not_contains: old name
+      - assert:
+          stdout: { json: { path: $.description, equals: テスト用のアカウントです } }
+      - run: { command: nstr search ALICE --accounts, env: *cfg }
+      - assert:
+          exit_code: 0
+          stdout: { contains: ["npub1", "Alice 🐈‍⬛", "テスト用のアカウントです"], not_contains: old name }
+      # Without an account, --relay chooses the search relay.
+      - run:
+          command: nstr search alice --accounts --relay ${relay} --json
+          env: { NSTR_CONFIG_DIR: "${workdir}/empty" }
+      - assert: { exit_code: 0, stdout: { contains: '"name":"Alice 🐈‍⬛"' } }
+
+  - name: account search rejects hashtags and cursors and explains a relay without NIP-50
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --no-key
+        ready: { file: ready.txt, store: relay, timeout: 30s }
+    steps:
+      - run: { command: 'nstr search "#rust" --accounts --relay ${relay} --json', env: { NSTR_CONFIG_DIR: "${workdir}/empty" } }
+      - assert:
+          exit_code: 1
+          stdout: { json: { path: "$.status", equals: 1 } }
+          stderr: { contains: "--accounts searches profile text, not #hashtags" }
+      - run: { command: nstr search alice --accounts --cursor 100, env: { NSTR_CONFIG_DIR: "${workdir}/empty" } }
+      - assert:
+          exit_code: 1
+          stderr: { contains: "cannot be used with" }
+      - run: { command: 'nstr search alice --accounts --relay ${relay} --json', env: { NSTR_CONFIG_DIR: "${workdir}/empty" } }
+      - assert:
+          exit_code: 5
+          stdout: { json: { path: "$.hint", matches: "NIP-50" } }
+          stderr: { contains: "not advertised" }
