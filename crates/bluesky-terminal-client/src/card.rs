@@ -70,8 +70,8 @@ pub(crate) fn read(text: &str) -> Option<Page> {
         return None;
     }
     // A page on the web may name a picture on the user's own network; that
-    // is not fetched and published, unless the page itself is there.
-    let local = is_local(&uri) || is_local(&base);
+    // is not fetched and published, unless the link itself is there.
+    let local = reach(&uri, &base)?;
     let image = found.image.filter(|src| local || !is_local(src));
     Some(Page {
         title: shorten(&found.title, MAX_TITLE_GRAPHEMES),
@@ -178,6 +178,19 @@ fn request_uri(uri: &str) -> Cow<'_, str> {
         }
     }
     Cow::Owned(out)
+}
+
+/// Whether the page a link was read from is on the user's own network,
+/// given the link and the address it ended at after any redirect; `None`
+/// when the card must not be made from it.
+fn reach(uri: &str, base: &str) -> Option<bool> {
+    let local = is_local(uri);
+    // A link to the web that ended on the user's own network: its page is
+    // theirs, not the one the link names, and is not published.
+    if !local && is_local(base) {
+        return None;
+    }
+    Some(local)
 }
 
 /// Whether text in `charset` reads as UTF-8: ASCII is a part of it.
@@ -328,6 +341,24 @@ mod tests {
         ] {
             assert!(!is_local(url), "{url}");
         }
+    }
+
+    // A link to a page on the web that a redirect takes onto the user's
+    // own network would publish that network's page in the card: it gives
+    // none. A link the user wrote to their own network still gives one.
+    #[rstest::rstest]
+    #[case("http://8.8.8.8/a", "http://8.8.8.8/b", Some(false))]
+    #[case("http://8.8.8.8/a", "http://192.168.1.1/", None)]
+    #[case("http://8.8.8.8/a", "http://127.0.0.1:8080/", None)]
+    #[case("http://8.8.8.8/a", "http://[::ffff:10.0.0.1]/", None)]
+    #[case("http://192.168.1.1/a", "http://192.168.1.1/b", Some(true))]
+    #[case("http://192.168.1.1/a", "http://8.8.8.8/b", Some(true))]
+    fn a_redirect_onto_the_users_own_network_gives_no_card(
+        #[case] uri: &str,
+        #[case] base: &str,
+        #[case] want: Option<bool>,
+    ) {
+        assert_eq!(reach(uri, base), want);
     }
 
     // A link as people write it may hold text in any script; the request

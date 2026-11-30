@@ -62,7 +62,7 @@ Other terminals get text, and `Space` opens a post in the browser. Photos and vi
 
 By default, bsky plays only the selected post's video in the timeline, without sound, when kitty graphics and pictures are enabled. It reads the neighbouring videos' playlists and first segments ahead, and brings back the thumbnail when the selection leaves a video. Turn off Play videos in the timeline in Settings (`s` on your profile), or set `BSKY_INLINE_VIDEO=0`. `BSKY_INLINE_VIDEO=0/1` overrides the saved setting. `Space` still opens pictures and videos in the viewer.
 
-A post without pictures, video or a quote gets a card for its first link, built from the page's title, description and picture as Bluesky's app does. bsky fetches the page from your computer and skips a picture hosted on your own network. The Link cards setting, `bsky post --no-card` and `BSKY_LINK_CARDS=off` turn cards off.
+A post without pictures, video or a quote gets a card for its first link, built from the page's title, description and picture as Bluesky's app does. bsky fetches the page from your computer, skips a picture hosted on your own network, and gives no card when a link to the web redirects there. The Link cards setting, `bsky post --no-card` and `BSKY_LINK_CARDS=off` turn cards off.
 
 bsky speaks English, 日本語, 简体中文, 한국어, Русский, Español, Français, Deutsch and Português: the language of your system, or the one chosen in the settings (`s` on your profile).
 
