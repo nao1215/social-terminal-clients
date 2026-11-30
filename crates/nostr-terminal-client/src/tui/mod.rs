@@ -36,21 +36,26 @@ fn terminal_error(message: impl ToString) -> Error {
     }
 }
 
-pub(crate) fn run(account: Option<&str>) -> Result<()> {
+pub(crate) fn run(account: Option<&str>, relays: &[String]) -> Result<()> {
     if !terminal::is_interactive() {
         return Err(terminal_error("nstr needs an interactive terminal"));
     }
     let configured = if !crate::accounts::path(account)?.exists() {
-        let Some(name) = login::configure(account)? else {
-            return Ok(());
-        };
-        crate::accounts::select(&name)?;
-        Some(name)
+        match login::configure(account)? {
+            login::Action::Saved(name) => {
+                crate::accounts::select(&name)?;
+                Some(name)
+            }
+            login::Action::Cancel if account.is_none() && crate::accounts::list()?.is_empty() => {
+                None
+            }
+            _ => return Ok(()),
+        }
     } else {
         None
     };
     let account = configured.as_deref().or(account);
-    let config = Config::load_account(account)?;
+    let config = Config::load_read(account, relays)?;
     let path = config_dir()?.join("settings.json");
     let preferences = settings::Settings::load(&path);
     let mut app = App::new(

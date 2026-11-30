@@ -277,6 +277,17 @@ pub(crate) fn download_info(event: &Event, dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Match the other clients' platform download folder in both interfaces.
+pub(crate) fn download_dir(output: Option<std::path::PathBuf>) -> Result<std::path::PathBuf> {
+    output
+        .or_else(|| {
+            dirs::download_dir()
+                .or_else(|| dirs::home_dir().map(|home| home.join("Downloads")))
+                .map(|folder| folder.join("nstr"))
+        })
+        .ok_or_else(|| Error::file("cannot locate the download folder; pass -o DIR"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

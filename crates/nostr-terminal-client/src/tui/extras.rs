@@ -98,7 +98,7 @@ impl Operation {
                 return Ok(json!({"messages":messages,"warnings":warnings}));
             }
             Self::Download(e) => {
-                let dir = crate::config::config_dir()?.join("downloads");
+                let dir = crate::api::media::download_dir(None)?;
                 return Ok(json!({"saved":crate::api::media::download(&e,&dir)?}));
             }
         };
@@ -187,6 +187,15 @@ impl App {
             && !self.extra.expanded.contains(&note.id)
     }
     pub(super) fn task(&mut self, operation: Operation) -> Vec<Job> {
+        if self.public.is_empty()
+            && !matches!(
+                operation,
+                Operation::Download(_) | Operation::RemoveColumn(_) | Operation::RemoveAccount(_)
+            )
+        {
+            self.message = self.login_hint().into();
+            return vec![];
+        }
         if self.extra.task.is_some() {
             return vec![];
         }
@@ -499,7 +508,7 @@ impl App {
         match &mut dialog {
             Dialog::Login(form) => match form.key(key) {
                 super::login::Action::None => (),
-                super::login::Action::Cancel => keep = false,
+                super::login::Action::Cancel | super::login::Action::Quit => keep = false,
                 super::login::Action::Saved(name) => {
                     self.extra.switch = Some(name);
                     keep = false;
@@ -605,8 +614,9 @@ impl App {
             Dialog::Accounts { names, selected } => {
                 *selected = super::app::moved(key.code, *selected, names.len());
                 if key.code == KeyCode::Char('a') {
-                    self.extra.dialog =
-                        Some(Dialog::Login(Box::new(super::login::Form::new(None))));
+                    let mut form = super::login::Form::new(None);
+                    form.visitor = false;
+                    self.extra.dialog = Some(Dialog::Login(Box::new(form)));
                     keep = false;
                 }
                 if key.code == KeyCode::Char('x')
@@ -716,7 +726,26 @@ impl App {
                             .collect::<Vec<_>>()
                             .join("; ")
                     })
-                    .unwrap_or_else(|| self.t("Completed").into());
+                    .unwrap_or_else(|| {
+                        if let Some(saved) = v["saved"].as_array() {
+                            let paths: Vec<_> = saved
+                                .iter()
+                                .filter_map(|file| file["path"].as_str())
+                                .map(std::path::Path::new)
+                                .collect();
+                            let names = paths
+                                .iter()
+                                .filter_map(|path| path.file_name())
+                                .map(|name| name.to_string_lossy())
+                                .collect::<Vec<_>>()
+                                .join(", ");
+                            if let Some(folder) = paths.first().and_then(|path| path.parent()) {
+                                return self
+                                    .tf("saved {} in {}", &[&names, &folder.to_string_lossy()]);
+                            }
+                        }
+                        self.t("Completed").into()
+                    });
             }
             Err(e) => {
                 self.extra.operation = None;
@@ -740,6 +769,9 @@ impl App {
             )
     }
     pub(super) fn background(&mut self) -> Vec<Job> {
+        if self.public.is_empty() {
+            return vec![];
+        }
         let now = std::time::Instant::now();
         let mut jobs = Vec::new();
         if self

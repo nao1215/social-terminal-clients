@@ -1,12 +1,13 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 4 scenarios
+1 suite · 5 scenarios
 ## Contents
-- [nstr Blossom media](#nstr-blossom-media): 4 scenarios
+- [nstr Blossom media](#nstr-blossom-media): 5 scenarios
   - [stripped uploads imeta downloads stdin dry run and declined confirmation](#scenario-stripped-uploads-imeta-downloads-stdin-dry-run-and-declined-confirmation)
   - [ctrl+x removes an attachment and publishes text without uploading](#scenario-ctrlx-removes-an-attachment-and-publishes-text-without-uploading)
   - [d saves the selected note pictures without publishing](#scenario-d-saves-the-selected-note-pictures-without-publishing)
   - [download into an unwritable directory exits 3 without a partial file](#scenario-download-into-an-unwritable-directory-exits-3-without-a-partial-file)
+  - [terminal without graphics explains how to save or open pictures](#scenario-terminal-without-graphics-explains-how-to-save-or-open-pictures)
 
 ## nstr Blossom media
 Source: `crates/nostr-terminal-client/e2e/atago/media.atago.yaml`
@@ -86,6 +87,7 @@ python3 "${specdir}/testdata/check_media.py" tui
 - file `uploads.jsonl` is empty
 
 ### Scenario: d saves the selected note pictures without publishing
+_skipped on Windows_
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --pictures --no-key`.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
@@ -108,12 +110,12 @@ python3 "${specdir}/testdata/check_tui.py" download
   - exit code is `0`
 - after `python3 "${specdir}/testdata/check_tui.py" download`:
   - exit code is `0`
-  - dir `cfg/downloads` has 2 entries
-  - file `cfg/downloads/${note}-1.png` is byte-identical to `cfg/downloads/${note}-2.png`
-  - image `cfg/downloads/${note}-1.png` width 32, height 32
+  - dir `Downloads/nstr` has 2 entries
+  - file `Downloads/nstr/${note}-1.png` is byte-identical to `Downloads/nstr/${note}-2.png`
+  - image `Downloads/nstr/${note}-1.png` width 32, height 32
 
 #### Generated artifacts
-- `cfg/downloads/${note}-1.png`
+- `Downloads/nstr/${note}-1.png`
 
 ### Scenario: download into an unwritable directory exits 3 without a partial file
 _skipped on Windows_
@@ -142,3 +144,17 @@ python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"
   - dir `locked` has 0 entries
 - after `python3 -c "from pathlib import Path; Path('locked').chmod(0o755)"`:
   - exit code is `0`
+
+### Scenario: terminal without graphics explains how to save or open pictures
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --pictures`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+# interactive (pty): nstr
+```
+
+#### Then
+- exit code is `0`

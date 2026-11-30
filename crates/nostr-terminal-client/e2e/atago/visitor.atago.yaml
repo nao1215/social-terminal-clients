@@ -1,0 +1,49 @@
+version: "1"
+suite:
+  name: nstr visitor
+scenarios:
+  - name: Escape reads as a visitor and account tabs explain login
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --parity
+        ready: { file: ready.txt, store: relay, timeout: 60s }
+    steps:
+      - pty:
+          command: nstr --relay ${relay}
+          rows: 36
+          cols: 140
+          env: { NSTR_CONFIG_DIR: "${workdir}/empty", LC_ALL: C.UTF-8, NSTR_GRAPHICS: none }
+          timeout: 30s
+          session:
+            - expect_screen: { contains: ["Log in to Nostr", "esc read without an account"] }
+            - send: { key: esc }
+            - expect_screen: { contains: ["1 Home", "A then a to log in"] }
+            - send: "2"
+            - expect_screen: { contains: "A then a to log in" }
+            - send: "3"
+            - expect_screen: { contains: "A then a to log in" }
+            - send: "4"
+            - expect_screen: { contains: "A then a to log in" }
+            - send: "/"
+            - expect_screen: { contains: "╭ Search" }
+            - send: carol
+            - send: { key: enter }
+            - expect_screen: { contains: ["Search: carol", "carol is not followed"], not_contains: "Loading…" }
+            - send: v
+            - expect_screen: { contains: "Thread", not_contains: "Loading…" }
+            - send: { key: esc }
+            - expect_screen: { contains: "Search: carol", not_contains: "› Thread" }
+            - send: { key: enter }
+            - expect_screen: { contains: "carol", not_contains: "Loading…", stable_for: 300ms }
+            - send: n
+            - expect_screen: { contains: "A then a to log in", not_contains: "New note" }
+            - send: A
+            - expect_screen: { contains: "Saved accounts" }
+            - send: a
+            - expect_screen: { contains: "Log in to Nostr" }
+            - send: { key: esc }
+            - expect_screen: { not_contains: "Log in to Nostr" }
+            - send: q
+      - assert: { exit_code: 0, file: { path: published.json, exists: false } }
+      - run: { command: 'python3 "${specdir}/testdata/check_tui.py" visitor' }
+      - assert: { exit_code: 0, file: { path: empty/config.json, exists: false } }

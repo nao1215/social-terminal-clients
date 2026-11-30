@@ -4,7 +4,7 @@
 ## Contents
 - [nstr parity screens](#nstr-parity-screens): 11 scenarios
   - [warnings profiles search columns actions and declined confirmations](#scenario-warnings-profiles-search-columns-actions-and-declined-confirmations)
-  - [first run configuration can be cancelled without creating an account](#scenario-first-run-configuration-can-be-cancelled-without-creating-an-account)
+  - [first run Escape opens a Japanese visitor view without creating an account](#scenario-first-run-escape-opens-a-japanese-visitor-view-without-creating-an-account)
   - [profile form and private message writes reach only local services](#scenario-profile-form-and-private-message-writes-reach-only-local-services)
   - [first page fetches mutes concurrently and never draws muted authors](#scenario-first-page-fetches-mutes-concurrently-and-never-draws-muted-authors)
   - [invalid settings JSON warns and keeps the original file](#scenario-invalid-settings-json-warns-and-keeps-the-original-file)
@@ -37,7 +37,7 @@ python3 "${specdir}/testdata/check_tui.py" none
   - exit code is `0`
   - stdout contains `checked none`
 
-### Scenario: first run configuration can be cancelled without creating an account
+### Scenario: first run Escape opens a Japanese visitor view without creating an account
 #### Given
 - The command runs with a cleared environment (passing through: PATH, HOME, USERPROFILE, APPDATA, LOCALAPPDATA).
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).

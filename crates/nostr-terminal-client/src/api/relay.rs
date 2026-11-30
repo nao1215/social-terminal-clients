@@ -174,6 +174,8 @@ pub(crate) struct Session<S = MaybeTlsStream<DeadlineStream>> {
     incomplete: bool,
 }
 
+pub(crate) const SEARCH_HINT: &str = "text search needs a relay that supports NIP-50";
+
 impl Session {
     pub(crate) fn open_configured(address: &str, timeout: Duration) -> Result<Self> {
         let deadline = Instant::now() + timeout;
@@ -452,9 +454,10 @@ impl<S: Read + Write> Session<S> {
             return Err(Error::unsupported("unsupported: reads (max_limit=0)"));
         }
         if filter.search.is_some() && !self.limits.supported_nips.contains(&50) {
-            return Err(Error::unsupported(
-                "unsupported: NIP-50 search is not advertised by this relay",
-            ));
+            let mut error =
+                Error::unsupported("unsupported: NIP-50 search is not advertised by this relay");
+            error.hint = Some(SEARCH_HINT.into());
+            return Err(error);
         }
         Ok(())
     }
@@ -617,6 +620,7 @@ impl Relays<'_> {
         let mut values = Vec::new();
         let mut warnings = Vec::new();
         let mut only_unsupported = true;
+        let mut hint = None;
         for (url, result) in self.urls.iter().zip(results) {
             match result {
                 Ok((value, notices)) => {
@@ -627,17 +631,22 @@ impl Relays<'_> {
                 }
                 Err(e) => {
                     only_unsupported &= e.status == 5;
+                    if e.hint.is_some() {
+                        hint = e.hint;
+                    }
                     warnings.push(format!("{url}: {}", e.error));
                 }
             }
         }
         if values.is_empty() {
             let message = format!("no relay completed the operation: {}", warnings.join("; "));
-            return Err(if only_unsupported {
+            let mut error = if only_unsupported {
                 Error::unsupported(message)
             } else {
                 Error::network(message)
-            });
+            };
+            error.hint = hint;
+            return Err(error);
         }
         Ok(Outcome {
             answered: values.len(),

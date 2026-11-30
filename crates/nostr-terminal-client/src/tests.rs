@@ -247,3 +247,16 @@ fn mismatched_keys_and_unusable_key_paths_are_local_errors() {
     std::fs::create_dir(&key_path).unwrap();
     assert!(config.signing_key().is_err());
 }
+
+#[test]
+fn download_help_describes_platform_folder_instead_of_current_directory() {
+    use clap::CommandFactory;
+    let mut cli = Cli::command();
+    let help = cli
+        .find_subcommand_mut("download")
+        .unwrap()
+        .render_long_help()
+        .to_string();
+    assert!(help.contains("Downloads/nstr"), "{help}");
+    assert!(!help.contains("[default: .]"));
+}

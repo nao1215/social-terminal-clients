@@ -1,9 +1,10 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 1 scenario
+1 suite · 2 scenarios
 ## Contents
-- [nstr search capability](#nstr-search-capability): 1 scenario
+- [nstr search capability](#nstr-search-capability): 2 scenarios
   - [missing search configuration and unadvertised NIP-50 are unsupported with a hint while hashtags work](#scenario-missing-search-configuration-and-unadvertised-nip-50-are-unsupported-with-a-hint-while-hashtags-work)
+  - [mixed transport and NIP-50 failures still explain text search](#scenario-mixed-transport-and-nip-50-failures-still-explain-text-search)
 
 ## nstr search capability
 Source: `crates/nostr-terminal-client/e2e/atago/search.atago.yaml`
@@ -52,3 +53,20 @@ nstr search "#absent" -n 1 --json
 - after `nstr search "#absent" -n 1 --json`:
   - exit code is `0`
   - stdout is empty
+
+### Scenario: mixed transport and NIP-50 failures still explain text search
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- Environment variables are set: NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+nstr search rust --relay ${relay} --relay ws://127.0.0.1:1 --json
+```
+
+#### Then
+- exit code is `4`
+- stdout at `$.hint` matches `/NIP-50/`
+- stderr contains `not advertised`
