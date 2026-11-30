@@ -10,6 +10,10 @@ import sys
 import time
 import threading
 
+# Windows emulates append mode with a seek before each write, so two handler
+# threads can overwrite each other's line; one writer at a time keeps every request.
+LOG_LOCK = threading.Lock()
+
 
 def mark(stage):
     # Printed only so a readiness timeout shows how far startup got.
@@ -83,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
         body = json.loads(raw) if raw.startswith('{') else parse_qs(raw)
         path = self.path.split('?')[0]
         if args.arrivals:
-            with open('requests.jsonl', 'a', encoding='utf-8') as log:
+            with LOG_LOCK, open('requests.jsonl', 'a', encoding='utf-8') as log:
                 log.write(json.dumps({'path': self.path, 'body': body, 'refresh': Path('refresh-now').exists()}) + '\n')
         if Path('fail-refresh').exists() and path == '/api/v1/timelines/home':
             self.send_error(503, 'fixture unavailable')

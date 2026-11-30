@@ -49,7 +49,7 @@ mstdn serch --json
 #### When
 
 ```shell
-python3 -c "from pathlib import Path; text=Path('${specdir}/../../README.md').read_text(encoding='utf-8'); assert '<author>-<post id>-<n>.<ext>' in text"
+python3 -c "from pathlib import Path; text=Path(r'${specdir}', '..', '..', 'README.md').read_text(encoding='utf-8'); assert '<author>-<post id>-<n>.<ext>' in text"
 ```
 
 #### Then
