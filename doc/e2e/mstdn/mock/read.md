@@ -234,7 +234,7 @@ mstdn status ../../api/v1/x --host ${api.url}
   - stderr equals an exact value
 - after `mstdn status 429 --host ${api.url}`:
   - exit code is `4`
-  - stderr contains `asks to wait; trying again in 0 s`, `"error: v1/statuses/429 failed: Too many requests\nhint: 127.0.0.1:${api.port} limits how often it is asked; wait a while and try again"`
+  - stderr contains `"asks to wait; trying again in 1 s\n"`, `"asks to wait; trying again in 4 s\n"`, `"error: v1/statuses/429 failed: Too many requests\nhint: 127.0.0.1:${api.port} limits how often it is asked; wait a while and try again"`
   - mock `api` received `/api/v1/statuses/429` exactly 4 time(s)
 - after `mstdn status ../../api/v1/x --host ${api.url}`:
   - exit code is `1`

@@ -14,6 +14,10 @@ use std::{
 };
 use zeroize::Zeroizing;
 
+/// The relay text search uses without an account: one that advertises
+/// NIP-50 and answers it without a login.
+pub(crate) const DEFAULT_SEARCH_RELAY: &str = "wss://search.nos.today";
+
 /// Environment variable that overrides the config directory.
 pub(crate) const CONFIG_DIR_ENV: &str = "NSTR_CONFIG_DIR";
 
@@ -149,7 +153,9 @@ impl Config {
             let relays = relay_urls(vec!["wss://relay.damus.io".into(), "wss://nos.lol".into()])?;
             Self {
                 public: String::new(),
-                search_relays: relays.clone(),
+                // Neither relay above offers text search (NIP-50), so text
+                // search without an account goes to one that does.
+                search_relays: relay_urls(vec![DEFAULT_SEARCH_RELAY.into()])?,
                 relays,
                 timeout: Duration::from_secs(default_timeout()),
                 dm_relays: vec![],
@@ -360,7 +366,9 @@ mod anonymous_tests {
     fn no_account_uses_default_relays_without_connecting() {
         let config = Config::load_read(None, &[]).unwrap();
         assert_eq!(config.relays, ["wss://relay.damus.io/", "wss://nos.lol/"]);
-        assert_eq!(config.search_relays, config.relays);
+        // Neither default relay offers text search (NIP-50); one that does
+        // serves it, so `nstr search TEXT` works without an account.
+        assert_eq!(config.search_relays, ["wss://search.nos.today/"]);
         assert!(config.public.is_empty());
         assert!(config.key_file.is_none());
         assert!(config.bunker.is_none());

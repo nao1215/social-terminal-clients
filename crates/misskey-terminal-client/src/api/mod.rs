@@ -22,19 +22,13 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::error::{Error, Kind, Result};
+use terminal_kit::retry;
 use types::{ChatMessage, DriveFile, Note, Notification, Reaction, Relation, User};
 
 /// Server used when neither `--host` nor `MSKY_HOST` is given.
 pub(crate) const DEFAULT_HOST: &str = "misskey.io";
 
 const USER_AGENT: &str = concat!("msky/", env!("CARGO_PKG_VERSION"));
-
-/// How many times a call the server turned away is tried again.
-const MAX_RETRIES: u32 = 3;
-
-/// The longest wait before trying again, whatever `Retry-After` asks: a
-/// command that hangs for an hour looks broken.
-const MAX_WAIT: Duration = Duration::from_secs(60);
 
 /// The largest answer read from the API; a page of 100 notes is well under it.
 const MAX_ANSWER_BYTES: u64 = 32 * 1024 * 1024;
@@ -171,7 +165,7 @@ pub(crate) struct Client {
 impl Client {
     /// A client of the server at `origin` (see [`normalize_host`]).
     pub(crate) fn new(origin: &str) -> Self {
-        Self::with_wait(origin, Arc::new(wait_and_say))
+        Self::with_wait(origin, Arc::new(retry::wait_and_say))
     }
 
     /// [`Client::new`] that waits with `wait` before a call is tried again.
@@ -278,11 +272,8 @@ impl Client {
             let detail = ErrorDetail::of(&text);
             let limited = status == 429 || detail.code == "RATE_LIMIT_EXCEEDED";
             let busy = matches!(status, 502..=504);
-            if retry && (limited || busy) && attempt < MAX_RETRIES {
-                let wait = retry_after
-                    .map(Duration::from_secs)
-                    .unwrap_or_else(|| Duration::from_secs(1 << attempt))
-                    .min(MAX_WAIT);
+            if retry && (limited || busy) && attempt < retry::MAX_RETRIES {
+                let wait = retry::wait(attempt, retry_after.map(Duration::from_secs));
                 (self.wait)(wait, self.host());
                 attempt += 1;
                 continue;
@@ -1021,22 +1012,6 @@ fn multipart(boundary: &str, fields: &[(&str, &str)], name: &str, data: &[u8]) -
     body.extend_from_slice(data);
     body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
     body
-}
-
-/// Say on stderr why the command is quiet, then wait. stdout carries the
-/// output, so it is not written there.
-fn wait_and_say(wait: Duration, host: &str) {
-    use std::io::Write;
-    #[expect(
-        clippy::let_underscore_must_use,
-        reason = "a note on stderr while waiting; the wait and the call go on whether it showed or not"
-    )]
-    let _: std::io::Result<()> = writeln!(
-        std::io::stderr(),
-        "{host} asks to wait; trying again in {} s",
-        wait.as_secs()
-    );
-    std::thread::sleep(wait);
 }
 
 #[cfg(test)]

@@ -30,19 +30,13 @@ use serde_json::{Value, json};
 
 use crate::error::{Error, Kind, Result};
 use crate::query::decode_query_component;
+use terminal_kit::retry;
 use types::{Account, Context, Found, Limits, Media, Notification, Registered, Status, Token};
 
 /// Server used when neither `--host` nor `MSTDN_HOST` is given.
 pub(crate) const DEFAULT_HOST: &str = "mastodon.social";
 
 const USER_AGENT: &str = concat!("mstdn/", env!("CARGO_PKG_VERSION"));
-
-/// How many times a read the server turned away is tried again.
-const MAX_RETRIES: u32 = 3;
-
-/// The longest wait before trying again, whatever the server asks: a
-/// command that hangs for an hour looks broken.
-const MAX_WAIT: Duration = Duration::from_secs(60);
 
 /// The largest answer read from the API; a page of 40 statuses is well
 /// under it.
@@ -196,7 +190,7 @@ type Made = std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error>;
 impl Client {
     /// A client of the server at `origin` (see [`normalize_host`]).
     pub(crate) fn new(origin: &str) -> Self {
-        Self::with_wait(origin, Arc::new(wait_and_say))
+        Self::with_wait(origin, Arc::new(retry::wait_and_say))
     }
 
     /// [`Client::new`] that waits with `wait` before a call is tried again.
@@ -337,12 +331,11 @@ impl Client {
             let body: ErrorBody = serde_json::from_str(&text).unwrap_or_default();
             let limited = status == 429;
             let busy = matches!(status, 502..=504);
-            if retry && (limited || busy) && attempt < MAX_RETRIES {
-                let wait = retry_after
+            if retry && (limited || busy) && attempt < retry::MAX_RETRIES {
+                let asked = retry_after
                     .map(Duration::from_secs)
-                    .or_else(|| reset.as_deref().and_then(until))
-                    .unwrap_or_else(|| Duration::from_secs(1 << attempt))
-                    .min(MAX_WAIT);
+                    .or_else(|| reset.as_deref().and_then(until));
+                let wait = retry::wait(attempt, asked);
                 (self.wait)(wait, self.host());
                 attempt += 1;
                 continue;
@@ -905,22 +898,6 @@ pub(crate) fn media_upload_size(name: &str, data: &[u8], description: Option<&st
         description,
     );
     framing.len() as u64 + data.len() as u64
-}
-
-pub(crate) fn retry_message(wait: Duration, host: &str) -> String {
-    format!("{host} asks to wait; trying again in {} s", wait.as_secs())
-}
-
-/// Say on stderr why the command is quiet, then wait. stdout carries the
-/// output, so it is not written there.
-fn wait_and_say(wait: Duration, host: &str) {
-    use std::io::Write;
-    #[expect(
-        clippy::let_underscore_must_use,
-        reason = "a note on stderr while waiting; the wait and the call go on whether it showed or not"
-    )]
-    let _: std::io::Result<()> = writeln!(std::io::stderr(), "{}", retry_message(wait, host));
-    std::thread::sleep(wait);
 }
 
 impl Client {

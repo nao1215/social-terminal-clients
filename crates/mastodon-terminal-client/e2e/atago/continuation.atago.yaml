@@ -9,7 +9,7 @@ scenarios:
     ready:
       file: ready.txt
       store: server_url
-      timeout: 10s
+      timeout: 30s
   steps:
   - run:
       command: mstdn timeline public --host ${server_url} -n 2

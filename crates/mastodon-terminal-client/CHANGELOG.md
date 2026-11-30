@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
+### Added
+
+- `mstdn download` saves a picture or a video that a post links to as `<author>-<post id>-link<n>.<ext>` and the preview card's picture as `<author>-<post id>-card.<ext>`. Other links are listed with `--json` and in the `--info` file, and a post with only links is no longer an error. A link to your own network, directly or through a redirect, is never asked for.
+
+### Changed
+
+- On kitty, a video plays with a fraction of the data it took: each picture is sent at the size of the video (no larger than its box), and kitty scales it to the box. In a 200 x 60 terminal a 640 x 360 video went from about 50 to 100 MB a second to 19 MB a second, and it kept 15 pictures a second on a busy computer where it had dropped to 0 to 4.
+
+### Fixed
+
+- When the server answers a burst of requests with `Retry-After: 0`, mstdn waits 1, 2 and 4 seconds between its three tries instead of trying again at once, so a rate limit that clears in a few seconds no longer ends the command.
+
+## [0.17.1] - 2026-11-30
+
 ### Fixed
 
 - The full-screen client no longer crashes when a thread loaded ahead of time or a direct message holds a post that a filter hides. Such posts are left out of threads and conversations, and the hidden-post placeholder is translated into Japanese.

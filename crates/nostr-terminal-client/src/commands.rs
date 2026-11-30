@@ -17,7 +17,7 @@ use terminal_kit::cli::{DownloadArgs, LimitArgs};
 
 #[derive(Args, Default)]
 pub(crate) struct ReadRelays {
-    /// Override relays (repeat for 1 to 16 URLs): wss://, or ws:// on localhost. Without an account: wss://relay.damus.io and wss://nos.lol.
+    /// Override relays (repeat for 1 to 16 URLs): wss://, or ws:// on localhost. Without an account: wss://relay.damus.io and wss://nos.lol, and wss://search.nos.today for text search.
     #[arg(long = "relay", value_name = "URL")]
     relays: Vec<String>,
 }
@@ -266,6 +266,9 @@ pub(crate) enum Command {
         alt: String,
     },
     /// Save a note's attachments (never overwrite an existing file).
+    ///
+    /// A link to a picture or a video is saved as author-id-link1.ext; other
+    /// links are listed in --json and --info.
     #[command(mut_arg("output", |arg| arg.value_name("OUTPUT").help("Folder to save files in (default: platform Downloads/nstr)")))]
     Download {
         id: String,
@@ -759,11 +762,7 @@ pub(crate) fn run(
 fn download(client: &Client, id: &str, files: DownloadArgs) -> Result<(Vec<Value>, Vec<String>)> {
     let note = client.note(id)?.value;
     let dir = media::download_dir(files.directory.output)?;
-    let saved = media::download(&note, &dir)?;
-    if files.info {
-        media::download_info(&note, &dir)?;
-    }
-    Ok((saved, vec![]))
+    Ok((media::save_note(&note, &dir, files.info)?, vec![]))
 }
 
 fn validate_post(p: &Post, text: &str) -> Result<()> {

@@ -537,11 +537,11 @@ remove_when = "Extract the directory enumeration and selection core while preser
 locations = ["crates/bluesky-terminal-client/src/tui/view/compose.rs:278-298", "crates/terminal-kit/src/files/view.rs:139-159"]
 
 [[clone]]
-fingerprint = "efa70daf34efdca5"
+fingerprint = "8367eab805820a8d"
 owner = "HTTP adapters"
 reason = "HTTP constructors retain protocol-specific authorization and retry configuration."
 remove_when = "Extract transport construction with explicit protocol policy inputs."
-locations = ["crates/mastodon-terminal-client/src/api/mod.rs:195-216", "crates/misskey-terminal-client/src/api/mod.rs:171-192"]
+locations = ["crates/mastodon-terminal-client/src/api/mod.rs:190-211", "crates/misskey-terminal-client/src/api/mod.rs:165-186"]
 
 [[clone]]
 fingerprint = "f2c57c62dfe8c74d"

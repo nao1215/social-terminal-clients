@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
+### Added
+
+- `bsky download` saves a picture or a video that a post links to as `<author>-<post id>-link<n>.<ext>` and the link card's picture as `<author>-<post id>-card.<ext>`. Other links are listed with `--json` and in the `--info` file, and a post with only links is no longer an error. A link to your own network, directly or through a redirect, is never asked for.
+
+### Fixed
+
+- A command whose refreshed login cannot be saved (a read-only or full disk) goes on with it and prints a warning, instead of failing. The next command asks you to log in again. The full-screen client still shows the error.
+
+### Changed
+
+- On kitty, a video plays with a fraction of the data it took: each picture is sent at the size of the video (no larger than its box), and kitty scales it to the box. In a 200 x 60 terminal a 640 x 360 video went from about 50 to 100 MB a second to 19 MB a second, and it kept 15 pictures a second on a busy computer where it had dropped to 0 to 4.
+- Without logging in, each page, search and profile in the full-screen client reuses the connections the earlier reads opened, instead of opening a new one with its own TCP and TLS handshake. From one network, a read that opened a connection took 0.24 to 0.27 s and one that reused it 0.01 s.
+- Holding j through a list no longer stops at the end of each page while the next one loads. The next page is asked for 60 posts ahead instead of 25, and again as soon as a page arrives that left the end close (a timeline page the follow filter thinned). With pages that take the server a second, a held j for 8 seconds now reaches post 240 instead of 216; with two seconds, 199 instead of 149.
+- A video opened with Space in the full-screen viewer starts from what was read ahead for the list instead of asking for its playlists and first segment again. With video requests that take 150 ms, the first frame came after 1.44 s and now after 0.33 s (median of 7, kitty, inline video on).
+
+## [0.17.1] - 2026-11-30
+
+### Fixed
+
+- A link to a page on the web that redirects to an address on your own network, such as a router's page, no longer gets a link card. bsky made the card from the page it ended on, so that page's title, description and picture were published with the post.
+- On a profile, pressing R while its next posts were loading no longer stops further posts from loading when the reload fails. The page already asked for was dropped, and scrolling down asked for nothing more until the profile was read again.
+
 ## [0.17.0] - 2026-11-30
 
 Open settings with `s` from content screens, including the timeline, search results, columns, threads and visitor views. Show the shortcut in global help and the footer, and remove Profile tab directions from all nine languages. Check shared navigation and text input with the four-client key contract and a local full-screen E2E scenario.

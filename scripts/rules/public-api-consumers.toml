@@ -332,6 +332,15 @@ items = [
 ]
 
 [[exception]]
+reason = "Clients loop over the Outcome values save_post_links returns and call line or json on them; the lexical check cannot infer that element type. Debug is derived for test assertions."
+items = [
+  "terminal_kit::media::linked::Outcome",
+  "terminal_kit::media::linked::Outcome::fmt",
+  "terminal_kit::media::linked::Outcome::json",
+  "terminal_kit::media::linked::Outcome::line",
+]
+
+[[exception]]
 reason = "Clients flatten these Args in clap derives; clap invokes their generated Args and FromArgMatches methods, and Debug formatting is derived by the enclosing client command types. LimitValue supplies the primitive count parser and help through the generic LimitArgs bound."
 items = [
   "terminal_kit::cli::DownloadArgs::augment_args",

@@ -1,12 +1,13 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 6 scenarios
+1 suite · 7 scenarios
 ## Contents
-- [msky download](#msky-download): 6 scenarios
+- [msky download](#msky-download): 7 scenarios
   - [download saves each file of a note under the note's name, and prints where](#scenario-download-saves-each-file-of-a-note-under-the-notes-name-and-prints-where)
   - [download writes over nothing, and --json says what each saved file is](#scenario-download-writes-over-nothing-and---json-says-what-each-saved-file-is)
   - [download saves the files of the note a renote or a quote carries](#scenario-download-saves-the-files-of-the-note-a-renote-or-a-quote-carries)
   - [a file not at a web address, too large, or missing is an error and leaves nothing](#scenario-a-file-not-at-a-web-address-too-large-or-missing-is-an-error-and-leaves-nothing)
+  - [a note with only a link is kept as a link, not a usage error](#scenario-a-note-with-only-a-link-is-kept-as-a-link-not-a-usage-error)
   - [a note without files, or not written as a note, is a usage error](#scenario-a-note-without-files-or-not-written-as-a-note-is-a-usage-error)
   - [download into an unwritable directory exits 3 without a partial file](#scenario-download-into-an-unwritable-directory-exits-3-without-a-partial-file)
 
@@ -112,6 +113,30 @@ _expected stderr:_
 ```text
 error: file:///etc/passwd is not an http(s) address; nothing was written
 ```
+
+### Scenario: a note with only a link is kept as a link, not a usage error
+#### Given
+- Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+msky download link1 -o out --info --json --host ${api.url}
+msky download link1 -o text --host ${api.url}
+```
+
+#### Then
+- after `msky download link1 -o out --info --json --host ${api.url}`:
+  - exit code is `0`
+  - stdout at `$.postId` equals `link1`; at `$.type` equals `link`; at `$.url` equals `${api.url}/v.mp4`; at `$.reason` equals `local`
+  - stderr is empty
+  - file `out/alice-link1.json` at `$.links` equals `[${api.url}/v.mp4]`
+- after `msky download link1 -o text --host ${api.url}`:
+  - exit code is `0`
+  - stdout is empty
+  - mock `api` received `/v.mp4` exactly 0 time(s)
 
 ### Scenario: a note without files, or not written as a note, is a usage error
 #### Given

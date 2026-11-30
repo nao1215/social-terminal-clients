@@ -33,4 +33,10 @@ $ cargo build --profile e2e --locked -p bluesky-terminal-client
 $ python3 bench/inline_video.py ../../target/e2e/bsky --delay-ms 150 --runs 5
 ```
 
-The one-second pause lets read-ahead finish; `--dwell-ms 0` also measures moving onto a video before its data is ready. The PTY answers graphics queries but does not measure a physical terminal's painting time. The script requires Unix PTYs.
+The one-second pause lets read-ahead finish; `--dwell-ms 0` also measures moving onto a video before its data is ready. `--viewer` selects the video the same way, waits again, and times Space to the full-screen viewer's first video frame. The PTY answers graphics queries but does not measure a physical terminal's painting time. The script requires Unix PTYs.
+
+`held_scroll.py` measures how far a held j gets through the timeline when each page takes the server a while. A local server answers pages of 50 posts after the given delay; once the first post is drawn, j is sent every 33 ms (about 30 posts a second) for the given seconds, and the highest post number on the screen is reported. Without stops at the end of a page, 8 seconds reach post 240. It reads the screen with a small emulator of its own (cursor moves and text), so it needs nothing but Python and Unix PTYs:
+
+```console
+$ python3 bench/held_scroll.py ../../target/e2e/bsky 1000 8 5
+```

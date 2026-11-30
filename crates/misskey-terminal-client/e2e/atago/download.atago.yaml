@@ -173,6 +173,47 @@ scenarios:
       - assert:
           dir: { path: out, exists: false }
 
+  # A link is saved when it is a picture or a video. The mock is on
+  # 127.0.0.1, which is the user's own network, so the link is kept and
+  # never asked for; saving is covered by terminal-kit's media::linked tests.
+  - name: a note with only a link is kept as a link, not a usage error
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/notes/show
+            json:
+              id: link1
+              user: { username: alice }
+              text: "動画 👨‍👩‍👧 ${api.url}/v.mp4 と ?[静か](${api.url}/quiet)"
+          - { method: GET, path: /v.mp4, body_file: testdata/clip.mp4, header: { Content-Type: video/mp4 } }
+    steps:
+      - run:
+          command: msky download link1 -o out --info --json --host ${api.url}
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            json:
+              - { path: "$.postId", equals: link1 }
+              - { path: "$.type", equals: link }
+              - { path: "$.url", equals: "${api.url}/v.mp4" }
+              - { path: "$.reason", equals: local }
+      - assert:
+          file:
+            path: out/alice-link1.json
+            json:
+              - { path: "$.links", equals: ["${api.url}/v.mp4"] }
+      - run:
+          command: msky download link1 -o text --host ${api.url}
+      - assert:
+          exit_code: 0
+          stdout:
+            empty: true
+      - assert:
+          mock: { name: api, path: /v.mp4, count: 0 }
+
   - name: a note without files, or not written as a note, is a usage error
     mock_servers:
       - name: api

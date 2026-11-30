@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
+The video player sends a kitty picture at the video's own size when it is smaller than its box and names the box's cells on the virtual placement (`c=` and `r=`, added as the frame is written), so kitty scales it.
+
+## [0.17.1] - 2026-11-30
+
+No changes.
+
 ## [0.17.0] - 2026-11-30
 
 Add `test_support::keys::common_keys_contract` and a small client adapter trait to check shared full-screen navigation, menu dismissal, quit and text input across logged-in and visitor states.

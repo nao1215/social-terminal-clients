@@ -1,6 +1,6 @@
 [package]
 name = "nostr-terminal-client"
-version = "0.17.0"
+version = "0.18.0"
 edition.workspace = true
 rust-version = "1.90"
 authors.workspace = true
@@ -40,7 +40,7 @@ jiff.workspace = true
 k256 = { version = "0.14", default-features = false, features = ["schnorr", "std"] }
 serde.workspace = true
 serde_json.workspace = true
-terminal-kit = { path = "../terminal-kit", version = "0.17.0", features = ["cli"] }
+terminal-kit = { path = "../terminal-kit", version = "0.18.0", features = ["cli"] }
 tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }
 url = "2"
 ureq.workspace = true
@@ -51,7 +51,7 @@ libc = "0.2"
 
 [dev-dependencies]
 ratatui-image.workspace = true
-terminal-kit = { path = "../terminal-kit", version = "0.17.0", features = ["test-support"] }
+terminal-kit = { path = "../terminal-kit", version = "0.18.0", features = ["test-support"] }
 proptest.workspace = true
 tempfile.workspace = true
 

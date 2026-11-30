@@ -238,7 +238,9 @@ pub(crate) enum Command {
     /// STATUS is its ID or its address. The files of the post it boosts are
     /// saved for a boost, each named after the post it is attached to, its
     /// author, place there and type (alice-109-1.png); a name already taken gets a
-    /// number, so nothing is overwritten. Each saved file is printed.
+    /// number, so nothing is overwritten. Each saved file is printed. A link
+    /// to a picture or a video is saved as alice-109-link1.png and the card's
+    /// picture as alice-109-card.png; other links are listed in --json and --info.
     Download {
         status: String,
         #[command(flatten)]
@@ -1089,6 +1091,12 @@ fn print_statuses(ctx: &Ctx, out: &mut dyn Write, origin: &str, statuses: &[Stat
 
 /// Save every file `s` carries (that of the status it boosts, for a boost)
 /// in `dir`, printing each as it is written.
+/// Whether a filter hides `s` and `--show-filtered` was not given: nothing
+/// of it is saved.
+fn filtered_out(ctx: &Ctx, s: &Status) -> bool {
+    !ctx.show_filtered && (s.hidden() || s.filter_warning().is_some())
+}
+
 fn save_files(
     ctx: &Ctx,
     out: &mut dyn Write,
@@ -1097,7 +1105,7 @@ fn save_files(
     dir: &std::path::Path,
     info: bool,
 ) -> Result<()> {
-    if !ctx.show_filtered && (s.hidden() || s.filter_warning().is_some()) {
+    if filtered_out(ctx, s) {
         return Ok(());
     }
     for (owner, i, m) in s.attached() {
@@ -1126,7 +1134,8 @@ fn save_files(
     if info {
         let owner = s.shown();
         let value = json!({"uri": owner.uri, "url": owner.url, "author": owner.account.acct,
-            "createdAt": owner.created_at, "text": crate::html::to_text(&owner.content)});
+            "createdAt": owner.created_at, "text": crate::html::to_text(&owner.content),
+            "links": crate::html::links(&owner.content)});
         let name = format!(
             "{}.json",
             terminal_kit::download::post_stem(&owner.account.acct, &owner.id)
@@ -1269,13 +1278,32 @@ fn download_status(
     let (origin, id) = parse_status(typed)?;
     let client = ctx.client(origin.as_deref())?;
     let s = client.status(&id)?;
-    if s.attached().is_empty() {
+    let shown = s.shown();
+    let links = crate::html::links(&shown.content);
+    let card = shown.card.as_ref().and_then(|c| c.image.as_deref());
+    if s.attached().is_empty() && links.is_empty() && card.is_none() {
         return Err(Error::usage(format!(
             "{} has no files",
-            format::status_url(client.origin(), s.shown())
+            format::status_url(client.origin(), shown)
         )));
     }
-    save_files(ctx, out, &api::agent(), &s, dir, info)
+    save_files(ctx, out, &api::agent(), &s, dir, info)?;
+    if filtered_out(ctx, &s) {
+        return Ok(());
+    }
+    let stem = terminal_kit::download::post_stem(&shown.account.acct, &shown.id);
+    for linked in terminal_kit::media::linked::save_post_links(
+        dir,
+        &stem,
+        card,
+        &links,
+        download::MAX_DOWNLOAD_BYTES,
+    ) {
+        if let Some(line) = linked.line(&shown.id, ctx.json) {
+            text(out, &line)?;
+        }
+    }
+    Ok(())
 }
 
 fn timeline(

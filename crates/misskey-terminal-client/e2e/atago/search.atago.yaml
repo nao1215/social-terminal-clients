@@ -1,7 +1,7 @@
 # msky search: notes/search, a page at a time like author. A server that
 # turns the command away for being asked too often (429,
-# RATE_LIMIT_EXCEEDED) is waited for as its Retry-After says and asked
-# again, three times at most.
+# RATE_LIMIT_EXCEEDED) is waited for as its Retry-After says, at least 1,
+# 2 and 4 s, and asked again, three times at most.
 version: "1"
 
 suite:
@@ -57,6 +57,9 @@ scenarios:
               - { path: "$.likeCount", equals: 1 }
               - { path: "$.files", length: 0 }
 
+  # The wait is what Retry-After asks, but never less than 1, 2, 4 s:
+  # misskey.io answers a burst with Retry-After: 0, and trying again at
+  # once only spends the tries.
   - name: a search still turned away after three waits fails with the server's words
     mock_servers:
       - name: api
@@ -64,45 +67,26 @@ scenarios:
           - method: POST
             path: /api/notes/search
             status: 429
-            header: { Retry-After: "0" }
+            header: { Retry-After: "2" }
             json: { error: { message: "Rate limit exceeded. Please try again later.", code: RATE_LIMIT_EXCEEDED, id: d5826d14-3982-4d2e-8011-b9e9f02499ef } }
     steps:
       - run:
-          command: msky search rust --host ${api.url}
+          command: msky search "ユリア・ノヴァ 👨‍👩‍👧" --host ${api.url}
       - assert:
           exit_code: 4
+          duration:
+            gte: 8s
           stdout:
             empty: true
           stderr:
             equals: |
-              127.0.0.1:${api.port} asks to wait; trying again in 0 s
-              127.0.0.1:${api.port} asks to wait; trying again in 0 s
-              127.0.0.1:${api.port} asks to wait; trying again in 0 s
+              127.0.0.1:${api.port} asks to wait; trying again in 2 s
+              127.0.0.1:${api.port} asks to wait; trying again in 2 s
+              127.0.0.1:${api.port} asks to wait; trying again in 4 s
               error: notes/search failed: RATE_LIMIT_EXCEEDED: Rate limit exceeded. Please try again later.
               hint: 127.0.0.1:${api.port} limits how often it is asked; wait a while and try again
       - assert:
           mock: { name: api, path: /api/notes/search, count: 4 }
-
-  # The wait is what Retry-After says: one second here, three times.
-  - name: the wait before trying again is the one the server asks for
-    mock_servers:
-      - name: api
-        routes:
-          - method: POST
-            path: /api/notes/search
-            status: 429
-            header: { Retry-After: "1" }
-            json: { error: { code: RATE_LIMIT_EXCEEDED } }
-    steps:
-      - run:
-          command: msky search rust --host ${api.url}
-      - assert:
-          exit_code: 4
-          duration:
-            gte: 3s
-          stderr:
-            contains: "trying again in 1 s"
-            count: 3
 
   - name: a server that disables search says so, and an empty query asks nothing
     mock_servers:

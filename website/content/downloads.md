@@ -19,6 +19,12 @@ The default Bluesky download limit is 200 MB per file (1 MB = 1,048,576 bytes), 
 
 `download` saves a post's pictures and video where `d` does in the full-screen client. For nstr this is the platform `Downloads/nstr` folder (usually `~/Downloads/nstr`); `download -o DIR` chooses another folder, and full-screen confirmations show the saved filenames and folder.
 
+## Links
+
+The `download` command also saves what a post links to when the address is the file itself, served as `image/*` or `video/*`: `<author>-<post id>-link<n>.<ext>`, counting the post's web links from 1, under the same size limit. Bluesky and Mastodon also save the picture of the link card as `<author>-<post id>-card.<ext>`; Misskey notes and Nostr events carry no card. A web page, a video site such as YouTube, a file over the limit, or a link that cannot be read is kept as a link: `--json` prints `{"postId", "type": "link", "url", "reason"}` with the reason `page`, `local`, `too-large` or `failed`, and text output prints nothing for it.
+
+A link is never asked for when it, or a redirect on the way, names a loopback, private, link-local or carrier-grade NAT address, or a name that resolves to one: a post someone else wrote cannot make your computer reach your own network. Only the headers of a page are read. The full-screen `d` key saves attachments only.
+
 ## Post metadata
 
-`bsky download`, `msky download`, `mstdn download` and `nstr download` accept `--info` to save `<author>-<post id>.json` with the URI/URL, author, creation time and text. `bsky author` and `mstdn author` also accept `--info` when saving attachments.
+`bsky download`, `msky download`, `mstdn download` and `nstr download` accept `--info` to save `<author>-<post id>.json` with the URI/URL, author, creation time, text and the post's web links (`links`). `bsky author` and `mstdn author` also accept `--info` when saving attachments.

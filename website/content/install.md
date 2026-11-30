@@ -32,24 +32,24 @@ cargo binstall bluesky-terminal-client misskey-terminal-client mastodon-terminal
 
 ## Release archives
 
-The [releases page](https://github.com/nao1215/social-terminal-clients/releases) has archives for Linux, macOS and Windows, named like `mstdn-v0.17.0-x86_64-unknown-linux-gnu.tar.gz`, and `mstdn-v0.17.0-THIRD_PARTY_LICENSES.html` with the license texts of the crates in each binary.
+The [releases page](https://github.com/nao1215/social-terminal-clients/releases) has archives for Linux, macOS and Windows, named like `mstdn-v0.18.0-x86_64-unknown-linux-gnu.tar.gz`, and `mstdn-v0.18.0-THIRD_PARTY_LICENSES.html` with the license texts of the crates in each binary.
 
 ## Verifying a release
 
-Run these in the directory with the downloaded files, here for v0.17.0 and the mstdn Linux archive:
+Run these in the directory with the downloaded files, here for v0.18.0 and the mstdn Linux archive:
 
 ```sh
 sha256sum --ignore-missing --check checksums.txt
 ```
 
 ```sh
-cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-identity "https://github.com/nao1215/social-terminal-clients/.github/workflows/release.yml@refs/tags/v0.17.0" --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
+cosign verify-blob --bundle checksums.txt.sigstore.json --certificate-identity "https://github.com/nao1215/social-terminal-clients/.github/workflows/release.yml@refs/tags/v0.18.0" --certificate-oidc-issuer https://token.actions.githubusercontent.com checksums.txt
 ```
 
 ```sh
-slsa-verifier verify-artifact mstdn-v0.17.0-x86_64-unknown-linux-gnu.tar.gz --provenance-path v0.17.0.intoto.jsonl --source-uri github.com/nao1215/social-terminal-clients --source-tag v0.17.0
+slsa-verifier verify-artifact mstdn-v0.18.0-x86_64-unknown-linux-gnu.tar.gz --provenance-path v0.18.0.intoto.jsonl --source-uri github.com/nao1215/social-terminal-clients --source-tag v0.18.0
 ```
 
 ```sh
-gh attestation verify mstdn-v0.17.0-x86_64-unknown-linux-gnu.tar.gz --repo nao1215/social-terminal-clients
+gh attestation verify mstdn-v0.18.0-x86_64-unknown-linux-gnu.tar.gz --repo nao1215/social-terminal-clients
 ```

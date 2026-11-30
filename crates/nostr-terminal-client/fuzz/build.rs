@@ -92,7 +92,7 @@ fn main() {
         ),
         (
             "media",
-            &["files", "valid_url", "inferred_type", "is_video"][..],
+            &["files", "content_urls", "valid_url", "inferred_type", "is_video"][..],
             "use super::event::Event; use serde_json::{Value, json};",
         ),
     ] {

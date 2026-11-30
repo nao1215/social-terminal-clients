@@ -90,7 +90,10 @@ pub(crate) enum Command {
     /// identical files are reused and different content gets a number.
     /// Transient HLS failures retry up to three times, then lower variants
     /// are tried. Each path is printed; lower-quality notices go to stderr
-    /// and JSON includes the saved variant. The default limit is 200 MB.
+    /// and JSON includes the saved variant. The default limit is 200 MB. A
+    /// link to a picture or a video is saved as author-post-link1.ext and the
+    /// card's picture as author-post-card.ext; other links are listed in
+    /// --json and --info.
     Download {
         #[arg(required = true, num_args = 1..)]
         posts: Vec<String>,
@@ -421,8 +424,28 @@ impl Ctx<'_> {
                 .with_hint("run `bsky login`, or `bsky` to log in in the client")
         })?;
         let store = self.accounts.store_for(&session.did);
-        Ok(Client::new(session, Some(store)))
+        Ok(Client::new(session, Some(store)).on_unsaved(std::sync::Arc::new(warn_unsaved)))
     }
+}
+
+/// Say on stderr that refreshed tokens could not be saved: the command goes
+/// on with them, and the next one will ask to log in again.
+fn warn_unsaved(e: &Error) {
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a warning on stderr; the command goes on whether it showed or not"
+    )]
+    let _: io::Result<()> = writeln!(
+        io::stderr(),
+        "{}",
+        terminal_kit::text::drawable(&format!(
+            "warning: {}\nhint: {}",
+            e.message(),
+            crate::i18n::t(
+                "the new login works for this command only; the next command will ask you to log in again"
+            )
+        ))
+    );
 }
 
 /// Run `cmd`, writing to stdout.
@@ -1014,13 +1037,26 @@ fn download(
                 e
             }
         })?;
-        if p.embed.as_ref().is_none_or(|e| e.media().is_empty()) {
+        let links = p.links();
+        let card = p.link().and_then(|c| c.thumb.as_deref());
+        if p.embed.as_ref().is_none_or(|e| e.media().is_empty()) && links.is_empty() {
             return Err(
                 Error::new(Kind::Usage, format!("{} has no pictures or video", p.uri))
                     .with_hint("bsky download --help"),
             );
         }
         save_media(ctx, out, &p, &dir, max_size)?;
+        for linked in terminal_kit::media::linked::save_post_links(
+            &dir,
+            &crate::download::stem(&p),
+            card,
+            &links,
+            max_size * crate::download::MB,
+        ) {
+            if let Some(line) = linked.line(&p.uri, ctx.json) {
+                text(out, &line)?;
+            }
+        }
         if info {
             crate::download::save_info(&p, &dir)?;
         }

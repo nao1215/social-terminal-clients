@@ -2662,7 +2662,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-kit"
-version = "0.17.0"
+version = "0.18.0"
 dependencies = [
  "crossterm",
  "dirs",
@@ -2670,6 +2670,7 @@ dependencies = [
  "image",
  "jiff",
  "libc",
+ "memchr",
  "openh264",
  "ratatui",
  "ratatui-image",

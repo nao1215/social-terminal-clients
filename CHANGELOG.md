@@ -4,6 +4,98 @@ Each release includes all four clients and terminal-kit at the same version. A c
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-01
+
+| Client | Crate | Version |
+|---|---|---|
+| bsky | bluesky-terminal-client | 0.18.0 |
+| msky | misskey-terminal-client | 0.18.0 |
+| mstdn | mastodon-terminal-client | 0.18.0 |
+| nstr | nostr-terminal-client | 0.18.0 |
+| Shared library | terminal-kit | 0.18.0 |
+
+### bsky
+
+- `bsky download` also saves the picture or video a post links to, and the picture of its link card; other links are listed with `--json` and in the `--info` file. A link to your own network is never asked for.
+- On kitty, a video sends about a fifth of the data in a large terminal and keeps 15 pictures a second.
+- A video opened with Space in the viewer starts from what was read ahead: 0.33 s to the first picture instead of 1.44 s in a measurement.
+- Holding j through a list no longer stops at the end of each page while the next one loads.
+- Without logging in, pages, searches and profiles reuse their connections instead of opening a new one each time.
+- A command whose refreshed login cannot be saved goes on with a warning instead of failing.
+
+See the [bsky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.18.0/crates/bluesky-terminal-client/CHANGELOG.md) for details.
+
+### msky
+
+- `msky download` also saves the picture or video a note links to; other links are listed with `--json` and in the `--info` file.
+- On kitty, a video sends about a fifth of the data in a large terminal.
+- A server that answers a burst with `Retry-After: 0` is waited for 1, 2 and 4 seconds instead of asked again at once.
+
+See the [msky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.18.0/crates/misskey-terminal-client/CHANGELOG.md) for details.
+
+### mstdn
+
+- `mstdn download` also saves the picture or video a post links to, and the picture of its preview card; other links are listed with `--json` and in the `--info` file.
+- On kitty, a video sends about a fifth of the data in a large terminal.
+- A server that answers a burst with `Retry-After: 0` is waited for 1, 2 and 4 seconds instead of asked again at once.
+
+See the [mstdn changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.18.0/crates/mastodon-terminal-client/CHANGELOG.md) for details.
+
+### nstr
+
+- `nstr search TEXT` works without an account: text search goes to `wss://search.nos.today`.
+- `nstr download` also saves the picture or video a note links to; other links are listed with `--json` and in the `--info` file.
+- On kitty, a video sends about a fifth of the data in a large terminal.
+
+See the [nstr changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.18.0/crates/nostr-terminal-client/CHANGELOG.md) for details.
+
+### terminal-kit
+
+- The video player sends a kitty picture at the video's own size and lets kitty scale it to its box.
+
+See the [terminal-kit changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.18.0/crates/terminal-kit/CHANGELOG.md) for details.
+
+## [0.17.1] - 2026-11-30
+
+| Client | Crate | Version |
+|---|---|---|
+| bsky | bluesky-terminal-client | 0.17.1 |
+| msky | misskey-terminal-client | 0.17.1 |
+| mstdn | mastodon-terminal-client | 0.17.1 |
+| nstr | nostr-terminal-client | 0.17.1 |
+| Shared library | terminal-kit | 0.17.1 |
+
+### bsky
+
+- A link to a web page that redirects to an address on your own network no longer gets a link card, so that page's title, description and picture are not published with the post.
+- On a profile, a failed reload with R no longer stops further posts from loading.
+
+See the [bsky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/bluesky-terminal-client/CHANGELOG.md) for details.
+
+### msky
+
+No changes.
+
+See the [msky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/misskey-terminal-client/CHANGELOG.md) for details.
+
+### mstdn
+
+- The full-screen client no longer crashes when a thread loaded ahead of time or a direct message holds a post that a filter hides.
+
+See the [mstdn changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/mastodon-terminal-client/CHANGELOG.md) for details.
+
+### nstr
+
+No changes.
+
+See the [nstr changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/nostr-terminal-client/CHANGELOG.md) for details.
+
+### terminal-kit
+
+No changes.
+
+See the [terminal-kit changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.17.1/crates/terminal-kit/CHANGELOG.md) for details.
+
 ## [0.17.0] - 2026-11-30
 
 | Client | Crate | Version |
