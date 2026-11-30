@@ -6,6 +6,23 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "返信の最大数（1以上）。祖先と指定した投稿は数えません。",
     ),
     (
+        "original is not a supported picture",
+        "原本は対応する画像形式ではありません",
+    ),
+    ("no original blob reference", "原本の参照がありません"),
+    (
+        "original server lookup failed",
+        "原本サーバーの検索に失敗しました",
+    ),
+    ("original blob request failed", "原本の取得に失敗しました"),
+    (
+        "original exceeds the size limit",
+        "原本がサイズ制限を超えています",
+    ),
+    ("original CID mismatch", "原本の CID が一致しません"),
+    ("saved CDN copy: {}", "CDN 版を保存しました: {}"),
+    ("saved HLS copy: {}", "HLS 版を保存しました: {}"),
+    (
         "Read one public post by its at:// URI or bsky.app URL; no login required.",
         "at:// URI または bsky.app URL で公開投稿を1件読みます。ログインは不要です。",
     ),

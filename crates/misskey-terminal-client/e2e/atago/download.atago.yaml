@@ -36,9 +36,9 @@ scenarios:
           stderr:
             empty: true
           stdout:
-            matches: '^[^\n]*alice-9abc-1\.png\n[^\n]*alice-9abc-2\.mp4\n[^\n]*alice-9abc-3\.bin\n$'
+            matches: '^[^\n]*alice-9abc-1\.png\n[^\n]*alice-9abc-2\.mp4\n[^\n]*alice-9abc-3\.png\n$'
       - assert:
-          dir: { path: 写真👨‍👩‍👧, count: 3, contains: [alice-9abc-1.png, alice-9abc-2.mp4, alice-9abc-3.bin] }
+          dir: { path: 写真👨‍👩‍👧, count: 3, contains: [alice-9abc-1.png, alice-9abc-2.mp4, alice-9abc-3.png] }
       - assert:
           file: { path: 写真👨‍👩‍👧/alice-9abc-1.png, equals_file: expected/photo.png }
       - assert:

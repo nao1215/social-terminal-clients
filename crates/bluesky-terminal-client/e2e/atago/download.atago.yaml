@@ -76,6 +76,8 @@ scenarios:
             BSKY_PLC_DIRECTORY: ${plc.url}
       - assert:
           exit_code: 0
+          stderr:
+            equals: ''
           stdout:
             contains: '"existing":true'
       - assert:
@@ -159,6 +161,8 @@ scenarios:
           env: *env
       - assert:
           exit_code: 0
+          stderr:
+            contains: saved CDN copy
           stdout:
             json:
               - path: $.path
@@ -174,6 +178,14 @@ scenarios:
             name: pds
             path: /xrpc/com.atproto.sync.getBlob
             count: 1
+
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out
+          env: *env
+      - assert:
+          exit_code: 0
+          stderr:
+            contains: saved CDN copy
 
   - name: video is saved from the original blob without HLS
     mock_servers:
@@ -233,6 +245,8 @@ scenarios:
           env: *env
       - assert:
           exit_code: 0
+          stderr:
+            equals: ''
           stdout:
             json:
               - path: $.path
@@ -288,6 +302,8 @@ scenarios:
           env: *env
       - assert:
           exit_code: 0
+          stderr:
+            contains: saved HLS copy
           stdout:
             json:
               - path: $.path
@@ -313,6 +329,14 @@ scenarios:
             name: api
             path: /low.m3u8
             count: 0
+
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out
+          env: *env
+      - assert:
+          exit_code: 0
+          stderr:
+            contains: saved HLS copy
 
   - name: list actions save every attachment with pictures disabled and no info file
     mock_servers:
@@ -1159,6 +1183,119 @@ scenarios:
           graphics: kitty
       - assert:
           exit_code: 0
+      - fixture:
+          file: expected
+          from: testdata/hls/v/seg0.ts
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals_file: expected
+
+  - name: HLS full-screen d reports the top copy when the original is missing
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - method: GET
+            path: /xrpc/app.bsky.feed.getTimeline
+            json:
+              feed:
+                - post:
+                    uri: at://did:plc:alice/app.bsky.feed.post/p1
+                    cid: post-cid
+                    author:
+                      did: did:plc:alice
+                      handle: alice.test
+                      viewer:
+                        following: at://did:plc:me/app.bsky.graph.follow/alice
+                    record:
+                      text: Original photo
+                      createdAt: '2026-11-30T00:00:00Z'
+                      embed:
+                        $type: app.bsky.embed.video
+                        video:
+                          ref:
+                            $link: bafkreid3siyyw4zwswfftfojttfxoidz532nlgbthgdyvb4atk5dzwpvs4
+                          mimeType: video/mp4
+                    embed:
+                      $type: app.bsky.embed.video#view
+                      playlist: ${api.url}/master.m3u8
+          - *master_with_resolutions
+          - *high_three_segments
+          - method: GET
+            path: /first.ts
+            body: FIRST
+          - method: GET
+            path: /middle.ts
+            body: MIDDLE
+          - method: GET
+            path: /last.ts
+            body: LAST
+    steps:
+      - *session
+      - fixture:
+          file: cfg/settings.json
+          content: '{"pictures":"off"}'
+      - pty:
+          command: bsky
+          rows: 30
+          cols: 130
+          env: *tui_env
+          timeout: 20s
+          session:
+            - expect_screen:
+                contains: Original photo
+            - send: d
+            - expect_screen:
+                contains:
+                  - 'saved '
+                  - saved HLS copy
+            - send: q
+      - assert:
+          exit_code: 0
+      - assert:
+          file:
+            path: out/alice.test-p1-1.ts
+            equals: FIRSTMIDDLELAST
+
+      - assert:
+          mock:
+            name: api
+            path: /low.m3u8
+            count: 0
+
+  - name: direct HLS playlist reports a copy without a quality change
+    mock_servers:
+      - *plc
+      - *pds_missing
+      - name: api
+        routes:
+          - *get_video_post
+          - method: GET
+            path: /master.m3u8
+            body: |
+              #EXTM3U
+              #EXTINF:1,
+              segment.ts
+              #EXT-X-ENDLIST
+          - method: GET
+            path: /segment.ts
+            body_file: testdata/hls/v/seg0.ts
+    steps:
+      - *session
+      - run:
+          command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              path: $.variant
+              equals: null
+          stderr:
+            contains: saved HLS copy
+            not_contains: saved lower HLS variant
       - fixture:
           file: expected
           from: testdata/hls/v/seg0.ts

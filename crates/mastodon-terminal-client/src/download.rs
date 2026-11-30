@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use terminal_kit::download::{CopyError, FileError, SavedFile, copy_within, save_file};
+use terminal_kit::download::{CopyError, FileError, SavedFile, save_download};
 
 use crate::api::types::Media;
 use crate::error::{Error, Result};
@@ -37,73 +37,6 @@ pub(crate) fn download_dir(output: Option<PathBuf>) -> Result<PathBuf> {
         })
 }
 
-/// The extensions each MIME type is saved with, the usual one first.
-/// Mastodon says only what kind a file is (`image`, `video`...), so the
-/// type the file is served as decides, else the extension of its address
-/// when it is one of its kind's; a file of a type not listed is saved as
-/// `.bin`: a picture served as `cat.exe` must not be saved as a program.
-const EXTENSIONS: &[(&str, &[&str])] = &[
-    ("image/jpeg", &["jpg", "jpeg"]),
-    ("image/png", &["png"]),
-    ("image/apng", &["png", "apng"]),
-    ("image/gif", &["gif"]),
-    ("image/webp", &["webp"]),
-    ("image/avif", &["avif"]),
-    ("image/bmp", &["bmp"]),
-    ("image/heic", &["heic"]),
-    ("image/jxl", &["jxl"]),
-    ("video/mp4", &["mp4", "m4v"]),
-    ("video/webm", &["webm"]),
-    ("video/quicktime", &["mov"]),
-    ("audio/mpeg", &["mp3"]),
-    ("audio/ogg", &["ogg", "oga", "opus"]),
-    ("audio/opus", &["opus"]),
-    ("audio/wav", &["wav"]),
-    ("audio/x-wav", &["wav"]),
-    ("audio/flac", &["flac"]),
-    ("audio/mp4", &["m4a"]),
-    ("audio/aac", &["aac"]),
-];
-
-/// The MIME types whose files are of Mastodon's `kind`.
-fn of_kind(kind: &str, mime: &str) -> bool {
-    match kind {
-        "image" => mime.starts_with("image/"),
-        "video" | "gifv" => mime.starts_with("video/"),
-        "audio" => mime.starts_with("audio/"),
-        _ => false,
-    }
-}
-
-/// The extension a file of `kind` at `url`, served as `served`, is saved
-/// with.
-fn extension(kind: &str, url: &str, served: Option<&str>) -> &'static str {
-    if let Some(mime) = served {
-        let mime = mime
-            .split(';')
-            .next()
-            .unwrap_or("")
-            .trim()
-            .to_ascii_lowercase();
-        if let Some((_, exts)) = EXTENSIONS.iter().find(|(m, _)| *m == mime) {
-            return exts.first().copied().unwrap_or("bin");
-        }
-    }
-    let path = url.split(['?', '#']).next().unwrap_or(url);
-    let last = path.rsplit('/').next().unwrap_or("");
-    let given = last
-        .rsplit_once('.')
-        .map(|(_, e)| e.to_ascii_lowercase())
-        .unwrap_or_default();
-    EXTENSIONS
-        .iter()
-        .filter(|(m, _)| of_kind(kind, m))
-        .flat_map(|(_, exts)| exts.iter())
-        .find(|e| **e == given)
-        .copied()
-        .unwrap_or("bin")
-}
-
 /// `<author>-<status id>-<n>`, using the shared portable naming rule.
 pub(crate) fn file_stem(author: &str, status_id: &str, n: usize) -> String {
     format!(
@@ -114,11 +47,14 @@ pub(crate) fn file_stem(author: &str, status_id: &str, n: usize) -> String {
 
 /// MIME derived from the API attachment kind and original URL extension.
 pub(crate) fn mime(media: &Media) -> Option<&'static str> {
-    let ext = extension(&media.kind, media.source()?, None);
-    EXTENSIONS
-        .iter()
-        .find(|(m, exts)| of_kind(&media.kind, m) && exts.contains(&ext))
-        .map(|(m, _)| *m)
+    let path = media.source()?.split(['?', '#']).next()?;
+    let (_, ext) = path.rsplit('/').next()?.rsplit_once('.')?;
+    terminal_kit::download::download_mime(ext).filter(|mime| match media.kind.as_str() {
+        "image" => mime.starts_with("image/"),
+        "video" | "gifv" => mime.starts_with("video/"),
+        "audio" => mime.starts_with("audio/"),
+        _ => false,
+    })
 }
 
 /// Whether `url` is an http(s) address with something after the scheme.
@@ -182,10 +118,7 @@ pub(crate) fn save(
     if declared.is_some_and(|n| n > MAX_DOWNLOAD_BYTES) {
         return Err(too_big());
     }
-    let name = format!(
-        "{stem}.{}",
-        extension(&media.kind, url, header("content-type").as_deref())
-    );
+    let served = header("content-type");
     std::fs::create_dir_all(dir)
         .map_err(|e| Error::io(format!("cannot create {}: {e}", dir.display())))?;
     // One byte past the limit is read, so a body that goes over it is told
@@ -195,10 +128,15 @@ pub(crate) fn save(
         .with_config()
         .limit(MAX_DOWNLOAD_BYTES + 1)
         .reader();
-    save_file(dir, &name, |f| {
-        copy_within(&mut body, f, MAX_DOWNLOAD_BYTES)
-    })
-    .map_err(|e| download_error(e, dir, &name, url))
+    save_download(
+        dir,
+        stem,
+        &mut body,
+        MAX_DOWNLOAD_BYTES,
+        served.as_deref(),
+        None,
+    )
+    .map_err(|e| download_error(e, dir, stem, url))
 }
 
 /// Preserve this client's diagnostics and exit classes for shared file failures.
@@ -239,6 +177,22 @@ fn download_error(error: FileError, dir: &Path, name: &str, url: &str) -> Error 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn download_format_contract() {
+        terminal_kit::test_support::download::format_contract(|url, dir| {
+            let media = Media {
+                kind: "image".into(),
+                url: Some(url.into()),
+                ..Default::default()
+            };
+            assert_eq!(mime(&media), Some("image/jpeg"));
+            save(&crate::api::agent(), &media, dir, "alice-post-1")
+                .unwrap()
+                .path
+        })
+        .unwrap();
+    }
+
     use rstest::rstest;
 
     #[test]
@@ -255,36 +209,20 @@ mod tests {
         assert_eq!(mime(&media), Some("image/png"));
     }
 
-    #[rstest]
-    #[case::served_type_wins("image", "https://c.test/a.exe", Some("image/png"), "png")]
-    #[case::served_with_parameters(
-        "video",
-        "https://c.test/a",
-        Some("video/webm; codecs=vp9"),
-        "webm"
-    )]
-    #[case::address_of_its_kind("image", "https://c.test/original/a.JPEG?x=1", None, "jpeg")]
-    #[case::gifv_is_a_video(
-        "gifv",
-        "https://c.test/a.mp4",
-        Some("application/octet-stream"),
-        "mp4"
-    )]
-    #[case::address_not_of_its_kind("image", "https://c.test/a.mp4", None, "bin")]
-    #[case::program(
-        "unknown",
-        "https://c.test/tool.exe",
-        Some("application/x-msdownload"),
-        "bin"
-    )]
-    #[case::no_extension("audio", "https://c.test/sound", None, "bin")]
-    fn a_file_is_named_after_its_type(
-        #[case] kind: &str,
-        #[case] url: &str,
-        #[case] served: Option<&str>,
-        #[case] want: &str,
-    ) {
-        assert_eq!(extension(kind, url, served), want);
+    #[test]
+    fn download_does_not_trust_a_url_extension() {
+        let server = terminal_kit::test_support::http::serve_http(|_, _| {
+            Some(terminal_kit::test_support::http::reply(200, "unknown"))
+        })
+        .unwrap();
+        let media = Media {
+            kind: "image".into(),
+            url: Some(format!("{}/fake.png", server.url())),
+            ..Default::default()
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let saved = save(&crate::api::agent(), &media, dir.path(), "alice-1").unwrap();
+        assert_eq!(saved.path.extension().unwrap(), "bin");
     }
 
     #[rstest]

@@ -846,7 +846,7 @@ impl State {
                     .iter()
                     .enumerate()
                     .filter(|(i, _)| index.is_none_or(|n| n == *i))
-                    .try_fold((PathBuf::new(), None), |_, (i, m)| {
+                    .try_fold((PathBuf::new(), None), |(_, previous), (i, m)| {
                         crate::download::save(
                             &post,
                             m,
@@ -855,7 +855,7 @@ impl State {
                             crate::download::DEFAULT_MAX_SIZE_MB,
                         )
                         .map(|saved| {
-                            let notice = saved.fallback_notice();
+                            let notice = saved.append_notice(previous);
                             (saved.path, notice)
                         })
                     });

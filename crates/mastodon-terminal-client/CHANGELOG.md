@@ -10,6 +10,8 @@ Add `thread -n/--limit` to bound replies while retaining ancestors and the reque
 
 Check shared full-screen menu keys, return paths, quit and text input against the terminal-kit contract in logged-in and visitor views.
 
+Choose download extensions from the response bytes before HTTP MIME through the shared detector. Use `.bin` when neither identifies an allowed format instead of trusting the URL extension.
+
 Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged. Prefill the full-screen login Server address with `--host` or `MSTDN_HOST`, allowing edits before Enter. Correct the Saving files README to document `<author>-<post id>-<n>.<ext>`.
 
 Preserve keys typed during startup graphics detection on Unix, and stop waiting after the terminal status reply or a fixed two-second deadline.

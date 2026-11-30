@@ -76,6 +76,34 @@ pub fn save_file(
     save_file_with_sync(dir, name, write, |temp| temp.as_file().sync_all())
 }
 
+/// Name a streamed download from at most 512 prefix bytes and save it atomically.
+/// `stem` is a safe filename without its extension. MIME fallback and collision
+/// handling follow [`detect_download_format`] and [`save_file`]. The byte limit
+/// includes the prefix, which is written once along with the remaining stream.
+pub fn save_download(
+    dir: &Path,
+    stem: &str,
+    source: &mut dyn Read,
+    limit: u64,
+    served_mime: Option<&str>,
+    declared_mime: Option<&str>,
+) -> Result<SavedFile, FileError> {
+    let mut prefix = Vec::new();
+    source
+        .take(512)
+        .read_to_end(&mut prefix)
+        .map_err(|error| FileError::Failed {
+            path: dir.join(stem),
+            cause: CopyError::Read(error),
+            cleanup: None,
+        })?;
+    let ext = detect_download_format(&prefix, served_mime, declared_mime);
+    let mut body = prefix.as_slice().chain(source);
+    save_file(dir, &format!("{stem}.{ext}"), |file| {
+        copy_within(&mut body, file, limit)
+    })
+}
+
 // Sync is injectable so failure handling needs neither a full disk nor OS mocks.
 fn save_file_with_sync(
     dir: &Path,
@@ -214,5 +242,154 @@ pub fn post_stem(author: &str, id: &str) -> String {
     }
 }
 
+const DOWNLOAD_MIMES: &[(&str, &[&str])] = &[
+    ("image/jpeg", &["jpg", "jpeg"]),
+    ("image/png", &["png"]),
+    ("image/apng", &["png", "apng"]),
+    ("image/gif", &["gif"]),
+    ("image/webp", &["webp"]),
+    ("image/avif", &["avif"]),
+    ("image/bmp", &["bmp"]),
+    ("image/heic", &["heic"]),
+    ("image/jxl", &["jxl"]),
+    ("image/svg+xml", &["svg"]),
+    ("video/mp2t", &["ts"]),
+    ("video/x-msvideo", &["avi"]),
+    ("video/mp4", &["mp4", "m4v"]),
+    ("video/webm", &["webm"]),
+    ("video/quicktime", &["mov"]),
+    ("video/x-matroska", &["mkv"]),
+    ("audio/mpeg", &["mp3"]),
+    ("audio/ogg", &["ogg", "oga", "opus"]),
+    ("audio/opus", &["opus"]),
+    ("audio/wav", &["wav"]),
+    ("audio/x-wav", &["wav"]),
+    ("audio/flac", &["flac"]),
+    ("audio/x-flac", &["flac"]),
+    ("audio/mp4", &["m4a"]),
+    ("audio/aac", &["aac"]),
+    ("audio/webm", &["weba", "webm"]),
+    ("application/pdf", &["pdf"]),
+    ("application/zip", &["zip"]),
+    ("text/plain", &["txt"]),
+];
+
+/// Choose a safe extension from bytes, then served and declared MIME, else bin.
+pub fn detect_download_format(
+    prefix: &[u8],
+    served: Option<&str>,
+    declared: Option<&str>,
+) -> &'static str {
+    use crate::media::metadata::{Format, format};
+    // Image detection distinguishes AVIF from other ISO media containers.
+    if let Ok(image) = image::guess_format(prefix) {
+        return if image == image::ImageFormat::Pnm {
+            "pnm"
+        } else {
+            image.extensions_str()[0]
+        };
+    }
+    if let Some(format) = format(prefix) {
+        return match format {
+            Format::Jpeg => "jpg",
+            Format::Png => "png",
+            Format::Gif => "gif",
+            Format::WebP => "webp",
+            Format::Mp4 => "mp4",
+            Format::WebM => "webm",
+        };
+    }
+    [served, declared]
+        .into_iter()
+        .flatten()
+        .find_map(|mime| {
+            let mime = mime
+                .split(';')
+                .next()
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase();
+            DOWNLOAD_MIMES
+                .iter()
+                .find(|(m, _)| *m == mime)
+                .map(|(_, extensions)| extensions[0])
+        })
+        .unwrap_or("bin")
+}
+
+/// Infer an allow-listed MIME from a filename extension for post metadata.
+/// Downloads use `detect_download_format` on the response instead.
+pub fn download_mime(extension: &str) -> Option<&'static str> {
+    DOWNLOAD_MIMES
+        .iter()
+        .find(|(_, exts)| exts.iter().any(|ext| ext.eq_ignore_ascii_case(extension)))
+        .map(|(mime, _)| *mime)
+}
+
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod format_tests {
+    use super::*;
+
+    #[test]
+    fn download_formats_follow_bytes_before_either_mime() {
+        for (prefix, extension) in [
+            (b"\xff\xd8\xff".as_slice(), "jpg"),
+            (b"\x89PNG\r\n\x1a\n".as_slice(), "png"),
+            (b"GIF89a".as_slice(), "gif"),
+            (b"RIFF\0\0\0\0WEBP".as_slice(), "webp"),
+            (b"\0\0\0\x18ftypisom".as_slice(), "mp4"),
+            (b"\x1a\x45\xdf\xa3".as_slice(), "webm"),
+            (b"BM".as_slice(), "bmp"),
+            (b"MM\0*".as_slice(), "tiff"),
+            (b"II*\0".as_slice(), "tiff"),
+            (b"DDS ".as_slice(), "dds"),
+            (b"\0\0\x01\0".as_slice(), "ico"),
+            (b"#?RADIANCE".as_slice(), "hdr"),
+            (b"\x76\x2f\x31\x01".as_slice(), "exr"),
+            (b"qoif".as_slice(), "qoi"),
+            (b"P1".as_slice(), "pnm"),
+            (b"P6".as_slice(), "pnm"),
+            (b"farbfeld".as_slice(), "ff"),
+            (b"\0\0\0\x20ftypavif".as_slice(), "avif"),
+        ] {
+            assert_eq!(
+                detect_download_format(prefix, Some("image/jpeg"), Some("image/jpeg")),
+                extension
+            );
+        }
+    }
+
+    #[test]
+    fn download_formats_use_only_known_mimes_when_bytes_are_unknown() {
+        for (mime, extensions) in DOWNLOAD_MIMES {
+            assert_eq!(
+                detect_download_format(b"unknown", Some(mime), None),
+                extensions[0]
+            );
+            assert_eq!(
+                detect_download_format(b"unknown", None, Some(mime)),
+                extensions[0]
+            );
+        }
+        assert_eq!(
+            detect_download_format(b"unknown", Some(" IMAGE/PNG; x=1 "), Some("image/jpeg")),
+            "png"
+        );
+        assert_eq!(
+            detect_download_format(
+                b"unknown",
+                Some("application/octet-stream"),
+                Some("image/webp")
+            ),
+            "webp"
+        );
+        assert_eq!(
+            detect_download_format(b"MZ", Some("application/x-msdownload"), None),
+            "bin"
+        );
+        assert_eq!(detect_download_format(b"", None, None), "bin");
+    }
+}

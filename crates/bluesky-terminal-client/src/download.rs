@@ -27,15 +27,74 @@ pub(crate) struct SavedDownload {
     pub path: std::path::PathBuf,
     pub existing: bool,
     pub variant: Option<String>,
-    pub fallback: bool,
+    pub source: DownloadSource,
+    pub original_unavailable: Option<OriginalUnavailable>,
+    pub hls_quality_changed: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum DownloadSource {
+    Original,
+    Cdn,
+    Hls,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OriginalUnavailable {
+    NoBlobRef,
+    DidLookup,
+    BlobRequest,
+    TooLarge,
+    CidMismatch,
+    InvalidPicture,
+}
+
+impl OriginalUnavailable {
+    fn message(self) -> &'static str {
+        match self {
+            Self::NoBlobRef => crate::i18n::t("no original blob reference"),
+            Self::DidLookup => crate::i18n::t("original server lookup failed"),
+            Self::BlobRequest => crate::i18n::t("original blob request failed"),
+            Self::TooLarge => crate::i18n::t("original exceeds the size limit"),
+            Self::InvalidPicture => crate::i18n::t("original is not a supported picture"),
+            Self::CidMismatch => crate::i18n::t("original CID mismatch"),
+        }
+    }
+}
+
+#[derive(Debug)]
+struct DownloadBytes {
+    bytes: Vec<u8>,
+    served_mime: Option<String>,
 }
 
 impl SavedDownload {
+    pub(crate) fn append_notice(&self, previous: Option<String>) -> Option<String> {
+        match (previous, self.fallback_notice()) {
+            (Some(previous), Some(notice)) if previous != notice => {
+                Some(format!("{previous}; {notice}"))
+            }
+            (Some(previous), _) => Some(previous),
+            (None, notice) => notice,
+        }
+    }
+
     pub(crate) fn fallback_notice(&self) -> Option<String> {
-        self.variant
-            .as_deref()
-            .filter(|_| self.fallback)
-            .map(|v| crate::i18n::tf("saved lower HLS variant {}", &[v]))
+        let reason = self.original_unavailable?.message();
+        let notice = match self.source {
+            DownloadSource::Original => return None,
+            DownloadSource::Cdn => crate::i18n::tf("saved CDN copy: {}", &[reason]),
+            DownloadSource::Hls => crate::i18n::tf("saved HLS copy: {}", &[reason]),
+        };
+        Some(
+            match self.variant.as_deref().filter(|_| self.hls_quality_changed) {
+                Some(v) => format!(
+                    "{}; {notice}",
+                    crate::i18n::tf("saved lower HLS variant {}", &[v])
+                ),
+                None => notice,
+            },
+        )
     }
 }
 
@@ -75,6 +134,10 @@ fn fetch_error(error: &ureq::Error, limit: u64) -> Error {
 }
 
 fn fetch_bytes(agent: &ureq::Agent, url: &str, limit: u64) -> Result<Vec<u8>> {
+    fetch_media(agent, url, limit).map(|download| download.bytes)
+}
+
+fn fetch_media(agent: &ureq::Agent, url: &str, limit: u64) -> Result<DownloadBytes> {
     // Only E2E fixtures need to shorten the production 500/1000 ms backoff.
     let delay = std::env::var("BSKY_E2E_DOWNLOAD_RETRY_MS")
         .ok()
@@ -87,7 +150,13 @@ fn fetch_bytes(agent: &ureq::Agent, url: &str, limit: u64) -> Result<Vec<u8>> {
             if !resp.status().is_success() {
                 return Err(ureq::Error::StatusCode(resp.status().as_u16()));
             }
-            resp.body_mut().with_config().limit(limit).read_to_vec()
+            let served_mime = resp
+                .headers()
+                .get("content-type")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_owned);
+            let bytes = resp.body_mut().with_config().limit(limit).read_to_vec()?;
+            Ok(DownloadBytes { bytes, served_mime })
         })();
         match result {
             Ok(bytes) => return Ok(bytes),
@@ -187,26 +256,34 @@ fn original(
     index: usize,
     limit: u64,
     plc: &str,
-) -> Option<Vec<u8>> {
-    let cid = blob(post, index)?.pointer("/ref/$link")?.as_str()?;
-    let url = did_document_url(&post.author.did, plc)?;
-    let doc = did_document(agent, &url, DID_WITHIN)?;
+) -> std::result::Result<DownloadBytes, OriginalUnavailable> {
+    use OriginalUnavailable::{BlobRequest, CidMismatch, DidLookup, NoBlobRef, TooLarge};
+    let cid = blob(post, index)
+        .and_then(|b| b.pointer("/ref/$link"))
+        .and_then(Value::as_str)
+        .ok_or(NoBlobRef)?;
+    let url = did_document_url(&post.author.did, plc).ok_or(DidLookup)?;
+    let doc = did_document(agent, &url, DID_WITHIN).ok_or(DidLookup)?;
     if doc
         .get("id")
         .and_then(Value::as_str)
         .is_some_and(|id| id != post.author.did)
     {
-        return None;
+        return Err(DidLookup);
     }
     let pds = doc
-        .get("service")?
-        .as_array()?
-        .iter()
-        .find(|s| s["type"] == "AtprotoPersonalDataServer")?
-        .get("serviceEndpoint")?
-        .as_str()?;
+        .get("service")
+        .and_then(Value::as_array)
+        .and_then(|services| {
+            services
+                .iter()
+                .find(|s| s["type"] == "AtprotoPersonalDataServer")
+        })
+        .and_then(|service| service.get("serviceEndpoint"))
+        .and_then(Value::as_str)
+        .ok_or(DidLookup)?;
     if !pds.starts_with("https://") && !pds.starts_with("http://") {
-        return None;
+        return Err(DidLookup);
     }
     let mut response = agent
         .get(format!(
@@ -216,19 +293,36 @@ fn original(
         .query("did", &post.author.did)
         .query("cid", cid)
         .call()
-        .ok()?;
+        .map_err(|error| {
+            // Keep the failure category, without exposing a signed URL or response body.
+            drop(error);
+            BlobRequest
+        })?;
     if !response.status().is_success() {
-        return None;
+        return Err(BlobRequest);
     }
-    // The PDS named by the DID document is not trusted: keep the bytes only
-    // when they are the blob the post points at.
-    response
+    let served_mime = response
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
+    let bytes = response
         .body_mut()
         .with_config()
         .limit(limit)
         .read_to_vec()
-        .ok()
-        .filter(|bytes| blob_cid(bytes) == cid)
+        .map_err(|error| {
+            if matches!(error, ureq::Error::BodyExceedsLimit(_)) {
+                TooLarge
+            } else {
+                BlobRequest
+            }
+        })?;
+    // Only accept bytes whose CID is the one in the post, even on a successful response.
+    if blob_cid(&bytes) != cid {
+        return Err(CidMismatch);
+    }
+    Ok(DownloadBytes { bytes, served_mime })
 }
 
 /// Save optional metadata using the same basename and collision policy.
@@ -261,35 +355,51 @@ pub(crate) fn save(
     let limit = max_size_mb * MB;
     let plc =
         std::env::var("BSKY_PLC_DIRECTORY").unwrap_or_else(|_| "https://plc.directory".into());
-    let original = original(&agent, post, index, limit, &plc);
+    let original = original(&agent, post, index, limit, &plc).and_then(|download| {
+        if matches!(media, Media::Image { .. }) && picture_name("picture", &download.bytes).is_err()
+        {
+            Err(OriginalUnavailable::InvalidPicture)
+        } else {
+            Ok(download)
+        }
+    });
     let mut variant = None;
-    let mut fallback = false;
-    let mut video_ext = "bin";
-    let bytes = match media {
-        Media::Image { url, .. } => match original.filter(|b| picture_name("picture", b).is_ok()) {
-            Some(bytes) => bytes,
-            None => fetch_bytes(&agent, url, limit)?,
+    let mut hls_quality_changed = false;
+    let (download, source, original_unavailable) = match original {
+        Ok(download) => (download, DownloadSource::Original, None),
+        Err(reason) => match media {
+            Media::Image { url, .. } => (
+                fetch_media(&agent, url, limit)?,
+                DownloadSource::Cdn,
+                Some(reason),
+            ),
+            Media::Video { playlist, .. } => {
+                let (bytes, chosen, lower) = hls_bytes(&agent, post, index, playlist, limit)?;
+                variant = chosen;
+                hls_quality_changed = lower;
+                // The HLS adapter joins MPEG-TS segments, including direct playlists.
+                (
+                    DownloadBytes {
+                        bytes,
+                        served_mime: Some("video/mp2t".into()),
+                    },
+                    DownloadSource::Hls,
+                    Some(reason),
+                )
+            }
         },
-        Media::Video { .. } if original.is_some() => {
-            video_ext = match blob(post, index).and_then(|b| b["mimeType"].as_str()) {
-                Some("video/webm") => "webm",
-                Some("video/quicktime") => "mov",
-                _ => "mp4",
-            };
-            original.unwrap_or_default()
-        }
-        Media::Video { playlist, .. } => {
-            video_ext = "ts";
-            let (bytes, chosen, lower) = hls_bytes(&agent, post, index, playlist, limit)?;
-            variant = chosen;
-            fallback = lower;
-            bytes
-        }
     };
-    let name = format!("{}-{}.{}", stem(post), index + 1, video_ext);
-    let name = match media {
-        Media::Image { .. } => picture_name(&name, &bytes)?,
-        Media::Video { .. } => name,
+    let declared = blob(post, index).and_then(|b| b["mimeType"].as_str());
+    let extension = terminal_kit::download::detect_download_format(
+        &download.bytes,
+        download.served_mime.as_deref(),
+        declared,
+    );
+    let name = format!("{}-{}.{}", stem(post), index + 1, extension);
+    let name = if matches!(media, Media::Image { .. }) {
+        picture_name(&name, &download.bytes)?
+    } else {
+        name
     };
     std::fs::create_dir_all(dir).map_err(|e| {
         Error::io(crate::i18n::tf(
@@ -297,12 +407,14 @@ pub(crate) fn save(
             &[&(dir.display()).to_string(), &e.to_string()],
         ))
     })?;
-    let saved = save_new(dir, &name, &bytes)?;
+    let saved = save_new(dir, &name, &download.bytes)?;
     Ok(SavedDownload {
         path: saved.path,
         existing: saved.existing,
         variant,
-        fallback,
+        source,
+        original_unavailable,
+        hls_quality_changed,
     })
 }
 
@@ -403,22 +515,19 @@ fn join_segments(
 /// address names the file, but only the bytes say what it is: a picture at
 /// an address ending in `.exe` must not be saved as a program, and what is
 /// not a picture at all is not saved.
+// Bluesky's image adapter still refuses non-picture payloads.
 fn picture_name(name: &str, bytes: &[u8]) -> Result<String> {
-    use image::ImageFormat;
-    let ext = match image::guess_format(bytes) {
-        Ok(ImageFormat::Png) => "png",
-        Ok(ImageFormat::Jpeg) => "jpg",
-        Ok(ImageFormat::Gif) => "gif",
-        Ok(ImageFormat::WebP) => "webp",
-        _ => {
-            return Err(Error::api(crate::i18n::tf(
-                "{} is not a picture bsky can save; nothing was written",
-                &[name],
-            )));
-        }
-    };
-    let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
-    Ok(format!("{stem}.{ext}"))
+    let ext = terminal_kit::download::detect_download_format(bytes, None, None);
+    if !matches!(ext, "jpg" | "png" | "gif" | "webp") {
+        return Err(Error::api(crate::i18n::tf(
+            "{} is not a picture bsky can save; nothing was written",
+            &[name],
+        )));
+    }
+    Ok(Path::new(name)
+        .with_extension(ext)
+        .to_string_lossy()
+        .into_owned())
 }
 
 /// Write `bytes` to `name`, reusing identical content or numbering collisions. A
@@ -466,6 +575,130 @@ fn download_error(error: FileError, dir: &std::path::Path, name: &str) -> Error 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn download_format_contract() {
+        terminal_kit::test_support::download::format_contract(|url, dir| {
+            let mut post = photo_post("unused");
+            post.raw_record["embed"]["images"][0]["image"] =
+                serde_json::json!({"mimeType":"image/jpeg"});
+            let media = Media::Image {
+                url: url.into(),
+                thumb: url.into(),
+                alt: String::new(),
+                aspect: None,
+            };
+            save(&post, &media, 0, Some(dir), 1).unwrap().path
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn original_failure_reasons_contract() {
+        use terminal_kit::test_support::http::{reply, serve_http};
+        let agent = api::agent();
+        let mut cases = Vec::new();
+        let mut missing = photo_post("cid");
+        missing.raw_record = serde_json::json!({});
+        cases.push((
+            format!(
+                "{:?}",
+                original(&agent, &missing, 0, MB, "http://127.0.0.1:9")
+            ),
+            "Err(NoBlobRef)",
+        ));
+        let failed = serve_http(|_, _| Some(reply(503, "unavailable"))).unwrap();
+        let post = photo_post(&blob_cid(b"picture"));
+        cases.push((
+            format!("{:?}", original(&agent, &post, 0, MB, failed.url())),
+            "Err(DidLookup)",
+        ));
+        let endpoint = failed.url().to_string();
+        let plc = serve_http(move |_, _| Some(reply(200, &serde_json::json!({
+            "id":"did:plc:alice", "service":[{"type":"AtprotoPersonalDataServer", "serviceEndpoint":endpoint}]
+        }).to_string()))).unwrap();
+        cases.push((
+            format!("{:?}", original(&agent, &post, 0, MB, plc.url())),
+            "Err(BlobRequest)",
+        ));
+        let (plc, _pds) = author_servers(b"picture");
+        cases.push((
+            format!("{:?}", original(&agent, &post, 0, 2, plc.url())),
+            "Err(TooLarge)",
+        ));
+        cases.push((
+            format!(
+                "{:?}",
+                original(&agent, &photo_post(&blob_cid(b"other")), 0, MB, plc.url())
+            ),
+            "Err(CidMismatch)",
+        ));
+        assert!(cases.iter().all(|(got, want)| got == want), "{cases:?}");
+    }
+
+    #[test]
+    fn an_original_saved_last_does_not_hide_an_earlier_copy_notice() {
+        let saved = SavedDownload {
+            path: "picture.png".into(),
+            existing: false,
+            variant: None,
+            source: DownloadSource::Original,
+            original_unavailable: None,
+            hls_quality_changed: false,
+        };
+        assert_eq!(
+            saved
+                .append_notice(Some("saved CDN copy".into()))
+                .as_deref(),
+            Some("saved CDN copy")
+        );
+    }
+
+    #[test]
+    fn notices_keep_source_and_quality_change_separate() {
+        let mut saved = SavedDownload {
+            path: "video.ts".into(),
+            existing: false,
+            variant: None,
+            source: DownloadSource::Original,
+            original_unavailable: None,
+            hls_quality_changed: false,
+        };
+        assert_eq!(saved.fallback_notice(), None);
+        for reason in [
+            OriginalUnavailable::NoBlobRef,
+            OriginalUnavailable::DidLookup,
+            OriginalUnavailable::BlobRequest,
+            OriginalUnavailable::TooLarge,
+            OriginalUnavailable::CidMismatch,
+            OriginalUnavailable::InvalidPicture,
+        ] {
+            saved.original_unavailable = Some(reason);
+            for source in [DownloadSource::Cdn, DownloadSource::Hls] {
+                saved.source = source;
+                let notice = saved.fallback_notice().unwrap();
+                assert!(notice.contains(reason.message()));
+                assert!(!notice.contains("lower"));
+            }
+        }
+        saved.variant = Some("640x360".into());
+        saved.hls_quality_changed = true;
+        let notice = saved.fallback_notice().unwrap();
+        assert!(notice.contains("saved lower HLS variant 640x360"));
+        assert!(notice.contains("saved HLS copy"));
+    }
+
+    #[test]
+    fn original_to_top_hls_notice_contract() {
+        let saved = SavedDownload {
+            path: "video.ts".into(),
+            existing: false,
+            variant: Some("1920x1080".into()),
+            source: DownloadSource::Hls,
+            original_unavailable: Some(OriginalUnavailable::NoBlobRef),
+            hls_quality_changed: false,
+        };
+        assert!(saved.fallback_notice().is_some());
+    }
 
     #[test]
     fn retry_classification_excludes_permanent_transport_failures() {
@@ -651,13 +884,21 @@ mod tests {
         let agent = api::agent();
         let good = photo_post(&blob_cid(b"the real picture"));
         assert_eq!(
-            original(&agent, &good, 0, MB, plc.url()).as_deref(),
-            Some(b"the real picture".as_slice())
+            original(&agent, &good, 0, MB, plc.url())
+                .map(|d| d.bytes)
+                .as_deref(),
+            Ok(b"the real picture".as_slice())
         );
         let other = photo_post(&blob_cid(b"another picture"));
-        assert_eq!(original(&agent, &other, 0, MB, plc.url()), None);
+        assert_eq!(
+            original(&agent, &other, 0, MB, plc.url()).unwrap_err(),
+            OriginalUnavailable::CidMismatch
+        );
         let not_a_cid = photo_post("original-cid");
-        assert_eq!(original(&agent, &not_a_cid, 0, MB, plc.url()), None);
+        assert_eq!(
+            original(&agent, &not_a_cid, 0, MB, plc.url()).unwrap_err(),
+            OriginalUnavailable::CidMismatch
+        );
     }
 
     // A PLC directory that did not answer held the download for three

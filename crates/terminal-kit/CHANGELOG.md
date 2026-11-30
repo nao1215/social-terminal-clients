@@ -4,6 +4,8 @@
 
 Add `test_support::keys::common_keys_contract` and a small client adapter trait to check shared full-screen navigation, menu dismissal, quit and text input across logged-in and visitor states.
 
+Add `download::detect_download_format` for byte-first extension selection with one allow-listed MIME fallback, `download::save_download` for bounded prefix inspection and streaming saves, and `download::download_mime` for attachment metadata. Return HTTP Content-Type with bounded transfer bodies and provide a shared download naming contract for the four clients.
+
 Add `output::usage_error` so all four clients preserve clap’s suggestions and direct usage errors to the relevant subcommand’s help.
 
 Add `terminal::detect_graphics_keeping_input` for Unix startup queries with one two-second deadline and no surviving stdin reader. Replay supported keys through `events::Input` on the calling thread; keep `detect_graphics` and the Windows query path unchanged.

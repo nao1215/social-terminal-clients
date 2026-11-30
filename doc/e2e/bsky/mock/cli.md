@@ -1605,7 +1605,7 @@ bsky download at://did:plc:alice/app.bsky.feed.post/p1 --json
 - after `bsky download https://bsky.app/profile/alice.test/post/p1 -o "${workdir}/写真 👨‍👩‍👧"`:
   - exit code is `0`
   - stdout matches `/^\S.*写真 👨‍👩‍👧[/\\]alice\.test-p1-1-2\.png\n.*[/\\]alice\.test-p1-2\.png\n.*[/\\]alice\.test-p1-3\.png\n.*[/\\]alice\.test-p1-4\.png\n$/`
-  - stderr is empty
+  - stderr contains `saved CDN copy: no original blob reference`
   - dir `写真 👨‍👩‍👧` contains `alice.test-p1-1.png`, contains `alice.test-p1-1-2.png`, contains `alice.test-p1-2.png`, contains `alice.test-p1-3.png`, contains `alice.test-p1-4.png`, has 5 entries
   - file `写真 👨‍👩‍👧/alice.test-p1-1.png` equals exact bytes
   - image `写真 👨‍👩‍👧/alice.test-p1-1-2.png` width 120, height 90
