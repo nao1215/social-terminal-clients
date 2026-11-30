@@ -298,11 +298,7 @@
 "whoami" = { usecase = "check which account the selected credentials belong to", without = "scripts cannot verify the posting identity before acting" }
 
 [nstr]
-"author --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
-"download --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
-"note --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
-"search --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
-"thread --relay" = { usecase = "Read public data without an account, or override saved relays for this command", without = "Readers must save an account configuration before choosing a relay" }
+"--relay" = { usecase = "Choose relays for full-screen reading, public read commands or login", without = "Visitors cannot choose a NIP-50 search relay" }
 
 "author --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
 "search --cursor" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
@@ -344,7 +340,6 @@
 "login --bunker" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen bunker value", without = "every account file would need manual creation" }
 "login --key-file" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen key-file value", without = "every account file would need manual creation" }
 "login --public-key" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen public-key value", without = "every account file would need manual creation" }
-"login --relay" = { usecase = "save a configuration naming a public identity and its signer with an explicitly chosen relay value", without = "every account file would need manual creation" }
 "logout" = { usecase = "remove a saved configuration while retaining its key file", without = "unused identities would remain in the account selector" }
 "logout --yes (-y)" = { usecase = "confirm the operation from a noninteractive script", without = "scripts would have to supply interactive input" }
 "mute" = { usecase = "add an account to the public NIP-51 mute list", without = "the list would need to be edited in another client" }

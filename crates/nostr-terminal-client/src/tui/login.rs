@@ -19,6 +19,7 @@ use terminal_kit::{
 };
 
 pub(super) struct Form {
+    pub(super) visitor: bool,
     fields: [TextInput; 4],
     focus: usize,
     message: String,
@@ -34,12 +35,14 @@ const SWALLOW: Duration = Duration::from_millis(300);
 pub(super) enum Action {
     None,
     Cancel,
+    Quit,
     Saved(String),
 }
 
 impl Form {
     pub(super) fn new(account: Option<&str>) -> Self {
         Self {
+            visitor: account.is_none(),
             fields: [
                 TextInput::single(&account.map_or_else(accounts::unused_name, str::to_owned)),
                 TextInput::single(""),
@@ -159,8 +162,8 @@ impl Form {
             return Action::None;
         }
         if self.focus == 1
-            && ((key.code == KeyCode::Char('o') && key.modifiers.contains(KeyModifiers::CONTROL))
-                || (key.code == KeyCode::Enter && self.fields[1].is_empty()))
+            && key.code == KeyCode::Char('o')
+            && key.modifiers.contains(KeyModifiers::CONTROL)
         {
             let value = self.fields[1].text();
             let path = terminal_kit::files::expand_home(value.trim());
@@ -177,9 +180,10 @@ impl Form {
             self.browser = Some(terminal_kit::files::Browser::open_file(&dir));
             return Action::None;
         }
-        if key.code == KeyCode::Esc
-            || (key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))
-        {
+        if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+            return Action::Quit;
+        }
+        if key.code == KeyCode::Esc {
             return Action::Cancel;
         }
         if (key.code == KeyCode::Char('s') && key.modifiers.contains(KeyModifiers::CONTROL))
@@ -336,7 +340,21 @@ impl Form {
             ));
         }
         frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: false }), message);
-        frame.render_widget(Paragraph::new(t(n!("tab / shift+tab field · enter next field, saves on Relays\nctrl+o browse · ctrl+s save · ctrl+u clear · esc cancel"))).style(theme.dim()).wrap(Wrap { trim: false }), hints);
+        let hint = if self.visitor {
+            n!(
+                "tab / shift+tab field · enter next field, saves on Relays\nctrl+o browse · ctrl+s save · esc read without an account · ctrl+c quit"
+            )
+        } else {
+            n!(
+                "tab / shift+tab field · enter next field, saves on Relays\nctrl+o browse · ctrl+s save · ctrl+u clear · esc cancel"
+            )
+        };
+        frame.render_widget(
+            Paragraph::new(t(hint))
+                .style(theme.dim())
+                .wrap(Wrap { trim: false }),
+            hints,
+        );
         if let Some(browser) = &self.browser {
             // Keep the form border, without clipped text beside the browser.
             frame.render_widget(Clear, inner);
@@ -355,7 +373,7 @@ impl Form {
     }
 }
 
-pub(super) fn configure(account: Option<&str>) -> Result<Option<String>> {
+pub(super) fn configure(account: Option<&str>) -> Result<Action> {
     let preferences =
         super::settings::Settings::load(&crate::config::config_dir()?.join("settings.json"))?;
     let (_, theme) = theme::chosen(
@@ -366,6 +384,7 @@ pub(super) fn configure(account: Option<&str>) -> Result<Option<String>> {
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         execute!(io::stdout(), EnableBracketedPaste).map_err(super::terminal_error)?;
         let mut form = Form::new(account);
+        form.visitor = account.is_none() && accounts::list()?.is_empty();
         let mut input = Input::new().map_err(super::terminal_error)?;
         loop {
             terminal
@@ -376,8 +395,9 @@ pub(super) fn configure(account: Option<&str>) -> Result<Option<String>> {
                 .map_err(super::terminal_error)?
             {
                 Some(Event::Key(key)) => match form.key(key) {
-                    Action::Cancel => return Ok(None),
-                    Action::Saved(name) => return Ok(Some(name)),
+                    action @ (Action::Cancel | Action::Quit | Action::Saved(_)) => {
+                        return Ok(action);
+                    }
                     Action::None => (),
                 },
                 Some(Event::Paste(value)) => form.paste(&value),
@@ -422,6 +442,22 @@ mod tests {
     }
 
     #[test]
+    fn first_login_explains_escape_reads_without_an_account() {
+        let form = Form::new(None);
+        assert!(screen(&form, "en", 120, 32).contains("esc read without an account"));
+        assert!(screen(&form, "ja", 120, 32).contains("esc アカウントなしで読む"));
+    }
+
+    #[test]
+    fn empty_key_enter_advances_to_public_key() {
+        let mut form = Form::new(None);
+        next(&mut form);
+        next(&mut form);
+        assert!(form.browser.is_none());
+        assert_eq!(form.focus, 2);
+    }
+
+    #[test]
     fn browser_selects_key_derives_npub_and_cancel_keeps_form() {
         let dir = tempfile::tempdir().unwrap();
         let key = k256::schnorr::SigningKey::from_slice(&[1; 32]).unwrap();
@@ -443,7 +479,7 @@ mod tests {
         );
         form.focus = 1;
         form.fields[1] = TextInput::single("");
-        next(&mut form);
+        form.key(KeyEvent::new(KeyCode::Char('o'), KeyModifiers::CONTROL));
         assert!(form.browser.is_some());
         assert!(matches!(
             form.key(KeyEvent::from(KeyCode::Esc)),

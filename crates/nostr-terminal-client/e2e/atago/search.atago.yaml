@@ -42,3 +42,17 @@ scenarios:
             contains: "hint: text search needs a relay that supports NIP-50; pass one with --relay URL, or search a #hashtag"
       - run: { command: 'nstr search "#absent" -n 1 --json', env: *env }
       - assert: { exit_code: 0, stdout: { empty: true } }
+
+  - name: mixed transport and NIP-50 failures still explain text search
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready: { file: ready.txt, store: relay, timeout: 30s }
+    steps:
+      - run:
+          command: nstr search rust --relay ${relay} --relay ws://127.0.0.1:1 --json
+          env: { NSTR_CONFIG_DIR: "${workdir}/empty" }
+      - assert:
+          exit_code: 4
+          stdout: { json: { path: "$.hint", matches: "NIP-50" } }
+          stderr: { contains: "not advertised" }

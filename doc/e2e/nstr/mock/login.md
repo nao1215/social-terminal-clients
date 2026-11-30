@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 14 scenarios
+1 suite · 15 scenarios
 ## Contents
-- [nstr guided login](#nstr-guided-login): 14 scenarios
+- [nstr guided login](#nstr-guided-login): 15 scenarios
   - [interactive CLI derives the public key and refuses pasted secrets without echo](#scenario-interactive-cli-derives-the-public-key-and-refuses-pasted-secrets-without-echo)
   - [interactive bunker CLI asks for a public key and saves without contacting the signer](#scenario-interactive-bunker-cli-asks-for-a-public-key-and-saves-without-contacting-the-signer)
   - [first-run form validates fields derives public and saves with enter on relays](#scenario-first-run-form-validates-fields-derives-public-and-saves-with-enter-on-relays)
@@ -17,6 +17,7 @@
   - [Japanese first-run form browses hidden keys validates relays and saves to the timeline](#scenario-japanese-first-run-form-browses-hidden-keys-validates-relays-and-saves-to-the-timeline)
   - [Japanese Accounts a opens the translated login form](#scenario-japanese-accounts-a-opens-the-translated-login-form)
   - [Japanese nonterminal login without options reports the translated usage error](#scenario-japanese-nonterminal-login-without-options-reports-the-translated-usage-error)
+  - [empty key Enter advances to the public key and ctrl-o still browses](#scenario-empty-key-enter-advances-to-the-public-key-and-ctrl-o-still-browses)
 
 ## nstr guided login
 Source: `crates/nostr-terminal-client/e2e/atago/login.atago.yaml`
@@ -359,3 +360,16 @@ nstr login
 - stderr contains `端末以外でのログインには NAME、--public-key（または --key-file）、--relay が必要です`, does not contain `login requires NAME, --public-key (or --key-file), and --relay without a terminal`
 - file `login/accounts/main.json` does not exist
 - file `login/active-account` does not exist
+
+### Scenario: empty key Enter advances to the public key and ctrl-o still browses
+#### Given
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+# interactive (pty): nstr
+```
+
+#### Then
+- exit code is `0`

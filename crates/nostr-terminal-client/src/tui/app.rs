@@ -3,7 +3,7 @@ mod arrivals;
 use super::{
     note,
     settings::Settings,
-    worker::{Answer, Job},
+    worker::{Answer, Job, Target},
 };
 use crate::api::{event::Event, nip19::Identifier};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -219,7 +219,18 @@ impl App {
         self.sequence
     }
 
+    pub(super) fn needs_login(&self) -> bool {
+        self.public.is_empty() && matches!(self.target(), Target::Tab(_))
+    }
+
+    pub(super) fn login_hint(&self) -> &str {
+        self.t("Log in to use this tab or write; A then a to log in. / searches public posts.")
+    }
+
     pub(super) fn load(&mut self, refresh: bool) -> Vec<Job> {
+        if self.needs_login() {
+            return vec![];
+        }
         if self.tab == Tab::Chat {
             return self.task(super::extras::Operation::Chat(
                 self.extra.peer.clone(),
@@ -271,6 +282,32 @@ impl App {
     pub(super) fn key(&mut self, key: KeyEvent) -> Vec<Job> {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             self.quit = true;
+            return vec![];
+        }
+        if self.public.is_empty()
+            && self.overlay.is_none()
+            && self.extra.dialog.is_none()
+            && matches!(
+                key.code,
+                KeyCode::Char(
+                    'n' | 'r'
+                        | 'l'
+                        | 'b'
+                        | 'e'
+                        | 'Q'
+                        | 'D'
+                        | 'f'
+                        | 'M'
+                        | 'B'
+                        | '!'
+                        | 'm'
+                        | 'i'
+                        | 'I'
+                        | '.'
+                )
+            )
+        {
+            self.message = self.login_hint().into();
             return vec![];
         }
         if let Some(jobs) = self.extra_key(key) {
@@ -347,6 +384,9 @@ impl App {
                 self.leave_search();
                 self.extra.column = None;
                 self.tab = Tab::ALL[index];
+                if self.public.is_empty() {
+                    self.extra.author = None;
+                }
                 self.threads.clear();
                 if self.tab == Tab::Notifications {
                     self.extra
@@ -701,7 +741,11 @@ impl App {
                     && std::mem::take(&mut self.search.reset_selection);
                 let notifications = self.lists[1].loading == Some(seq);
                 let search_hint = (self.search.list.loading == Some(seq)).then(|| {
-                    self.t("text search needs a NIP-50 relay in searchRelays; try a #hashtag")
+                    if self.public.is_empty() {
+                        self.t("text search needs a NIP-50 relay; restart with --relay URL or try a #hashtag")
+                    } else {
+                        self.t("text search needs a NIP-50 relay in searchRelays; try a #hashtag")
+                    }
                 });
                 let focal = self
                     .threads
@@ -763,17 +807,29 @@ impl App {
                         if !out.warnings.is_empty() {
                             self.message = out.warnings.join("; ");
                         }
+                        if search_hint.is_some() {
+                            self.search_succeeded();
+                        }
                     }
                     Err(e) => {
                         self.answered = 0;
-                        list.more = false;
-                        // The CLI hint names --relay, which the full screen
-                        // cannot take. The short hint replaces the relay
-                        // list, which the one-line status would cut anyway.
+                        if search_hint.is_none() {
+                            list.more = false;
+                        }
+                        // Keep the actionable hint visible in the one-line status.
                         self.message = match search_hint {
-                            Some(hint) if e.status == 5 && e.hint.is_some() => hint.into(),
+                            Some(hint)
+                                if e.hint
+                                    .as_deref()
+                                    .is_some_and(|h| h.starts_with("text search needs")) =>
+                            {
+                                hint.into()
+                            }
                             _ => e.error,
                         };
+                        if search_hint.is_some() {
+                            self.search_failed();
+                        }
                     }
                 }
             }

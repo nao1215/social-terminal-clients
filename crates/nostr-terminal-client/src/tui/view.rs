@@ -194,6 +194,11 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
             draw_lists(frame, body, app, images);
         }
         draw_dialog(frame, body, app, dialog);
+    } else if app.needs_login() && app.overlay.is_none() {
+        frame.render_widget(
+            Paragraph::new(app.login_hint()).wrap(ratatui::widgets::Wrap { trim: false }),
+            body,
+        );
     } else if app.tab == Tab::Chat && app.overlay.is_none() {
         let text = app
             .extra
@@ -581,11 +586,18 @@ fn draw_overlay(frame: &mut Frame, area: Rect, app: &App, overlay: &Overlay, ima
             area,
             *selected,
             urls.len(),
-            video,
+            video || !images.shows(),
             app.t("Pictures"),
             &app.theme,
         );
-        let state = if video {
+        let state = if !images.shows() {
+            Some(terminal_kit::media::player::State::Warning(
+                app.t(
+                    "this terminal cannot show pictures or video; d saves files, o opens the post",
+                )
+                .into(),
+            ))
+        } else if video {
             Some(images.draw_video(frame, picture, url, app.extra.replay))
         } else {
             images.draw(frame, picture, url);

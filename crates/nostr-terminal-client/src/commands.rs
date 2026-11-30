@@ -235,8 +235,9 @@ pub(crate) enum Command {
     /// Save a note's attachments (never overwrite an existing file).
     Download {
         id: String,
-        #[arg(short = 'o', long, default_value = ".")]
-        output: PathBuf,
+        /// Folder to save files in (default: platform Downloads/nstr).
+        #[arg(short = 'o', long)]
+        output: Option<PathBuf>,
         /// Write post metadata beside downloaded files.
         #[arg(long)]
         info: bool,
@@ -706,6 +707,7 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             ..
         } => {
             let note = client.note(&id)?.value;
+            let dir = media::download_dir(dir)?;
             let saved = media::download(&note, &dir)?;
             if info {
                 media::download_info(&note, &dir)?;

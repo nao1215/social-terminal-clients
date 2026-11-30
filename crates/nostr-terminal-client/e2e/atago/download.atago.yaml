@@ -1,0 +1,37 @@
+version: "1"
+suite:
+  name: nstr download location
+scenarios:
+  - name: CLI and full screen save to Downloads nstr and explicit output still works
+    skip:
+      os: windows  # Windows known folders cannot be isolated by overriding HOME.
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py" --pictures
+        ready: { file: ready.txt, timeout: 60s }
+    steps:
+      - run:
+          command: python3 "${specdir}/testdata/check_download_location.py" cli
+          env: &download_env
+            NSTR_CONFIG_DIR: ${workdir}/cfg
+            HOME: ${workdir}
+            XDG_CONFIG_HOME: ${workdir}/xdg
+            LC_ALL: C.UTF-8
+            NSTR_GRAPHICS: none
+      - assert: { exit_code: 0 }
+      - pty:
+          command: nstr
+          rows: 30
+          cols: 220
+          env: *download_env
+          timeout: 20s
+          session:
+            - expect_screen: { contains: "local picture", stable_for: 300ms }
+            - send: d
+            - expect_screen: { contains: ["saved npub1", ".png", " in "], not_contains: "Completed", stable_for: 300ms }
+            - send: q
+      - assert: { exit_code: 0 }
+      - run:
+          command: python3 "${specdir}/testdata/check_download_location.py" tui
+          env: *download_env
+      - assert: { exit_code: 0 }
