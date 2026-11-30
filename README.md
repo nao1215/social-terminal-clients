@@ -55,7 +55,7 @@ brew install nao1215/tap/bsky nao1215/tap/msky nao1215/tap/mstdn nao1215/tap/nst
 cargo install --locked bluesky-terminal-client misskey-terminal-client mastodon-terminal-client nostr-terminal-client
 ```
 
-Release archives for Linux, macOS and Windows, and how to verify them: [Install](https://nao1215.github.io/social-terminal-clients/install/).
+The [Install](https://nao1215.github.io/social-terminal-clients/install/) page has the release archives for Linux, macOS and Windows and how to verify them.
 
 ## Use
 
