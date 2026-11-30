@@ -9,6 +9,7 @@
     )
 )]
 
+#[cfg(test)]
 use terminal_kit::output::first_paragraph;
 
 mod api;
@@ -128,6 +129,20 @@ fn run(cli: Cli) -> Result<()> {
     cli::run(cmd, &ctx)
 }
 
+// Partial parsing is used only for diagnostics when clap omits its usage line.
+fn clap_usage(
+    error: &clap::Error,
+    args: impl IntoIterator<Item = impl Into<std::ffi::OsString> + Clone>,
+) -> (String, String) {
+    let matches = <Cli as clap::CommandFactory>::command()
+        .ignore_errors(true)
+        .try_get_matches_from(args)
+        .unwrap_or_default();
+    let subcommands =
+        std::iter::successors(matches.subcommand(), |(_, m)| m.subcommand()).map(|(name, _)| name);
+    terminal_kit::output::usage_error(&error.to_string(), "mstdn", subcommands)
+}
+
 fn main() -> ExitCode {
     i18n::set(i18n::from_locale(|k| std::env::var(k).ok()));
     let cli = match Cli::try_parse() {
@@ -146,8 +161,8 @@ fn main() -> ExitCode {
                     _ => ExitCode::SUCCESS,
                 };
             }
-            let err = Error::new(Kind::Usage, first_paragraph(&e.to_string()))
-                .with_hint("run `mstdn --help` for usage");
+            let (message, help) = clap_usage(&e, std::env::args_os());
+            let err = Error::new(Kind::Usage, message).with_hint(format!("run `{help}` for usage"));
             report(&err);
             // The flags were not read, so --json is looked for by hand.
             if std::env::args_os().skip(1).any(|a| a == "--json") {
@@ -300,5 +315,38 @@ mod tests {
     #[test]
     fn the_command_line_is_consistent() {
         Cli::command().debug_assert();
+    }
+}
+
+#[cfg(test)]
+mod usage_regressions {
+    use super::*;
+
+    #[test]
+    fn clap_typo_preserves_search_suggestion() {
+        let error = Cli::try_parse_from(["mstdn", "serch"]).err().unwrap();
+        let message = clap_usage(&error, ["mstdn", "serch"]).0;
+        assert!(message.contains("search"), "{message}");
+    }
+
+    #[test]
+    fn missing_search_query_uses_subcommand_help() {
+        let error = Cli::try_parse_from(["mstdn", "search"]).err().unwrap();
+        let (_, help) = clap_usage(&error, ["mstdn", "search"]);
+        assert_eq!(help, "mstdn search --help");
+    }
+}
+
+#[cfg(test)]
+mod invalid_value_regressions {
+    use super::*;
+
+    #[test]
+    fn invalid_search_limit_uses_subcommand_help() {
+        let error = Cli::try_parse_from(["mstdn", "search", "cats", "-n", "invalid"])
+            .err()
+            .unwrap();
+        let (_, help) = clap_usage(&error, ["mstdn", "search", "cats", "-n", "invalid"]);
+        assert_eq!(help, "mstdn search --help");
     }
 }

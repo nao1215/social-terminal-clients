@@ -1885,6 +1885,7 @@ fn login_cancel_logout_decline_and_account_removal_are_isolated() {
     app.accounts = vec![me()];
     press(&mut app, KeyCode::Char('A'));
     press(&mut app, KeyCode::Char('a'));
+    app.handle_key(ctrl('u'));
     app.handle_paste("http://127.0.0.1:9");
     assert!(press(&mut app, KeyCode::Enter).is_empty());
     assert_eq!(app.take_login().as_deref(), Some("http://127.0.0.1:9"));
@@ -1922,6 +1923,7 @@ fn login_refusal_keeps_server_for_retry_and_success_selects_new_account() {
     let mut app = with_home(&[]);
     press(&mut app, KeyCode::Char('A'));
     press(&mut app, KeyCode::Char('a'));
+    app.handle_key(ctrl('u'));
     app.handle_paste("http://127.0.0.1:9");
     press(&mut app, KeyCode::Enter);
     app.login_failed(&Error::api("access denied"));
@@ -2404,4 +2406,30 @@ fn inline_playback_setting_toggles_and_resets() {
     assert!(app.inline_video());
     app.kitty_graphics = false;
     assert!(!app.inline_video());
+}
+
+#[test]
+fn login_prefills_origin_and_accepts_edits() {
+    let (mut app, _) = App::new(None, "http://127.0.0.1:12345");
+    press(&mut app, KeyCode::Char('A'));
+    press(&mut app, KeyCode::Char('a'));
+    let Some(Overlay::Login { input, .. }) = &app.overlay else {
+        panic!("login form missing")
+    };
+    assert_eq!(input.text(), "http://127.0.0.1:12345");
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(app.take_login().as_deref(), Some("http://127.0.0.1:12345"));
+    press(&mut app, KeyCode::Esc);
+    press(&mut app, KeyCode::Char('a'));
+    app.handle_key(ctrl('u'));
+    app.handle_paste("http://localhost:54321");
+    press(&mut app, KeyCode::Enter);
+    assert_eq!(app.take_login().as_deref(), Some("http://localhost:54321"));
+}
+
+#[test]
+fn saving_files_readme_documents_author_prefix() {
+    let readme = include_str!("../../../README.md");
+    assert!(readme.contains("<author>-<post id>-<n>.<ext>"));
+    assert!(!readme.contains("`<post ID>-<n>.<ext>`"));
 }

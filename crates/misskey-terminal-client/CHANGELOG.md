@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged.
+
 Search a single hashtag through Misskey's hashtag endpoint in commands and the full-screen search box, preserving pagination.
 
 Accept `--cursor` on search, author, timeline, notifications, followers and follows; keep search's `--until-id` alias. Print continuation hints on stderr when the requested count is reached, keeping JSON stdout clean.

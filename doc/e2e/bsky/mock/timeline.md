@@ -14,7 +14,7 @@
   - [b reposts a post, and b again removes the repost](#scenario-b-reposts-a-post-and-b-again-removes-the-repost)
   - [nearing the end fetches the next page once, and a repeated page ends the list](#scenario-nearing-the-end-fetches-the-next-page-once-and-a-repeated-page-ends-the-list)
   - [nearing the end of a feed column asks for the next page once](#scenario-nearing-the-end-of-a-feed-column-asks-for-the-next-page-once)
-  - [tab moves to the next tab and shift+tab to the previous one, the search box included](#scenario-tab-moves-to-the-next-tab-and-shifttab-to-the-previous-one-the-search-box-included)
+  - [tab cycles Timeline Notifications Profile Chat and shift+tab reverses the order](#scenario-tab-cycles-timeline-notifications-profile-chat-and-shifttab-reverses-the-order)
   - [a reply to a reply keeps the thread root and names the parent](#scenario-a-reply-to-a-reply-keeps-the-thread-root-and-names-the-parent)
   - [a post with a damaged reply field shows its text and can be answered](#scenario-a-post-with-a-damaged-reply-field-shows-its-text-and-can-be-answered)
   - [a post with odd fields neither fails its page nor goes missing](#scenario-a-post-with-odd-fields-neither-fails-its-page-nor-goes-missing)
@@ -315,7 +315,7 @@ _Fixture `cfg/accounts/did_plc_me.json`:_
 - mock `api` received `/xrpc/app.bsky.feed.getFeed` exactly 2 time(s)
 - mock `api` received `/xrpc/app.bsky.feed.getTimeline` exactly 2 time(s)
 
-### Scenario: tab moves to the next tab and shift+tab to the previous one, the search box included
+### Scenario: tab cycles Timeline Notifications Profile Chat and shift+tab reverses the order
 #### Given
 - Stub HTTP server `api` serves 8 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/did_plc_me.json` is created.

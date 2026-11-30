@@ -397,7 +397,7 @@ impl App {
                 match key.code {
                     KeyCode::Char('a') => {
                         self.overlay = Some(Overlay::Login {
-                            input: TextInput::single(""),
+                            input: TextInput::single(&self.origin),
                             url: None,
                             waiting: false,
                         });

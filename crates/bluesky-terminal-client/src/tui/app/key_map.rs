@@ -501,9 +501,9 @@ impl App {
                 self.overlay = Some(Overlay::Accounts { selected: at });
             }
             KeyCode::Char('1') => return self.switch_tab(Tab::Timeline),
-            KeyCode::Char('2') => return self.switch_tab(Tab::Chat),
-            KeyCode::Char('3') => return self.switch_tab(Tab::Notifications),
-            KeyCode::Char('4') => return self.switch_tab(Tab::Profile),
+            KeyCode::Char('2') => return self.switch_tab(Tab::Notifications),
+            KeyCode::Char('3') => return self.switch_tab(Tab::Profile),
+            KeyCode::Char('4') => return self.switch_tab(Tab::Chat),
             KeyCode::Char('m') if self.tab == Tab::Profile && self.threads.is_empty() => {
                 return self.message_profile();
             }

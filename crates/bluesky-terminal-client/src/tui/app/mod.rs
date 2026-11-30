@@ -50,7 +50,7 @@ pub(crate) enum Tab {
 
 impl Tab {
     /// The tabs, in the order of their keys 1 to 4.
-    pub(crate) const ALL: [Tab; 4] = [Tab::Timeline, Tab::Chat, Tab::Notifications, Tab::Profile];
+    pub(crate) const ALL: [Tab; 4] = [Tab::Timeline, Tab::Notifications, Tab::Profile, Tab::Chat];
 
     pub(crate) fn title(self) -> &'static str {
         use crate::i18n::n;
@@ -74,9 +74,9 @@ impl Tab {
     fn index(self) -> usize {
         match self {
             Tab::Timeline | Tab::Columns => 0,
-            Tab::Chat => 1,
-            Tab::Notifications => 2,
-            Tab::Profile => 3,
+            Tab::Chat => 3,
+            Tab::Notifications => 1,
+            Tab::Profile => 2,
         }
     }
 

@@ -57,9 +57,9 @@ scenarios:
           session:
             - expect_screen:
                 contains: "No posts from accounts you follow yet"
-            - send: "2"
+            - send: "4"
             - expect_screen:
-                contains: ["2 Chat (2)", "家族👨‍👩‍👧 Alice @alice.test  2 new", "See you 🇯🇵", "enter open"]
+                contains: ["4 Chat (2)", "家族👨‍👩‍👧 Alice @alice.test  2 new", "See you 🇯🇵", "enter open"]
             - send: { key: enter }
             # Oldest first, the newest at the bottom; the tab has nothing
             # unread once the server has marked it read.
@@ -132,7 +132,7 @@ scenarios:
           session:
             - expect_screen:
                 contains: "No posts from accounts you follow yet"
-            - send: "2"
+            - send: "4"
             - expect_screen:
                 contains: "2 new"
                 stable_for: 300ms
@@ -163,7 +163,7 @@ scenarios:
           session:
             - expect_screen:
                 contains: "No posts from accounts you follow yet"
-            - send: "2"
+            - send: "4"
             - expect_screen:
                 contains: ["this app password cannot read direct messages", "Allow access to your direct messages"]
             - send: q
@@ -367,7 +367,7 @@ scenarios:
           stderr:
             equals: |
               error: invalid value '0' for '--limit <LIMIT>': it is how many to list, so 1 or more
-              hint: run `bsky --help` for usage
+              hint: run `bsky chat --help` for usage
       - assert:
           mock: { name: api, path: /xrpc/chat.bsky.convo.listConvos, count: 0 }
       - run:

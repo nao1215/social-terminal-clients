@@ -1,5 +1,5 @@
 # atago Behavior Specs: Index
-29 suites · 141 scenarios
+31 suites · 147 scenarios
 ## Documents
 - [mstdn narrow screen chrome](chrome.md): 1 scenario
 - [mstdn continuation](continuation.md): 1 scenario
@@ -7,6 +7,7 @@
 - [mstdn server filters](filters.md): 1 scenario
 - [mstdn Japanese shared help](help-i18n.md): 1 scenario
 - [mstdn inline video](inline-video.md): 1 scenario
+- [mstdn login prefill](login-prefill.md): 2 scenarios
 - [mstdn login](login.md): 6 scenarios
 - [mstdn mouse](mouse.md): 1 scenario
 - [mstdn background arrivals](new-posts.md): 1 scenario
@@ -30,3 +31,4 @@
 - [mstdn settings and accounts](tui-settings-accounts.md): 4 scenarios
 - [mstdn client](tui.md): 5 scenarios
 - [mstdn shared unsupported errors](unsupported.md): 14 scenarios
+- [mstdn usage guidance](usage.md): 4 scenarios

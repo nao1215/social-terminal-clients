@@ -204,7 +204,7 @@ fn late_answers_cannot_reopen_search_or_replace_a_newer_request() {
     );
     assert_eq!(app.search_mode(), Some(SearchMode::Posts));
     app.handle_key(key('R'));
-    app.handle_key(key('3'));
+    app.handle_key(key('2'));
     app.handle_event(Event::SearchPosts {
         query: "cats".into(),
         result: Ok(Vec::new().into()),
@@ -242,9 +242,9 @@ fn numbered_tabs_have_no_search_or_gap() {
     let mut app = logged_in();
     for (digit, tab) in [
         ('1', Tab::Timeline),
-        ('2', Tab::Chat),
-        ('3', Tab::Notifications),
-        ('4', Tab::Profile),
+        ('2', Tab::Notifications),
+        ('3', Tab::Profile),
+        ('4', Tab::Chat),
     ] {
         app.handle_key(key(digit));
         assert_eq!(app.tab, tab);
@@ -291,4 +291,21 @@ fn a_failed_stamped_search_does_not_supersede_the_previous_results_next_page() {
     assert_eq!(app.search.posts.items.len(), 2);
     assert!(!app.search.posts.more_pending);
     assert_eq!(app.search_query(), "cats");
+}
+
+#[test]
+fn tabs_cycle_notifications_profile_chat_in_both_directions() {
+    let mut app = logged_in();
+    let expected = [Tab::Timeline, Tab::Notifications, Tab::Profile, Tab::Chat];
+    assert_eq!(Tab::ALL, expected);
+    for tab in expected.into_iter().cycle().skip(1).take(8) {
+        app.handle_key(code(KeyCode::Tab));
+        assert_eq!(app.tab, tab);
+    }
+    for tab in expected.into_iter().rev().cycle().take(8) {
+        app.handle_key(code(KeyCode::BackTab));
+        assert_eq!(app.tab, tab);
+    }
+    assert_eq!(Tab::Columns.next(1), Tab::Notifications);
+    assert_eq!(Tab::Columns.next(-1), Tab::Chat);
 }

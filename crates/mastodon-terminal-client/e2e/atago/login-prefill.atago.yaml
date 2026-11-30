@@ -1,0 +1,66 @@
+version: "1"
+suite:
+  name: mstdn login prefill
+scenarios:
+  - name: login preselects the host from flag
+    mock_servers:
+      - name: api
+        routes:
+          - { method: GET, path: /api/v1/timelines/public, json: [] }
+          - { method: POST, path: /api/v1/apps, status: 403, json: { error: "local login reached" } }
+    steps:
+      - pty:
+          command: mstdn --host ${api.url}
+          graphics: kitty
+          rows: 30
+          cols: 100
+          env: { MSTDN_CONFIG_DIR: "${workdir}/cfg", MSTDN_CACHE_DIR: "off", LC_ALL: C.UTF-8 }
+          timeout: 10s
+          session:
+            - expect_screen: { contains: "1 Home" }
+            - send: A
+            - expect_screen: { contains: "No saved accounts." }
+            - send: a
+            - expect_screen: { contains: ["Server address", "${api.url}"] }
+            - send: { key: enter }
+            - expect_screen: { contains: "local login reached" }
+            - send: { key: enter }
+            - expect_screen: { contains: "Server address", not_contains: "local login reached" }
+            - send: { key: esc }
+            - expect_screen: { contains: "No saved accounts." }
+            - send: { key: esc }
+            - expect_screen: { not_contains: "No saved accounts." }
+            - send: q
+      - assert: { exit_code: 0 }
+      - assert: { mock: { name: api, path: /api/v1/apps, count: 1 } }
+  - name: login preselects the host from environment
+    mock_servers:
+      - name: api
+        routes:
+          - { method: GET, path: /api/v1/timelines/public, json: [] }
+          - { method: POST, path: /api/v1/apps, status: 403, json: { error: "local login reached" } }
+    steps:
+      - pty:
+          command: mstdn
+          graphics: kitty
+          rows: 30
+          cols: 100
+          env: { MSTDN_HOST: "${api.url}", MSTDN_CONFIG_DIR: "${workdir}/cfg", MSTDN_CACHE_DIR: "off", LC_ALL: C.UTF-8 }
+          timeout: 10s
+          session:
+            - expect_screen: { contains: "1 Home" }
+            - send: A
+            - expect_screen: { contains: "No saved accounts." }
+            - send: a
+            - expect_screen: { contains: ["Server address", "${api.url}"] }
+            - send: { key: enter }
+            - expect_screen: { contains: "local login reached" }
+            - send: { key: enter }
+            - expect_screen: { contains: "Server address", not_contains: "local login reached" }
+            - send: { key: esc }
+            - expect_screen: { contains: "No saved accounts." }
+            - send: { key: esc }
+            - expect_screen: { not_contains: "No saved accounts." }
+            - send: q
+      - assert: { exit_code: 0 }
+      - assert: { mock: { name: api, path: /api/v1/apps, count: 1 } }

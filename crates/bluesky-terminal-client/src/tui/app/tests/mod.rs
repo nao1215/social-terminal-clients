@@ -157,7 +157,7 @@ fn a_message(id: &str, text: &str) -> ChatMessage {
 /// On the Chat tab with conversations `a` (2 unread) and `b` (none).
 fn chat_tab() -> App {
     let mut app = logged_in();
-    let jobs = app.handle_key(key('2'));
+    let jobs = app.handle_key(key('4'));
     assert!(
         matches!(&jobs[..], [Job::Convos { cursor: None }]),
         "{jobs:?}"
@@ -193,7 +193,7 @@ fn expire(app: &mut App) {
 
 /// The settings screen, on the row named `name`.
 fn settings_on(app: &mut App, name: &str) {
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     app.handle_key(key('s'));
     let at = app
         .settings_rows()
@@ -279,7 +279,7 @@ fn notif(
 fn notifications_tab() -> App {
     let mut app = logged_in();
     // Loading since the start: arriving asks for nothing more.
-    assert!(app.handle_key(key('3')).is_empty());
+    assert!(app.handle_key(key('2')).is_empty());
     let reply = post("at://reply/1", "did:plc:reply", false);
     let mine = post("at://me/post", "did:plc:me", false);
     let jobs = app.handle_event(Event::Notifications {

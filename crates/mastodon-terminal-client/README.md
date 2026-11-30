@@ -18,6 +18,8 @@ mstdn post "hello" --image cat.jpg --alt "a cat"
 
 Without a command, mstdn opens the full-screen client; each command prints its result and exits, as plain lines or as JSON.
 
+Usage errors point to the failing command’s help, such as `mstdn search --help` for a missing query, and suggest similar subcommands for typos.
+
 ## Demo
 
 ![federated accounts, a protocol walkthrough, a content warning, a poll and a boost](doc/demo/demo.gif)
@@ -55,7 +57,7 @@ Building it needs Rust 1.90 or later. Binaries for Linux, macOS and Windows are 
 
 ## Full-screen client
 
-`mstdn` opens six tabs: Home, Local, Federated, Notifications, Profile and Chat, as the account in use or, without one, as a visitor. Visitors can read Local, Federated, hashtag searches and public profiles. `--host` picks the server as it does for the commands.
+`mstdn` opens six tabs: Home, Local, Federated, Notifications, Profile and Chat, as the account in use or, without one, as a visitor. Visitors can read Local, Federated, hashtag searches and public profiles. `--host` or `MSTDN_HOST` picks the server as it does for the commands and prefills the Server address field opened with `A` then `a`. Edit it to choose another server, or press Enter to log in there.
 
 | Key | What it does |
 |---|---|
@@ -181,7 +183,7 @@ For a job with no one at the keyboard, set `MSTDN_TOKEN` to an access token made
 
 ## Saving files
 
-`mstdn download POST` and `mstdn author ACTOR --download` save each file as `<post ID>-<n>.<ext>` in `-o`, `MSTDN_DOWNLOAD_DIR`, or `mstdn` in your Downloads folder. mstdn never writes over a file, names the extension after the type the file is served as, and skips files over 200 MB.
+`mstdn download POST` and `mstdn author ACTOR --download` save each file as `<author>-<post id>-<n>.<ext>` in `-o`, `MSTDN_DOWNLOAD_DIR`, or `mstdn` in your Downloads folder. mstdn never writes over a file, names the extension after the type the file is served as, and skips files over 200 MB.
 
 ## JSON
 

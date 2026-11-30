@@ -1,0 +1,41 @@
+version: "1"
+suite:
+  name: bsky usage guidance
+scenarios:
+  - name: missing search query points to subcommand help
+    steps:
+      - run:
+          command: bsky search --json
+          env: { BSKY_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "run `bsky search --help` for usage"
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.hint, equals: "run `bsky search --help` for usage" }
+  - name: mistyped search suggests the closest subcommand
+    steps:
+      - run:
+          command: bsky serch --json
+          env: { BSKY_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "search"
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.error, matches: "similar subcommand.*search" }
+  - name: invalid search option value points to subcommand help
+    steps:
+      - run:
+          command: bsky search cats -n invalid --json
+          env: { BSKY_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert:
+          exit_code: 1
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.hint, equals: "run `bsky search --help` for usage" }

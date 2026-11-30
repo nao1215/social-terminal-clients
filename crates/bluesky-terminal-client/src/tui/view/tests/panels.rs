@@ -6,7 +6,7 @@ use super::*;
 fn your_own_profile_shows_the_edit_and_settings_buttons() {
     let (mut app, _) = App::new(Some(session()), "x");
     app.handle_key(crossterm::event::KeyEvent::from(
-        crossterm::event::KeyCode::Char('4'),
+        crossterm::event::KeyCode::Char('3'),
     ));
     app.handle_event(Event::Profile(Ok((own_profile(), posts(1).into()))));
     let screen = render(&mut app, 100, 24);
@@ -35,7 +35,7 @@ fn the_settings_screen_lists_each_setting_and_where_it_comes_from() {
     app.env.graphics = Some("kitty".into());
     app.env.browser = Some("firefox".into());
     app.handle_key(crossterm::event::KeyEvent::from(
-        crossterm::event::KeyCode::Char('4'),
+        crossterm::event::KeyCode::Char('3'),
     ));
     app.handle_event(Event::Profile(Ok((own_profile(), posts(1).into()))));
     app.handle_key(crossterm::event::KeyEvent::from(
@@ -77,7 +77,7 @@ fn a_setting_is_typed_on_its_own_line_and_a_folder_chosen_in_the_browser() {
     std::fs::write(dir.path().join("photo.png"), "not listed").unwrap();
     let (mut app, _) = App::new(Some(session()), "x");
     app.settings.download_dir = Some(dir.path().display().to_string());
-    app.handle_key(KeyEvent::from(KeyCode::Char('4')));
+    app.handle_key(KeyEvent::from(KeyCode::Char('3')));
     app.handle_key(KeyEvent::from(KeyCode::Char('s')));
     for _ in 0..4 {
         app.handle_key(KeyEvent::from(KeyCode::Char('j')));
@@ -148,7 +148,7 @@ fn a_short_screen_keeps_the_selected_setting_in_sight() {
         "long/".repeat(20)
     ));
     app.handle_key(crossterm::event::KeyEvent::from(
-        crossterm::event::KeyCode::Char('4'),
+        crossterm::event::KeyCode::Char('3'),
     ));
     app.handle_key(crossterm::event::KeyEvent::from(
         crossterm::event::KeyCode::Char('s'),
@@ -350,7 +350,7 @@ fn help_on_a_narrow_screen_puts_each_description_under_its_keys() {
 fn a_short_conversation_sits_above_the_input_line() {
     use crossterm::event::{KeyCode, KeyEvent};
     let (mut app, _) = App::new(Some(session()), "x");
-    app.handle_key(KeyEvent::from(KeyCode::Char('2')));
+    app.handle_key(KeyEvent::from(KeyCode::Char('4')));
     let convo: crate::api::types::Convo = serde_json::from_value(json!({
         "id": "c", "rev": "r",
         "members": [{"did": "did:plc:me", "handle": "me.test"},
@@ -396,7 +396,7 @@ fn a_short_conversation_sits_above_the_input_line() {
 fn a_profile_says_muted_and_blocked_and_the_list_offers_to_undo_it() {
     use crossterm::event::{KeyCode, KeyEvent};
     let (mut app, _) = App::new(Some(session()), "x");
-    app.handle_key(KeyEvent::from(KeyCode::Char('4')));
+    app.handle_key(KeyEvent::from(KeyCode::Char('3')));
     app.profile.actor = Some("did:plc:alice".into());
     app.handle_event(Event::Profile(Ok((
         serde_json::from_value(json!({
@@ -418,7 +418,7 @@ fn a_profile_says_muted_and_blocked_and_the_list_offers_to_undo_it() {
     assert!(screen.contains("B      unblock them"), "{screen}");
     // Your own profile: nothing to mute or block.
     let (mut own, _) = App::new(Some(session()), "x");
-    own.handle_key(KeyEvent::from(KeyCode::Char('4')));
+    own.handle_key(KeyEvent::from(KeyCode::Char('3')));
     own.handle_event(Event::Profile(Ok((own_profile(), posts(1).into()))));
     own.handle_key(KeyEvent::from(KeyCode::Char('.')));
     let screen = render(&mut own, 100, 30);
@@ -431,7 +431,7 @@ fn a_profile_says_muted_and_blocked_and_the_list_offers_to_undo_it() {
 fn a_profile_muted_by_a_list_names_the_list() {
     use crossterm::event::{KeyCode, KeyEvent};
     let (mut app, _) = App::new(Some(session()), "x");
-    app.handle_key(KeyEvent::from(KeyCode::Char('4')));
+    app.handle_key(KeyEvent::from(KeyCode::Char('3')));
     app.profile.actor = Some("did:plc:alice".into());
     app.handle_event(Event::Profile(Ok((
         serde_json::from_value(json!({
@@ -457,7 +457,7 @@ fn a_profile_muted_by_a_list_names_the_list() {
 fn k_at_the_top_of_a_long_conversation_loads_older_messages() {
     let (mut a, _) = App::new(Some(session()), "x");
     a.handle_key(crossterm::event::KeyEvent::from(
-        crossterm::event::KeyCode::Char('2'),
+        crossterm::event::KeyCode::Char('4'),
     ));
     let convo: crate::api::types::Convo = serde_json::from_value(json!({
         "id": "c", "rev": "r",

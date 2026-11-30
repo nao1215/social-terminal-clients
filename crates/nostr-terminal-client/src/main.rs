@@ -72,6 +72,20 @@ fn run(cli: Cli) -> Result<()> {
     Ok(())
 }
 
+// Partial parsing is used only for diagnostics when clap omits its usage line.
+fn clap_usage(
+    error: &clap::Error,
+    args: impl IntoIterator<Item = impl Into<std::ffi::OsString> + Clone>,
+) -> (String, String) {
+    let matches = <Cli as clap::CommandFactory>::command()
+        .ignore_errors(true)
+        .try_get_matches_from(args)
+        .unwrap_or_default();
+    let subcommands =
+        std::iter::successors(matches.subcommand(), |(_, m)| m.subcommand()).map(|(name, _)| name);
+    terminal_kit::output::usage_error(&error.to_string(), "nstr", subcommands)
+}
+
 fn main() -> ExitCode {
     let json_requested = std::env::args_os().any(|a| a == "--json");
     let result = match Cli::try_parse() {
@@ -89,10 +103,10 @@ fn main() -> ExitCode {
             }
         }
         Err(e) => {
-            let message = e.to_string();
-            Err(Error::usage(terminal_kit::output::first_paragraph(
-                &message,
-            )))
+            let (message, help) = clap_usage(&e, std::env::args_os());
+            let mut error = Error::usage(message);
+            error.hint = Some(format!("run `{help}` for usage"));
+            Err(error)
         }
     };
     match result {
@@ -125,3 +139,36 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod usage_regressions {
+    use super::*;
+
+    #[test]
+    fn clap_typo_preserves_search_suggestion() {
+        let error = Cli::try_parse_from(["nstr", "serch"]).err().unwrap();
+        let message = clap_usage(&error, ["nstr", "serch"]).0;
+        assert!(message.contains("search"), "{message}");
+    }
+
+    #[test]
+    fn missing_search_query_uses_subcommand_help() {
+        let error = Cli::try_parse_from(["nstr", "search"]).err().unwrap();
+        let (_, help) = clap_usage(&error, ["nstr", "search"]);
+        assert_eq!(help, "nstr search --help");
+    }
+}
+
+#[cfg(test)]
+mod invalid_value_regressions {
+    use super::*;
+
+    #[test]
+    fn invalid_search_limit_uses_subcommand_help() {
+        let error = Cli::try_parse_from(["nstr", "search", "cats", "-n", "invalid"])
+            .err()
+            .unwrap();
+        let (_, help) = clap_usage(&error, ["nstr", "search", "cats", "-n", "invalid"]);
+        assert_eq!(help, "nstr search --help");
+    }
+}

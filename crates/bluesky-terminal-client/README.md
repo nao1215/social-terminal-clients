@@ -21,6 +21,8 @@ A [Bluesky](https://bsky.app) client for the terminal. Pictures and videos are d
 
 ![the timeline scrolled, then a search](doc/img/demo.gif)
 
+Usage errors point to the failing command’s help, such as `bsky search --help` for a missing query, and suggest similar subcommands for typos.
+
 ## Install
 
 ```sh
@@ -73,7 +75,7 @@ bsky speaks English, 日本語, 简体中文, 한국어, Русский, Españo
 | ![a thread](doc/img/thread.png) | ![posts found from the search box](doc/img/search.png) |
 | `.`: actions | `e`: edit your profile |
 | ![the list of what the keys do to a post](doc/img/actions.png) | ![the profile editor](doc/img/editor.png) |
-| `2`: chat | `A`: accounts |
+| `4`: chat | `A`: accounts |
 | ![a conversation](doc/img/chat.png) | ![the account list](doc/img/accounts.png) |
 | `s`: settings | text only |
 | ![the settings screen](doc/img/settings.png) | ![the timeline without pictures](doc/img/text.png) |
@@ -103,7 +105,7 @@ Chat, accounts and columns show made-up data served by [doc/demo-server.py](doc/
 
 | Key | Action |
 |---|---|
-| `1` to `4` | Timeline, Chat, Notifications, Profile |
+| `1` to `4` | Timeline, Notifications, Profile, Chat |
 | `+` `x` | Add a column (a pinned feed, notifications, a search), remove one |
 | `j` `k` | Move |
 | `n` `r` `Q` | Post, reply, quote |

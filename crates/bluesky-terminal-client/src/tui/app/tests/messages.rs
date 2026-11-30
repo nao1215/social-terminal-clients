@@ -161,7 +161,7 @@ fn the_chat_tab_is_read_again_only_while_it_is_shown() {
 #[test]
 fn m_on_a_profile_opens_the_conversation_with_them() {
     let mut app = logged_in();
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     // Your own profile has nobody to message.
     assert!(app.handle_key(key('m')).is_empty());
     app.open_profile(Some("did:plc:alice".into()));
@@ -190,7 +190,7 @@ fn m_on_a_profile_opens_the_conversation_with_them() {
 #[test]
 fn an_app_password_without_access_to_messages_is_explained() {
     let mut app = logged_in();
-    app.handle_key(key('2'));
+    app.handle_key(key('4'));
     app.handle_event(Event::Convos {
         cursor: None,
         result: Err(Error::api(
@@ -253,7 +253,7 @@ fn what_is_typed_while_a_message_is_sent_is_kept() {
 #[test]
 fn reading_the_list_again_keeps_the_pages_loaded_and_the_selection() {
     let mut app = logged_in();
-    app.handle_key(key('2'));
+    app.handle_key(key('4'));
     let first: Vec<Convo> = (0..50).map(|i| a_convo(&format!("c{i}"), 1)).collect();
     app.handle_event(Event::Convos {
         cursor: None,
@@ -312,7 +312,7 @@ fn reading_the_list_again_keeps_the_pages_loaded_and_the_selection() {
 #[test]
 fn a_late_answer_to_m_does_not_take_the_screen() {
     let mut app = logged_in();
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     app.open_profile(Some("did:plc:alice".into()));
     app.handle_event(Event::Profile(Ok((
         serde_json::from_value(json!({"did": "did:plc:alice", "handle": "alice.test"})).unwrap(),
@@ -382,7 +382,7 @@ fn m_for_the_conversation_already_open_keeps_its_draft() {
     app.handle_key(key('i'));
     type_str(&mut app, "draft 🇯🇵");
     app.handle_key(code(KeyCode::Esc));
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     app.open_profile(Some("did:plc:alice".into()));
     app.handle_event(Event::Profile(Ok((
         serde_json::from_value(json!({"did": "did:plc:alice", "handle": "alice.test"})).unwrap(),
@@ -403,7 +403,7 @@ fn m_for_the_conversation_already_open_keeps_its_draft() {
 #[test]
 fn a_question_takes_the_next_key_on_the_chat_tab_too() {
     let mut app = logged_in();
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     app.open_profile(Some("did:plc:alice".into()));
     app.handle_event(Event::Profile(Ok((
         serde_json::from_value(json!({"did": "did:plc:alice", "handle": "alice.test"})).unwrap(),
@@ -462,7 +462,7 @@ fn a_message_that_comes_while_the_conversation_is_open_is_marked_read() {
 #[test]
 fn m_before_the_chat_tab_was_shown_loads_the_list_too() {
     let mut app = logged_in();
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     app.open_profile(Some("did:plc:alice".into()));
     app.handle_event(Event::Profile(Ok((
         serde_json::from_value(json!({"did": "did:plc:alice", "handle": "alice.test"})).unwrap(),
@@ -549,7 +549,7 @@ fn a_retry_after_a_failed_first_page_keeps_the_older_messages_reachable() {
 #[test]
 fn an_older_list_of_conversations_does_not_replace_a_newer_one() {
     let mut app = logged_in();
-    let first = press(&mut app, key('2'));
+    let first = press(&mut app, key('4'));
     let again = press(&mut app, key('R'));
     app.handle_answer(
         again[0],

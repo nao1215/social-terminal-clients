@@ -7,8 +7,8 @@ fn each_tab_is_found_at_its_place_among_the_tabs() {
         assert_eq!(tab.index(), i, "{tab:?}");
     }
     assert_eq!(Tab::Columns.index(), Tab::Timeline.index());
-    assert_eq!(Tab::Profile.next(1), Tab::Timeline);
-    assert_eq!(Tab::Columns.next(-1), Tab::Profile);
+    assert_eq!(Tab::Chat.next(1), Tab::Timeline);
+    assert_eq!(Tab::Columns.next(-1), Tab::Chat);
 }
 
 #[test]
@@ -65,7 +65,7 @@ fn typing_in_the_search_box_does_not_trigger_commands() {
 #[test]
 fn following_yourself_is_refused() {
     let mut app = logged_in();
-    let jobs = app.handle_key(key('4'));
+    let jobs = app.handle_key(key('3'));
     assert!(matches!(&jobs[..], [Job::OpenProfile(a)] if a == "did:plc:me"));
     let me: Profile =
         serde_json::from_value(json!({"did": "did:plc:me", "handle": "me.test"})).unwrap();
@@ -77,7 +77,7 @@ fn following_yourself_is_refused() {
 #[test]
 fn profile_editor_loads_then_saves_the_fields() {
     let mut app = logged_in();
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     let jobs = app.handle_key(key('e'));
     assert!(matches!(jobs[..], [Job::LoadProfileEditor]));
     app.handle_event(Event::ProfileEditor(Ok(
@@ -159,7 +159,7 @@ fn esc_goes_back_to_the_search_the_profile_was_opened_from() {
         "back to the results, not to typing"
     );
     // The Profile tab shows the user's own profile next time.
-    let jobs = app.handle_key(key('4'));
+    let jobs = app.handle_key(key('3'));
     assert!(matches!(&jobs[..], [Job::OpenProfile(a)] if a == "did:plc:me"));
 }
 
@@ -178,7 +178,7 @@ fn choosing_a_tab_forgets_the_way_back() {
     let mut app = logged_in();
     app.handle_key(code(KeyCode::Enter)); // alice, from the timeline
     app.handle_key(key('1'));
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     assert_eq!(app.profile.came_from, None);
     // Esc on someone else's profile with nowhere to go back to: your own.
     let jobs = app.handle_key(code(KeyCode::Esc));
@@ -231,7 +231,7 @@ fn a_second_follow_press_waits_for_the_first_answer() {
 #[test]
 fn a_late_editor_answer_does_not_overwrite_typing() {
     let mut app = logged_in();
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     app.handle_key(key('e'));
     let fields = || crate::tui::worker::ProfileFields {
         display_name: "Server".into(),
@@ -269,7 +269,7 @@ fn an_expired_refresh_token_brings_back_the_login_form() {
 #[test]
 fn a_picker_opened_with_t_closes_to_the_list_after_one_from_the_settings() {
     let mut app = logged_in();
-    app.handle_key(key('4'));
+    app.handle_key(key('3'));
     app.handle_key(key('s'));
     app.handle_key(code(KeyCode::Enter));
     assert!(matches!(app.overlay, Some(Overlay::Themes { .. })));
