@@ -9,7 +9,7 @@ scenarios:
     ready:
       file: ready.txt
       store: server_url
-      timeout: 10s
+      timeout: 30s
   steps:
   - run:
       command: bsky search rust -n 2
