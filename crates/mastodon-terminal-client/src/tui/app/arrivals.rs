@@ -2,7 +2,7 @@
 use super::*;
 use crate::tui::{
     columns::Source,
-    worker::{self, ColumnPage, Worker},
+    worker::{self, ColumnPage},
 };
 use terminal_kit::new_posts::{self, Sink};
 
@@ -158,7 +158,7 @@ impl App {
         self.new_posts_id()
             .and_then(|id| self.new_posts.reason(&id))
     }
-    pub(crate) fn check_new_posts(&mut self, _worker: &Worker) -> bool {
+    pub(crate) fn check_new_posts(&mut self) -> bool {
         let mut sources = Vec::new();
         if self.settings.as_ref().and_then(|s| s.check_new_posts) != Some(false) {
             for c in &self.deck.columns {

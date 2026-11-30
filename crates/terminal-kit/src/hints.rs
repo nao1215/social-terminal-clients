@@ -6,61 +6,68 @@ pub type Hint = (&'static str, &'static str);
 /// Timeline, profile and notification lists.
 pub fn list(note: bool) -> Vec<Hint> {
     vec![
-        ("j k", "move"),
-        (".", "actions"),
-        ("space", "view"),
-        ("n", if note { "note" } else { "post" }),
-        ("/", "search"),
-        ("?", "help"),
+        ("j k", crate::n!("move")),
+        (".", crate::n!("actions")),
+        ("space", crate::n!("view")),
+        (
+            "n",
+            if note {
+                crate::n!("note")
+            } else {
+                crate::n!("post")
+            },
+        ),
+        ("/", crate::n!("search")),
+        ("?", crate::n!("help")),
     ]
 }
 
 /// Search results keep the route back and the actions supported by their rows.
 pub fn search_results(accounts: bool) -> Vec<Hint> {
-    let mut hints = vec![("esc", "back"), ("j k", "move")];
+    let mut hints = vec![("esc", crate::n!("back")), ("j k", crate::n!("move"))];
     if accounts {
-        hints.push(("enter", "open profile"));
+        hints.push(("enter", crate::n!("open profile")));
     } else {
-        hints.extend([(".", "actions"), ("space", "view")]);
+        hints.extend([(".", crate::n!("actions")), ("space", crate::n!("view"))]);
     }
-    hints.extend([("/", "search"), ("?", "help")]);
+    hints.extend([("/", crate::n!("search")), ("?", crate::n!("help"))]);
     hints
 }
 
 /// A thread keeps the route back ahead of its list actions.
 pub fn thread() -> Vec<Hint> {
     vec![
-        ("esc", "back"),
-        ("j k", "move"),
-        (".", "actions"),
-        ("space", "view"),
-        ("?", "help"),
+        ("esc", crate::n!("back")),
+        ("j k", crate::n!("move")),
+        (".", crate::n!("actions")),
+        ("space", crate::n!("view")),
+        ("?", crate::n!("help")),
     ]
 }
 
 /// Media navigation, with only the actions supported by the current viewer.
 pub fn viewer(video: bool, open: bool) -> Vec<Hint> {
-    let mut hints = vec![("← →", "previous / next")];
+    let mut hints = vec![("← →", crate::n!("previous / next"))];
     if video {
-        hints.push(("r", "replay"));
+        hints.push(("r", crate::n!("replay")));
     }
-    hints.push(("d", "save"));
+    hints.push(("d", crate::n!("save")));
     if open {
-        hints.push(("o", "open"));
+        hints.push(("o", crate::n!("open")));
     }
-    hints.extend([("esc", "back"), ("?", "help")]);
+    hints.extend([("esc", crate::n!("back")), ("?", crate::n!("help"))]);
     hints
 }
 
 /// Attachment picker keys, used both inside the popup and in the status bar.
 pub fn attachments() -> Vec<Hint> {
     vec![
-        ("enter", "open / choose"),
-        ("space", "mark"),
-        ("h", "up"),
-        (".", "hidden"),
-        ("esc", "cancel"),
-        ("?", "help"),
+        ("enter", crate::n!("open / choose")),
+        ("space", crate::n!("mark")),
+        ("h", crate::n!("up")),
+        (".", crate::n!("hidden")),
+        ("esc", crate::n!("cancel")),
+        ("?", crate::n!("help")),
     ]
 }
 
@@ -89,33 +96,48 @@ pub fn translated(hints: Vec<Hint>, translate: fn(&str) -> &str) -> Vec<Hint> {
 /// Chat hints for the clients with separate conversation and typing modes.
 pub fn chat(open: bool, typing: bool) -> Vec<Hint> {
     if typing {
-        vec![("enter", "send"), ("esc", "stop writing")]
+        vec![
+            ("enter", crate::n!("send")),
+            ("esc", crate::n!("stop writing")),
+        ]
     } else if open {
-        vec![("i", "write"), ("j k", "scroll"), ("esc", "back")]
+        vec![
+            ("i", crate::n!("write")),
+            ("j k", crate::n!("scroll")),
+            ("esc", crate::n!("back")),
+        ]
     } else {
-        vec![("j k", "move"), ("enter", "open"), ("R", "refresh")]
+        vec![
+            ("j k", crate::n!("move")),
+            ("enter", crate::n!("open")),
+            ("R", crate::n!("refresh")),
+        ]
     }
 }
 
 /// Movement, selection and dismissal for a menu with client-specific labels.
 pub fn menu(enter: &'static str, escape: &'static str) -> Vec<Hint> {
-    vec![("j k", "move"), ("enter", enter), ("esc", escape)]
+    vec![
+        ("j k", crate::n!("move")),
+        ("enter", enter),
+        ("esc", escape),
+    ]
 }
 
 /// Column picker or its query editor, using the client's translated action label.
 pub fn add_column(editing: bool, add: &'static str) -> Vec<Hint> {
     if editing {
-        vec![("enter", add), ("esc", "back")]
+        vec![("enter", add), ("esc", crate::n!("back"))]
     } else {
-        menu(add, "close")
+        menu(add, crate::n!("close"))
     }
 }
 
 /// Settings menus that optionally reset the selected row.
 pub fn settings(resettable: bool) -> Vec<Hint> {
-    let mut hints = menu("change", "close");
+    let mut hints = menu(crate::n!("change"), crate::n!("close"));
     if resettable {
-        hints.insert(2, ("x", "default"));
+        hints.insert(2, ("x", crate::n!("default")));
     }
     hints
 }

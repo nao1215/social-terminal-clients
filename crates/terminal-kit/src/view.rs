@@ -148,9 +148,9 @@ pub fn search_edit_hints(
     lang: crate::i18n::Lang,
 ) -> Vec<(&'static str, &'static str)> {
     let text = if accounts {
-        "Enter search · Ctrl+T posts/accounts · Esc cancel"
+        crate::n!("Enter search · Ctrl+T posts/accounts · Esc cancel")
     } else {
-        "Enter search · Esc cancel"
+        crate::n!("Enter search · Esc cancel")
     };
     vec![("", SEARCH_CATALOG.t(lang, text))]
 }

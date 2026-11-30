@@ -8,6 +8,9 @@ let it back in without a word, so it fails here. Code nothing uses is
 removed; code only tests use goes under #[cfg(test)]. The fuzz targets
 include source files by path and use a part of each, so fuzz/ is left out.
 
+Non-trait functions must explain underscore parameters with an adjacent
+// unused-parameter: reason comment, unless they are cfg-specific variants.
+
 Usage: source.py   (exit status 1 with each place on stderr)
 """
 
@@ -53,10 +56,79 @@ def silenced(text):
                     yield line, name.strip()
 
 
+def rust_code(text, keep_strings=False):
+    """Blank comments and Rust literals without changing offsets or line numbers."""
+    token = re.compile(r"""//[^\n]*|/\*|(?:b?r)(#*)"|b?"|b?'(?:[^'\\]|\\.)'""")
+    out = list(text)
+    pos = 0
+    while match := token.search(text, pos):
+        start, end = match.span()
+        comment = match[0].startswith(("//", "/*"))
+        if match[0] == "/*":
+            depth = 1
+            while depth and end < len(text):
+                nested = re.search(r"/\*|\*/", text[end:])
+                if not nested:
+                    end = len(text)
+                    break
+                end += nested.end()
+                depth += 1 if nested[0] == "/*" else -1
+        elif match[1] is not None:
+            stop = text.find('"' + match[1], end)
+            end = len(text) if stop < 0 else stop + 1 + len(match[1])
+        elif match[0].endswith('"'):
+            string = STRING.match(text, end - 1)
+            end = string.end() if string else end
+        if comment or not keep_strings:
+            out[start:end] = ["\n" if c == "\n" else " " for c in text[start:end]]
+        pos = end
+    return "".join(out)
+
+
+def unused_parameters(text):
+    """Require `// unused-parameter: reason` on non-trait function parameters.
+
+    Cfg-specific variants with the same function name are exempt. cfg(test)
+    alone is not a variant. Strings, comments and local bindings are ignored.
+    """
+    code = rust_code(text)
+    functions = list(re.finditer(r"\bfn\s+(\w+)(?:\s*<[^{};]*?>)?\s*\(", code))
+    for fn in functions:
+        end = closing(code, fn.end(), "(", ")")
+        parameters = list(re.finditer(r"(?<!\w)(_[a-zA-Z0-9_]*)\s*:", code[fn.end():end - 1]))
+        if not parameters:
+            continue
+        # Find the enclosing blocks and their headers. A trait impl's direct
+        # methods are exempt; an inherent impl and a nested function are not.
+        stack = []
+        boundary = 0
+        for token in re.finditer(r"[{};]", code[:fn.start()]):
+            if token[0] == "{":
+                stack.append(code[boundary:token.start()])
+            elif token[0] == "}" and stack:
+                stack.pop()
+            boundary = token.end()
+        header = stack[-1] if stack else ""
+        if re.search(r"\btrait\b|\bimpl\b[^{}]*\bfor\b", header):
+            continue
+        prefix = text[boundary:fn.start()]
+        if re.search(r"//\s*unused-parameter:\s*\S[^\n]*", prefix):
+            continue
+        cfg = re.search(r"#\[cfg\(([^\]]+)\)\]", code[boundary:fn.start()])
+        if cfg and not re.search(r"\btest\b", cfg[1]) and sum(f[1] == fn[1] for f in functions) > 1:
+            continue
+        for param in parameters:
+            offset = fn.end() + param.start()
+            yield text.count("\n", 0, offset) + 1, param[1]
+
+
 def main():
     errors = []
     for src in sorted(ROOT.glob("crates/*/src/**/*.rs")):
-        for n, name in silenced(src.read_text(encoding="utf-8")):
+        text = src.read_text(encoding="utf-8")
+        for n, name in unused_parameters(text):
+            errors.append(f"{src.relative_to(ROOT).as_posix()}:{n}: {name} needs an unused-parameter reason comment or removal")
+        for n, name in silenced(text):
             errors.append(f"{src.relative_to(ROOT).as_posix()}:{n}: {name} is not switched off; remove what nothing uses, or keep test-only code under #[cfg(test)]")
     for e in errors:
         print(f"error: source: {e}", file=sys.stderr)

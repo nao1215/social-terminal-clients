@@ -446,7 +446,7 @@ impl<'a> Pacer<'a> {
         let (cols, rows) = *self
             .size
             .lock()
-            .map_err(|_| "the player stopped".to_string())?;
+            .map_err(|_| crate::n!("the player stopped").to_string())?;
         if cols == 0 || rows == 0 {
             return Ok(true);
         }

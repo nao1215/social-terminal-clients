@@ -20,6 +20,10 @@ Use shared download saving and author-prefixed filenames for commands and full-s
 
 Open Local after leaving the first login screen as a visitor, falling back to Global when Local is disabled. Preselect `--host` or `MSKY_HOST` and fetch the public server directory only when the user asks for the server list with `s`.
 
+### Removed
+
+Remove unused metadata fixture copies and the unused worker argument from new-post checks.
+
 ## [0.16.0] - 2026-11-29
 
 Add mouse support for lists, tabs, columns, new post indicators and the picture viewer. A click selects an item and clicking the selected item performs its Enter action. Mouse capture is on by default and can be turned off in settings. Hold Shift to select terminal text in most terminals while capture is on.

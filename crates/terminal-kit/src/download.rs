@@ -1,6 +1,6 @@
 //! Collision-safe file creation and bounded streaming, without protocol policy.
 
-use std::fs::{File, OpenOptions};
+use std::fs::File;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -53,82 +53,6 @@ pub fn copy_within(from: &mut dyn Read, to: &mut dyn Write, limit: u64) -> Resul
     }
 }
 
-fn candidate_path(dir: &Path, name: &str, i: usize) -> PathBuf {
-    let (stem, ext) = name.rsplit_once('.').unwrap_or((name, ""));
-    dir.join(match (i, ext.is_empty()) {
-        (0, _) => name.to_string(),
-        (i, true) => format!("{stem} ({i})"),
-        (i, false) => format!("{stem} ({i}).{ext}"),
-    })
-}
-
-/// Exclusively create `name`, then `stem (1).ext` through `stem (9999).ext`.
-///
-/// The caller supplies an existing directory and a safe single-component name;
-/// this function does not sanitize names or create directories. Existing files,
-/// directories and dangling symlinks are never overwritten. `write` runs once,
-/// after creation, and may use [`copy_within`] or write an already bounded body.
-/// On success the file is synced. On a returned write or sync error it is closed
-/// before removal; both the original failure and any cleanup failure are kept.
-pub fn create_unique_file(
-    dir: &Path,
-    name: &str,
-    write: impl FnOnce(&mut File) -> Result<(), CopyError>,
-) -> Result<PathBuf, FileError> {
-    for i in 0..10_000 {
-        let path = candidate_path(dir, name, i);
-        let file = match OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(file) => file,
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
-            // Windows refuses a name a directory holds with PermissionDenied
-            // rather than AlreadyExists; it is taken all the same.
-            Err(e)
-                if e.kind() == io::ErrorKind::PermissionDenied
-                    && std::fs::symlink_metadata(&path).is_ok() =>
-            {
-                continue;
-            }
-            Err(e) => {
-                return Err(FileError::Failed {
-                    path,
-                    cause: CopyError::Write(e),
-                    cleanup: None,
-                });
-            }
-        };
-        return finish_file(path, file, write, File::sync_all);
-    }
-    Err(FileError::NoAvailableName)
-}
-
-// Keep the sync operation injectable so its failure and cleanup are tested
-// without depending on a full disk or a particular filesystem.
-fn finish_file(
-    path: PathBuf,
-    mut file: File,
-    write: impl FnOnce(&mut File) -> Result<(), CopyError>,
-    sync: impl FnOnce(&File) -> io::Result<()>,
-) -> Result<PathBuf, FileError> {
-    let result = write(&mut file).and_then(|()| sync(&file).map_err(CopyError::Write));
-    drop(file);
-    if let Err(cause) = result {
-        return Err(remove_partial_file(path, cause));
-    }
-    Ok(path)
-}
-
-fn remove_partial_file(path: PathBuf, cause: CopyError) -> FileError {
-    let cleanup = match std::fs::remove_file(&path) {
-        Err(e) if e.kind() != io::ErrorKind::NotFound => Some(e),
-        _ => None,
-    };
-    FileError::Failed {
-        path,
-        cause,
-        cleanup,
-    }
-}
-
 /// A completed download, including whether an identical file was reused.
 #[derive(Debug)]
 pub struct SavedFile {
@@ -149,6 +73,16 @@ pub fn save_file(
     name: &str,
     write: impl FnOnce(&mut File) -> Result<(), CopyError>,
 ) -> Result<SavedFile, FileError> {
+    save_file_with_sync(dir, name, write, |temp| temp.as_file().sync_all())
+}
+
+// Sync is injectable so failure handling needs neither a full disk nor OS mocks.
+fn save_file_with_sync(
+    dir: &Path,
+    name: &str,
+    write: impl FnOnce(&mut File) -> Result<(), CopyError>,
+    sync: impl FnOnce(&tempfile::NamedTempFile) -> io::Result<()>,
+) -> Result<SavedFile, FileError> {
     let failed = |cause| FileError::Failed {
         path: dir.join(name),
         cause,
@@ -156,11 +90,19 @@ pub fn save_file(
     };
     let mut temp = tempfile::NamedTempFile::new_in(dir).map_err(|e| failed(CopyError::Write(e)))?;
     if let Err(cause) =
-        write(temp.as_file_mut()).and_then(|()| temp.as_file().sync_all().map_err(CopyError::Write))
+        write(temp.as_file_mut()).and_then(|()| sync(&temp).map_err(CopyError::Write))
     {
-        let cleanup = temp.close().err();
+        let temporary_path = temp.path().to_owned();
+        let cleanup = temp
+            .close()
+            .err()
+            .filter(|e| e.kind() != io::ErrorKind::NotFound);
         return Err(FileError::Failed {
-            path: dir.join(name),
+            path: if cleanup.is_some() {
+                temporary_path
+            } else {
+                dir.join(name)
+            },
             cause,
             cleanup,
         });
@@ -205,7 +147,10 @@ pub fn save_file(
                     }
                     continue;
                 }
-                let cleanup = temp.close().err();
+                let cleanup = temp
+                    .close()
+                    .err()
+                    .filter(|e| e.kind() != io::ErrorKind::NotFound);
                 return Err(FileError::Failed {
                     path,
                     cause: CopyError::Write(e.error),

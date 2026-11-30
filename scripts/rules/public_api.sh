@@ -7,8 +7,8 @@
 # for there; `--update` writes the list again.
 #
 # Download policy exposes only save_file, SavedFile and post_stem; protocol
-# metadata and original-blob lookup stay inside the clients. The legacy
-# create_unique_file entry remains for clients with unchanged save policy.
+# metadata and original-blob lookup stay inside the clients. All clients use
+# save_file; the old create_unique_file policy has no workspace consumers.
 #
 # Continuation exposes only output::write_next_cursor; token semantics,
 # filtering and paging remain private to each protocol client.

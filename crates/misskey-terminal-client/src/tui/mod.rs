@@ -221,7 +221,7 @@ fn event_loop(
     let mut mouse_capture = terminal_kit::mouse::Capture::default();
     while !app.quit {
         mouse_capture.update(app.mouse_enabled()).map_err(io_err)?;
-        dirty |= app.check_new_posts(worker);
+        dirty |= app.check_new_posts();
         if dirty {
             if let Some(delete) = images.viewer_closed(app.viewer_open()) {
                 write_now(delete).map_err(io_err)?;

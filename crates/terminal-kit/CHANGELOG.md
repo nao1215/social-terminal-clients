@@ -16,6 +16,10 @@ Add Browser::open_file for choosing one regular file of any type, with hidden en
 - Add `test_support::json_keys`, the `--json` key lists the clients' tests check their output against, which moved from `doc/json_keys.rs`.
 - `new_posts::websocket` bounds the connection and the TLS and WebSocket handshakes to 10 seconds each, so a stream whose server accepts and then says nothing ends instead of holding its thread.
 
+### Removed
+
+Remove the unused `download::create_unique_file` API and its legacy naming helpers. Keep collision, short writes, sync and cleanup regression coverage on `download::save_file`; cleanup errors identify the temporary path left behind, and missing temporary files preserve the original failure. Remove the unused shared translation for `Esc back to timeline` and check shared keys against production source.
+
 ## [0.16.0] - 2026-11-29
 
 - Share footer hints, media viewer chrome, inline video scheduling and mouse input across the clients.
