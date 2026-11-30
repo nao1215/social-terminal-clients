@@ -31,7 +31,7 @@ scenarios:
   - name: saving files documentation includes the implemented author prefix
     steps:
       - run:
-          command: python3 -c "from pathlib import Path; text=Path('${specdir}/../../README.md').read_text(encoding='utf-8'); assert '<author>-<post id>-<n>.<ext>' in text"
+          command: python3 -c "from pathlib import Path; text=Path(r'${specdir}', '..', '..', 'README.md').read_text(encoding='utf-8'); assert '<author>-<post id>-<n>.<ext>' in text"
       - assert: { exit_code: 0 }
   - name: invalid search option value points to subcommand help
     steps:
