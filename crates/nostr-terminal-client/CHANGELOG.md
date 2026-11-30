@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged.
+
 Show the NIP-50 search hint when no relay completes a text search and at least one refuses it for lacking NIP-50, even alongside network failures; keep the existing exit status. A failed full-screen search preserves the previous title and counter as well as its content.
 
 Advance to the public-key field on Enter with an empty key-file field; Ctrl+O still chooses a file. Esc on the first login form opens a visitor view when no account exists, with public search, result threads, authors and downloads. Account tabs and write actions explain how to log in with A then a. Add repeatable `nstr --relay URL` for full-screen reading. Visitor columns are kept only for the session.

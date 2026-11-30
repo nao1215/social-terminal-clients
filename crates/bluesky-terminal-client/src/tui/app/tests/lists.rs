@@ -322,12 +322,12 @@ fn logging_in_as_someone_else_forgets_the_last_account() {
 fn a_tab_still_loading_is_not_asked_for_again() {
     let mut app = logged_in();
     // The notifications are on their way since the start.
-    assert!(app.handle_key(key('3')).is_empty());
+    assert!(app.handle_key(key('2')).is_empty());
+    app.handle_key(key('1'));
+    assert!(app.handle_key(key('2')).is_empty());
+    assert_eq!(app.handle_key(key('3')).len(), 1);
     app.handle_key(key('1'));
     assert!(app.handle_key(key('3')).is_empty());
-    assert_eq!(app.handle_key(key('4')).len(), 1);
-    app.handle_key(key('1'));
-    assert!(app.handle_key(key('4')).is_empty());
 }
 
 #[test]

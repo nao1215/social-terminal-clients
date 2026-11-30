@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Changed
+
+Use `1` Timeline, `2` Notifications, `3` Profile and `4` Chat throughout the full-screen client, including Tab and Shift+Tab navigation. Existing users’ numeric keys for Chat, Notifications and Profile change.
+
+Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged.
+
 Allow visitors to read authors, profiles, threads, single posts with `note`, account search and downloads through the public AppView (`BSKY_PUBLIC_API` overrides its URL). Keep original PDS blob downloads unauthenticated. Explain that post search needs login and suggest public alternatives. Esc on the first login form opens a visitor view with account search, profiles and threads; private tabs and write actions show login instructions, and `A` then `a` opens login. Translate the visitor messages into every supported language.
 
 Preserve keys typed during startup graphics detection on Unix, and stop waiting after the terminal status reply or a fixed two-second deadline.

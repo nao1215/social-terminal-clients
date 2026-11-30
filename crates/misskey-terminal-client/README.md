@@ -18,6 +18,8 @@ A [Misskey](https://misskey-hub.net) client for the terminal. Pictures and video
 
 Local compatibility runs cover Misskey and Sharkey; versions and limits are recorded in the [compatibility record](../../doc/compat.md#msky-results).
 
+Usage errors point to the failing command’s help, such as `msky search --help` for a missing query, and suggest similar subcommands for typos.
+
 ## Install
 
 ```sh

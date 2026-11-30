@@ -436,12 +436,12 @@ scenarios:
           - Visitor public post
       - send:
           key: esc
-      - send: '2'
+      - send: '4'
       - expect_screen:
           contains:
           - log in
           - A then a
-      - send: '3'
+      - send: '2'
       - expect_screen:
           contains:
           - log in

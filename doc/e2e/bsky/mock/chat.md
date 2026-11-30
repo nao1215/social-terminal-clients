@@ -219,6 +219,6 @@ _expected stderr:_
 
 ```text
 error: invalid value '0' for '--limit <LIMIT>': it is how many to list, so 1 or more
-hint: run `bsky --help` for usage
+hint: run `bsky chat --help` for usage
 ```
 

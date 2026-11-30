@@ -6,6 +6,8 @@
 
 A full-screen Nostr client and command-line tools for public notes, profiles, search, attachments, account lists and private messages. Writes use a key file or a NIP-46 bunker. The interface supports English and Japanese.
 
+Usage errors point to the failing command’s help, such as `nstr search --help` for a missing query, and suggest similar subcommands for typos.
+
 ## Demo
 
 ![an animation, public keys, a relay notebook and a NIP-05 profile](doc/demo/demo.gif)

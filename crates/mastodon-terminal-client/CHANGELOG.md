@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+Point CLI usage errors to the failing subcommand’s help and preserve clap’s suggestions for mistyped subcommands, keeping the exit status and JSON error fields unchanged. Prefill the full-screen login Server address with `--host` or `MSTDN_HOST`, allowing edits before Enter. Correct the Saving files README to document `<author>-<post id>-<n>.<ext>`.
+
 Preserve keys typed during startup graphics detection on Unix, and stop waiting after the terminal status reply or a fixed two-second deadline.
 
 Translate the help hint, picture capability description and mouse text-selection guidance in the full-screen client using the selected language. Use the app language for search-edit hints.

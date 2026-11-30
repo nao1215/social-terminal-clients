@@ -23,6 +23,10 @@ pub(crate) const HELP: &[Section] = &[
         title: n!("Global"),
         keys: &[
             ("1 2 3 4", n!("the tabs, in the order shown")),
+            ("1", n!("Timeline")),
+            ("2", n!("Notifications")),
+            ("3", n!("Profile")),
+            ("4", n!("Chat")),
             ("tab shift+tab", n!("next / previous tab")),
             ("T", n!("choose a color theme")),
             ("A", n!("accounts: switch, add, log out")),

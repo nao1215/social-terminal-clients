@@ -1,0 +1,46 @@
+version: "1"
+suite:
+  name: mstdn usage guidance
+scenarios:
+  - name: missing search query points to subcommand help
+    steps:
+      - run:
+          command: mstdn search --json
+          env: { MSTDN_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "run `mstdn search --help` for usage"
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.hint, equals: "run `mstdn search --help` for usage" }
+  - name: mistyped search suggests the closest subcommand
+    steps:
+      - run:
+          command: mstdn serch --json
+          env: { MSTDN_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "search"
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.error, matches: "similar subcommand.*search" }
+  - name: saving files documentation includes the implemented author prefix
+    steps:
+      - run:
+          command: python3 -c "from pathlib import Path; text=Path(r'${specdir}', '..', '..', 'README.md').read_text(encoding='utf-8'); assert '<author>-<post id>-<n>.<ext>' in text"
+      - assert: { exit_code: 0 }
+  - name: invalid search option value points to subcommand help
+    steps:
+      - run:
+          command: mstdn search cats -n invalid --json
+          env: { MSTDN_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert:
+          exit_code: 1
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.hint, equals: "run `mstdn search --help` for usage" }

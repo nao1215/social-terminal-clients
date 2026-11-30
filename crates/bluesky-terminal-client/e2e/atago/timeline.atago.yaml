@@ -103,7 +103,7 @@ scenarios:
                   - "Eve is not followed"
             # The tabs start the top row; no name of the app before them.
             - expect_screen:
-                matches: '^ bsky  +1 Timeline  +2 Chat'
+                matches: '^ bsky  +1 Timeline  +2 Notifications'
             # Long enough for the thread of the selected post to be read
             # ahead.
             - expect_screen:
@@ -744,7 +744,7 @@ scenarios:
       - assert:
           mock: { name: api, path: /xrpc/app.bsky.feed.getTimeline, count: 2 }
 
-  - name: tab moves to the next tab and shift+tab to the previous one, the search box included
+  - name: tab cycles Timeline Notifications Profile Chat and shift+tab reverses the order
     mock_servers:
       - name: api
         routes:
@@ -770,10 +770,6 @@ scenarios:
           session:
             - expect_screen:
                 contains: "Photo from the mountains"
-            # Chat is next to the Timeline.
-            - send: { key: tab }
-            - expect_screen:
-                contains: "No conversations yet"
             - send: { key: tab }
             - expect_screen:
                 contains: "No notifications yet."
@@ -782,9 +778,14 @@ scenarios:
                 contains: ["@me.test", "1 followers  2 following  3 posts"]
             - send: { key: tab }
             - expect_screen:
+                contains: "No conversations yet"
+            - send: { key: tab }
+            - expect_screen:
                 contains: "Photo from the mountains"
                 not_contains: "1 followers"
-            # Shift+tab goes the other way, wrapping to the Profile tab.
+            - send: { key: shift-tab }
+            - expect_screen:
+                contains: "No conversations yet"
             - send: { key: shift-tab }
             - expect_screen:
                 contains: "1 followers  2 following  3 posts"
@@ -793,7 +794,7 @@ scenarios:
                 contains: "No notifications yet."
             - send: { key: shift-tab }
             - expect_screen:
-                contains: "No conversations yet"
+                contains: "Photo from the mountains"
             - send: q
       - assert:
           exit_code: 0
@@ -1023,7 +1024,7 @@ scenarios:
             - expect_screen:
                 contains: ["Alice ❤️ @alice.test · 2026-09-20 10:00", "古い水族館 🏛️ abc ❤️ xyz"]
                 stable_for: 500ms
-            - send: "2"
+            - send: "4"
             - expect_screen:
                 contains: "No conversations yet"
                 not_contains: ["abc", "xyz", "alice.test"]
@@ -2050,7 +2051,7 @@ scenarios:
             - expect_screen:
                 contains: "No posts from accounts you follow yet"
                 not_contains: "loading…"
-            - send: "3"
+            - send: "2"
             - expect_screen:
                 contains: "No notifications yet."
                 not_contains: "loading…"
@@ -2288,6 +2289,10 @@ scenarios:
                 contains: "Keys"
                 stable_for: 200ms
             - send: { key: pagedown }
+            - send: j
+            - send: j
+            - send: j
+            - send: j
             - expect_screen:
                 contains: ["like / remove like", "repost / remove repost"]
             - send: { key: pagedown }
@@ -2863,7 +2868,7 @@ scenarios:
                 contains: ["Mine, to be deleted", "Carol's post"]
             - send: j
             - send: j
-            - send: "4"
+            - send: "3"
             - expect_screen:
                 contains: ["Mine, to be deleted", "this is you"]
             - send: D

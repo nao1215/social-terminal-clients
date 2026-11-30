@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+Add `output::usage_error` so all four clients preserve clap’s suggestions and direct usage errors to the relevant subcommand’s help.
+
 Add `terminal::detect_graphics_keeping_input` for Unix startup queries with one two-second deadline and no surviving stdin reader. Replay supported keys through `events::Input` on the calling thread; keep `detect_graphics` and the Windows query path unchanged.
 
 Add Browser::open_file for choosing one regular file of any type, with hidden entries visible, no multi-selection and no image preview; media attachment browsing keeps its existing behavior.

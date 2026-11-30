@@ -862,8 +862,8 @@ bsky logout --json
 #### Then
 - after `bsky --json like`:
   - exit code is `1`
-  - stdout at `$.status` equals `1`; at `$.hint` equals `` run `bsky --help` for usage ``
-  - stderr contains `` hint: run `bsky --help` for usage ``
+  - stdout at `$.status` equals `1`; at `$.hint` equals `` run `bsky like --help` for usage ``
+  - stderr contains `` hint: run `bsky like --help` for usage ``
 - after `bsky logout --json`:
   - exit code is `0`
   - stdout at `$.loggedOut[0].username` equals `me.test`; at `$.loggedOut[0].id` equals `did:plc:me`

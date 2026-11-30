@@ -257,13 +257,15 @@ The same keys open the same screens on every client: `space` shows a post's pict
 
 Other terminals get text. On kitty, the selected post's video plays in the timeline without sound; the settings turn that off, as does `BSKY_INLINE_VIDEO=0`, `MSKY_INLINE_VIDEO=0`, `MSTDN_INLINE_VIDEO=0` or `NSTR_INLINE_VIDEO=0`.
 
+CLI usage errors point to the failing subcommand’s help and retain suggestions for mistyped subcommands. In mstdn, `--host` or `MSTDN_HOST` also prefills the editable login server field opened with `A` then `a`.
+
 All four have the same 42 themes, columns, notifications and direct messages, show a count of new posts that `R` loads, and remove location data from the photos and videos they post. msky's chat needs a server that offers Misskey's chat API (misskey.io does not). bsky speaks nine languages; msky, mstdn and nstr speak English and 日本語.
 
 These keys do the same in all four: `+` `x` add and remove a column, `j` `k` move, `R` or `F5` load new posts, `v` `space` open the thread or the pictures and video, `/` searches, `A` `T` `s` open accounts, themes and settings, and `?` `q` help and quit. The mouse wheel scrolls, and a click selects, opens, or switches tab or column. These differ:
 
 | Key | bsky | msky | mstdn | nstr |
 |---|---|---|---|---|
-| `1` … | `1` to `4`: Timeline, Chat, Notifications, Profile | `1` to `6`: Home, Local, Global, Notifications, Profile, Chat | `1` to `6`: Home, Local, Federated, Notifications, Profile, Chat | `1` to `4`: Home, Notifications, Profile, Chat |
+| `1` … | `1` to `4`: Timeline, Notifications, Profile, Chat | `1` to `6`: Home, Local, Global, Notifications, Profile, Chat | `1` to `6`: Home, Local, Federated, Notifications, Profile, Chat | `1` to `4`: Home, Notifications, Profile, Chat |
 | `n` `r` `Q` | Post, reply, quote | Note, reply, quote | Post, reply, quote (Mastodon 4.5+) | Note, reply, quote |
 | `l` | Like | React ❤ | Favourite | React `+` |
 | `e` | Edit your profile (on it) | Choose a reaction; edit your profile (on it) | Edit your profile (on it) | Choose a reaction; edit your profile (on it) |

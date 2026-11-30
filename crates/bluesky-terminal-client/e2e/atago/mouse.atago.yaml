@@ -140,7 +140,7 @@ scenarios:
       - expect_screen:
           contains: Mouse post 0
           not_contains: Mouse author profile
-      - send: '4'
+      - send: '3'
       - expect_screen:
           contains: this is you
       - send: s

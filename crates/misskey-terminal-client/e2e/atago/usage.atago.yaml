@@ -1,0 +1,41 @@
+version: "1"
+suite:
+  name: msky usage guidance
+scenarios:
+  - name: missing search query points to subcommand help
+    steps:
+      - run:
+          command: msky search --json
+          env: { MSKY_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "run `msky search --help` for usage"
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.hint, equals: "run `msky search --help` for usage" }
+  - name: mistyped search suggests the closest subcommand
+    steps:
+      - run:
+          command: msky serch --json
+          env: { MSKY_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "search"
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.error, matches: "similar subcommand.*search" }
+  - name: invalid search option value points to subcommand help
+    steps:
+      - run:
+          command: msky search cats -n invalid --json
+          env: { MSKY_CONFIG_DIR: "${workdir}/cfg", LC_ALL: C.UTF-8 }
+      - assert:
+          exit_code: 1
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.hint, equals: "run `msky search --help` for usage" }

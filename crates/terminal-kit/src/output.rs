@@ -64,6 +64,47 @@ pub fn first_paragraph(msg: &str) -> String {
     line.strip_prefix("error: ").unwrap_or(&line).to_string()
 }
 
+/// Return the diagnostic and help command for a rendered clap usage error.
+/// `command` is the client name; `subcommands` is the path from clap's partial
+/// matches, used for invalid values whose errors have no usage line.
+pub fn usage_error<'a>(
+    msg: &str,
+    command: &str,
+    subcommands: impl IntoIterator<Item = &'a str>,
+) -> (String, String) {
+    let mut message = first_paragraph(msg);
+    // Clap puts suggestions after a blank line, outside the first paragraph.
+    for paragraph in msg.split("\n\n").skip(1) {
+        if paragraph.trim_start().starts_with("tip:") {
+            message.push_str("; ");
+            message.push_str(&paragraph.split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+    }
+    let mut help = command.to_string();
+    if let Some(usage) = msg
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("Usage: "))
+    {
+        // Stop before flags and value placeholders; only command names belong
+        // in a help invocation, including nested subcommands such as chat show.
+        for name in usage
+            .split_whitespace()
+            .skip(1)
+            .take_while(|word| !word.starts_with(['[', '<', '-']))
+        {
+            help.push(' ');
+            help.push_str(name);
+        }
+    } else {
+        for name in subcommands {
+            help.push(' ');
+            help.push_str(name);
+        }
+    }
+    help.push_str(" --help");
+    (message, help)
+}
+
 /// Format the common error object from JSON-encoded message and hint strings.
 /// The client serializes the strings; a missing hint is emitted as JSON null.
 /// This keeps serialization policy and its dependency in the client.
@@ -77,6 +118,32 @@ pub fn error_json(message_json: &str, hint_json: Option<&str>, status: u8) -> St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn usage_guidance_keeps_nested_commands_and_clap_tips() {
+        let (message, help) = usage_error(
+            "error: missing arguments:\n  <ID>\n\nUsage: app chat show [OPTIONS] <ID>\n\nFor more information, try '--help'.\n",
+            "app",
+            [],
+        );
+        assert_eq!(
+            usage_error("error: invalid value", "app", ["search"]).1,
+            "app search --help"
+        );
+        assert_eq!(message, "missing arguments: <ID>");
+        assert_eq!(help, "app chat show --help");
+        let (message, help) = usage_error(
+            "error: unrecognized subcommand 'serch'\n\n  tip: a similar subcommand exists: 'search'\n\nUsage: app [OPTIONS] [COMMAND]\n",
+            "app",
+            [],
+        );
+        assert!(message.contains("a similar subcommand exists: 'search'"));
+        assert_eq!(help, "app --help");
+        assert_eq!(
+            usage_error("error: invalid input", "app", []),
+            ("invalid input".into(), "app --help".into())
+        );
+    }
 
     #[test]
     fn continuation_is_one_line_and_propagates_write_errors() {

@@ -705,7 +705,7 @@ scenarios:
           timeout: 20s
           session:
             - expect_screen:
-                contains: ["Timeline first post", "Timeline selected post", "3 Notifications", "4 Profile"]
+                contains: ["Timeline first post", "Timeline selected post", "2 Notifications", "3 Profile"]
                 not_contains: "3 Search"
             - send: j
             - expect_screen:

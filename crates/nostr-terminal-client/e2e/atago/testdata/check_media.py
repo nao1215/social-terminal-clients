@@ -43,11 +43,14 @@ else:
     text=subprocess.run(['nstr','download',event['id'],'-o','saved'],env=env,text=True,capture_output=True)
     assert text.returncode==0 and text.stdout.strip()==again['path'],text
     assert len(list(Path('saved').iterdir()))==2
-    before=Path('requests.jsonl').read_bytes()
+    # A CLOSE from the download above can land after it exits, so leave CLOSE out.
+    def sent():
+        return [s for s in Path('requests.jsonl').read_text(encoding='utf-8').splitlines() if json.loads(s)[0]!='CLOSE']
+    before=sent()
     run('delete',event['id'],stdin='n\n');run('report',event['id'],stdin='n\n')
-    assert Path('requests.jsonl').read_bytes()==before,'declining contacted relay'
+    assert sent()==before,'declining contacted relay'
     upload_before=Path('upload-auth.json').read_bytes()
     value=json.loads(run('post','-','--image','private.png','--dry-run',stdin='stdin draft'))
     assert value['dryRun'] is True and value['text']=='stdin draft'
-    assert Path('requests.jsonl').read_bytes()==before and Path('upload-auth.json').read_bytes()==upload_before
+    assert sent()==before and Path('upload-auth.json').read_bytes()==upload_before
     print('uploads downloads and no-send boundaries verified')
