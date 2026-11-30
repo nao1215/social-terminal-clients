@@ -11,6 +11,6 @@ fn invalid_host_is_rejected_before_either_execution_path() {
         // terminal/network connection is opened, including the full-screen path.
         let error = run(cli).unwrap_err();
         assert_eq!(error.kind(), Kind::Usage);
-        assert!(error.message().contains("invalid host"), "{error}");
+        assert!(error.message().contains("invalid host"));
     }
 }
