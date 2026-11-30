@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - On kitty, a video plays with a fraction of the data it took: each picture is sent at the size of the video (no larger than its box), and kitty scales it to the box. In a 200 x 60 terminal a 640 x 360 video went from about 50 to 100 MB a second to 19 MB a second, and it kept 15 pictures a second on a busy computer where it had dropped to 0 to 4.
 
+### Fixed
+
+- When the server answers a burst of requests with `Retry-After: 0`, msky waits 1, 2 and 4 seconds between its three tries instead of trying again at once, so a rate limit that clears in a few seconds no longer ends the command.
+
 ## [0.17.1] - 2026-11-30
 
 No changes.

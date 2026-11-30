@@ -630,6 +630,11 @@ pub fn terminal_kit::post::image_box_width(u16, u16) -> u16
 pub fn terminal_kit::post::image_rows(core::option::Option<(u32, u32)>, u16, (u16, u16)) -> u16
 pub fn terminal_kit::post::placement(&terminal_kit::post::Post, ratatui_core::layout::rect::Rect, core::option::Option<(u16, u16)>) -> terminal_kit::post::Placement
 pub fn terminal_kit::post::ready(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, bool, usize, core::option::Option<&str>, (&str, &str, &str), &terminal_kit::theme::Theme) -> bool
+pub mod terminal_kit::retry
+pub const terminal_kit::retry::MAX_RETRIES: u32
+pub fn terminal_kit::retry::message(core::time::Duration, &str) -> alloc::string::String
+pub fn terminal_kit::retry::wait(u32, core::option::Option<core::time::Duration>) -> core::time::Duration
+pub fn terminal_kit::retry::wait_and_say(core::time::Duration, &str)
 pub mod terminal_kit::scale
 pub fn terminal_kit::scale::to_box(&image::images::dynimage::DynamicImage, ratatui_core::layout::size::Size, (u16, u16)) -> image::images::dynimage::DynamicImage
 pub mod terminal_kit::screen

@@ -316,7 +316,7 @@ fn retry_notices_reach_the_ui_before_the_completed_read() {
     );
     let (seq, notice) = wait(&w);
     assert_eq!(seq, 9);
-    assert!(matches!(notice, Event::Retrying(s) if s.contains("trying again in 0 s")));
+    assert!(matches!(notice, Event::Retrying(s) if s.contains("trying again in 1 s")));
     let (seq, event) = wait(&w);
     assert_eq!(seq, 9);
     assert!(matches!(event, Event::Timeline { result: Ok(_), .. }));
