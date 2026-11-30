@@ -1,9 +1,10 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 44 scenarios
+1 suite · 45 scenarios
 ## Contents
-- [bsky commands](#bsky-commands): 44 scenarios
+- [bsky commands](#bsky-commands): 45 scenarios
   - [timeline prints the posts the client shows, as text and as JSON lines](#scenario-timeline-prints-the-posts-the-client-shows-as-text-and-as-json-lines)
+  - [a read goes on with refreshed tokens it cannot save, and says so](#scenario-a-read-goes-on-with-refreshed-tokens-it-cannot-save-and-says-so)
   - [timeline leaves out the control characters others wrote, and --json keeps them escaped](#scenario-timeline-leaves-out-the-control-characters-others-wrote-and---json-keeps-them-escaped)
   - [post sends the record the composer would, and prints its URI or the server's answer as JSON](#scenario-post-sends-the-record-the-composer-would-and-prints-its-uri-or-the-servers-answer-as-json)
   - [post makes a card from the page of its first link, for a reply too, but not beside pictures or a quote](#scenario-post-makes-a-card-from-the-page-of-its-first-link-for-a-reply-too-but-not-beside-pictures-or-a-quote)
@@ -104,6 +105,37 @@ My own post
 ♡ 0  ⟳ 0  ↩ 0
 at://did:plc:me/app.bsky.feed.post/p4
 ```
+
+### Scenario: a read goes on with refreshed tokens it cannot save, and says so
+_skipped on Windows_
+#### Given
+- Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/did_plc_me.json` is created.
+- Environment variables are set: BSKY_CONFIG_DIR, TZ.
+
+#### Inputs
+_Fixture `cfg/accounts/did_plc_me.json`:_
+
+```text
+{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "eyJhbGciOiJFUzI1NksiLCJ0eXAiOiJhdCtqd3QifQ.eyJleHAiOjE3MDAwMDAwMDB9.sig", "refreshJwt": "ref"}
+```
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; Path('cfg/accounts').chmod(0o555)"
+bsky tl -n 5 --json
+python3 -c "from pathlib import Path; Path('cfg/accounts').chmod(0o755)"
+```
+
+#### Then
+- after `python3 -c "from pathlib import Path; Path('cfg/accounts').chmod(0o555)"`:
+  - exit code is `0`
+- after `bsky tl -n 5 --json`:
+  - exit code is `0`
+  - stdout is empty
+  - stderr matches `/^warning: cannot write [^\n]*did_plc_me\.json: [^\n]*\nhint: the new login works for this command only; the next command will ask you to log in again\n$/`
+  - mock `api` received `/xrpc/app.bsky.feed.getTimeline` exactly 1 time(s)
 
 ### Scenario: timeline leaves out the control characters others wrote, and --json keeps them escaped
 #### Given

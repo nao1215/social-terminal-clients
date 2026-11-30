@@ -873,4 +873,8 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "--info and --max-size require --download or -o",
         "--info 和 --max-size 需要 --download 或 -o",
     ),
+    (
+        "the new login works for this command only; the next command will ask you to log in again",
+        "新的登录仅对本条命令有效；下一条命令将要求重新登录",
+    ),
 ];
