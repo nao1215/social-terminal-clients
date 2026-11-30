@@ -292,6 +292,9 @@ pub(crate) fn text(value: &Value) -> String {
 pub(crate) fn emit(out: &mut dyn Write, value: &Value, json: bool, first: bool) -> Result<bool> {
     let written = if json {
         terminal_kit::output::write_json_line(out, &value.to_string())
+    } else if value.get("reason").is_some() && value.get("path").is_none() {
+        // A link a download kept: the text output is one path per line.
+        return Ok(true);
     } else {
         let raw = text(value);
         let drawn = terminal_kit::text::drawable(&raw);

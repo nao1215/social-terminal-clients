@@ -259,6 +259,9 @@ pub(crate) enum Command {
         alt: String,
     },
     /// Save a note's attachments (never overwrite an existing file).
+    ///
+    /// A link to a picture or a video is saved as author-id-link1.ext; other
+    /// links are listed in --json and --info.
     Download {
         id: String,
         /// Folder to save files in (default: platform Downloads/nstr).
@@ -738,12 +741,10 @@ pub(crate) fn run(command: Command, account: Option<&str>) -> Result<(Vec<Value>
             ..
         } => {
             let note = client.note(&id)?.value;
-            let dir = media::download_dir(dir)?;
-            let saved = media::download(&note, &dir)?;
-            if info {
-                media::download_info(&note, &dir)?;
-            }
-            Ok((saved, vec![]))
+            Ok((
+                media::save_note(&note, &media::download_dir(dir)?, info)?,
+                vec![],
+            ))
         }
 
         Command::Chat { actor, text, count } => client.chat(

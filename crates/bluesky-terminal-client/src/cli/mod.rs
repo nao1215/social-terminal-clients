@@ -100,7 +100,10 @@ pub(crate) enum Command {
     /// identical files are reused and different content gets a number.
     /// Transient HLS failures retry up to three times, then lower variants
     /// are tried. Each path is printed; lower-quality notices go to stderr
-    /// and JSON includes the saved variant. The default limit is 200 MB.
+    /// and JSON includes the saved variant. The default limit is 200 MB. A
+    /// link to a picture or a video is saved as author-post-link1.ext and the
+    /// card's picture as author-post-card.ext; other links are listed in
+    /// --json and --info.
     Download {
         #[arg(required = true, num_args = 1..)]
         posts: Vec<String>,
@@ -1027,13 +1030,26 @@ fn download(
                 e
             }
         })?;
-        if p.embed.as_ref().is_none_or(|e| e.media().is_empty()) {
+        let links = p.links();
+        let card = p.link().and_then(|c| c.thumb.as_deref());
+        if p.embed.as_ref().is_none_or(|e| e.media().is_empty()) && links.is_empty() {
             return Err(
                 Error::new(Kind::Usage, format!("{} has no pictures or video", p.uri))
                     .with_hint("bsky download --help"),
             );
         }
         save_media(ctx, out, &p, &dir, max_size)?;
+        for linked in terminal_kit::media::linked::save_post_links(
+            &dir,
+            &crate::download::stem(&p),
+            card,
+            &links,
+            max_size * crate::download::MB,
+        ) {
+            if let Some(line) = linked.line(&p.uri, ctx.json) {
+                text(out, &line)?;
+            }
+        }
         if info {
             crate::download::save_info(&p, &dir)?;
         }

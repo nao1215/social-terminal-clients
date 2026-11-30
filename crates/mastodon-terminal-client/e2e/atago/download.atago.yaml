@@ -61,6 +61,41 @@ scenarios:
           stderr:
             contains: "error: ${api.url}/@alice/301 has no files"
 
+  # The card's picture and a linked picture or video are saved. The mock is
+  # on 127.0.0.1, the user's own network, so both are kept as links and
+  # never asked for; saving is covered by terminal-kit's media::linked tests.
+  - name: a post with only a link and a card keeps both as links, not a usage error
+    mock_servers:
+      - name: api
+        routes:
+          - method: GET
+            path: /api/v1/statuses/302
+            json:
+              id: "302"
+              account: { acct: alice }
+              content: '<p>見て 👨‍👩‍👧 <a href="${api.url}/v.mp4">${api.url}/v.mp4</a> <a href="${api.url}/tags/x" class="mention hashtag" rel="tag">#x</a></p>'
+              card: { url: "${api.url}/v.mp4", title: "動画", image: "${api.url}/card.png" }
+          - { method: GET, path: /v.mp4, body_file: testdata/clip.mp4, header: { Content-Type: video/mp4 } }
+          - { method: GET, path: /card.png, body_file: testdata/photo.png, header: { Content-Type: image/png } }
+    steps:
+      - run:
+          command: mstdn download 302 -o out --info --json --host ${api.url}
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            matches: '^\{"postId":"302","reason":"local","type":"card","url":"http://127\.0\.0\.1:[0-9]+/card\.png"\}\n\{"postId":"302","reason":"local","type":"link","url":"http://127\.0\.0\.1:[0-9]+/v\.mp4"\}\n$'
+      - assert:
+          file:
+            path: out/alice-302.json
+            json:
+              - { path: "$.links", equals: ["${api.url}/v.mp4"] }
+      - assert:
+          mock: { name: api, path: /v.mp4, count: 0 }
+      - assert:
+          mock: { name: api, path: /card.png, count: 0 }
+
   - name: author --download saves the files of the account's posts
     mock_servers:
       - name: api

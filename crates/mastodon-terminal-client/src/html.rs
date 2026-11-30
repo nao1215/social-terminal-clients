@@ -61,6 +61,35 @@ pub(crate) fn to_text(html: &str) -> String {
     w.finish()
 }
 
+/// The web links in `html`, in order and each once: not a mention or a
+/// hashtag, and nothing inside a script or a style.
+pub(crate) fn links(html: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut rest = html;
+    while let Some(at) = rest.find('<') {
+        rest = &rest[at..];
+        let Some((t, used)) = tag(rest) else {
+            rest = &rest[1..];
+            continue;
+        };
+        rest = &rest[used..];
+        if !t.closing && matches!(t.name.as_str(), "script" | "style") {
+            rest = skip_to_close(rest, &t.name);
+            continue;
+        }
+        let href = t.attr("href").trim();
+        if t.name == "a"
+            && !t.closing
+            && !t.is_named()
+            && is_web(href)
+            && !out.iter().any(|u| u == href)
+        {
+            out.push(href.to_string());
+        }
+    }
+    out
+}
+
 /// A tag as read: its name in lower case, whether it closes, and its
 /// attributes, their values decoded.
 #[derive(Debug, Default)]
@@ -71,6 +100,14 @@ struct Tag {
 }
 
 impl Tag {
+    /// Whether this `<a>` is a mention or a hashtag, which reads as its text.
+    fn is_named(&self) -> bool {
+        self.attr("class")
+            .split_whitespace()
+            .any(|c| c == "mention" || c == "hashtag")
+            || self.attr("rel").split_whitespace().any(|r| r == "tag")
+    }
+
     fn attr(&self, name: &str) -> &str {
         self.attrs
             .iter()
@@ -483,15 +520,9 @@ impl Writer {
             }
             ("a", false) => {
                 self.close_anchor();
-                let class = t.attr("class");
-                let rel = t.attr("rel");
-                let named = class
-                    .split_whitespace()
-                    .any(|c| c == "mention" || c == "hashtag")
-                    || rel.split_whitespace().any(|r| r == "tag");
                 self.anchor = Some(Anchor {
                     href: t.attr("href").trim().to_string(),
-                    named,
+                    named: t.is_named(),
                     text: String::new(),
                     space_before: std::mem::take(&mut self.soft_space),
                 });
@@ -649,6 +680,26 @@ fn same_address(text: &str, href: &str) -> bool {
 mod tests {
     use super::*;
     use rstest::rstest;
+
+    // Mentions and hashtags are links in the HTML but not to the web the
+    // author pointed at; a link with a label keeps its address.
+    #[test]
+    fn the_web_links_of_a_status_are_its_anchors_but_mentions_and_tags() {
+        let html = concat!(
+            r#"<p>見て 👨‍👩‍👧 <a href="https://cdn.test/a.png" rel="nofollow">"#,
+            r#"<span class="invisible">https://</span>cdn.test/a.png</a> "#,
+            r#"<span class="h-card"><a href="https://m.test/@bob" class="u-url mention">@bob</a></span> "#,
+            r#"<a href="https://m.test/tags/rust" class="mention hashtag" rel="tag">#rust</a> "#,
+            r#"<a href="https://b.test/x?a=1&amp;b=2">the article</a> "#,
+            r#"<a href="https://cdn.test/a.png">again</a> <a href="mailto:a@b.test">mail</a></p>"#,
+            r#"<script><a href="https://evil.test/">x</a></script>"#,
+        );
+        assert_eq!(
+            links(html),
+            ["https://cdn.test/a.png", "https://b.test/x?a=1&b=2"]
+        );
+        assert!(links("<p>文字だけ</p>").is_empty());
+    }
 
     #[rstest]
     #[case::paragraphs_and_breaks("<p>one<br />two</p><p>three</p>", "one\ntwo\n\nthree")]

@@ -57,8 +57,7 @@ pub(crate) fn files(event: &Event) -> Vec<Value> {
             files.push(json!({"id":field("x"),"url":url,"previewUrl":field("image"),"type":kind,"mime":mime,"description":field("alt"),"sha256":field("x"),"size":field("size").and_then(|s|s.parse::<u64>().ok()),"dimensions":field("dim")}));
         }
     }
-    for raw in event.content.split_whitespace() {
-        let raw = raw.trim_matches(['(', ')', '[', ']', '<', '>', ',', '"']);
+    for raw in content_urls(event) {
         let Some((kind, mime)) = inferred_type(raw) else {
             continue;
         };
@@ -74,6 +73,32 @@ pub(crate) fn files(event: &Event) -> Vec<Value> {
     });
     files
 }
+/// The web addresses written in the text of `event`, in order, with the
+/// brackets and quotes around them taken off.
+fn content_urls(event: &Event) -> impl Iterator<Item = &str> {
+    event
+        .content
+        .split_whitespace()
+        .map(|raw| raw.trim_matches(['(', ')', '[', ']', '<', '>', ',', '"']))
+        .filter(|raw| valid_url(raw))
+}
+
+/// The web links of `event` that are not its files, in order and each
+/// once: a page, or a file without a media extension.
+pub(crate) fn links(event: &Event) -> Vec<String> {
+    if let Some(inner) = super::actions::reposted(event) {
+        return links(&inner);
+    }
+    let files = files(event);
+    let mut out: Vec<String> = Vec::new();
+    for url in content_urls(event) {
+        if !files.iter().any(|f| f["url"] == url) && !out.iter().any(|u| u == url) {
+            out.push(url.to_owned());
+        }
+    }
+    out
+}
+
 pub(crate) fn valid_url(raw: &str) -> bool {
     url::Url::parse(raw).is_ok_and(|u| {
         matches!(u.scheme(), "http" | "https")
@@ -190,6 +215,9 @@ fn inferred_type(raw: &str) -> Option<(&'static str, &'static str)> {
         _ => return None,
     })
 }
+/// Largest file a download saves.
+const MAX_DOWNLOAD_BYTES: u64 = 100 * 1024 * 1024;
+
 pub(crate) fn download(event: &Event, dir: &Path) -> Result<Vec<Value>> {
     use std::io::Write;
     if let Some(inner) = super::actions::reposted(event) {
@@ -201,7 +229,7 @@ pub(crate) fn download(event: &Event, dir: &Path) -> Result<Vec<Value>> {
             .as_str()
             .ok_or_else(|| Error::network("attachment URL missing"))?;
         let (data, served) =
-            terminal_kit::media::transfer::get(url, 100 * 1024 * 1024).map_err(Error::network)?;
+            terminal_kit::media::transfer::get(url, MAX_DOWNLOAD_BYTES).map_err(Error::network)?;
         if let Some(hash) = file["sha256"].as_str()
             && hex::encode(Sha256::digest(&data)) != hash
         {
@@ -227,6 +255,33 @@ pub(crate) fn download(event: &Event, dir: &Path) -> Result<Vec<Value>> {
     }
     Ok(saved)
 }
+
+/// What `nstr download` saves of `event` in `dir`: its files, then what its
+/// links point to, and with `info` its text and links beside them.
+pub(crate) fn save_note(event: &Event, dir: &Path, info: bool) -> Result<Vec<Value>> {
+    let mut saved = download(event, dir)?;
+    saved.extend(download_links(event, dir)?);
+    if info {
+        download_info(event, dir)?;
+    }
+    Ok(saved)
+}
+
+/// Save the pictures and videos the links of `event` point to, and report
+/// every link: saved, or kept with the reason.
+pub(crate) fn download_links(event: &Event, dir: &Path) -> Result<Vec<Value>> {
+    if let Some(inner) = super::actions::reposted(event) {
+        return download_links(&inner, dir);
+    }
+    let outcomes = terminal_kit::media::linked::save_post_links(
+        dir,
+        &download_stem(event)?,
+        None,
+        &links(event),
+        MAX_DOWNLOAD_BYTES,
+    );
+    Ok(outcomes.iter().map(|o| o.json(&event.id)).collect())
+}
 fn download_stem(event: &Event) -> Result<String> {
     let npub = super::nip19::Identifier::Public(super::event::bytes(&event.pubkey)?).encode()?;
     Ok(terminal_kit::download::post_stem(
@@ -242,7 +297,7 @@ pub(crate) fn download_info(event: &Event, dir: &Path) -> Result<()> {
     }
     let post = crate::output::post(event)?;
     let value = json!({"uri": post["uri"], "url": post["url"], "author": post["user"]["username"],
-        "createdAt": post["createdAt"], "text": event.content});
+        "createdAt": post["createdAt"], "text": event.content, "links": links(event)});
     std::fs::create_dir_all(dir).map_err(Error::file)?;
     terminal_kit::download::save_file(dir, &format!("{}.json", download_stem(event)?), |f| {
         f.write_all(value.to_string().as_bytes())
@@ -288,6 +343,40 @@ mod tests {
     }
 
     use k256::{elliptic_curve::Generate, schnorr::SigningKey};
+
+    // A link that is not a media file is kept, not fetched: the address
+    // here is loopback, the user's own network, so it is never asked for.
+    #[test]
+    fn links_that_are_not_attachments_are_kept_and_listed_in_info() {
+        let event = Event::sign(
+            &SigningKey::generate(),
+            1,
+            1,
+            vec![],
+            "見て 👨‍👩‍👧 (http://127.0.0.1:9/page) http://127.0.0.1:9/page nostr:npub1x".into(),
+        )
+        .unwrap();
+        assert_eq!(links(&event), ["http://127.0.0.1:9/page"]);
+        let dir = tempfile::tempdir().unwrap();
+        assert!(download(&event, dir.path()).unwrap().is_empty());
+        let saved = download_links(&event, dir.path()).unwrap();
+        assert_eq!(
+            saved,
+            [
+                json!({"postId": event.id, "type": "link", "url": "http://127.0.0.1:9/page", "reason": "local"})
+            ]
+        );
+        download_info(&event, dir.path()).unwrap();
+        let info = std::fs::read_dir(dir.path())
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path();
+        let info: Value = serde_json::from_slice(&std::fs::read(info).unwrap()).unwrap();
+        assert_eq!(info["links"], json!(["http://127.0.0.1:9/page"]));
+    }
+
     #[test]
     fn attachment_extensions_use_mime_or_bytes() {
         assert_eq!(

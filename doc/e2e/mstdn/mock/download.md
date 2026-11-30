@@ -1,9 +1,10 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 3 scenarios
+1 suite · 4 scenarios
 ## Contents
-- [mstdn download](#mstdn-download): 3 scenarios
+- [mstdn download](#mstdn-download): 4 scenarios
   - [download saves each file of a post, and the boosted post's for a boost](#scenario-download-saves-each-file-of-a-post-and-the-boosted-posts-for-a-boost)
+  - [a post with only a link and a card keeps both as links, not a usage error](#scenario-a-post-with-only-a-link-and-a-card-keeps-both-as-links-not-a-usage-error)
   - [author --download saves the files of the account's posts](#scenario-author---download-saves-the-files-of-the-accounts-posts)
   - [download into an unwritable directory exits 3 without a partial file](#scenario-download-into-an-unwritable-directory-exits-3-without-a-partial-file)
 
@@ -39,6 +40,25 @@ mstdn download 301 --host ${api.url}
 - after `mstdn download 301 --host ${api.url}`:
   - exit code is `1`
   - stderr contains `error: ${api.url}/@alice/301 has no files`
+
+### Scenario: a post with only a link and a card keeps both as links, not a usage error
+#### Given
+- Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+mstdn download 302 -o out --info --json --host ${api.url}
+```
+
+#### Then
+- exit code is `0`
+- stdout matches `/^\{"postId":"302","reason":"local","type":"card","url":"http://127\.0\.0\.1:[0-9]+/card\.png"\}\n\{"postId":"302","reason":"local","type":"link","url":"http://127\.0\.0\.1:[0-9]+/v\.mp4"\}\n$/`
+- stderr is empty
+- file `out/alice-302.json` at `$.links` equals `[${api.url}/v.mp4]`
+- mock `api` received `/v.mp4` exactly 0 time(s)
+- mock `api` received `/card.png` exactly 0 time(s)
 
 ### Scenario: author --download saves the files of the account's posts
 #### Given

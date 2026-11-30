@@ -164,6 +164,8 @@ pub(crate) enum Command {
     /// quotes are saved too, named author-ID-n.ext (alice-9abc-1.png).
     /// Identical files are reused; different bytes get -2, -3 and so on.
     /// Nothing is overwritten. Each path is printed; JSON includes existing.
+    /// A link to a picture or a video is saved as alice-9abc-link1.png; other
+    /// links are listed in --json and --info.
     Download {
         note: String,
         /// The folder to save in instead of the download folder.
@@ -1103,16 +1105,35 @@ fn download_note(
     let (origin, id) = parse_note(note)?;
     let client = ctx.client(origin.as_deref())?;
     let n = client.note(&id)?;
-    if n.attached().is_empty() {
+    let shown = n.shown();
+    let links = download::links(shown);
+    if n.attached().is_empty() && links.is_empty() {
         return Err(Error::usage(format!(
             "{} has no files",
             format::note_url(client.origin(), &n.id)
         )));
     }
     save_files(ctx, out, &api::agent(), &n, dir)?;
+    let stem = terminal_kit::download::post_stem(&download::author(shown), &shown.id);
+    for linked in terminal_kit::media::linked::save_post_links(
+        dir,
+        &stem,
+        None,
+        &links,
+        download::MAX_DOWNLOAD_BYTES,
+    ) {
+        if let Some(line) = linked.line(&shown.id, ctx.json) {
+            text(out, &line)?;
+        }
+    }
     if info {
         let mut saved = HashSet::new();
-        for (owner, _, _) in n.attached() {
+        // The notes something was saved from: a link is the shown note's.
+        let linked = (!links.is_empty()).then_some(shown);
+        let owners = linked
+            .into_iter()
+            .chain(n.attached().into_iter().map(|(o, _, _)| o));
+        for owner in owners {
             if saved.insert(&owner.id) {
                 download::save_info(owner, client.origin(), dir)?;
             }
