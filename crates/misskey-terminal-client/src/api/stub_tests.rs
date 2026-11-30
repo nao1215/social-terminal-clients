@@ -78,6 +78,21 @@ fn a_call_still_limited_after_three_tries_again_fails_with_a_hint() {
     assert_eq!(log.lock().unwrap().len(), 4);
 }
 
+// misskey.io answers a burst with Retry-After: 0. Trying again at once
+// only spends the tries; the waits never fall below the doubling ones.
+#[test]
+fn a_retry_after_of_zero_still_waits_and_doubles() {
+    let (url, log) = serve(Arc::new(|_, _, _| Reply {
+        status: 429,
+        headers: vec![("Retry-After", "0".into())],
+        body: LIMITED.as_bytes().to_vec(),
+    }));
+    let (c, waits) = client(&url);
+    c.search("ユリア・ノヴァ 👨‍👩‍👧", 10, None).unwrap_err();
+    assert_eq!(*waits.lock().unwrap(), [1, 2, 4].map(Duration::from_secs));
+    assert_eq!(log.lock().unwrap().len(), 4);
+}
+
 // A server that asks for an hour is waited for a minute: a command that
 // hangs for an hour looks broken.
 #[test]
@@ -92,7 +107,7 @@ fn a_long_retry_after_is_cut_to_a_minute() {
     }));
     let (c, waits) = client(&url);
     assert!(c.search("x", 10, None).unwrap().is_empty());
-    assert_eq!(*waits.lock().unwrap(), [MAX_WAIT]);
+    assert_eq!(*waits.lock().unwrap(), [Duration::from_secs(60)]);
 }
 
 // A busy gateway is tried again too; an answer that is a real refusal is

@@ -41,6 +41,7 @@ pub mod hints;
 pub mod inflight;
 pub mod input;
 pub mod post;
+pub mod retry;
 pub mod scale;
 pub mod screen;
 pub mod terminal;
