@@ -99,7 +99,10 @@ impl Relay {
                     stream.read_exact(&mut header[..count]).unwrap();
                     let info = behavior.information.clone().unwrap_or_else(|| json!({}));
                     if behavior.information.is_some() {
-                        record.lock().unwrap().push(json!(["NIP11"]));
+                        record
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .push(json!(["NIP11"]));
                     }
                     let body = info.to_string();
                     write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/nostr+json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body).unwrap();
@@ -124,7 +127,10 @@ impl Relay {
                         Ok(_) => continue,
                         Err(_) => break,
                     };
-                    record.lock().unwrap().push(message.clone());
+                    record
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .push(message.clone());
                     if behavior.stall {
                         continue;
                     }
@@ -266,6 +272,10 @@ impl Relay {
 impl Drop for Relay {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
-        self.worker.take().unwrap().join().unwrap();
+        let joined = self.worker.take().map(std::thread::JoinHandle::join);
+        // A second panic while a failing test unwinds aborts the process and hides the first message.
+        if matches!(joined, Some(Err(_))) && !std::thread::panicking() {
+            panic!("relay worker panicked");
+        }
     }
 }

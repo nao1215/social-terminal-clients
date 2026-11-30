@@ -45,7 +45,12 @@ mod tests {
             let mut cmd = Command::new(env!("CARGO_BIN_EXE_nstr"));
             cmd.env("NSTR_CONFIG_DIR", self.dir.path())
                 .env("XDG_CONFIG_HOME", self.dir.path())
-                .env("TZ", "UTC");
+                .env("TZ", "UTC")
+                // The assertions read English messages, so the runner's locale must not translate them.
+                .env("LC_ALL", "C")
+                .env("LANG", "C")
+                .env_remove("LC_MESSAGES")
+                .env_remove("LANGUAGE");
             cmd
         }
 
