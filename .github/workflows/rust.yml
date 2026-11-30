@@ -191,8 +191,8 @@ jobs:
   # src/api/facets.rs and src/og.rs, and msky's
   # (crates/misskey-terminal-client/fuzz/) its src/mfm.rs, src/metadata.rs,
   # src/error.rs, src/tui/mp4.rs and src/api/types.rs, and mstdn's
-  # (crates/mastodon-terminal-client/fuzz/) its src/html.rs and
-  # src/api/, and nstr's src/api/, src/config.rs, src/error.rs and
+  # (crates/mastodon-terminal-client/fuzz/) its src/html.rs,
+  # src/api/ and src/query.rs, and nstr's src/api/, src/config.rs, src/error.rs and
   # src/tui/note.rs. A change there can
   # break a build that only fuzz.yml runs, at night. When they or the fuzz
   # directory change, build the targets and run each over its committed
@@ -228,6 +228,7 @@ jobs:
             watched: >-
               crates/mastodon-terminal-client/src/html.rs
               crates/mastodon-terminal-client/src/api/
+              crates/mastodon-terminal-client/src/query.rs
               crates/mastodon-terminal-client/fuzz/
           - client: nstr
             dir: crates/nostr-terminal-client/fuzz
