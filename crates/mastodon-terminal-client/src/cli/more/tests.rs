@@ -5,6 +5,7 @@ use std::sync::Arc;
 fn ctx(origin: &str) -> (tempfile::TempDir, Ctx) {
     let dir = tempfile::tempdir().unwrap();
     let ctx = Ctx {
+        lang: crate::i18n::Lang::En,
         origin: origin.into(),
         json: true,
         host_given: true,

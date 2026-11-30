@@ -36,12 +36,14 @@ fn terminal_error(message: impl ToString) -> Error {
     }
 }
 
-pub(crate) fn run(account: Option<&str>, relays: &[String]) -> Result<()> {
+pub(crate) fn run(ctx: &crate::execution::ExecutionContext) -> Result<()> {
+    let account = ctx.account.as_deref();
+    let relays = &ctx.relays;
     if !terminal::is_interactive() {
         return Err(terminal_error("nstr needs an interactive terminal"));
     }
     let configured = if !crate::accounts::path(account)?.exists() {
-        match login::configure(account)? {
+        match login::configure(account, ctx.lang)? {
             login::Action::Saved(name) => {
                 crate::accounts::select(&name)?;
                 Some(name)
@@ -64,6 +66,9 @@ pub(crate) fn run(account: Option<&str>, relays: &[String]) -> Result<()> {
         preferences.as_ref().cloned().unwrap_or_default(),
         theme::color_depth(|key| std::env::var(key).ok()),
     );
+    if app.settings.language.is_none() {
+        app.language = ctx.lang.code();
+    }
     if let Err(e) = preferences {
         app.writable_settings = false;
         app.message = e.error;

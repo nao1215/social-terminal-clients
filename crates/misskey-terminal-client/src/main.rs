@@ -17,6 +17,7 @@ mod cli;
 mod config;
 mod download;
 mod error;
+mod execution;
 mod i18n;
 // The keys every client prints with --json (doc/json.md), which the tests
 // check this client's output against. Each test uses some of the lists.
@@ -46,16 +47,15 @@ use crate::error::{Error, Kind, Result};
 /// The `--help` text comes from the package description and `AFTER_HELP`.
 #[derive(Debug, Parser)]
 #[command(name = "msky", version, about, long_about = None, after_help = AFTER_HELP)]
+#[command(mut_arg("json", |arg| arg.help("Print JSON: one note per line, in the same shape for every command, and errors as {\"error\": ...} on stdout too")))]
 struct Cli {
     /// Misskey server: a host such as misskey.io, or its URL [default: the
     /// server of the account in use, else misskey.io]
     #[arg(long, env = "MSKY_HOST", value_name = "HOST", global = true)]
     host: Option<String>,
 
-    /// Print JSON: one note per line, in the same shape for every command,
-    /// and errors as {"error": ...} on stdout too.
-    #[arg(long, global = true)]
-    json: bool,
+    #[command(flatten)]
+    output: terminal_kit::cli::OutputArgs,
 
     /// Saved account for this run: @user@host.
     #[arg(short = 'a', long, global = true, value_name = "ACCOUNT")]
@@ -63,6 +63,14 @@ struct Cli {
 
     #[command(subcommand)]
     command: Option<cli::Command>,
+}
+// Global output flags remain accessible while their clap definition is shared.
+impl std::ops::Deref for Cli {
+    type Target = terminal_kit::cli::OutputArgs;
+
+    fn deref(&self) -> &Self::Target {
+        &self.output
+    }
 }
 
 const AFTER_HELP: &str = "\
@@ -122,13 +130,15 @@ fn run(cli: Cli) -> Result<()> {
         accounts,
         env_token,
         selected,
+        lang: i18n::current(),
     };
-    let Some(cmd) = cli.command else {
-        // Without a command msky opens the client, as bsky does.
-        let session = ctx.account_in_use()?;
-        return tui::run(ctx.accounts.ok(), session, &ctx.origin, ctx.host_given);
-    };
-    cli::run(cmd, &ctx)
+    match cli.command {
+        Some(command) => cli::run(command, &ctx),
+        None => {
+            let session = ctx.account_in_use()?;
+            tui::run(ctx, session)
+        }
+    }
 }
 
 // Partial parsing is used only for diagnostics when clap omits its usage line.
@@ -136,12 +146,8 @@ fn clap_usage(
     error: &clap::Error,
     args: impl IntoIterator<Item = impl Into<std::ffi::OsString> + Clone>,
 ) -> (String, String) {
-    let matches = <Cli as clap::CommandFactory>::command()
-        .ignore_errors(true)
-        .try_get_matches_from(args)
-        .unwrap_or_default();
-    let subcommands =
-        std::iter::successors(matches.subcommand(), |(_, m)| m.subcommand()).map(|(name, _)| name);
+    let path = terminal_kit::cli::command_path::<Cli>(args);
+    let subcommands = path.iter().map(String::as_str);
     terminal_kit::output::usage_error(&error.to_string(), "msky", subcommands)
 }
 
@@ -333,3 +339,6 @@ mod invalid_value_regressions {
         assert_eq!(help, "msky search --help");
     }
 }
+
+#[cfg(test)]
+mod execution_tests;

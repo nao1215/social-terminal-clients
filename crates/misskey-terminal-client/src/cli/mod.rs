@@ -16,23 +16,15 @@ use std::time::Duration;
 
 use clap::Subcommand;
 use serde_json::{Value, json};
+use terminal_kit::cli::{DownloadArgs, DownloadOutputArgs, LimitArgs};
 
 use crate::api::types::{Note, Notification};
 use crate::api::{self, Client, NoteFilter};
-use crate::config::{AccountStore, Session};
+use crate::config::AccountStore;
+use crate::config::Session;
 use crate::error::{Error, Result};
 use crate::miauth::{self, Clock};
 use crate::{browser, download};
-
-/// What `-n` takes: how many to list, one at least. `-n 0` asks for
-/// nothing, which is a mistake to say rather than an empty answer.
-fn at_least_one(s: &str) -> std::result::Result<usize, String> {
-    match s.trim().parse::<usize>() {
-        Ok(0) => Err("it is how many to list, so 1 or more".into()),
-        Ok(n) => Ok(n),
-        Err(_) => Err("it is how many to list, a whole number of 1 or more".into()),
-    }
-}
 
 /// The commands.
 #[derive(Debug, Subcommand)]
@@ -42,10 +34,11 @@ pub(crate) enum Command {
     /// ACTOR is name, @name, @name@host, or the account's address
     /// (misskey.io/@name). Pages are read until there are --limit notes or
     /// the account has no more.
+    #[command(mut_arg("output", |arg| arg.help("The folder to save in instead of the download folder; giving it saves the files as --download does")))]
     Author {
         actor: String,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Which of the account's notes.
         #[arg(long, value_enum, default_value_t = AuthorFilter::WithReplies)]
         filter: AuthorFilter,
@@ -56,10 +49,8 @@ pub(crate) enum Command {
         /// folder -o names or the download folder, as `download` does.
         #[arg(long)]
         download: bool,
-        /// The folder to save in instead of the download folder; giving it
-        /// saves the files as --download does.
-        #[arg(short = 'o', long, value_name = "DIR")]
-        output: Option<PathBuf>,
+        #[command(flatten)]
+        directory: DownloadOutputArgs,
         /// Resume after the previous page using its next cursor.
         #[arg(long, value_name = "TOKEN")]
         cursor: Option<String>,
@@ -67,11 +58,11 @@ pub(crate) enum Command {
     /// One note: its ID or its address (misskey.io/notes/ID).
     Note { note: String },
     /// A note and its thread: what it answers, the note, and its replies.
+    #[command(mut_arg("limit", |arg| arg.help(crate::i18n::t("Maximum replies (at least one); ancestors and the requested post do not count."))))]
     Thread {
         note: String,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one,
-            help = crate::i18n::t("Maximum replies (at least one); ancestors and the requested post do not count."))]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
     },
     /// An account: name, counts and description; yours without ACTOR.
     Profile { actor: Option<String> },
@@ -79,15 +70,15 @@ pub(crate) enum Command {
     #[command(alias = "likes")]
     Reactions {
         note: String,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// The renotes of a note, newest first (bsky's `reposts`).
     #[command(alias = "reposts")]
     Renotes {
         note: String,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// React to a note: ❤ (Misskey's like), or --reaction; one given
     /// before is replaced.
@@ -115,8 +106,8 @@ pub(crate) enum Command {
     Unmute { actor: String },
     /// The accounts you muted.
     Mutes {
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Block an account.
     Block { actor: String },
@@ -124,8 +115,8 @@ pub(crate) enum Command {
     Unblock { actor: String },
     /// The accounts you blocked.
     Blocks {
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Report an account, or a note's author with the note, to the
     /// server's moderators; asks to confirm unless --yes.
@@ -146,8 +137,8 @@ pub(crate) enum Command {
     Chat {
         actor: Option<String>,
         text: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
     },
     /// Notes that match QUERY, newest first; a single #tag searches hashtags.
     Search {
@@ -155,8 +146,8 @@ pub(crate) enum Command {
         /// Continue with notes older than this note ID (exclusive).
         #[arg(long, visible_alias = "until-id", value_name = "TOKEN")]
         cursor: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
     },
     /// Save the files attached to a note in the download folder.
     ///
@@ -166,13 +157,11 @@ pub(crate) enum Command {
     /// Nothing is overwritten. Each path is printed; JSON includes existing.
     /// A link to a picture or a video is saved as alice-9abc-link1.png; other
     /// links are listed in --json and --info.
+    #[command(mut_arg("info", |arg| arg.help(crate::i18n::t("Write post metadata beside downloaded files."))))]
     Download {
         note: String,
-        /// The folder to save in instead of the download folder.
-        #[arg(short = 'o', long, value_name = "DIR")]
-        output: Option<PathBuf>,
-        #[arg(long, help = crate::i18n::t("Write post metadata beside downloaded files."))]
-        info: bool,
+        #[command(flatten)]
+        files: DownloadArgs,
     },
     /// A timeline, newest first: home (the default), local, social or
     /// global.
@@ -183,8 +172,8 @@ pub(crate) enum Command {
     Timeline {
         #[arg(value_enum, default_value_t = TimelineKind::Home)]
         kind: TimelineKind,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Keep the renotes too.
         #[arg(long)]
         reposts: bool,
@@ -194,8 +183,8 @@ pub(crate) enum Command {
     },
     /// Your notifications, newest first. They are left unread.
     Notifications {
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Resume after the previous page using its next cursor.
         #[arg(long, value_name = "TOKEN")]
         cursor: Option<String>,
@@ -249,8 +238,8 @@ pub(crate) enum Command {
     /// your approval.
     Followers {
         actor: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
         /// The requests to follow you not yet approved.
         #[arg(long)]
         pending: bool,
@@ -266,8 +255,8 @@ pub(crate) enum Command {
     /// has not answered).
     Follows {
         actor: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
         /// Your requests to follow not yet accepted.
         #[arg(long)]
         pending: bool,
@@ -301,8 +290,8 @@ pub(crate) enum Command {
     /// of servers that run Misskey, or, when it cannot be read, a short
     /// one msky carries.
     Servers {
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
     },
     /// The accounts logged in, the one in use marked.
     ///
@@ -442,20 +431,7 @@ impl AuthorFilter {
     }
 }
 
-/// What a command runs with.
-pub(crate) struct Ctx {
-    /// The server `--host` names, else that of the account in use.
-    pub origin: String,
-    pub json: bool,
-    /// Whether `--host` (or `MSKY_HOST`) named the server.
-    pub host_given: bool,
-    /// The saved logins, or why there is no config directory to keep them.
-    pub accounts: Result<AccountStore>,
-    /// The token `MSKY_TOKEN` holds: used on `origin` in place of a saved
-    /// login.
-    pub env_token: Option<String>,
-    pub selected: Option<Session>,
-}
+pub(crate) use crate::execution::ExecutionContext as Ctx;
 
 impl Ctx {
     /// The account the client opens as: the one saved for the server
@@ -574,6 +550,7 @@ fn not_logged_in(host: &str) -> Error {
 
 /// Run `cmd`, writing to stdout.
 pub(crate) fn run(cmd: Command, ctx: &Ctx) -> Result<()> {
+    crate::i18n::set(ctx.lang);
     let mut out = io::stdout().lock();
     ended_by_reader(run_to(cmd, ctx, &mut out))
 }
@@ -599,7 +576,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             filter,
             reposts,
             download,
-            output,
+            directory: DownloadOutputArgs { output },
             cursor,
         } => {
             let save_in = if download || output.is_some() {
@@ -611,17 +588,17 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
                 ctx,
                 out,
                 &actor,
-                (limit, cursor.as_deref()),
+                (limit.limit, cursor.as_deref()),
                 filter,
                 reposts,
                 save_in,
             )
         }
         Command::Note { note } => show_note(ctx, out, &note),
-        Command::Thread { note, limit } => more::thread(ctx, out, &note, limit),
+        Command::Thread { note, limit } => more::thread(ctx, out, &note, limit.limit),
         Command::Profile { actor } => more::profile(ctx, out, actor.as_deref()),
-        Command::Reactions { note, limit } => more::reactions(ctx, out, &note, limit),
-        Command::Renotes { note, limit } => more::renotes(ctx, out, &note, limit),
+        Command::Reactions { note, limit } => more::reactions(ctx, out, &note, limit.limit),
+        Command::Renotes { note, limit } => more::renotes(ctx, out, &note, limit.limit),
         Command::Like { note, reaction } => more::like(ctx, out, &note, reaction.as_deref()),
         Command::Unlike { note } => more::unlike(ctx, out, &note),
         Command::Repost { note } => more::repost(ctx, out, &note, true),
@@ -629,10 +606,10 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
         Command::Delete { note } => more::delete(ctx, out, &note),
         Command::Mute { actor } => more::guard(ctx, out, &actor, more::Guard::Mute, true),
         Command::Unmute { actor } => more::guard(ctx, out, &actor, more::Guard::Mute, false),
-        Command::Mutes { limit } => more::guarded(ctx, out, more::Guard::Mute, limit),
+        Command::Mutes { limit } => more::guarded(ctx, out, more::Guard::Mute, limit.limit),
         Command::Block { actor } => more::guard(ctx, out, &actor, more::Guard::Block, true),
         Command::Unblock { actor } => more::guard(ctx, out, &actor, more::Guard::Block, false),
-        Command::Blocks { limit } => more::guarded(ctx, out, more::Guard::Block, limit),
+        Command::Blocks { limit } => more::guarded(ctx, out, more::Guard::Block, limit.limit),
         Command::Report {
             target,
             reason,
@@ -653,25 +630,35 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
                 tty.then_some(&mut err as &mut dyn Write),
             )
         }
-        Command::Chat { actor, text, limit } => {
-            more::chat(ctx, out, actor.as_deref(), text, limit, &mut io::stdin())
-        }
+        Command::Chat { actor, text, limit } => more::chat(
+            ctx,
+            out,
+            actor.as_deref(),
+            text,
+            limit.limit,
+            &mut io::stdin(),
+        ),
         Command::Search {
             query,
             limit,
             cursor,
-        } => search(ctx, out, &query, limit, cursor.as_deref()),
-        Command::Download { note, output, info } => {
-            download_note(ctx, out, &note, &download::download_dir(output)?, info)
-        }
+        } => search(ctx, out, &query, limit.limit, cursor.as_deref()),
+        Command::Download {
+            note,
+            files:
+                DownloadArgs {
+                    directory: DownloadOutputArgs { output },
+                    info,
+                },
+        } => download_note(ctx, out, &note, &download::download_dir(output)?, info),
         Command::Timeline {
             kind,
             limit,
             reposts,
             cursor,
-        } => timeline(ctx, out, kind, (limit, cursor.as_deref()), reposts),
+        } => timeline(ctx, out, kind, (limit.limit, cursor.as_deref()), reposts),
         Command::Notifications { limit, cursor } => {
-            notifications(ctx, out, (limit, cursor.as_deref()))
+            notifications(ctx, out, (limit.limit, cursor.as_deref()))
         }
         Command::Whoami => whoami(ctx, out),
         Command::Post {
@@ -713,7 +700,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             ctx,
             out,
             actor.as_deref(),
-            (limit, cursor.as_deref()),
+            (limit.limit, cursor.as_deref()),
             pending,
             Side::Followers,
         ),
@@ -726,7 +713,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             ctx,
             out,
             actor.as_deref(),
-            (limit, cursor.as_deref()),
+            (limit.limit, cursor.as_deref()),
             pending,
             Side::Follows,
         ),
@@ -739,7 +726,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
                     &format!("{}; showing the servers msky knows\n", e.message()),
                 );
             }
-            servers(ctx, out, &list, limit)
+            servers(ctx, out, &list, limit.limit)
         }
         Command::Follow { actor } => post::follow(ctx, out, &actor, true),
         Command::Unfollow { actor } => post::follow(ctx, out, &actor, false),
@@ -1949,6 +1936,7 @@ mod tests {
     #[test]
     fn an_empty_query_is_refused_before_anything_is_asked() {
         let ctx = Ctx {
+            lang: crate::i18n::Lang::En,
             origin: "http://127.0.0.1:9".into(),
             json: false,
             host_given: true,
@@ -1985,6 +1973,7 @@ mod tests {
 
     fn ctx_of(origin: &str, dir: &std::path::Path, json: bool) -> Ctx {
         Ctx {
+            lang: crate::i18n::Lang::En,
             origin: origin.into(),
             json,
             host_given: true,
@@ -2151,6 +2140,7 @@ mod tests {
         assert!(!ctx.client(Some("https://b.test")).unwrap().logged_in());
         assert!(!ctx.client(Some("http://a.test")).unwrap().logged_in());
         let none = Ctx {
+            lang: crate::i18n::Lang::En,
             accounts: Err(Error::io("no config directory")),
             ..ctx_of("https://a.test", dir.path(), false)
         };
@@ -2258,6 +2248,7 @@ mod tests {
             String::from_utf8(out).unwrap()
         };
         let in_use = Ctx {
+            lang: crate::i18n::Lang::En,
             host_given: false,
             ..ctx_of("https://b.test", dir.path(), false)
         };

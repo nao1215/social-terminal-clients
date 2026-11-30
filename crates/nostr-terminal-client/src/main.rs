@@ -5,6 +5,7 @@ mod api;
 mod commands;
 mod config;
 mod error;
+mod execution;
 mod i18n;
 mod login;
 mod output;
@@ -28,9 +29,8 @@ use {api::event::Event, config::Config, serde_json::Value};
     after_help = "Search, author, note, thread and download need no account.\nTheir default relays are wss://relay.damus.io and wss://nos.lol;\ntext search uses wss://search.nos.today.\nRepeat --relay URL on these commands to override saved or default relays\n(1 to 16; wss://, or ws:// on localhost).\nAccount relays and publicKey come from config.json in NSTR_CONFIG_DIR when non-empty,\notherwise from nstr/config.json in the platform config directory.\nPosting additionally needs keyFile or a bunker URI.\nWithout a command, open the full-screen client; Esc at first login reads without an account.\nExit status: 0 success, 1 usage, 2 terminal, 3 local file, 4 network or relay, 5 unavailable."
 )]
 struct Cli {
-    /// Print JSON lines in the shared client format, including errors.
-    #[arg(long, global = true)]
-    json: bool,
+    #[command(flatten)]
+    output: terminal_kit::cli::OutputArgs,
     /// Use a saved account.
     #[arg(short, long, global = true)]
     account: Option<String>,
@@ -39,6 +39,14 @@ struct Cli {
     relays: Vec<String>,
     #[command(subcommand)]
     command: Option<Command>,
+}
+// Global output flags remain accessible while their clap definition is shared.
+impl std::ops::Deref for Cli {
+    type Target = terminal_kit::cli::OutputArgs;
+
+    fn deref(&self) -> &Self::Target {
+        &self.output
+    }
 }
 
 use commands::Command;
@@ -56,35 +64,21 @@ fn diagnostics(message: &str) {
 }
 
 fn run(cli: Cli) -> Result<()> {
-    let Some(command) = cli.command else {
-        return tui::run(cli.account.as_deref(), &cli.relays);
+    let (ctx, command) = execution::ExecutionContext::from_cli(cli)?;
+    let Some(command) = command else {
+        return tui::run(&ctx);
     };
-    let (values, warnings) =
-        commands::run(command.with_relays(cli.relays)?, cli.account.as_deref())?;
+    let (values, warnings) = commands::run(command, &ctx)?;
     for warning in warnings {
         diagnostics(&format!("warning: {warning}"));
     }
     let mut out = io::stdout().lock();
     for (i, value) in values.iter().enumerate() {
-        if !output::emit(&mut out, value, cli.json, i == 0)? {
+        if !output::emit(&mut out, value, ctx.json, i == 0)? {
             break;
         }
     }
     Ok(())
-}
-
-// Partial parsing is used only for diagnostics when clap omits its usage line.
-fn clap_usage(
-    error: &clap::Error,
-    args: impl IntoIterator<Item = impl Into<std::ffi::OsString> + Clone>,
-) -> (String, String) {
-    let matches = <Cli as clap::CommandFactory>::command()
-        .ignore_errors(true)
-        .try_get_matches_from(args)
-        .unwrap_or_default();
-    let subcommands =
-        std::iter::successors(matches.subcommand(), |(_, m)| m.subcommand()).map(|(name, _)| name);
-    terminal_kit::output::usage_error(&error.to_string(), "nstr", subcommands)
 }
 
 fn main() -> ExitCode {
@@ -138,6 +132,16 @@ fn main() -> ExitCode {
     }
 }
 
+// Partial parsing is used only for diagnostics when clap omits its usage line.
+fn clap_usage(
+    error: &clap::Error,
+    args: impl IntoIterator<Item = impl Into<std::ffi::OsString> + Clone>,
+) -> (String, String) {
+    let path = terminal_kit::cli::command_path::<Cli>(args);
+    let subcommands = path.iter().map(String::as_str);
+    terminal_kit::output::usage_error(&error.to_string(), "nstr", subcommands)
+}
+
 #[cfg(test)]
 mod tests;
 
@@ -173,3 +177,6 @@ mod invalid_value_regressions {
         assert_eq!(help, "nstr search --help");
     }
 }
+
+#[cfg(test)]
+mod execution_tests;

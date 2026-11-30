@@ -380,13 +380,18 @@ impl Form {
     }
 }
 
-pub(super) fn configure(account: Option<&str>) -> Result<Action> {
+pub(super) fn configure(account: Option<&str>, lang: terminal_kit::i18n::Lang) -> Result<Action> {
     let preferences =
         super::settings::Settings::load(&crate::config::config_dir()?.join("settings.json"))?;
     let (_, theme) = theme::chosen(
         preferences.theme.as_deref(),
         theme::color_depth(|key| std::env::var(key).ok()),
     );
+    let language = preferences
+        .language
+        .as_deref()
+        .and_then(terminal_kit::locale::language_code)
+        .unwrap_or(lang.code());
     let mut terminal = screen::init_terminal().map_err(super::terminal_error)?;
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         execute!(io::stdout(), EnableBracketedPaste).map_err(super::terminal_error)?;
@@ -395,7 +400,7 @@ pub(super) fn configure(account: Option<&str>) -> Result<Action> {
         let mut input = Input::new().map_err(super::terminal_error)?;
         loop {
             terminal
-                .draw(|frame| form.draw(frame, frame.area(), preferences.language(), &theme))
+                .draw(|frame| form.draw(frame, frame.area(), language, &theme))
                 .map_err(super::terminal_error)?;
             match input
                 .next(Duration::from_millis(30))

@@ -29,6 +29,70 @@ pub fn terminal_kit::chrome::rule(&mut ratatui_core::terminal::frame::Frame<'_>,
 pub fn terminal_kit::chrome::status(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, &[(&str, &str)], core::option::Option<ratatui_core::text::span::Span<'_>>, &str, &terminal_kit::theme::Theme)
 pub fn terminal_kit::chrome::surface(&terminal_kit::theme::Theme, u16) -> ratatui_core::style::color::Color
 pub fn terminal_kit::chrome::tab(alloc::string::String, bool, core::option::Option<&str>, core::option::Option<(&str, &str)>) -> (alloc::string::String, bool)
+pub mod terminal_kit::cli
+pub struct terminal_kit::cli::DownloadArgs
+pub terminal_kit::cli::DownloadArgs::directory: terminal_kit::cli::DownloadOutputArgs
+pub terminal_kit::cli::DownloadArgs::info: bool
+impl clap_builder::derive::Args for terminal_kit::cli::DownloadArgs
+pub fn terminal_kit::cli::DownloadArgs::augment_args<'b>(clap_builder::builder::command::Command) -> clap_builder::builder::command::Command
+pub fn terminal_kit::cli::DownloadArgs::augment_args_for_update<'b>(clap_builder::builder::command::Command) -> clap_builder::builder::command::Command
+pub fn terminal_kit::cli::DownloadArgs::group_id() -> core::option::Option<clap_builder::util::id::Id>
+impl clap_builder::derive::FromArgMatches for terminal_kit::cli::DownloadArgs
+pub fn terminal_kit::cli::DownloadArgs::from_arg_matches(&clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<Self, clap_builder::Error>
+pub fn terminal_kit::cli::DownloadArgs::from_arg_matches_mut(&mut clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<Self, clap_builder::Error>
+pub fn terminal_kit::cli::DownloadArgs::update_from_arg_matches(&mut self, &clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<(), clap_builder::Error>
+pub fn terminal_kit::cli::DownloadArgs::update_from_arg_matches_mut(&mut self, &mut clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<(), clap_builder::Error>
+impl core::fmt::Debug for terminal_kit::cli::DownloadArgs
+pub fn terminal_kit::cli::DownloadArgs::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::cli::DownloadOutputArgs
+pub terminal_kit::cli::DownloadOutputArgs::output: core::option::Option<std::path::PathBuf>
+impl clap_builder::derive::Args for terminal_kit::cli::DownloadOutputArgs
+pub fn terminal_kit::cli::DownloadOutputArgs::augment_args<'b>(clap_builder::builder::command::Command) -> clap_builder::builder::command::Command
+pub fn terminal_kit::cli::DownloadOutputArgs::augment_args_for_update<'b>(clap_builder::builder::command::Command) -> clap_builder::builder::command::Command
+pub fn terminal_kit::cli::DownloadOutputArgs::group_id() -> core::option::Option<clap_builder::util::id::Id>
+impl clap_builder::derive::FromArgMatches for terminal_kit::cli::DownloadOutputArgs
+pub fn terminal_kit::cli::DownloadOutputArgs::from_arg_matches(&clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<Self, clap_builder::Error>
+pub fn terminal_kit::cli::DownloadOutputArgs::from_arg_matches_mut(&mut clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<Self, clap_builder::Error>
+pub fn terminal_kit::cli::DownloadOutputArgs::update_from_arg_matches(&mut self, &clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<(), clap_builder::Error>
+pub fn terminal_kit::cli::DownloadOutputArgs::update_from_arg_matches_mut(&mut self, &mut clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<(), clap_builder::Error>
+impl core::fmt::Debug for terminal_kit::cli::DownloadOutputArgs
+pub fn terminal_kit::cli::DownloadOutputArgs::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::cli::LimitArgs<T: terminal_kit::cli::LimitValue, const DEFAULT: usize>
+pub terminal_kit::cli::LimitArgs::limit: T
+impl<T: core::fmt::Debug + terminal_kit::cli::LimitValue, const DEFAULT: usize> core::fmt::Debug for terminal_kit::cli::LimitArgs<T, DEFAULT>
+pub fn terminal_kit::cli::LimitArgs<T, DEFAULT>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T: terminal_kit::cli::LimitValue, const DEFAULT: usize> clap_builder::derive::Args for terminal_kit::cli::LimitArgs<T, DEFAULT>
+pub fn terminal_kit::cli::LimitArgs<T, DEFAULT>::augment_args<'b>(clap_builder::builder::command::Command) -> clap_builder::builder::command::Command
+pub fn terminal_kit::cli::LimitArgs<T, DEFAULT>::augment_args_for_update<'b>(clap_builder::builder::command::Command) -> clap_builder::builder::command::Command
+pub fn terminal_kit::cli::LimitArgs<T, DEFAULT>::group_id() -> core::option::Option<clap_builder::util::id::Id>
+impl<T: terminal_kit::cli::LimitValue, const DEFAULT: usize> clap_builder::derive::FromArgMatches for terminal_kit::cli::LimitArgs<T, DEFAULT>
+pub fn terminal_kit::cli::LimitArgs<T, DEFAULT>::from_arg_matches(&clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<Self, clap_builder::Error>
+pub fn terminal_kit::cli::LimitArgs<T, DEFAULT>::from_arg_matches_mut(&mut clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<Self, clap_builder::Error>
+pub fn terminal_kit::cli::LimitArgs<T, DEFAULT>::update_from_arg_matches(&mut self, &clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<(), clap_builder::Error>
+pub fn terminal_kit::cli::LimitArgs<T, DEFAULT>::update_from_arg_matches_mut(&mut self, &mut clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<(), clap_builder::Error>
+pub struct terminal_kit::cli::OutputArgs
+pub terminal_kit::cli::OutputArgs::json: bool
+impl clap_builder::derive::Args for terminal_kit::cli::OutputArgs
+pub fn terminal_kit::cli::OutputArgs::augment_args<'b>(clap_builder::builder::command::Command) -> clap_builder::builder::command::Command
+pub fn terminal_kit::cli::OutputArgs::augment_args_for_update<'b>(clap_builder::builder::command::Command) -> clap_builder::builder::command::Command
+pub fn terminal_kit::cli::OutputArgs::group_id() -> core::option::Option<clap_builder::util::id::Id>
+impl clap_builder::derive::FromArgMatches for terminal_kit::cli::OutputArgs
+pub fn terminal_kit::cli::OutputArgs::from_arg_matches(&clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<Self, clap_builder::Error>
+pub fn terminal_kit::cli::OutputArgs::from_arg_matches_mut(&mut clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<Self, clap_builder::Error>
+pub fn terminal_kit::cli::OutputArgs::update_from_arg_matches(&mut self, &clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<(), clap_builder::Error>
+pub fn terminal_kit::cli::OutputArgs::update_from_arg_matches_mut(&mut self, &mut clap_builder::parser::matches::arg_matches::ArgMatches) -> core::result::Result<(), clap_builder::Error>
+impl core::fmt::Debug for terminal_kit::cli::OutputArgs
+pub fn terminal_kit::cli::OutputArgs::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub trait terminal_kit::cli::LimitValue: core::clone::Clone + core::marker::Send + core::marker::Sync + 'static
+pub const terminal_kit::cli::LimitValue::HELP: core::option::Option<&'static str>
+pub fn terminal_kit::cli::LimitValue::parse(&str) -> core::result::Result<Self, alloc::string::String>
+impl terminal_kit::cli::LimitValue for core::num::nonzero::NonZeroUsize
+pub const core::num::nonzero::NonZeroUsize::HELP: core::option::Option<&'static str>
+pub fn core::num::nonzero::NonZeroUsize::parse(&str) -> core::result::Result<Self, alloc::string::String>
+impl terminal_kit::cli::LimitValue for usize
+pub const usize::HELP: core::option::Option<&'static str>
+pub fn usize::parse(&str) -> core::result::Result<Self, alloc::string::String>
+pub fn terminal_kit::cli::command_path<C: clap_builder::derive::CommandFactory>(impl core::iter::traits::collect::IntoIterator<Item = impl core::convert::Into<std::ffi::os_str::OsString> + core::clone::Clone>) -> alloc::vec::Vec<alloc::string::String>
 pub mod terminal_kit::clipboard
 pub fn terminal_kit::clipboard::osc52(&str) -> alloc::string::String
 pub mod terminal_kit::clock

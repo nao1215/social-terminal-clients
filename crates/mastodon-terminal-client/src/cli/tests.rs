@@ -344,6 +344,7 @@ const FAKE: &str = "fake-token-for-tests";
 
 fn ctx_of(origin: &str, dir: &std::path::Path, json: bool) -> Ctx {
     Ctx {
+        lang: crate::i18n::Lang::En,
         origin: origin.into(),
         json,
         host_given: true,
@@ -455,6 +456,7 @@ fn a_token_goes_only_to_the_server_that_gave_it() {
     assert!(!ctx.client(Some("https://b.test")).unwrap().logged_in());
     assert!(!ctx.client(Some("http://a.test")).unwrap().logged_in());
     let none = Ctx {
+        lang: crate::i18n::Lang::En,
         accounts: Err(Error::io("no config directory")),
         ..ctx_of("https://a.test", dir.path(), false)
     };
@@ -733,6 +735,7 @@ fn logout_says_who_was_logged_out() {
     save(dir.path(), "https://b.test", "bob");
     let run = |ctx: &Ctx, all: bool| out_of(|o| logout(ctx, o, all)).1;
     let in_use = Ctx {
+        lang: crate::i18n::Lang::En,
         host_given: false,
         ..ctx_of("https://b.test", dir.path(), false)
     };

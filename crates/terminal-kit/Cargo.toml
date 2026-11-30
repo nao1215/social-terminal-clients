@@ -13,9 +13,11 @@ keywords = ["tui", "ratatui", "terminal", "unicode", "theme"]
 categories = ["command-line-interface"]
 
 [features]
+cli = ["dep:clap"]
 test-support = []
 
 [dependencies]
+clap = { workspace = true, optional = true, features = ["string"] }
 tempfile.workspace = true
 url = "2"
 tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }

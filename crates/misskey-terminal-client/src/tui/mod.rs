@@ -80,12 +80,12 @@ fn client_for(origin: &str, session: Option<&Session>) -> Client {
 /// Run the client until the user quits, on the server at `origin`, as
 /// `session` when there is one. `accounts` holds the accounts logged in,
 /// when there is a config directory to keep them.
-pub(crate) fn run(
-    accounts: Option<AccountStore>,
-    session: Option<Session>,
-    origin: &str,
-    host_given: bool,
-) -> Result<()> {
+pub(crate) fn run(ctx: crate::execution::ExecutionContext, session: Option<Session>) -> Result<()> {
+    crate::i18n::set(ctx.lang);
+    let accounts = ctx.accounts.ok();
+    let origin = ctx.origin.as_str();
+    let host_given = ctx.host_given;
+
     terminal::ensure_interactive()?;
     // The first lists are asked for before the terminal is: its answer
     // takes a round trip, and the server's answers need nothing from it.

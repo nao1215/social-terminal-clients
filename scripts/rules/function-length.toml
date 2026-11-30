@@ -11,7 +11,7 @@
 "crates/misskey-terminal-client/src/tui/app.rs::impl App::handle_answer" = 212
 "crates/misskey-terminal-client/src/tui/view/chat.rs::draw_chat" = 247
 "crates/misskey-terminal-client/src/tui/view.rs::post_model" = 208
-"crates/nostr-terminal-client/src/commands.rs::run" = 410
+"crates/nostr-terminal-client/src/commands.rs::run" = 405
 "crates/nostr-terminal-client/src/tui/extras.rs::impl App::extra_key" = 255
 "crates/nostr-terminal-client/src/tui/view.rs::draw_screen" = 222
 "crates/terminal-kit/src/media/mp4.rs::mod tests::a_box_size_that_overflows_is_refused_without_panicking" = 241

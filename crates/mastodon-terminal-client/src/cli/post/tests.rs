@@ -51,6 +51,7 @@ fn ctx_of(origin: &str, dir: &std::path::Path, json: bool, scopes: &[&str]) -> C
         })
         .unwrap();
     Ctx {
+        lang: crate::i18n::Lang::En,
         origin: origin.into(),
         json,
         host_given: true,
@@ -410,6 +411,7 @@ fn what_is_wrong_on_the_command_line_is_a_usage_error(
     a.video = video.map(PathBuf::from);
     a.cw = cw.map(str::to_string);
     let ctx = Ctx {
+        lang: crate::i18n::Lang::En,
         origin: "http://127.0.0.1:9".into(),
         json: false,
         host_given: true,

@@ -18,23 +18,15 @@ use std::time::Duration;
 
 use clap::Subcommand;
 use serde_json::{Value, json};
+use terminal_kit::cli::{DownloadArgs, DownloadOutputArgs, LimitArgs};
 
 use crate::api::types::{Account, Notification, Status};
 use crate::api::{self, Client, Next, Page, StatusFilter};
-use crate::config::{AccountStore, Session};
+use crate::config::AccountStore;
+use crate::config::Session;
 use crate::error::{Error, Result};
 use crate::i18n::{t, tf};
 use crate::{browser, download, oauth};
-
-/// What `-n` takes: how many to list, one at least. `-n 0` asks for
-/// nothing, which is a mistake to say rather than an empty answer.
-fn at_least_one(s: &str) -> std::result::Result<usize, String> {
-    match s.trim().parse::<usize>() {
-        Ok(0) => Err("it is how many to list, so 1 or more".into()),
-        Ok(n) => Ok(n),
-        Err(_) => Err("it is how many to list, a whole number of 1 or more".into()),
-    }
-}
 
 #[derive(Debug, Default, clap::Args)]
 pub(crate) struct ReadFilter {
@@ -100,45 +92,45 @@ pub(crate) enum Command {
     /// Accounts that favourited a post.
     Likes {
         status: String,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Accounts that boosted a post.
     Reposts {
         status: String,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Your mutes.
     Mutes {
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Your blocks.
     Blocks {
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Your favourites.
     Favourites {
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Your bookmarks.
     Bookmarks {
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Your lists.
     Lists {
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Accounts following ACTOR (you by default), or incoming follow requests.
     Followers {
         actor: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
         #[arg(long, conflicts_with = "actor")]
         pending: bool,
     },
@@ -146,14 +138,14 @@ pub(crate) enum Command {
     #[command(visible_alias = "following")]
     Follows {
         actor: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 50, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 50>,
     },
     /// Posts in one of your lists.
     List {
         id: String,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Resume with posts older than this ID (exclusive).
         #[arg(long, visible_alias = "max-id", value_name = "TOKEN")]
         cursor: Option<String>,
@@ -174,8 +166,8 @@ pub(crate) enum Command {
     Chat {
         actor: Option<String>,
         text: Option<String>,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
     },
 
     /// An account's posts, newest first.
@@ -183,10 +175,11 @@ pub(crate) enum Command {
     /// ACTOR is name, @name, @name@host, or the account's address
     /// (mastodon.social/@name). Pages are read until there are --limit
     /// posts or the account has no more.
+    #[command(mut_arg("output", |arg| arg.help("The folder to save in instead of the download folder; giving it saves the files as --download does")))]
     Author {
         actor: String,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Which of the account's posts.
         #[arg(long, value_enum, default_value_t = AuthorFilter::WithReplies)]
         filter: AuthorFilter,
@@ -197,13 +190,8 @@ pub(crate) enum Command {
         /// folder -o names or the download folder, as `download` does.
         #[arg(long)]
         download: bool,
-        /// The folder to save in instead of the download folder; giving it
-        /// saves the files as --download does.
-        #[arg(short = 'o', long, value_name = "DIR")]
-        output: Option<PathBuf>,
-        /// Write post metadata beside downloaded files.
-        #[arg(long)]
-        info: bool,
+        #[command(flatten)]
+        files: DownloadArgs,
         /// Resume with posts older than this ID (exclusive).
         #[arg(long, visible_alias = "max-id", value_name = "TOKEN")]
         cursor: Option<String>,
@@ -212,11 +200,11 @@ pub(crate) enum Command {
     #[command(alias = "note")]
     Status { status: String },
     /// A post and its thread: what it answers, the post, and its replies.
+    #[command(mut_arg("limit", |arg| arg.help(crate::i18n::t("Maximum replies (at least one); ancestors and the requested post do not count."))))]
     Thread {
         status: String,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one,
-            help = crate::i18n::t("Maximum replies (at least one); ancestors and the requested post do not count."))]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
     },
     /// An account: name, counts and description; yours without ACTOR.
     Profile { actor: Option<String> },
@@ -240,8 +228,8 @@ pub(crate) enum Command {
         /// Search accounts instead of posts.
         #[arg(long)]
         accounts: bool,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         #[command(flatten)]
         read_filter: ReadFilter,
     },
@@ -255,12 +243,8 @@ pub(crate) enum Command {
     /// picture as alice-109-card.png; other links are listed in --json and --info.
     Download {
         status: String,
-        /// The folder to save in instead of the download folder.
-        #[arg(short = 'o', long, value_name = "DIR")]
-        output: Option<PathBuf>,
-        /// Write post metadata beside downloaded files.
-        #[arg(long)]
-        info: bool,
+        #[command(flatten)]
+        files: DownloadArgs,
     },
     /// A timeline, newest first: home (the default), local or public.
     ///
@@ -273,8 +257,8 @@ pub(crate) enum Command {
     Timeline {
         #[arg(value_enum, default_value_t = TimelineKind::Home)]
         kind: TimelineKind,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Keep the boosts too.
         #[arg(long)]
         reposts: bool,
@@ -290,8 +274,8 @@ pub(crate) enum Command {
         /// Save the newest displayed notification as read on the server.
         #[arg(long)]
         seen: bool,
-        #[arg(short = 'n', long, default_value_t = 20, value_parser = at_least_one)]
-        limit: usize,
+        #[command(flatten)]
+        limit: LimitArgs<usize, 20>,
         /// Resume with posts older than this ID (exclusive).
         #[arg(long, visible_alias = "max-id", value_name = "TOKEN")]
         cursor: Option<String>,
@@ -453,21 +437,7 @@ impl AuthorFilter {
     }
 }
 
-/// What a command runs with.
-pub(crate) struct Ctx {
-    /// The server `--host` names, else that of the account in use.
-    pub origin: String,
-    pub json: bool,
-    pub show_filtered: bool,
-    /// Whether `--host` (or `MSTDN_HOST`) named the server.
-    pub host_given: bool,
-    /// The saved logins, or why there is no config directory to keep them.
-    pub accounts: Result<AccountStore>,
-    /// The token `MSTDN_TOKEN` holds: used on `origin` in place of a saved
-    /// login.
-    pub env_token: Option<String>,
-    pub selected: Option<Session>,
-}
+pub(crate) use crate::execution::ExecutionContext as Ctx;
 
 impl Ctx {
     /// The logins, for the commands that save or remove one.
@@ -578,6 +548,7 @@ fn not_logged_in(host: &str) -> Error {
 
 /// Run `cmd`, writing to stdout.
 pub(crate) fn run(cmd: Command, ctx: &Ctx) -> Result<()> {
+    crate::i18n::set(ctx.lang);
     let mut out = io::stdout().lock();
     ended_by_reader(run_to(cmd, ctx, &mut out))
 }
@@ -611,36 +582,36 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
         Command::Block { actor } => more::relation(ctx, out, &actor, "block"),
         Command::Unblock { actor } => more::relation(ctx, out, &actor, "unblock"),
         Command::Likes { status, limit } => {
-            more::status_accounts(ctx, out, &status, "favourited_by", limit)
+            more::status_accounts(ctx, out, &status, "favourited_by", limit.limit)
         }
         Command::Reposts { status, limit } => {
-            more::status_accounts(ctx, out, &status, "reblogged_by", limit)
+            more::status_accounts(ctx, out, &status, "reblogged_by", limit.limit)
         }
-        Command::Mutes { limit } => more::collection(ctx, out, "mutes", limit),
-        Command::Blocks { limit } => more::collection(ctx, out, "blocks", limit),
-        Command::Favourites { limit } => more::collection(ctx, out, "favourites", limit),
-        Command::Bookmarks { limit } => more::collection(ctx, out, "bookmarks", limit),
+        Command::Mutes { limit } => more::collection(ctx, out, "mutes", limit.limit),
+        Command::Blocks { limit } => more::collection(ctx, out, "blocks", limit.limit),
+        Command::Favourites { limit } => more::collection(ctx, out, "favourites", limit.limit),
+        Command::Bookmarks { limit } => more::collection(ctx, out, "bookmarks", limit.limit),
         Command::Followers {
             actor,
             limit,
             pending,
-        } => more::follows(ctx, out, actor.as_deref(), limit, true, pending),
+        } => more::follows(ctx, out, actor.as_deref(), limit.limit, true, pending),
         Command::Follows { actor, limit } => {
-            more::follows(ctx, out, actor.as_deref(), limit, false, false)
+            more::follows(ctx, out, actor.as_deref(), limit.limit, false, false)
         }
-        Command::Lists { limit } => more::lists(ctx, out, limit),
+        Command::Lists { limit } => more::lists(ctx, out, limit.limit),
         Command::List {
             id,
             limit,
             cursor,
             read_filter,
-        } => more::list(ctx, out, &id, limit, cursor.as_deref(), &read_filter),
+        } => more::list(ctx, out, &id, limit.limit, cursor.as_deref(), &read_filter),
         Command::Chat { actor, text, limit } => more::chat(
             ctx,
             out,
             actor.as_deref(),
             text.as_deref(),
-            limit,
+            limit.limit,
             &mut io::stdin().lock(),
         ),
         Command::Report {
@@ -670,8 +641,11 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             filter,
             reposts,
             download,
-            output,
-            info,
+            files:
+                DownloadArgs {
+                    directory: DownloadOutputArgs { output },
+                    info,
+                },
         } => {
             let save_in = if download || output.is_some() {
                 Some((download::download_dir(output)?, info))
@@ -682,14 +656,14 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
                 ctx,
                 out,
                 &actor,
-                (limit, cursor.as_deref()),
+                (limit.limit, cursor.as_deref()),
                 filter,
                 reposts,
                 save_in,
             )
         }
         Command::Status { status } => show_status(ctx, out, &status),
-        Command::Thread { status, limit } => thread(ctx, out, &status, limit),
+        Command::Thread { status, limit } => thread(ctx, out, &status, limit.limit),
         Command::Profile { actor } => profile(ctx, out, actor.as_deref()),
         Command::Search {
             query,
@@ -699,15 +673,25 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             read_filter,
         } => {
             if accounts {
-                more::search_accounts(ctx, out, &query, limit)
+                more::search_accounts(ctx, out, &query, limit.limit)
             } else {
-                search(ctx, out, &query, limit, max_id.as_deref(), &read_filter)
+                search(
+                    ctx,
+                    out,
+                    &query,
+                    limit.limit,
+                    max_id.as_deref(),
+                    &read_filter,
+                )
             }
         }
         Command::Download {
             status,
-            output,
-            info,
+            files:
+                DownloadArgs {
+                    directory: DownloadOutputArgs { output },
+                    info,
+                },
         } => download_status(ctx, out, &status, &download::download_dir(output)?, info),
         Command::Timeline {
             kind,
@@ -719,7 +703,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             ctx,
             out,
             kind,
-            limit,
+            limit.limit,
             reposts,
             cursor.as_deref(),
             &read_filter,
@@ -728,7 +712,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             limit,
             seen,
             cursor,
-        } => notifications(ctx, out, limit, seen, cursor.as_deref()),
+        } => notifications(ctx, out, limit.limit, seen, cursor.as_deref()),
         Command::Whoami => whoami(ctx, out),
         Command::Post {
             text,
