@@ -69,6 +69,44 @@ pub(crate) fn profile(ctx: &Ctx, out: &mut dyn Write, actor: Option<&str>) -> Re
     text(out, &format::account(&u, client.origin()))
 }
 
+/// `msky search QUERY --accounts`: the accounts that match, each as
+/// `profile` prints one (as mstdn's `search --accounts` does), by
+/// users/search's offset; `next: --cursor N` when `limit` came. Without a
+/// login, a refusal says that the server may search only for an account.
+pub(crate) fn search_accounts(
+    ctx: &Ctx,
+    out: &mut dyn Write,
+    query: &str,
+    limit: usize,
+    cursor: Option<&str>,
+) -> Result<()> {
+    if query.trim().is_empty() {
+        return Err(Error::usage("the search query is empty"));
+    }
+    let start = account_offset(cursor)?;
+    let client = ctx.client(None)?;
+    let (all, next) = offset_pages(limit, start, |n, offset| {
+        client.search_users(query, n, offset)
+    })
+    .map_err(|e| {
+        if client.logged_in() || e.kind() != crate::error::Kind::Api || e.hint().is_some() {
+            return ctx.explained(e);
+        }
+        let host = client.host();
+        e.with_hint(format!(
+            "{host} may search accounts only for an account that is logged in; run `msky login --host {host}`"
+        ))
+    })?;
+    for u in &all {
+        if ctx.json {
+            json_line(out, &format::account_json(u, client.origin()))?;
+        } else {
+            text(out, &format::account(u, client.origin()))?;
+        }
+    }
+    next_cursor(next.map(|n| n.to_string()).as_deref())
+}
+
 /// `msky reactions NOTE` (bsky's `likes`): who reacted, and with what.
 pub(crate) fn reactions(ctx: &Ctx, out: &mut dyn Write, note: &str, limit: usize) -> Result<()> {
     let (origin, id) = parse_note(note)?;

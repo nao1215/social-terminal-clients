@@ -313,6 +313,14 @@ flag = "--all"
 value = false
 reason = "HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration."
 
+# The HTTP search endpoint also supports discovering accounts; Nostr requires public keys.
+[[exceptions]]
+client = "msky"
+paths = ["search"]
+flag = "--accounts"
+value = false
+reason = "The HTTP search endpoint also supports discovering accounts; Nostr requires public keys."
+
 # The endpoint returns continuation tokens; Nostr notifications and Mastodon relationship lists do not expose them here.
 [[exceptions]]
 client = "msky"
