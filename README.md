@@ -74,24 +74,33 @@ at://did:plc:alice/app.bsky.feed.post/t1
 
 The same keys open the same screens on every client: `space` shows a post's pictures and video, `v` its thread, and `n` the composer, where `ctrl+o` browses pictures to attach. [Full screen](https://nao1215.github.io/social-terminal-clients/full-screen/) lists every key.
 
-<table>
-  <tr>
-    <th width="50%">bsky: <code>space</code></th>
-    <th width="50%">msky: <code>v</code></th>
-  </tr>
-  <tr>
-    <td><img src="crates/bluesky-terminal-client/doc/img/viewer.gif" width="100%" alt="bsky: two pictures, then a video, full screen"></td>
-    <td><img src="crates/misskey-terminal-client/doc/img/thread.png" width="100%" alt="msky: a note and its reply"></td>
-  </tr>
-  <tr>
-    <th width="50%">mstdn: <code>n</code> <code>ctrl+o</code></th>
-    <th width="50%">nstr: <code>space</code></th>
-  </tr>
-  <tr>
-    <td><img src="crates/mastodon-terminal-client/doc/demo/compose.png" width="100%" alt="mstdn: the picture browser of the composer"></td>
-    <td><img src="crates/nostr-terminal-client/doc/demo/viewer.gif" width="100%" alt="nstr: two pictures, then a video, full screen"></td>
-  </tr>
-</table>
+| | bsky | msky |
+|---|:--:|:--:|
+| `space` | ![bsky: two pictures, then a video, full screen](crates/bluesky-terminal-client/doc/img/viewer.gif) | ![msky: four pictures, then a video, full screen](crates/misskey-terminal-client/doc/img/viewer.gif) |
+| `v` | ![bsky: a post and its replies](crates/bluesky-terminal-client/doc/img/thread.png) | ![msky: a note and its reply](crates/misskey-terminal-client/doc/img/thread.png) |
+| `n` `ctrl+o` | ![bsky: the picture browser of the composer](crates/bluesky-terminal-client/doc/img/compose.png) | ![msky: the picture browser of the composer](crates/misskey-terminal-client/doc/img/compose.png) |
+| `+` | ![bsky: several columns side by side](crates/bluesky-terminal-client/doc/img/columns.gif) | ![msky: several columns side by side](crates/misskey-terminal-client/doc/img/columns.gif) |
+| `/` | ![bsky: search results](crates/bluesky-terminal-client/doc/img/search.png) | ![msky: search results](crates/misskey-terminal-client/doc/img/search.png) |
+| `.` | ![bsky: what can be done to the selected post](crates/bluesky-terminal-client/doc/img/actions.png) | ![msky: what can be done to the selected post](crates/misskey-terminal-client/doc/img/actions.png) |
+| Chat tab | ![bsky: direct messages](crates/bluesky-terminal-client/doc/img/chat.png) | ![msky: direct messages](crates/misskey-terminal-client/doc/img/chat.png) |
+| `A` | ![bsky: the accounts](crates/bluesky-terminal-client/doc/img/accounts.png) | ![msky: the accounts](crates/misskey-terminal-client/doc/img/accounts.png) |
+| `s` | ![bsky: the settings](crates/bluesky-terminal-client/doc/img/settings.png) | ![msky: the settings](crates/misskey-terminal-client/doc/img/settings.png) |
+
+| | mstdn | nstr |
+|---|:--:|:--:|
+| `space` | ![mstdn: two pictures, then a video, full screen](crates/mastodon-terminal-client/doc/demo/viewer.gif) | ![nstr: two pictures, then a video, full screen](crates/nostr-terminal-client/doc/demo/viewer.gif) |
+| `v` | ![mstdn: a post and its reply](crates/mastodon-terminal-client/doc/demo/thread.png) | ![nstr: a note and its reply](crates/nostr-terminal-client/doc/demo/thread.png) |
+| `n` `ctrl+o` | ![mstdn: the picture browser of the composer](crates/mastodon-terminal-client/doc/demo/compose.png) | ![nstr: the picture browser of the composer](crates/nostr-terminal-client/doc/demo/compose.png) |
+
+On kitty, the selected post's video plays in the timeline, and `T` picks one of 42 themes:
+
+| Video in the timeline | `T` Bluesky light | `T` Dracula |
+|:--:|:--:|:--:|
+| ![bsky: the selected post's video playing in the timeline](crates/bluesky-terminal-client/doc/img/timeline-video.gif) | ![bsky in the Bluesky light theme](crates/bluesky-terminal-client/doc/img/theme-bluesky-light.png) | ![bsky in the Dracula theme](crates/bluesky-terminal-client/doc/img/theme-dracula.png) |
+
+| `T` Catppuccin Latte | `T` Tokyo Night | `T` Solarized light |
+|:--:|:--:|:--:|
+| ![msky in the Catppuccin Latte theme](crates/misskey-terminal-client/doc/img/theme-catppuccin-latte.png) | ![msky in the Tokyo Night theme](crates/misskey-terminal-client/doc/img/theme-tokyo-night.png) | ![msky in the Solarized light theme](crates/misskey-terminal-client/doc/img/theme-solarized-light.png) |
 
 ## Documentation
 
