@@ -390,7 +390,7 @@ fn search_reads_a_hashtag_for_anyone_and_text_for_an_account() {
         "/api/v2/search" => match call.query("offset").as_deref() {
             None => reply(
                 200,
-                r#"{"accounts":[],"statuses":[{"id":"s2","content":"<p>猫</p>"},{"id":"s1"}]}"#,
+                r#"{"accounts":[],"statuses":[{"id":"s2","content":"<p>猫</p>"},{"id":"s2"}]}"#,
             ),
             Some("2") => reply(200, r#"{"statuses":[{"id":"s1"},{"id":"s0"}]}"#),
             _ => reply(200, r#"{"statuses":[]}"#),
@@ -419,15 +419,16 @@ fn search_reads_a_hashtag_for_anyone_and_text_for_an_account() {
     r.unwrap();
     assert!(out.contains("\"id\":\"t1\""), "{out}");
     save(dir.path(), &url, "me");
-    let (r, out) = out_of(|o| search(&ctx, o, "猫", 5, None, &ReadFilter::default()));
+    let (r, out) = out_of(|o| search(&ctx, o, "猫", 2, None, &ReadFilter::default()));
     r.unwrap();
-    assert_eq!(out.lines().count(), 3, "{out}");
+    assert_eq!(out.lines().count(), 2, "{out}");
     let log = log.lock().unwrap();
     assert_eq!(log[0].path(), "/api/v1/timelines/tag/rust");
     assert_eq!(log[0].auth, None);
     assert_eq!(log[2].query("type").as_deref(), Some("statuses"));
     assert_eq!(log[2].query("q").as_deref(), Some("猫"));
     assert_eq!(log[3].query("offset").as_deref(), Some("2"));
+    assert_eq!(log[3].query("limit").as_deref(), Some("1"));
     assert_eq!(
         log[2].auth.as_deref(),
         Some(format!("Bearer {FAKE}-me").as_str())
@@ -1234,4 +1235,92 @@ fn missing_link_header_needs_evidence_before_advertising_more() {
     assert_eq!(items.len(), 1);
     assert_eq!(next, None);
     assert_eq!(calls.get(), 2);
+}
+
+fn ids(ids: std::ops::Range<usize>) -> Vec<Status> {
+    ids.map(|id| serde_json::from_value(json!({"id": id.to_string()})).unwrap())
+        .collect()
+}
+
+#[test]
+fn a_full_search_page_prints_the_offset_to_continue_from() {
+    let asked = std::cell::RefCell::new(Vec::new());
+    let (items, next) = offset_pages(
+        3,
+        10,
+        |s: &Status| s.id.as_str(),
+        |_| true,
+        |want, offset| {
+            asked.borrow_mut().push((want, offset));
+            Ok(ids(offset..offset + want))
+        },
+    )
+    .unwrap();
+    assert_eq!(items.len(), 3);
+    assert_eq!(items[0].id, "10");
+    assert_eq!(next.as_deref(), Some("13"));
+    assert_eq!(*asked.borrow(), vec![(3, 10)]);
+}
+
+#[test]
+fn a_short_search_page_is_the_last() {
+    let (items, next) = offset_pages(
+        5,
+        0,
+        |s: &Status| s.id.as_str(),
+        |_| true,
+        |_, offset| Ok(ids(offset..offset + 2)),
+    )
+    .unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(next, None);
+}
+
+#[test]
+fn a_filtered_search_reads_on_from_what_the_server_gave() {
+    let asked = std::cell::RefCell::new(Vec::new());
+    let (items, next) = offset_pages(
+        2,
+        0,
+        |s: &Status| s.id.as_str(),
+        |s| s.id != "1",
+        |want, offset| {
+            asked.borrow_mut().push((want, offset));
+            Ok(ids(offset..offset + want))
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        items.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(),
+        ["0", "2"]
+    );
+    assert_eq!(*asked.borrow(), vec![(2, 0), (1, 2)]);
+    assert_eq!(next.as_deref(), Some("3"));
+}
+
+#[test]
+fn a_search_page_of_seen_results_ends_the_search() {
+    let (items, next) = offset_pages(
+        3,
+        0,
+        |s: &Status| s.id.as_str(),
+        |s| s.id != "1",
+        |want, _| Ok(ids(0..want)),
+    )
+    .unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(next, None);
+}
+
+#[rstest]
+#[case("20", Ok(20))]
+#[case(" 7 ", Ok(7))]
+#[case("abc", Err(()))]
+#[case("-1", Err(()))]
+fn a_text_search_cursor_is_a_number_of_results_to_skip(
+    #[case] typed: &str,
+    #[case] want: std::result::Result<usize, ()>,
+) {
+    assert_eq!(search_offset(Some(typed)).map_err(|_e| ()), want);
+    assert_eq!(search_offset(None).unwrap(), 0);
 }

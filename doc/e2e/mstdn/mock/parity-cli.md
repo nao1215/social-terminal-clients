@@ -620,7 +620,7 @@ mstdn list 9 -n 1 --host ${api.url} --json
 #### When
 
 ```shell
-mstdn search bob --accounts -n 1 --host ${api.url} --json
+mstdn search bob --accounts -n 2 --host ${api.url} --json
 ```
 
 #### Then
