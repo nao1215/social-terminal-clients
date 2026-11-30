@@ -114,10 +114,10 @@ Exit status: 0 success, 1 usage error, 2 not an interactive terminal,
 3 local file error, 4 network or server error (a command's; the client
 shows them and keeps running).";
 
+// One line with \n escapes: a multi-line literal picks up \r\n on a
+// Windows checkout and stops matching the translation tables.
 const VISITOR_HELP: &str = i18n::n!(
-    "Public reads: author, profile HANDLE, thread, note, download and search --accounts.
-BSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.
-Esc browses as a visitor; A then a opens login."
+    "Public reads: author, profile HANDLE, thread, note, download and search --accounts.\nBSKY_PUBLIC_API overrides the visitor AppView. Post search requires login.\nEsc browses as a visitor; A then a opens login."
 );
 
 fn run(cli: Cli) -> Result<()> {
