@@ -119,18 +119,19 @@ scenarios:
             - send: g
             - expect_screen: { contains: "compat reply", timeout: 2s }
             - send: " "
-            - expect_screen: { contains: ["Pictures", "picture-0.png"], images: { min_count: 1 }, timeout: 10s }
+            - expect_screen: { contains: ["Pictures 1/4", "CJK 日本語"], images: { min_count: 1 }, timeout: 10s }
             - send: l
-            - expect_screen: { contains: "picture-1.png", images: { min_count: 1 }, timeout: 10s }
+            - expect_screen: { contains: "Pictures 2/4", images: { min_count: 1 }, timeout: 10s }
             - send: l
-            - expect_screen: { contains: "picture-2.png", images: { min_count: 1 }, timeout: 10s }
+            - expect_screen: { contains: "Pictures 3/4", images: { min_count: 1 }, timeout: 10s }
             - send: l
-            - expect_screen: { contains: "picture-3.png", images: { min_count: 1 }, timeout: 10s }
+            - expect_screen: { contains: "Pictures 4/4", images: { min_count: 1 }, timeout: 10s }
+            # The viewer's title counts the pictures; its caption is the alt text.
             # The viewer clamps at the fourth picture, then returns to the first.
             - send: l
-            - expect_screen: { contains: "picture-3.png", images: { min_count: 1 }, stable_for: 200ms, timeout: 10s }
+            - expect_screen: { contains: "Pictures 4/4", images: { min_count: 1 }, stable_for: 200ms, timeout: 10s }
             - send: { key: left, times: 3 }
-            - expect_screen: { contains: "picture-0.png", images: { min_count: 1 }, timeout: 10s }
+            - expect_screen: { contains: "Pictures 1/4", images: { min_count: 1 }, timeout: 10s }
             - send: { key: esc }
             - expect_screen: { not_contains: "Pictures", timeout: 2s }
             - send: q
@@ -152,7 +153,7 @@ scenarios:
             - send: "3"
             - expect_screen: { contains: ["compat-videos", "space to play"], timeout: 10s }
             - send: " "
-            - expect_screen: { contains: ["Pictures", "pattern.mp4"], images: { min_count: 1 }, timeout: 10s }
+            - expect_screen: { contains: "Pictures 1/1", images: { min_count: 1 }, timeout: 10s }
             - send: { key: esc }
             - expect_screen: { not_contains: "Pictures", stable_for: 300ms }
             - send: { key: down, times: 10 }
