@@ -378,19 +378,19 @@ scenarios:
         count: 4
   - assert:
       file:
-        path: downloaded/${env:MSKY_SEED_PICTURE_FIRST}-1.png
+        path: downloaded/${env:MSKY_SEED_PICTURE_USER}-${env:MSKY_SEED_PICTURE_FIRST}-1.png
         equals_file: expected.png
   - assert:
       file:
-        path: downloaded/${env:MSKY_SEED_PICTURE_FIRST}-2.png
+        path: downloaded/${env:MSKY_SEED_PICTURE_USER}-${env:MSKY_SEED_PICTURE_FIRST}-2.png
         equals_file: expected.png
   - assert:
       file:
-        path: downloaded/${env:MSKY_SEED_PICTURE_FIRST}-3.png
+        path: downloaded/${env:MSKY_SEED_PICTURE_USER}-${env:MSKY_SEED_PICTURE_FIRST}-3.png
         equals_file: expected.png
   - assert:
       file:
-        path: downloaded/${env:MSKY_SEED_PICTURE_FIRST}-4.png
+        path: downloaded/${env:MSKY_SEED_PICTURE_USER}-${env:MSKY_SEED_PICTURE_FIRST}-4.png
         equals_file: expected.png
 - name: 'usable: kitty opens thread pictures video searches accounts composes and quits'
   steps:
@@ -4365,8 +4365,9 @@ scenarios:
           images:
             min_count: 2
             contains:
-            - width: 213
-              height: 160
+            # The video at its own size; kitty scales it to its box.
+            - width: 160
+              height: 120
           stable_for: 3s
           timeout: 20s
       - send: s
@@ -4386,8 +4387,9 @@ scenarios:
           not_contains: Inline video
           images:
             contains:
-            - width: 213
-              height: 160
+            # The video at its own size; kitty scales it to its box.
+            - width: 160
+              height: 120
           stable_for: 3s
       - send: q
   - assert:
