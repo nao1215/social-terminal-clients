@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+`Images` fetches a picture that failed again after 2 seconds, doubling the wait with each failure in a row up to 30 seconds, instead of always waiting 30 seconds.
+
 `media::metadata::strip` refuses a JPEG to be turned upright when its header claims more pixels than the image crate's default 512 MiB budget, before the decoder allocates for them.
 
 ## [0.19.0] - 2026-12-01
