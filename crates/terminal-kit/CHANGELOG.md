@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+`media::metadata::strip` refuses a JPEG to be turned upright when its header claims more pixels than the image crate's default 512 MiB budget, before the decoder allocates for them.
+
 ## [0.19.0] - 2026-12-01
 
 `paging` reads searches that page by offset (`by_offset`, `next_offset`), shared by mstdn and msky.

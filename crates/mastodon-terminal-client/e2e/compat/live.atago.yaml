@@ -318,7 +318,7 @@ scenarios:
 - name: 'heavy: 200 replies'
   steps:
   - run:
-      command: mstdn --json thread ${env:MSTDN_SEED_WIDE}
+      command: mstdn --json thread ${env:MSTDN_SEED_WIDE} -n 200
       timeout: 60s
   - assert:
       exit_code: 0

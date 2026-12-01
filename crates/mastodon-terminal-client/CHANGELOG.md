@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+- Uploading a JPEG that EXIF says to turn, whose header claims more pixels than 512 MiB holds, is refused instead of stopping mstdn on a failed memory allocation.
+
 ## [0.19.0] - 2026-12-01
 
 ### Changed
