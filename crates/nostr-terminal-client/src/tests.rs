@@ -135,6 +135,42 @@ fn cli_requires_positive_limits() {
 }
 
 #[test]
+fn account_search_takes_no_cursor_or_excluded_author() {
+    assert!(Cli::try_parse_from(["nstr", "search", "alice", "--accounts", "-n", "3"]).is_ok());
+    for extra in [
+        ["--cursor", "100"],
+        ["--before", "2026-01-01T00:00:00Z"],
+        ["--exclude-author", "abc"],
+    ] {
+        let mut args = vec!["nstr", "search", "alice", "--accounts"];
+        args.extend(extra);
+        assert!(Cli::try_parse_from(args).is_err(), "{extra:?}");
+    }
+}
+
+#[test]
+fn account_output_carries_nip05_and_text_shows_it() {
+    let event = Event::sign(
+        &key(),
+        1,
+        0,
+        vec![],
+        r#"{"name":"alice","display_name":"Alice","nip05":"alice@example.com","about":"first\nsecond"}"#.into(),
+    )
+    .unwrap();
+    let account = output::account(&event.pubkey, Some(&event)).unwrap();
+    assert_eq!(account["nip05"], "alice@example.com");
+    assert_eq!(account["name"], "Alice");
+    let npub = account["npub"].as_str().unwrap();
+    assert_eq!(
+        output::text(&account),
+        format!("{npub}\nAlice\nalice@example.com\nfirst\nsecond\n")
+    );
+    let bare = output::account(&event.pubkey, None).unwrap();
+    assert!(bare["nip05"].is_null());
+}
+
+#[test]
 fn config_and_keys_are_validated_without_disclosing_secret_contents() {
     let Some(dir) = isolated_config_dir(
         "tests::config_and_keys_are_validated_without_disclosing_secret_contents",

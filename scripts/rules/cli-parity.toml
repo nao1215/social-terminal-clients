@@ -99,7 +99,7 @@ flags = {"--limit" = {short = "-n", value = true}}
 
 [[commands]]
 path = "search"
-flags = {"--cursor" = {value = true}, "--limit" = {short = "-n", value = true}}
+flags = {"--accounts" = {value = false}, "--cursor" = {value = true}, "--limit" = {short = "-n", value = true}}
 
 [[commands]]
 path = "thread"
@@ -128,14 +128,6 @@ flags = {}
 [[commands]]
 path = "whoami"
 flags = {}
-
-# The HTTP search endpoint also supports discovering accounts; Nostr requires public keys.
-[[exceptions]]
-client = "bsky"
-paths = ["search"]
-flag = "--accounts"
-value = false
-reason = "The HTTP search endpoint also supports discovering accounts; Nostr requires public keys."
 
 # HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration.
 [[exceptions]]
@@ -313,14 +305,6 @@ flag = "--all"
 value = false
 reason = "HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration."
 
-# The HTTP search endpoint also supports discovering accounts; Nostr requires public keys.
-[[exceptions]]
-client = "msky"
-paths = ["search"]
-flag = "--accounts"
-value = false
-reason = "The HTTP search endpoint also supports discovering accounts; Nostr requires public keys."
-
 # The endpoint returns continuation tokens; Nostr notifications and Mastodon relationship lists do not expose them here.
 [[exceptions]]
 client = "msky"
@@ -433,14 +417,6 @@ flag = "--yes"
 short = "-y"
 value = false
 reason = "This command confirms a destructive local or protocol operation before executing it."
-
-# The HTTP search endpoint also supports discovering accounts; Nostr requires public keys.
-[[exceptions]]
-client = "mstdn"
-paths = ["search"]
-flag = "--accounts"
-value = false
-reason = "The HTTP search endpoint also supports discovering accounts; Nostr requires public keys."
 
 # HTTP clients can remove all saved sessions at once; Nostr logout selects one configuration.
 [[exceptions]]

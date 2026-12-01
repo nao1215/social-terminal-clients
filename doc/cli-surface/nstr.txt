@@ -109,6 +109,7 @@ reposts --json
 reposts --limit (-n) <VALUE>
 search
 search --account (-a) <VALUE>
+search --accounts
 search --cursor <VALUE>
 search --exclude-author <VALUE>
 search --json

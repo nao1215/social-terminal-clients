@@ -132,7 +132,7 @@ For msky, the cursor is an exclusive note or notification ID, a follow-relation 
 | bsky | `bsky search QUERY` searches posts with a login; `--accounts` searches accounts, including without a login |
 | msky | `msky search QUERY` searches notes; a single `#tag` searches hashtags in both the CLI and full-screen search; `--accounts` searches accounts, with a login on misskey.io |
 | mstdn | `mstdn search QUERY` searches posts with a login; without one, it reads a hashtag's posts; `--accounts` searches accounts |
-| nstr | `nstr search QUERY` searches hashtags on any relay; text search needs a relay that advertises NIP-50 |
+| nstr | `nstr search QUERY` searches hashtags on any relay; text search needs a relay that advertises NIP-50; `--accounts` searches profiles there, including without a login |
 
 Use repeatable `--exclude-author` on search, timeline and feed/list reads to omit selected authors for that invocation while continuing to fill `--limit`. Bluesky accepts handles or DIDs, Mastodon accepts acct names with or without a leading `@` and with or without the local domain, and Nostr accepts npub or hex keys. These options do not change your mute list.
 

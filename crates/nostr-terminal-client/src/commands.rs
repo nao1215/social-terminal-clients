@@ -79,6 +79,46 @@ struct Cursor {
     seen: Vec<String>,
 }
 
+/// Notes, or with --accounts the accounts whose profile matches the text,
+/// printed as `profile` prints them.
+fn search(client: &Client, command: Command, json: bool) -> Result<(Vec<Value>, Vec<String>)> {
+    let Command::Search {
+        text,
+        accounts,
+        count,
+        continuation,
+        read_filter,
+        ..
+    } = command
+    else {
+        unreachable!("only search is passed here")
+    };
+    if !accounts {
+        return continued_posts(
+            client,
+            count.limit.get(),
+            &continuation,
+            &read_filter,
+            false,
+            |n, until| client.search_page(&text, n, until),
+        );
+    }
+    let out = client.search_accounts(&text, count.limit.get())?;
+    let values = out
+        .value
+        .iter()
+        .map(|e| {
+            let mut value = output::account(&e.pubkey, Some(e))?;
+            // A list reads best with one line of each about; --json keeps it whole.
+            if !json && let Some(about) = value["description"].as_str() {
+                value["description"] = json!(about.lines().next().unwrap_or(""));
+            }
+            Ok(value)
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok((values, out.warnings))
+}
+
 fn parse_cursor(value: &str) -> std::result::Result<Cursor, String> {
     if let Ok(time) = value.parse::<jiff::Timestamp>() {
         return u64::try_from(time.as_second() - 1)
@@ -185,6 +225,9 @@ pub(crate) enum Command {
     /// Search #hashtags, or text on relays advertising NIP-50.
     Search {
         text: String,
+        /// Search profiles (kind 0) on the NIP-50 relays instead of notes; newest first, one per key.
+        #[arg(long, conflicts_with_all = ["cursor", "exclude_author"])]
+        accounts: bool,
         #[command(flatten)]
         continuation: Continuation,
         #[command(flatten)]
@@ -565,20 +608,7 @@ pub(crate) fn run(
             limit: LimitArgs { limit },
             ..
         } => client.posts(client.thread(&id, limit.get())?),
-        Command::Search {
-            text,
-            count,
-            continuation,
-            read_filter,
-            ..
-        } => continued_posts(
-            &client,
-            count.limit.get(),
-            &continuation,
-            &read_filter,
-            false,
-            |n, until| client.search_page(&text, n, until),
-        ),
+        found @ Command::Search { .. } => search(&client, found, ctx.json),
         Command::Post(p) => {
             let text = input(p.text.clone())?;
             validate_post(&p, &text)?;
