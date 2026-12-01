@@ -162,13 +162,19 @@ impl<T> Queue<T> {
 
 enum Slot {
     /// Asked for; `urgent` once it is wanted on screen, not only ahead.
+    /// `failures` counts the tries that failed before this one.
     Loading {
         urgent: bool,
+        failures: u32,
     },
     Ready(Arc<DynamicImage>),
-    /// The download or decode failed at this time; it is tried again after
-    /// [`RETRY_AFTER`], so a network blip does not leave a mark for good.
-    Failed(Instant),
+    /// The download or decode failed at `at`, after `failures` tries in a
+    /// row; it is tried again after [`retry_after`] of them, so a network
+    /// blip does not leave a mark for long.
+    Failed {
+        at: Instant,
+        failures: u32,
+    },
 }
 
 /// A picture asked for: ready, or not yet (or not at all), with the mark
@@ -186,8 +192,19 @@ enum Encoded {
     Failed,
 }
 
-/// How long a failed image waits before it is fetched again.
+/// How long an image waits before it is fetched again after its first
+/// failure; each failure in a row doubles it, up to [`RETRY_AFTER`].
+const FIRST_RETRY: Duration = Duration::from_secs(2);
+
+/// The longest an image that keeps failing waits before it is fetched again.
 const RETRY_AFTER: Duration = Duration::from_secs(30);
+
+/// How long an image waits after `failures` failed tries in a row.
+fn retry_after(failures: u32) -> Duration {
+    FIRST_RETRY
+        .saturating_mul(1 << failures.saturating_sub(1).min(4))
+        .min(RETRY_AFTER)
+}
 
 /// Images kept decoded; past this, the ones not drawn recently are dropped.
 const MAX_SLOTS: usize = 256;
@@ -531,9 +548,16 @@ impl Images {
     pub fn poll(&mut self) -> bool {
         let mut changed = self.video.as_mut().is_some_and(|v| v.poll());
         while let Ok((url, result)) = self.fetch_rx.try_recv() {
+            let before = match self.slots.get(&url) {
+                Some((Slot::Loading { failures, .. }, _)) => *failures,
+                _ => 0,
+            };
             let slot = match result {
                 Ok(img) => Slot::Ready(Arc::new(img)),
-                Err(_) => Slot::Failed(Instant::now()),
+                Err(_) => Slot::Failed {
+                    at: Instant::now(),
+                    failures: before + 1,
+                },
             };
             let last = self.slots.get(&url).map_or(self.frame, |(_, f)| *f);
             self.slots.insert(url, (slot, last));
@@ -807,26 +831,41 @@ impl Images {
             } else {
                 fetch.push_background(job.clone());
             }
-            (Slot::Loading { urgent }, frame_no)
+            (
+                Slot::Loading {
+                    urgent,
+                    failures: 0,
+                },
+                frame_no,
+            )
         });
         *last = frame_no;
         match slot {
-            Slot::Failed(at) if at.elapsed() >= RETRY_AFTER => {
+            Slot::Failed { at, failures } if at.elapsed() >= retry_after(*failures) => {
                 fetch.push(job);
-                *slot = Slot::Loading { urgent: true };
+                *slot = Slot::Loading {
+                    urgent: true,
+                    failures: *failures,
+                };
             }
             // Downloaded ahead and not there yet, and now it is on screen:
             // ahead of the queue it goes, unless it is loading already.
-            Slot::Loading { urgent: false } if urgent => {
+            Slot::Loading {
+                urgent: false,
+                failures,
+            } if urgent => {
                 fetch.promote(|(u, _)| *u == job.0);
-                *slot = Slot::Loading { urgent: true };
+                *slot = Slot::Loading {
+                    urgent: true,
+                    failures: *failures,
+                };
             }
             _ => {}
         }
         match slot {
             Slot::Ready(img) => Pic::Ready(Arc::clone(img)),
             Slot::Loading { .. } => Pic::Mark("…"),
-            Slot::Failed(_) => Pic::Mark("×"),
+            Slot::Failed { .. } => Pic::Mark("×"),
         }
     }
 
@@ -1356,6 +1395,67 @@ mod tests {
         assert!(!images.poll());
     }
 
+    #[rstest::rstest]
+    #[case(1, 2)]
+    #[case(2, 4)]
+    #[case(3, 8)]
+    #[case(4, 16)]
+    #[case(5, 30)]
+    #[case(u32::MAX, 30)]
+    fn a_picture_that_keeps_failing_waits_longer_each_time(
+        #[case] failures: u32,
+        #[case] seconds: u64,
+    ) {
+        assert_eq!(retry_after(failures), Duration::from_secs(seconds));
+    }
+
+    // A picture that failed once on screen is fetched again two seconds
+    // later, not thirty; one that failed twice in a row waits four.
+    #[test]
+    fn a_failed_picture_on_screen_is_fetched_again_soon() {
+        let url = "https://x/a.png";
+        let mut images = Images::idle(Picker::halfblocks());
+        let (tx, rx) = channel();
+        images.fetch_rx = rx;
+        let fail_since = |images: &mut Images, ago: u64| {
+            images.fetch.lock().urgent.clear();
+            tx.send((url.to_string(), Err("refused".into()))).unwrap();
+            assert!(images.poll());
+            let Some((Slot::Failed { at, .. }, _)) = images.slots.get_mut(url) else {
+                panic!("not failed");
+            };
+            *at = at.checked_sub(Duration::from_secs(ago)).unwrap();
+            images.decoded(url, true);
+            !images.fetch.lock().urgent.is_empty()
+        };
+        images.decoded(url, true);
+        assert!(
+            fail_since(&mut images, 3),
+            "retried after the first failure"
+        );
+        assert!(!fail_since(&mut images, 3), "the second failure waits 4 s");
+        assert!(matches!(
+            images.slots.get(url),
+            Some((Slot::Failed { failures: 2, .. }, _))
+        ));
+        images.slots.get_mut(url).unwrap().0 = Slot::Failed {
+            at: Instant::now().checked_sub(Duration::from_secs(5)).unwrap(),
+            failures: 2,
+        };
+        images.decoded(url, true);
+        assert!(!images.fetch.lock().urgent.is_empty());
+        assert!(matches!(
+            images.slots.get(url),
+            Some((
+                Slot::Loading {
+                    urgent: true,
+                    failures: 2
+                },
+                _
+            ))
+        ));
+    }
+
     #[test]
     fn what_is_on_screen_comes_before_what_is_ahead() {
         let q = Queue::new();
@@ -1612,7 +1712,7 @@ mod latency {
             while !urls.iter().all(|u| {
                 matches!(
                     images.slots.get(*u),
-                    Some((Slot::Ready(_) | Slot::Failed(_), _))
+                    Some((Slot::Ready(_) | Slot::Failed { .. }, _))
                 )
             }) {
                 for u in &urls {
@@ -1786,7 +1886,16 @@ mod avatar_tests {
                 SHRUNK_SIDE
             );
             images.protocols.clear();
-            images.slots.insert(key, (Slot::Failed(Instant::now()), 0));
+            images.slots.insert(
+                key,
+                (
+                    Slot::Failed {
+                        at: Instant::now(),
+                        failures: 1,
+                    },
+                    0,
+                ),
+            );
             terminal
                 .draw(|f| images.draw_https(f, picture, url))
                 .unwrap();
