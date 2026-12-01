@@ -141,11 +141,19 @@ pub(crate) enum Command {
         limit: LimitArgs<usize, 20>,
     },
     /// Notes that match QUERY, newest first; a single #tag searches hashtags.
+    ///
+    /// With --accounts, the accounts whose name or username matches QUERY.
+    /// Some servers (misskey.io among them) search accounts only for an
+    /// account that is logged in.
     Search {
         query: String,
-        /// Continue with notes older than this note ID (exclusive).
+        /// Continue with notes older than this note ID (exclusive); with
+        /// --accounts, from the offset `next:` printed.
         #[arg(long, visible_alias = "until-id", value_name = "TOKEN")]
         cursor: Option<String>,
+        /// Search accounts instead of notes.
+        #[arg(long)]
+        accounts: bool,
         #[command(flatten)]
         limit: LimitArgs<usize, 20>,
     },
@@ -642,7 +650,14 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             query,
             limit,
             cursor,
-        } => search(ctx, out, &query, limit.limit, cursor.as_deref()),
+            accounts,
+        } => {
+            if accounts {
+                more::search_accounts(ctx, out, &query, limit.limit, cursor.as_deref())
+            } else {
+                search(ctx, out, &query, limit.limit, cursor.as_deref())
+            }
+        }
         Command::Download {
             note,
             files:
@@ -791,6 +806,12 @@ impl Paged for crate::api::types::Relation {
     }
 }
 
+impl Paged for crate::api::types::User {
+    fn id(&self) -> &str {
+        &self.id
+    }
+}
+
 impl Paged for Notification {
     fn id(&self) -> &str {
         &self.id
@@ -864,6 +885,51 @@ fn continued_pages<T: Paged>(
         until = Some(last);
     }
     Ok((notes, None))
+}
+
+/// Up to `limit` items from pages that `fetch(n, offset)` reads by offset
+/// (users/search), from `start` on, each item once; with the offset to go
+/// on from when `limit` came, as [`continued_pages`] gives its cursor. A
+/// page shorter than asked for, or one with nothing new, is the end.
+fn offset_pages<T: Paged>(
+    limit: usize,
+    start: usize,
+    mut fetch: impl FnMut(usize, usize) -> Result<Vec<T>>,
+) -> Result<(Vec<T>, Option<usize>)> {
+    let mut all = Vec::new();
+    let mut seen = HashSet::new();
+    let mut offset = start;
+    while all.len() < limit {
+        let want = (limit - all.len()).min(api::MAX_PAGE);
+        let mut page = fetch(want, offset)?;
+        // More than asked for would move the offset past what is printed.
+        page.truncate(want);
+        let got = page.len();
+        offset += got;
+        let before = all.len();
+        for item in page {
+            if seen.insert(item.id().to_string()) {
+                all.push(item);
+            }
+        }
+        if got < want || all.len() == before {
+            return Ok((all, None));
+        }
+    }
+    Ok((all, Some(offset)))
+}
+
+/// Where an account search goes on from: the offset a `next:` line
+/// printed, or the start.
+fn account_offset(cursor: Option<&str>) -> Result<usize> {
+    cursor.map_or(Ok(0), |c| {
+        c.parse().map_err(|_not_a_number| {
+            Error::usage(format!(
+                "--cursor with --accounts takes the offset `next:` printed, a number, not {}",
+                crate::text::one_line(c)
+            ))
+        })
+    })
 }
 
 /// An account as typed: on which server to ask, its name, and the server it
@@ -1698,6 +1764,58 @@ mod tests {
             assert_eq!(calls, 2);
             assert!(cursor.is_none());
         }
+    }
+
+    fn users(ids: std::ops::Range<usize>) -> Vec<crate::api::types::User> {
+        ids.map(|i| crate::api::types::User {
+            id: format!("u{i}"),
+            ..Default::default()
+        })
+        .collect()
+    }
+
+    // users/search pages by offset: each page starts where the last ended,
+    // at most 100 at a time, and a full -n offers the offset to go on from.
+    #[test]
+    fn account_pages_go_on_by_offset_and_offer_the_next_one() {
+        let mut asked = Vec::new();
+        let (got, next) = offset_pages(150, 7, |n, offset| {
+            asked.push((n, offset));
+            Ok(users(offset..offset + n))
+        })
+        .unwrap();
+        assert_eq!(asked, [(100, 7), (50, 107)]);
+        assert_eq!(got.len(), 150);
+        assert_eq!(got[0].id, "u7");
+        assert_eq!(next, Some(157));
+    }
+
+    #[test]
+    fn a_short_or_repeated_account_page_ends_without_a_cursor() {
+        let (got, next) = offset_pages(5, 0, |_, offset| Ok(users(offset..3))).unwrap();
+        assert_eq!(got.len(), 3);
+        assert_eq!(next, None);
+        let mut calls = 0;
+        let (got, next) = offset_pages(150, 0, |n, _| {
+            calls += 1;
+            Ok(users(0..n))
+        })
+        .unwrap();
+        assert_eq!(got.len(), 100);
+        assert_eq!(next, None);
+        assert_eq!(calls, 2);
+        let (got, next) = offset_pages(1, 2, |_, offset| Ok(users(offset..offset + 5))).unwrap();
+        assert_eq!(got.len(), 1);
+        assert_eq!(next, Some(3));
+    }
+
+    #[rstest]
+    #[case("12", Some(12))]
+    #[case("0", Some(0))]
+    #[case("9abc", None)]
+    #[case("-1", None)]
+    fn an_account_search_cursor_is_an_offset(#[case] typed: &str, #[case] want: Option<usize>) {
+        assert_eq!(account_offset(Some(typed)).ok(), want);
     }
 
     // Pages are asked for until -n notes came, each older than the last

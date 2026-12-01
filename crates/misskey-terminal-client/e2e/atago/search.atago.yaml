@@ -113,3 +113,108 @@ scenarios:
             equals: "error: the search query is empty\n"
       - assert:
           mock: { name: api, path: /api/notes/search, count: 1 }
+
+  # users/search pages by offset, so the cursor of an account search is the
+  # offset to go on from; it is printed when a full page came back.
+  - name: search --accounts finds accounts by name and goes on by offset
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/users/search
+            json:
+              - id: u1
+                username: miyamoto
+                host: null
+                name: "宮本 茂 🍄"
+                description: "ゲームを作っています 🎮"
+                followersCount: 12
+                followingCount: 3
+                notesCount: 45
+              - id: u2
+                username: shigeru
+                host: misskey.design
+                name: "Shigeru 👨‍👩‍👧"
+                isFollowing: true
+    steps:
+      - run:
+          command: msky search "Shigeru Miyamoto" --accounts -n 2 --host ${api.url}
+      - assert:
+          exit_code: 0
+          stdout:
+            equals: |
+              宮本 茂 🍄 @miyamoto@127.0.0.1:${api.port}
+              ${api.url}/@miyamoto
+              12 followers  3 following  45 notes
+
+              ゲームを作っています 🎮
+              Shigeru 👨‍👩‍👧 @shigeru@misskey.design
+              ${api.url}/@shigeru@misskey.design
+              0 followers  0 following  0 notes
+          stderr:
+            equals: "next: --cursor 2\n"
+      - assert:
+          mock:
+            name: api
+            path: /api/users/search
+            count: 1
+            body:
+              json:
+                - { path: "$.query", equals: "Shigeru Miyamoto" }
+                - { path: "$.limit", equals: 2 }
+                - { path: "$.offset", equals: 0 }
+      - run:
+          command: msky search "Shigeru Miyamoto" --accounts -n 1 --cursor 2 --json --host ${api.url}
+      - assert:
+          exit_code: 0
+          stderr:
+            equals: "next: --cursor 3\n"
+          stdout:
+            json:
+              - { path: "$.id", equals: u1 }
+              - { path: "$.username", equals: miyamoto }
+              - { path: "$.host", equals: "127.0.0.1:${api.port}" }
+              - { path: "$.name", equals: "宮本 茂 🍄" }
+              - { path: "$.url", equals: "${api.url}/@miyamoto" }
+              - { path: "$.postsCount", equals: 45 }
+              - { path: "$.following", equals: false }
+      - assert:
+          mock:
+            name: api
+            path: /api/users/search
+            count: 2
+            body:
+              json:
+                - { path: "$.limit", equals: 1 }
+                - { path: "$.offset", equals: 2 }
+                - { path: "$.detail", equals: true }
+
+  # misskey.io answers users/search without a token with a 500 ("Cannot
+  # read properties of null"), so a visitor is told to log in.
+  - name: search --accounts that a server refuses a visitor asks to log in
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/users/search
+            status: 500
+            json: { error: { message: "Cannot read properties of null (reading 'id')" } }
+    steps:
+      - run:
+          command: msky search miyamoto --accounts --host ${api.url}
+      - assert:
+          exit_code: 4
+          stdout:
+            empty: true
+          stderr:
+            equals: |
+              error: users/search failed: Cannot read properties of null (reading 'id')
+              hint: 127.0.0.1:${api.port} may search accounts only for an account that is logged in; run `msky login --host 127.0.0.1:${api.port}`
+      - run:
+          command: msky search miyamoto --accounts --cursor 9abc --host ${api.url}
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "--cursor with --accounts takes the offset `next:` printed"
+      - assert:
+          mock: { name: api, path: /api/users/search, count: 1 }

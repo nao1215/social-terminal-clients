@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+- `msky search QUERY --accounts` finds accounts by name, as `mstdn search --accounts` does, with `--json` and `--cursor` to go on from the offset `next:` printed. Without a login, a server that refuses the search (misskey.io does) gets a hint to log in.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

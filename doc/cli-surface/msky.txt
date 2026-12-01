@@ -140,6 +140,7 @@ repost --json
 repost [hidden alias renote]
 search
 search --account (-a) <VALUE>
+search --accounts
 search --cursor <VALUE>
 search --host <VALUE>
 search --json
