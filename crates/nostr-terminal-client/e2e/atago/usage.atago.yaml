@@ -39,3 +39,14 @@ scenarios:
             json:
               - { path: $.status, equals: 1 }
               - { path: $.hint, equals: "run `nstr search --help` for usage" }
+  - name: a Japanese locale shows an empty search query error in Japanese
+    steps:
+      - run:
+          command: nstr search "  " --json
+          env: { NSTR_CONFIG_DIR: "${workdir}/cfg", LC_ALL: ja_JP.UTF-8 }
+      - assert:
+          exit_code: 1
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.error, equals: "検索語が空です" }

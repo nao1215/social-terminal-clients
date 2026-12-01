@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - `msky search QUERY --accounts` finds accounts by name, as `mstdn search --accounts` does, with `--json` and `--cursor` to go on from the offset `next:` printed. Without a login, a server that refuses the search (misskey.io does) gets a hint to log in.
 
+### Fixed
+
+- In a Japanese locale, `msky` commands showed their translated help lines and messages in English: the language is now chosen from the locale before the command line is read. The account search errors and hints are in Japanese too.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

@@ -1,12 +1,13 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 4 scenarios
+1 suite · 5 scenarios
 ## Contents
-- [mstdn usage guidance](#mstdn-usage-guidance): 4 scenarios
+- [mstdn usage guidance](#mstdn-usage-guidance): 5 scenarios
   - [missing search query points to subcommand help](#scenario-missing-search-query-points-to-subcommand-help)
   - [mistyped search suggests the closest subcommand](#scenario-mistyped-search-suggests-the-closest-subcommand)
   - [saving files documentation includes the implemented author prefix](#scenario-saving-files-documentation-includes-the-implemented-author-prefix)
   - [invalid search option value points to subcommand help](#scenario-invalid-search-option-value-points-to-subcommand-help)
+  - [a Japanese locale shows the search errors in Japanese](#scenario-a-japanese-locale-shows-the-search-errors-in-japanese)
 
 ## mstdn usage guidance
 Source: `crates/mastodon-terminal-client/e2e/atago/usage.atago.yaml`
@@ -69,3 +70,25 @@ mstdn search cats -n invalid --json
 #### Then
 - exit code is `1`
 - stdout at `$.status` equals `1`; at `$.hint` equals `` run `mstdn search --help` for usage ``
+
+### Scenario: a Japanese locale shows the search errors in Japanese
+#### Given
+- Environment variables are set: LC_ALL, MSTDN_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: LC_ALL, MSTDN_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+mstdn search cats --json
+mstdn search cats --accounts --cursor abc --json
+```
+
+#### Then
+- after `mstdn search cats --json`:
+  - exit code is `1`
+  - stdout at `$.status` equals `1`; at `$.error` equals `mastodon.social は、ログインしたアカウントにだけ投稿の本文検索を許しています`; at `$.hint` matches `` /^`mstdn login --host mastodon.social` を実行するか/ ``
+- after `mstdn search cats --accounts --cursor abc --json`:
+  - exit code is `1`
+  - stdout at `$.status` equals `1`; at `$.error` equals `文字やアカウントの検索の --cursor は読み飛ばす件数（数値）です。"abc" は使えません`

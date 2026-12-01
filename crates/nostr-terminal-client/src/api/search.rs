@@ -74,11 +74,11 @@ impl Client<'_> {
     /// Readers without an account have no config.json to edit.
     fn with_search_hint(&self, mut error: Error) -> Error {
         error.hint = Some(
-            if self.config.public.is_empty() {
-                "text search needs a relay that supports NIP-50, such as wss://search.nos.today; pass one with --relay URL, or search a #hashtag"
+            crate::login::localized(if self.config.public.is_empty() {
+                terminal_kit::n!("text search needs a relay that supports NIP-50, such as wss://search.nos.today; pass one with --relay URL, or search a #hashtag")
             } else {
-                "text search needs a relay that supports NIP-50, such as wss://search.nos.today; set searchRelays in config.json or pass one with --relay URL"
-            }
+                terminal_kit::n!("text search needs a relay that supports NIP-50, such as wss://search.nos.today; set searchRelays in config.json or pass one with --relay URL")
+            })
             .into(),
         );
         error
@@ -88,7 +88,9 @@ impl Client<'_> {
 fn query(text: &str) -> Result<&str> {
     let text = text.trim();
     if text.is_empty() || text == "#" {
-        return Err(Error::usage("search query must not be empty"));
+        return Err(Error::usage(crate::login::localized(terminal_kit::n!(
+            "search query must not be empty"
+        ))));
     }
     Ok(text)
 }

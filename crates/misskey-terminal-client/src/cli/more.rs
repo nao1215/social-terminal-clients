@@ -85,16 +85,22 @@ pub(crate) fn search_accounts(
     }
     let start = account_offset(cursor)?;
     let client = ctx.client(None)?;
-    let (all, next) = offset_pages(limit, start, |n, offset| {
-        client.search_users(query, n, offset)
-    })
+    let (all, next) = terminal_kit::paging::by_offset(
+        limit,
+        start,
+        api::MAX_PAGE,
+        |u: &User| u.id.as_str(),
+        |_| true,
+        |n, offset| client.search_users(query, n, offset),
+    )
     .map_err(|e| {
         if client.logged_in() || e.kind() != crate::error::Kind::Api || e.hint().is_some() {
             return ctx.explained(e);
         }
         let host = client.host();
-        e.with_hint(format!(
-            "{host} may search accounts only for an account that is logged in; run `msky login --host {host}`"
+        e.with_hint(crate::i18n::tf(
+            "{0} may search accounts only for an account that is logged in; run `msky login --host {0}`",
+            &[host],
         ))
     })?;
     for u in &all {

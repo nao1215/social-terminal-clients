@@ -908,31 +908,10 @@ impl Client {
     }
 }
 
-/// Where a search read by offset goes on: the page from `offset` asked for
-/// `asked` results and got `got`; a full page may have more after it, a
-/// shorter one was the last.
-pub(crate) fn next_search_offset(offset: usize, asked: usize, got: usize) -> Option<usize> {
-    (got > 0 && got >= asked).then_some(offset + got)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use rstest::rstest;
-
-    #[rstest]
-    #[case::a_full_first_page_goes_on_after_it(0, 20, 20, Some(20))]
-    #[case::a_full_later_page_counts_from_its_offset(40, 10, 10, Some(50))]
-    #[case::a_short_page_is_the_last(20, 20, 7, None)]
-    #[case::an_empty_page_is_the_last(60, 20, 0, None)]
-    fn a_search_goes_on_only_after_a_full_page(
-        #[case] offset: usize,
-        #[case] asked: usize,
-        #[case] got: usize,
-        #[case] want: Option<usize>,
-    ) {
-        assert_eq!(next_search_offset(offset, asked, got), want);
-    }
 
     #[rstest]
     #[case("mastodon.social", "https://mastodon.social")]

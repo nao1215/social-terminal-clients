@@ -647,7 +647,7 @@ fn search(client: &Client, query: &str, accounts: bool, next: Option<&str>) -> R
     Ok(SearchPage {
         posts: p.statuses,
         accounts: p.accounts,
-        next: crate::api::next_search_offset(offset, PAGE, count).map(|n| n.to_string()),
+        next: terminal_kit::paging::next_offset(offset, PAGE, count).map(|n| n.to_string()),
     })
 }
 fn profile(client: &Client, id: Option<&str>, max_id: Option<&str>) -> Result<ProfilePage> {

@@ -24,7 +24,13 @@ mod tests {
     }
 
     impl Fixture {
+        // A busy runner can take more than a second to answer a page; only
+        // the tests of a stalled relay wait for the short timeout.
         fn new(key: &SigningKey, relays: &[&Relay], secret: bool) -> Self {
+            Self::with_timeout(key, relays, secret, 30)
+        }
+
+        fn with_timeout(key: &SigningKey, relays: &[&Relay], secret: bool, seconds: u64) -> Self {
             let dir = tempfile::tempdir().unwrap();
             let path = dir.path().join("config.json");
             let key_path = dir.path().join("generated-test-key");
@@ -37,7 +43,7 @@ mod tests {
                         .unwrap();
                 }
             }
-            std::fs::write(&path, json!({"publicKey": hex::encode(key.verifying_key().to_bytes()), "keyFile": key_path, "relays": relays.iter().map(|r| &r.url).collect::<Vec<_>>(), "timeoutSeconds": 1}).to_string()).unwrap();
+            std::fs::write(&path, json!({"publicKey": hex::encode(key.verifying_key().to_bytes()), "keyFile": key_path, "relays": relays.iter().map(|r| &r.url).collect::<Vec<_>>(), "timeoutSeconds": seconds}).to_string()).unwrap();
             Self { dir, path }
         }
 
@@ -377,7 +383,7 @@ mod tests {
         ] {
             let owner = key();
             let relay = Relay::start(vec![], behavior);
-            let fixture = Fixture::new(&owner, &[&relay], true);
+            let fixture = Fixture::with_timeout(&owner, &[&relay], true, 1);
             let start = Instant::now();
             let output = fixture.run(&["post", "test", "--json"]);
             assert_eq!(output.status.code(), Some(4));
@@ -444,7 +450,7 @@ mod tests {
                 ..Behavior::default()
             },
         );
-        let fixture = Fixture::new(&owner, &[&healthy, &stalled], false);
+        let fixture = Fixture::with_timeout(&owner, &[&healthy, &stalled], false, 1);
         let output = fixture.run(&["whoami", "--json"]);
         assert_eq!(lines(&output).len(), 1);
         assert!(String::from_utf8_lossy(&output.stderr).contains("warning:"));
@@ -643,7 +649,7 @@ mod tests {
                 },
             );
             let healthy = Relay::start(vec![], Behavior::default());
-            let fixture = Fixture::new(&owner, &[&relay, &healthy], true);
+            let fixture = Fixture::with_timeout(&owner, &[&relay, &healthy], true, 1);
             let out = fixture.run(&["post", "test", "--json"]);
             assert_eq!(
                 lines(&out)[0]["acceptedRelays"],
@@ -664,7 +670,7 @@ mod tests {
             },
         );
         let healthy = Relay::start(vec![], Behavior::default());
-        let fixture = Fixture::new(&owner, &[&closed, &healthy], false);
+        let fixture = Fixture::with_timeout(&owner, &[&closed, &healthy], false, 1);
         let out = fixture.run(&["whoami", "--json"]);
         assert_eq!(lines(&out).len(), 1);
         let stderr = String::from_utf8_lossy(&out.stderr);
@@ -684,7 +690,7 @@ mod tests {
                 ..Behavior::default()
             },
         );
-        let fixture = Fixture::new(&owner, &[&relay], false);
+        let fixture = Fixture::with_timeout(&owner, &[&relay], false, 1);
         let out = fixture.run(&["notifications", "--json"]);
         assert_eq!(lines(&out)[0]["post"]["text"], "partial");
         let stderr = String::from_utf8_lossy(&out.stderr);

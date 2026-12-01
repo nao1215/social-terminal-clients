@@ -206,9 +206,10 @@ pub(super) fn search_accounts(
     }
     let start = super::search_offset(cursor)?;
     let client = ctx.account_client()?;
-    let (all, next) = super::offset_pages(
+    let (all, next) = terminal_kit::paging::by_offset(
         limit,
         start,
+        crate::api::MAX_PAGE,
         |a: &Account| a.id.as_str(),
         |_| true,
         |want, offset| {
@@ -218,7 +219,7 @@ pub(super) fn search_accounts(
         },
     )?;
     print_accounts(ctx, out, &client, &all)?;
-    super::next_cursor(next.as_deref())
+    super::next_cursor(next.map(|n| n.to_string()).as_deref())
 }
 
 pub(super) fn lists(ctx: &Ctx, out: &mut dyn Write, limit: usize) -> Result<()> {
