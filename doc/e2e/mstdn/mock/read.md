@@ -1,12 +1,13 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 9 scenarios
+1 suite · 10 scenarios
 ## Contents
-- [mstdn read](#mstdn-read): 9 scenarios
+- [mstdn read](#mstdn-read): 10 scenarios
   - [author prints the account's posts as text, the HTML read back, emoji and CJK whole](#scenario-author-prints-the-accounts-posts-as-text-the-html-read-back-emoji-and-cjk-whole)
   - [status, thread and profile read one post, its thread and an account, an address on its own server](#scenario-status-thread-and-profile-read-one-post-its-thread-and-an-account-an-address-on-its-own-server)
   - [the local and public timelines are read as a visitor, home needs a login](#scenario-the-local-and-public-timelines-are-read-as-a-visitor-home-needs-a-login)
   - [search reads a hashtag as a visitor and asks for a login for words](#scenario-search-reads-a-hashtag-as-a-visitor-and-asks-for-a-login-for-words)
+  - [text and account searches continue by offset and a short page prints no next](#scenario-text-and-account-searches-continue-by-offset-and-a-short-page-prints-no-next)
   - [notifications are read as the token's account, newest first, page by page](#scenario-notifications-are-read-as-the-tokens-account-newest-first-page-by-page)
   - [what the server refuses is exit 4 with its words, and a rate limit is waited for](#scenario-what-the-server-refuses-is-exit-4-with-its-words-and-a-rate-limit-is-waited-for)
   - [a pipe closed early ends the output quietly with exit 0](#scenario-a-pipe-closed-early-ends-the-output-quietly-with-exit-0)
@@ -188,6 +189,58 @@ mstdn search 猫 --json --host ${api.url}
   - exit code is `1`
   - stdout at `$.error` equals `127.0.0.1:${api.port} searches the text of posts only for an account that is logged in`; at `$.status` equals `1`
   - mock `api` received `/api/v2/search` exactly 0 time(s)
+
+### Scenario: text and account searches continue by offset and a short page prints no next
+#### Given
+- Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: MSTDN_CONFIG_DIR, MSTDN_HOST, MSTDN_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSTDN_CONFIG_DIR, MSTDN_HOST, MSTDN_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSTDN_CONFIG_DIR, MSTDN_HOST, MSTDN_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSTDN_CONFIG_DIR, MSTDN_HOST, MSTDN_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+mstdn search 猫 -n 2 --cursor 20
+mstdn search 猫 -n 3 --cursor 22 --json
+mstdn search bob --accounts -n 1 --cursor 5 --json
+mstdn search 猫 --cursor abc
+```
+
+#### Then
+- after `mstdn search 猫 -n 2 --cursor 20`:
+  - exit code is `0`
+  - stdout contains `猫 一`, `猫 二 🐈‍⬛`
+  - stderr equals an exact value
+  - mock `api` received `/api/v2/search` exactly 1 time(s)
+- after `mstdn search 猫 -n 3 --cursor 22 --json`:
+  - exit code is `0`
+  - stderr is empty
+- after `mstdn search bob --accounts -n 1 --cursor 5 --json`:
+  - exit code is `0`
+  - stdout at `$.id` equals `7`
+  - stderr equals an exact value
+  - mock `api` received `/api/v2/search` exactly 3 time(s)
+- after `mstdn search 猫 --cursor abc`:
+  - exit code is `1`
+  - stderr contains `--cursor for a text or account search is a number of results to skip`
+
+#### Expected output
+_expected stderr:_
+
+```text
+next: --cursor 22
+```
+
+_expected stderr:_
+
+```text
+next: --cursor 6
+```
 
 ### Scenario: notifications are read as the token's account, newest first, page by page
 #### Given

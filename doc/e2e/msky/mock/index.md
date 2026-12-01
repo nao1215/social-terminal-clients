@@ -1,5 +1,5 @@
 # atago Behavior Specs: Index
-27 suites · 109 scenarios
+27 suites · 111 scenarios
 ## Documents
 - [msky accounts and follows](accounts.md): 4 scenarios
 - [msky author](author.md): 8 scenarios
@@ -21,7 +21,7 @@
 - [msky specified recipients](recipients.md): 1 scenario
 - [msky same server accounts](same-server-accounts.md): 1 scenario
 - [msky hashtag search](search-tag.md): 1 scenario
-- [msky search](search.md): 3 scenarios
+- [msky search](search.md): 5 scenarios
 - [msky timeline](timeline.md): 7 scenarios
 - [msky client search and profiles](tui-browse.md): 5 scenarios
 - [msky client writes](tui-write.md): 9 scenarios

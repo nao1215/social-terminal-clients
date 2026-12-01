@@ -215,15 +215,15 @@ pub(crate) enum Command {
     /// search, which takes a login and finds only the posts the server
     /// lets it (on mastodon.social: your own, those you interacted with,
     /// and those of accounts that opted in).
+    ///
+    /// The server decides what matches. For posts, quotes around words ask
+    /// for the phrase where the server's search supports it. --accounts
+    /// matches names and handles and may list others with similar names.
     Search {
         query: String,
-        /// Continue a hashtag search with posts older than this ID (exclusive).
-        #[arg(
-            long = "cursor",
-            visible_alias = "max-id",
-            value_name = "TOKEN",
-            conflicts_with = "accounts"
-        )]
+        /// Continue a search: for #tag, posts older than this ID (exclusive);
+        /// for text and accounts, the number of results to skip.
+        #[arg(long = "cursor", visible_alias = "max-id", value_name = "TOKEN")]
         max_id: Option<String>,
         /// Search accounts instead of posts.
         #[arg(long)]
@@ -237,8 +237,9 @@ pub(crate) enum Command {
     ///
     /// STATUS is its ID or its address. The files of the post it boosts are
     /// saved for a boost, each named after the post it is attached to, its
-    /// author, place there and type (alice-109-1.png); a name already taken gets a
-    /// number, so nothing is overwritten. Each saved file is printed. A link
+    /// author, place there and type (alice-109-1.png). Identical files are
+    /// reused; different bytes get -2, -3 and so on. Nothing is overwritten.
+    /// Each path is printed; JSON includes existing. A link
     /// to a picture or a video is saved as alice-109-link1.png and the card's
     /// picture as alice-109-card.png; other links are listed in --json and --info.
     Download {
@@ -673,7 +674,7 @@ fn run_to(cmd: Command, ctx: &Ctx, out: &mut dyn Write) -> Result<()> {
             read_filter,
         } => {
             if accounts {
-                more::search_accounts(ctx, out, &query, limit.limit)
+                more::search_accounts(ctx, out, &query, limit.limit, max_id.as_deref())
             } else {
                 search(
                     ctx,
@@ -1211,9 +1212,6 @@ fn search(
     if query.trim().is_empty() {
         return Err(Error::usage("the search query is empty"));
     }
-    if start_id.is_some() && hashtag(query).is_none() {
-        return Err(Error::usage("--cursor (--max-id) requires a hashtag query"));
-    }
     let client = ctx.client(None)?;
     if let Some(tag) = hashtag(query) {
         let path = format!("v1/timelines/tag/{}", api::percent_encode(tag));
@@ -1239,33 +1237,69 @@ fn search(
         )));
     }
     // Search pages by offset, not by ID.
-    let mut statuses: Vec<Status> = Vec::new();
+    let (statuses, next) = offset_pages(
+        limit,
+        search_offset(start_id)?,
+        |s: &Status| s.id.as_str(),
+        |s| read.keeps(s, client.origin()) && (ctx.show_filtered || !s.hidden()),
+        |want, offset| {
+            client
+                .search(query, "statuses", false, want, offset)
+                .map(|found| found.statuses)
+                .map_err(|e| ctx.explained(e))
+        },
+    )?;
+    print_statuses(ctx, out, client.origin(), &statuses)?;
+    next_cursor(next.as_deref())
+}
+
+/// Where a text or account search starts: `--cursor` is the number of
+/// results to skip.
+pub(super) fn search_offset(cursor: Option<&str>) -> Result<usize> {
+    cursor.map_or(Ok(0), |c| {
+        c.trim().parse().map_err(|_parse| {
+            Error::usage(format!(
+                "--cursor for a text or account search is a number of results to skip, not {c:?}"
+            ))
+        })
+    })
+}
+
+/// Reads a search by offset from `start` until `limit` results are kept,
+/// and the offset to continue from when the last page was full.
+pub(super) fn offset_pages<T>(
+    limit: usize,
+    start: usize,
+    id: impl Fn(&T) -> &str,
+    keep: impl Fn(&T) -> bool,
+    mut fetch: impl FnMut(usize, usize) -> Result<Vec<T>>,
+) -> Result<(Vec<T>, Option<String>)> {
+    let mut items = Vec::new();
     let mut seen = HashSet::new();
-    while statuses.len() < limit {
-        let want = (limit - statuses.len()).min(api::MAX_PAGE);
-        let found = client
-            .search(query, "statuses", false, want, seen.len())
-            .map_err(|e| ctx.explained(e))?;
-        if found.statuses.is_empty() {
-            break;
-        }
+    let mut offset = start;
+    while items.len() < limit {
+        let want = (limit - items.len()).min(api::MAX_PAGE);
+        let mut page = fetch(want, offset)?;
+        page.truncate(want);
+        let next = api::next_search_offset(offset, want, page.len());
+        offset += page.len();
         let mut new = false;
-        for s in found.statuses {
-            if seen.insert(s.id.clone()) {
+        for item in page {
+            if seen.insert(id(&item).to_string()) {
                 new = true;
-                if statuses.len() < limit
-                    && read.keeps(&s, client.origin())
-                    && (ctx.show_filtered || !s.hidden())
-                {
-                    statuses.push(s);
+                if keep(&item) {
+                    items.push(item);
                 }
             }
         }
-        if !new {
+        if next.is_none() || !new {
             break;
         }
+        if items.len() >= limit {
+            return Ok((items, next.map(|n| n.to_string())));
+        }
     }
-    print_statuses(ctx, out, client.origin(), &statuses)
+    Ok((items, None))
 }
 
 fn download_status(

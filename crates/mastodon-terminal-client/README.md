@@ -155,7 +155,7 @@ An account is `name`, `@name@host` or its address; a post is its ID or its addre
 
 Mastodon sends a post's text as HTML. mstdn prints the text it reads as: a blank line between paragraphs, a mention or a hashtag as written, a link's address whole, and `the article (https://example.com/a)` for a link whose text is not its address. Custom emoji stay `:shortcode:`.
 
-Without a login, Mastodon's full-text search finds nothing, so `mstdn search` asks for one, except for a hashtag (`'#rust'`), which it reads from the hashtag's timeline. With a login, the server finds only what it lets you search (on mastodon.social: your own posts, those you interacted with, and those of accounts that opted in).
+Without a login, Mastodon's full-text search finds nothing, so `mstdn search` asks for one, except for a hashtag (`'#rust'`), which it reads from the hashtag's timeline. With a login, the server finds only what it lets you search (on mastodon.social: your own posts, those you interacted with, and those of accounts that opted in). A full page prints `next: --cursor TOKEN` on stderr: an ID for a hashtag, a number of results to skip for text and `--accounts`.
 
 `author` asks the server for an account of another server it does not know yet only with a login, as Mastodon's search does; without one, read it on its own server with `--host`.
 

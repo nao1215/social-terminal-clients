@@ -401,6 +401,7 @@
 "repost [hidden alias renote]" = { usecase = "", without = "" }
 "search" = { usecase = "", without = "" }
 "search --account (-a) <VALUE>" = { usecase = "Choose a saved same-server account for one command or TUI run", without = "Running as another account would require changing the saved selection first" }
+"search --accounts" = { usecase = "find a person's Misskey account by name from a script", without = "the account would be looked up in the full-screen search or the web by hand" }
 "search --cursor <VALUE>" = { usecase = "resume the previous search page using its stderr cursor", without = "users cannot continue a bounded listing from scripts" }
 "search --host <VALUE>" = { usecase = "Choose the Misskey or Mastodon server", without = "The saved or default server is used" }
 "search --json" = { usecase = "debimate's scripts/msky_announce.py reads whoami and author as JSON lines", without = "the script would have to parse the text meant for people" }

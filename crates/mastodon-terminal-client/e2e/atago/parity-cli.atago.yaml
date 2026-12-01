@@ -969,7 +969,7 @@ scenarios:
       status: 200
   steps:
   - run:
-      command: mstdn search bob --accounts -n 1 --host ${api.url} --json
+      command: mstdn search bob --accounts -n 2 --host ${api.url} --json
       env: *id001
   - assert:
       exit_code: 0

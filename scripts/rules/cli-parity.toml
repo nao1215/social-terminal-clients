@@ -645,13 +645,6 @@ value = false
 reason = "This command confirms a destructive local or protocol operation before executing it."
 
 [[exceptions]]
-client = "msky"
-paths = ["search"]
-flag = "--accounts"
-absent = true
-reason = "msky search reads notes only; account search through Misskey's users/search is not added yet."
-
-[[exceptions]]
 client = "nstr"
 paths = ["author"]
 flag = "--output"

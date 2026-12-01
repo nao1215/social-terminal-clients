@@ -124,9 +124,12 @@ The Chat tab is hidden on servers without chat, such as misskey.io.
 msky timeline -n 5
 msky post "hello" --image cat.jpg
 msky search Misskey --json | jq -r .url
+msky search 'Shigeru Miyamoto' --accounts --json
 ```
 
 A query consisting of one hashtag, such as `#空`, searches that tag in both `msky search` and the full-screen search box. Other queries search note text. `search`, `author`, `timeline`, `notifications`, `followers` and `follows` accept `--cursor TOKEN`; a full result page prints `next: --cursor TOKEN` on stderr, leaving JSON stdout clean. Search still accepts `--until-id`.
+
+`msky search QUERY --accounts` finds accounts by name or username and prints each as `profile` does. Its `--cursor` is the offset that `next:` printed. Some servers, misskey.io among them, search accounts only for a logged-in account; without a login the error says so.
 
 `download`, `author --download` and full-screen `d` use `author-ID-n.ext` names. Identical bytes reuse the existing file; different bytes get `-2`, `-3` and so on without overwriting anything. Download JSON includes `existing`, and the full-screen message shows the filename before the folder.
 
