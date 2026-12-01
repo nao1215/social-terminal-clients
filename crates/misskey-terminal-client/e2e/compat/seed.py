@@ -54,7 +54,7 @@ def seed(host, accounts, work, meta):
     # The inline scenario compares the decoded final frame, not a server thumbnail.
     video_last_frame = media / "video-last-frame.png"
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(video),
-                    "-vf", "select=eq(n\\,15),scale=213:160:flags=bilinear", "-frames:v", "1",
+                    "-vf", "select=eq(n\\,15)", "-frames:v", "1",
                     str(video_last_frame)], check=True)
     picture = Path(__file__).resolve().parent.parent / "atago/testdata/photo.png"
     pics = [upload(host, picture_user["token"], picture)["id"] for _ in range(4)]
