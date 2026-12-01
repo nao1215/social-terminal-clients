@@ -4,6 +4,50 @@ Each release includes all four clients and terminal-kit at the same version. A c
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
+| Client | Crate | Version |
+|---|---|---|
+| bsky | bluesky-terminal-client | 0.19.0 |
+| msky | misskey-terminal-client | 0.19.0 |
+| mstdn | mastodon-terminal-client | 0.19.0 |
+| nstr | nostr-terminal-client | 0.19.0 |
+| Shared library | terminal-kit | 0.19.0 |
+
+### bsky
+
+No changes.
+
+See the [bsky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.19.0/crates/bluesky-terminal-client/CHANGELOG.md) for details.
+
+### msky
+
+- `msky search QUERY --accounts` finds accounts by name, with `--json` and `--cursor` to go on. Without a login, a server that refuses the search (misskey.io does) gets a hint to log in.
+- In a Japanese locale, help lines and messages that have a translation are shown in Japanese; before, `msky` commands showed them in English.
+
+See the [msky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.19.0/crates/misskey-terminal-client/CHANGELOG.md) for details.
+
+### mstdn
+
+- `mstdn search` continues text and account searches with `--cursor` and prints `next: --cursor N` after a full page, as hashtag searches already did.
+- The search help says that the server decides what matches, and the download help says that identical files are reused.
+- Search errors are shown in Japanese in a Japanese locale.
+
+See the [mstdn changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.19.0/crates/mastodon-terminal-client/CHANGELOG.md) for details.
+
+### nstr
+
+- `nstr search TEXT --accounts` finds accounts by name on the NIP-50 search relays, `wss://search.nos.today` without an account. `profile --json` also carries `nip05`.
+- Search hints and errors are shown in Japanese in a Japanese locale.
+
+See the [nstr changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.19.0/crates/nostr-terminal-client/CHANGELOG.md) for details.
+
+### terminal-kit
+
+- `paging` reads searches that page by offset, shared by mstdn and msky.
+
+See the [terminal-kit changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.19.0/crates/terminal-kit/CHANGELOG.md) for details.
+
 ## [0.18.0] - 2026-12-01
 
 | Client | Crate | Version |
