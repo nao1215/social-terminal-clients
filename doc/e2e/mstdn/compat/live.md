@@ -282,7 +282,7 @@ mstdn --json thread ${env:MSTDN_SEED_DEEP_LAST}
 #### When
 
 ```shell
-mstdn --json thread ${env:MSTDN_SEED_WIDE}
+mstdn --json thread ${env:MSTDN_SEED_WIDE} -n 200
 ```
 
 #### Then

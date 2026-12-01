@@ -94,6 +94,18 @@ fn a_sideways_photo_is_turned_upright() {
     );
 }
 
+// A sideways photo whose header claims more pixels than fit in the image
+// crate's default memory limit is refused before any of them is decoded,
+// however few bytes the file holds.
+#[test]
+fn a_sideways_photo_too_large_to_decode_is_refused() {
+    let mut data = fixture("turned.jpg");
+    let sof = data.windows(2).position(|w| w == [0xFF, 0xC0]).unwrap();
+    // Height then width: 65535 x 65535 pixels, 12 GiB as RGB.
+    data[sof + 5..sof + 9].copy_from_slice(&[0xFF, 0xFF, 0xFF, 0xFF]);
+    assert!(strip("huge.jpg", &data).is_err());
+}
+
 // What the tests above look for by string, exiftool reads as the
 // fields themselves: none of GPS, the camera, the creator or a comment is
 // left. Skipped where exiftool is not installed.

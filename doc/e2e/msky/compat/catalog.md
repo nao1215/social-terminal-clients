@@ -463,7 +463,7 @@ msky thread ${env:MSKY_SEED_DEEP_LEAF} --json
 #### When
 
 ```shell
-msky thread ${env:MSKY_SEED_WIDE_ROOT} --json
+msky thread ${env:MSKY_SEED_WIDE_ROOT} -n 200 --json
 ```
 
 #### Then

@@ -1,0 +1,9 @@
+ht/video.m3u8
+#E000,
+segr=0
+#EXT-X-E/v.tesj/watch/x/vo.m3u8
+#EXTM3U
+#X-VERSION:3
+#EXT-X-PLAYTINF:1.00:2.000,
+seg0.ts?dur=1
+#EXTDLIST

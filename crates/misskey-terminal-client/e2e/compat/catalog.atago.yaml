@@ -592,7 +592,7 @@ scenarios:
 - name: 'heavy: two hundred direct replies'
   steps:
   - run:
-      command: msky thread ${env:MSKY_SEED_WIDE_ROOT} --json
+      command: msky thread ${env:MSKY_SEED_WIDE_ROOT} -n 200 --json
   - assert:
       exit_code: 0
       stdout:

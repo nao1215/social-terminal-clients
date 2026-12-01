@@ -28,7 +28,7 @@ fn variants(text: &str, base: &str) -> Vec<(u64, String)> {
         };
         let bandwidth = attrs
             .split(',')
-            .find_map(|a| a.strip_prefix("BANDWIDTH="))
+            .find_map(|a| a.trim().strip_prefix("BANDWIDTH="))
             .and_then(|b| b.parse().ok())
             .unwrap_or(0);
         while i < lines.len() {
