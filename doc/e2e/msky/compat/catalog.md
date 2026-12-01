@@ -393,10 +393,10 @@ msky download ${env:MSKY_SEED_PICTURE_FIRST} -o downloaded --json
 - exit code is `0`
 - stdout matches `/(?m)^\{/` exactly 4 times
 - dir `downloaded` has 4 entries
-- file `downloaded/${env:MSKY_SEED_PICTURE_FIRST}-1.png` is byte-identical to `expected.png`
-- file `downloaded/${env:MSKY_SEED_PICTURE_FIRST}-2.png` is byte-identical to `expected.png`
-- file `downloaded/${env:MSKY_SEED_PICTURE_FIRST}-3.png` is byte-identical to `expected.png`
-- file `downloaded/${env:MSKY_SEED_PICTURE_FIRST}-4.png` is byte-identical to `expected.png`
+- file `downloaded/${env:MSKY_SEED_PICTURE_USER}-${env:MSKY_SEED_PICTURE_FIRST}-1.png` is byte-identical to `expected.png`
+- file `downloaded/${env:MSKY_SEED_PICTURE_USER}-${env:MSKY_SEED_PICTURE_FIRST}-2.png` is byte-identical to `expected.png`
+- file `downloaded/${env:MSKY_SEED_PICTURE_USER}-${env:MSKY_SEED_PICTURE_FIRST}-3.png` is byte-identical to `expected.png`
+- file `downloaded/${env:MSKY_SEED_PICTURE_USER}-${env:MSKY_SEED_PICTURE_FIRST}-4.png` is byte-identical to `expected.png`
 
 ### Scenario: usable: kitty opens thread pictures video searches accounts composes and quits
 #### Given
