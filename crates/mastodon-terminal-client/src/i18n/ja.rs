@@ -475,4 +475,16 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} followers · {} following · {} posts",
         "フォロワー {} · フォロー {} · 投稿 {}",
     ),
+    (
+        "--cursor for a text or account search is a number of results to skip, not {}",
+        "文字やアカウントの検索の --cursor は読み飛ばす件数（数値）です。{} は使えません",
+    ),
+    (
+        "{} searches the text of posts only for an account that is logged in",
+        "{} は、ログインしたアカウントにだけ投稿の本文検索を許しています",
+    ),
+    (
+        "run `mstdn login --host {}`, or search a hashtag such as '#rust', which visitors may",
+        "`mstdn login --host {}` を実行するか、ログインなしでも検索できるハッシュタグ（'#rust' など）を検索してください",
+    ),
 ];

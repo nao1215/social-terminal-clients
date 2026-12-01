@@ -40,6 +40,7 @@ pub mod help;
 pub mod hints;
 pub mod inflight;
 pub mod input;
+pub mod paging;
 pub mod post;
 pub mod retry;
 pub mod scale;

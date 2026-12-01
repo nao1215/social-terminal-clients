@@ -28,6 +28,11 @@ static CATALOG: Catalog = Catalog::new(&[(Lang::Ja, ja::TABLE)]);
 pub(crate) fn from_code(code: &str) -> Option<Lang> {
     Lang::from_code(code).filter(|l| ALL.contains(l))
 }
+/// The language the locale names (LC_ALL, LC_MESSAGES, LANG), English when
+/// it names none msky speaks.
+pub(crate) fn from_locale(get: impl Fn(&str) -> Option<String>) -> Lang {
+    from_code(terminal_kit::locale::language_from_locale(get)).unwrap_or(Lang::En)
+}
 
 /// The process's language, by its place in [`ALL`].
 static PROCESS: AtomicUsize = AtomicUsize::new(0);

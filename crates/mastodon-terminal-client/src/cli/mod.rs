@@ -1229,17 +1229,20 @@ fn search(
     // whatever matches: that is said before anything is asked.
     if !client.logged_in() {
         let host = client.host();
-        return Err(Error::usage(format!(
-            "{host} searches the text of posts only for an account that is logged in"
+        return Err(Error::usage(crate::i18n::tf(
+            "{} searches the text of posts only for an account that is logged in",
+            &[host],
         ))
-        .with_hint(format!(
-            "run `mstdn login --host {host}`, or search a hashtag such as '#rust', which visitors may"
+        .with_hint(crate::i18n::tf(
+            "run `mstdn login --host {}`, or search a hashtag such as '#rust', which visitors may",
+            &[host],
         )));
     }
     // Search pages by offset, not by ID.
-    let (statuses, next) = offset_pages(
+    let (statuses, next) = terminal_kit::paging::by_offset(
         limit,
         search_offset(start_id)?,
+        api::MAX_PAGE,
         |s: &Status| s.id.as_str(),
         |s| read.keeps(s, client.origin()) && (ctx.show_filtered || !s.hidden()),
         |want, offset| {
@@ -1250,7 +1253,7 @@ fn search(
         },
     )?;
     print_statuses(ctx, out, client.origin(), &statuses)?;
-    next_cursor(next.as_deref())
+    next_cursor(next.map(|n| n.to_string()).as_deref())
 }
 
 /// Where a text or account search starts: `--cursor` is the number of
@@ -1258,48 +1261,12 @@ fn search(
 pub(super) fn search_offset(cursor: Option<&str>) -> Result<usize> {
     cursor.map_or(Ok(0), |c| {
         c.trim().parse().map_err(|_parse| {
-            Error::usage(format!(
-                "--cursor for a text or account search is a number of results to skip, not {c:?}"
+            Error::usage(crate::i18n::tf(
+                "--cursor for a text or account search is a number of results to skip, not {}",
+                &[&format!("{c:?}")],
             ))
         })
     })
-}
-
-/// Reads a search by offset from `start` until `limit` results are kept,
-/// and the offset to continue from when the last page was full.
-pub(super) fn offset_pages<T>(
-    limit: usize,
-    start: usize,
-    id: impl Fn(&T) -> &str,
-    keep: impl Fn(&T) -> bool,
-    mut fetch: impl FnMut(usize, usize) -> Result<Vec<T>>,
-) -> Result<(Vec<T>, Option<String>)> {
-    let mut items = Vec::new();
-    let mut seen = HashSet::new();
-    let mut offset = start;
-    while items.len() < limit {
-        let want = (limit - items.len()).min(api::MAX_PAGE);
-        let mut page = fetch(want, offset)?;
-        page.truncate(want);
-        let next = api::next_search_offset(offset, want, page.len());
-        offset += page.len();
-        let mut new = false;
-        for item in page {
-            if seen.insert(id(&item).to_string()) {
-                new = true;
-                if keep(&item) {
-                    items.push(item);
-                }
-            }
-        }
-        if next.is_none() || !new {
-            break;
-        }
-        if items.len() >= limit {
-            return Ok((items, next.map(|n| n.to_string())));
-        }
-    }
-    Ok((items, None))
 }
 
 fn download_status(

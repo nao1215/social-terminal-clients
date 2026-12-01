@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - `mstdn search` continues text and account searches with `--cursor`, the number of results to skip, and prints `next: --cursor N` on stderr after a full page, as hashtag searches already did. The help says that the server decides what matches, and `mstdn download --help` says that identical files are reused and listed with `existing` in JSON.
 
+### Fixed
+
+- The search errors for a visitor's text search and for a `--cursor` that is not a number are shown in Japanese in a Japanese locale.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

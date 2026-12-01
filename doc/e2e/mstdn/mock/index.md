@@ -1,5 +1,5 @@
 # atago Behavior Specs: Index
-32 suites · 150 scenarios
+32 suites · 151 scenarios
 ## Documents
 - [mstdn narrow screen chrome](chrome.md): 1 scenario
 - [mstdn CLI parity](cli-parity.md): 1 scenario
@@ -32,4 +32,4 @@
 - [mstdn settings and accounts](tui-settings-accounts.md): 4 scenarios
 - [mstdn client](tui.md): 5 scenarios
 - [mstdn shared unsupported errors](unsupported.md): 14 scenarios
-- [mstdn usage guidance](usage.md): 4 scenarios
+- [mstdn usage guidance](usage.md): 5 scenarios

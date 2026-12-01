@@ -145,11 +145,11 @@ remove_when = "Share the matching view primitive when callers can supply their l
 locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:288-312", "crates/misskey-terminal-client/src/tui/view.rs:284-308"]
 
 [[clone]]
-fingerprint = "558341bd3711fe5e"
+fingerprint = "fc8bd0df401c81fb"
 owner = "CLI startup"
 reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
 remove_when = "Move the matching contract into shared test support when client-specific assertions remain explicit."
-locations = ["crates/mastodon-terminal-client/src/main.rs:160-236", "crates/misskey-terminal-client/src/main.rs:160-236"]
+locations = ["crates/mastodon-terminal-client/src/main.rs:151-239", "crates/misskey-terminal-client/src/main.rs:156-244"]
 
 [[clone]]
 fingerprint = "5685dcf9d7af83c5"
@@ -369,18 +369,11 @@ remove_when = "Extract the directory enumeration and selection core while preser
 locations = ["crates/bluesky-terminal-client/src/tui/files.rs:189-200", "crates/terminal-kit/src/files.rs:205-216"]
 
 [[clone]]
-fingerprint = "a305d60d5b70ec6e"
+fingerprint = "5b63cc66927c9823"
 owner = "Translation facades"
 reason = "Clients own their supported language lists and thread-local language selection."
 remove_when = "Share facade generation without merging client vocabularies."
-locations = ["crates/bluesky-terminal-client/src/i18n/mod.rs:52-90", "crates/misskey-terminal-client/src/i18n/mod.rs:27-65"]
-
-[[clone]]
-fingerprint = "ac65a1f4169ee99c"
-owner = "CLI startup"
-reason = "Startup retains client-specific session loading, command help and JSON error policy."
-remove_when = "Extract startup and error rendering after a shared execution context is defined."
-locations = ["crates/bluesky-terminal-client/src/main.rs:230-256", "crates/misskey-terminal-client/src/main.rs:145-169"]
+locations = ["crates/mastodon-terminal-client/src/i18n/mod.rs:34-71", "crates/misskey-terminal-client/src/i18n/mod.rs:33-70"]
 
 [[clone]]
 fingerprint = "aca494be85ecb018"

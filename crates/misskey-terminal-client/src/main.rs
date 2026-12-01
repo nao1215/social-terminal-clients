@@ -152,6 +152,8 @@ fn clap_usage(
 }
 
 fn main() -> ExitCode {
+    // Before parsing, so the help clap builds is in the locale's language.
+    i18n::set(i18n::from_locale(|k| std::env::var(k).ok()));
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(e) => {

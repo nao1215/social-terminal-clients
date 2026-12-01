@@ -435,4 +435,13 @@ pub(super) const TABLE: terminal_kit::i18n::Table = &[
     ("settings / themes", "設定 / テーマ"),
     ("yes", "はい"),
     ("▶ video · space to play", "▶ 動画 · space で再生"),
+    (
+        "text search needs a relay that supports NIP-50, such as wss://search.nos.today; pass one with --relay URL, or search a #hashtag",
+        "文字の検索には NIP-50 に対応したリレー（wss://search.nos.today など）が要ります。--relay URL で指定するか、#ハッシュタグを検索してください",
+    ),
+    (
+        "text search needs a relay that supports NIP-50, such as wss://search.nos.today; set searchRelays in config.json or pass one with --relay URL",
+        "文字の検索には NIP-50 に対応したリレー（wss://search.nos.today など）が要ります。config.json の searchRelays に設定するか、--relay URL で指定してください",
+    ),
+    ("search query must not be empty", "検索語が空です"),
 ];

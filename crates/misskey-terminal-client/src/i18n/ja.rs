@@ -595,4 +595,12 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("✓ following", "✓ フォロー中"),
     ("⟳ renoted by {} {}", "⟳ {} {} がリノート"),
     ("🔒 approves followers", "🔒 フォローは承認制"),
+    (
+        "--cursor with --accounts takes the offset `next:` printed, a number, not {}",
+        "--accounts の --cursor には `next:` が示した位置（数値）を指定します。{} は使えません",
+    ),
+    (
+        "{0} may search accounts only for an account that is logged in; run `msky login --host {0}`",
+        "{0} はログインしたアカウントにだけアカウント検索を許すことがあります。`msky login --host {0}` を実行してください",
+    ),
 ];

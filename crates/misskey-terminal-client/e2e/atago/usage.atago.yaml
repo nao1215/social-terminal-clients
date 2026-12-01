@@ -39,3 +39,21 @@ scenarios:
             json:
               - { path: $.status, equals: 1 }
               - { path: $.hint, equals: "run `msky search --help` for usage" }
+  - name: a Japanese locale shows the help and search errors in Japanese
+    steps:
+      - run:
+          command: msky download --help
+          env: { MSKY_CONFIG_DIR: "${workdir}/cfg", LC_ALL: ja_JP.UTF-8 }
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: "ダウンロードしたファイルと同じ場所に投稿情報を保存します。"
+      - run:
+          command: msky search cats --accounts --cursor abc --json
+          env: { MSKY_CONFIG_DIR: "${workdir}/cfg", LC_ALL: ja_JP.UTF-8 }
+      - assert:
+          exit_code: 1
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.error, equals: "--accounts の --cursor には `next:` が示した位置（数値）を指定します。abc は使えません" }

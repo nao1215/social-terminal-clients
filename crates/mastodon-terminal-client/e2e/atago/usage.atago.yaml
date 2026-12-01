@@ -44,3 +44,24 @@ scenarios:
             json:
               - { path: $.status, equals: 1 }
               - { path: $.hint, equals: "run `mstdn search --help` for usage" }
+  - name: a Japanese locale shows the search errors in Japanese
+    steps:
+      - run:
+          command: mstdn search cats --json
+          env: { MSTDN_CONFIG_DIR: "${workdir}/cfg", LC_ALL: ja_JP.UTF-8 }
+      - assert:
+          exit_code: 1
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.error, equals: "mastodon.social は、ログインしたアカウントにだけ投稿の本文検索を許しています" }
+              - { path: $.hint, matches: "^`mstdn login --host mastodon.social` を実行するか" }
+      - run:
+          command: mstdn search cats --accounts --cursor abc --json
+          env: { MSTDN_CONFIG_DIR: "${workdir}/cfg", LC_ALL: ja_JP.UTF-8 }
+      - assert:
+          exit_code: 1
+          stdout:
+            json:
+              - { path: $.status, equals: 1 }
+              - { path: $.error, equals: "文字やアカウントの検索の --cursor は読み飛ばす件数（数値）です。\"abc\" は使えません" }
