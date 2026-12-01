@@ -58,6 +58,10 @@ def seed(host, accounts, work, meta):
                     str(video_last_frame)], check=True)
     picture = Path(__file__).resolve().parent.parent / "atago/testdata/photo.png"
     pics = [upload(host, picture_user["token"], picture)["id"] for _ in range(4)]
+    # Sharkey serves each file at most ten times per client before a minute's
+    # wait. Every picture scenario fetches the shared thumbnails, so the
+    # thumbnail regions scenario gets files that only its own posts carry.
+    region_pics = [upload(host, picture_user["token"], picture)["id"] for _ in range(4)]
     film = upload(host, video_user["token"], video)["id"]
     badfilm = upload(host, token, unsupported)["id"]
     admin_pictures = [upload(host, token, picture)["id"] for _ in range(4)]
@@ -93,7 +97,9 @@ def seed(host, accounts, work, meta):
     api(host, "notes/create", {"i": video_user["token"], "renoteId": texts[1]})
     for i in range(media_count):
         note(video_user, f"compat-video-{i:03}", fileIds=[film])
-        note(picture_user, f"compat-picture-{i:03}" + (" #compatregions" if i >= 98 else ""), fileIds=pics)
+        regions = i >= 98
+        note(picture_user, f"compat-picture-{i:03}" + (" #compatregions" if regions else ""),
+             fileIds=region_pics if regions else pics)
     data["video_first"] = api(host, "users/notes", {"i": token, "userId": video_user["id"], "limit": 1})[0]["id"]
     data["picture_first"] = api(host, "users/notes", {"i": token, "userId": picture_user["id"], "limit": 1})[0]["id"]
     data["deep_root"] = note(admin, "compat-deep-root")
