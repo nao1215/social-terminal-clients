@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
 ### Changed
 
 - `mstdn search` continues text and account searches with `--cursor`, the number of results to skip, and prints `next: --cursor N` on stderr after a full page, as hashtag searches already did. The help says that the server decides what matches, and `mstdn download --help` says that identical files are reused and listed with `existing` in JSON.

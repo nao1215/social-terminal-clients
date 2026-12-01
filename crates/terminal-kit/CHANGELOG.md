@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
 `paging` reads searches that page by offset (`by_offset`, `next_offset`), shared by mstdn and msky.
 
 ## [0.18.0] - 2026-12-01

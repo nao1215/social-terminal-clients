@@ -1,6 +1,6 @@
 [package]
 name = "misskey-terminal-client"
-version = "0.18.0"
+version = "0.19.0"
 edition.workspace = true
 # Written out in each package: CI and the release scripts read it from the
 # package's own [package] table.
@@ -44,13 +44,13 @@ ratatui.workspace = true
 ratatui-image.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-terminal-kit = { path = "../terminal-kit", version = "0.18.0", features = ["cli"] }
+terminal-kit = { path = "../terminal-kit", version = "0.19.0", features = ["cli"] }
 unicode-segmentation.workspace = true
 unicode-width.workspace = true
 ureq.workspace = true
 
 [dev-dependencies]
-terminal-kit = { path = "../terminal-kit", version = "0.18.0", features = ["test-support"] }
+terminal-kit = { path = "../terminal-kit", version = "0.19.0", features = ["test-support"] }
 proptest.workspace = true
 rstest.workspace = true
 tempfile.workspace = true

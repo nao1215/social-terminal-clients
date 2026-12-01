@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
 ### Added
 
 - `nstr search TEXT --accounts` finds accounts by name: it searches profiles (kind 0) on the NIP-50 search relays, `wss://search.nos.today` without an account, and prints each npub, name, NIP-05 address and the first line of the about text, newest profile first and one per key. With `--json` it prints account objects with `id` (the public key) and `npub`. A `#tag` with `--accounts` is a usage error, and `--cursor` does not apply. `profile --json` also carries `nip05`.
