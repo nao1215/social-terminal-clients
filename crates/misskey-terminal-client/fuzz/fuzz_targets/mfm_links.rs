@@ -14,6 +14,20 @@ mod mfm;
 
 use mfm::{Form, Link};
 
+/// Whether `covered` holds `url` line by line. A link that crosses a line
+/// break inside a quote covers the `>` the next line starts with, which the
+/// address read from the quote's content does not hold.
+fn holds(covered: &str, url: &str) -> bool {
+    let mut rest = covered;
+    url.split('\n').all(|line| match rest.find(line) {
+        Some(at) => {
+            rest = &rest[at + line.len()..];
+            true
+        }
+        None => false,
+    })
+}
+
 fn check(text: &str, links: &[Link]) {
     let mut last = 0;
     for link in links {
@@ -34,11 +48,20 @@ fn check(text: &str, links: &[Link]) {
         let covered = &text[link.start..link.end];
         match link.form {
             Form::Bare => assert_eq!(covered, link.url),
-            Form::Angle => assert_eq!(covered, format!("<{}>", link.url)),
+            Form::Angle if !link.url.contains('\n') => {
+                assert_eq!(covered, format!("<{}>", link.url));
+            }
+            Form::Angle => {
+                assert!(
+                    covered.starts_with('<') && covered.ends_with('>'),
+                    "{covered:?}"
+                );
+                assert!(holds(covered, &link.url), "{covered:?} {:?}", link.url);
+            }
             Form::Labeled { silent } => {
                 assert_eq!(covered.starts_with('?'), silent, "{covered:?}");
                 assert!(covered.ends_with(')'), "{covered:?}");
-                assert!(covered.contains(link.url.as_str()), "{covered:?}");
+                assert!(holds(covered, &link.url), "{covered:?} {:?}", link.url);
             }
         }
     }

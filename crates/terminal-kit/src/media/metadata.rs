@@ -155,15 +155,18 @@ fn jpeg(data: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// A JPEG turned the way its EXIF says and encoded again, without it.
+/// A header that claims more pixels than the image crate's default memory
+/// budget is refused before the decoder allocates room for them.
 fn jpeg_upright(data: &[u8]) -> Option<Vec<u8>> {
     use image::ImageDecoder;
     let mut d = image::codecs::jpeg::JpegDecoder::new(std::io::Cursor::new(data)).ok()?;
+    image::Limits::default().reserve(d.total_bytes()).ok()?;
     let o = d.orientation().ok()?;
     let mut img = image::DynamicImage::from_decoder(d).ok()?;
     img.apply_orientation(o);
     let mut out = Vec::new();
     let enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 92);
-    img.to_rgb8().write_with_encoder(enc).ok()?;
+    img.into_rgb8().write_with_encoder(enc).ok()?;
     Some(out)
 }
 
