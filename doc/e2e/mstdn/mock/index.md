@@ -1,5 +1,5 @@
 # atago Behavior Specs: Index
-32 suites · 151 scenarios
+32 suites · 156 scenarios
 ## Documents
 - [mstdn narrow screen chrome](chrome.md): 1 scenario
 - [mstdn CLI parity](cli-parity.md): 1 scenario
@@ -9,13 +9,13 @@
 - [mstdn Japanese shared help](help-i18n.md): 1 scenario
 - [mstdn inline video](inline-video.md): 1 scenario
 - [mstdn login prefill](login-prefill.md): 2 scenarios
-- [mstdn login](login.md): 6 scenarios
+- [mstdn login](login.md): 7 scenarios
 - [mstdn mouse](mouse.md): 1 scenario
 - [mstdn background arrivals](new-posts.md): 1 scenario
 - [mstdn CLI parity](parity-cli.md): 40 scenarios
 - [mstdn TUI parity](parity-tui.md): 5 scenarios
-- [mstdn post](post.md): 4 scenarios
-- [mstdn read](read.md): 10 scenarios
+- [mstdn post](post.md): 6 scenarios
+- [mstdn read](read.md): 11 scenarios
 - [mstdn same server accounts](same-server-accounts.md): 1 scenario
 - [mstdn search box](search-box.md): 1 scenario
 - [mstdn startup keys](startup-keys.md): 1 scenario
@@ -31,5 +31,5 @@
 - [mstdn speculative threads and unread notifications](tui-read-ahead.md): 1 scenario
 - [mstdn settings and accounts](tui-settings-accounts.md): 4 scenarios
 - [mstdn client](tui.md): 5 scenarios
-- [mstdn shared unsupported errors](unsupported.md): 14 scenarios
+- [mstdn shared unsupported errors](unsupported.md): 15 scenarios
 - [mstdn usage guidance](usage.md): 5 scenarios

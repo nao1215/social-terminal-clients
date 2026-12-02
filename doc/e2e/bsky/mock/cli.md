@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 45 scenarios
+1 suite · 50 scenarios
 ## Contents
-- [bsky commands](#bsky-commands): 45 scenarios
+- [bsky commands](#bsky-commands): 50 scenarios
   - [timeline prints the posts the client shows, as text and as JSON lines](#scenario-timeline-prints-the-posts-the-client-shows-as-text-and-as-json-lines)
   - [a read goes on with refreshed tokens it cannot save, and says so](#scenario-a-read-goes-on-with-refreshed-tokens-it-cannot-save-and-says-so)
   - [timeline leaves out the control characters others wrote, and --json keeps them escaped](#scenario-timeline-leaves-out-the-control-characters-others-wrote-and---json-keeps-them-escaped)
@@ -47,6 +47,11 @@
   - [author --download saves the pictures and videos of the posts it read](#scenario-author---download-saves-the-pictures-and-videos-of-the-posts-it-read)
   - [post --dry-run shows the post and its card and sends nothing](#scenario-post---dry-run-shows-the-post-and-its-card-and-sends-nothing)
   - [whoami prints the account in use](#scenario-whoami-prints-the-account-in-use)
+  - [post --dry-run --json names the action, the links and the character count, and creates nothing](#scenario-post---dry-run---json-names-the-action-the-links-and-the-character-count-and-creates-nothing)
+  - [post keeps a line break before a link, and the link's facet covers exactly its bytes](#scenario-post-keeps-a-line-break-before-a-link-and-the-links-facet-covers-exactly-its-bytes)
+  - [BSKY_IDENTIFIER and BSKY_APP_PASSWORD log each command in and leave the config folder empty](#scenario-bsky_identifier-and-bsky_app_password-log-each-command-in-and-leave-the-config-folder-empty)
+  - [BSKY_IDENTIFIER without BSKY_APP_PASSWORD is a usage error, and a refused login names both](#scenario-bsky_identifier-without-bsky_app_password-is-a-usage-error-and-a-refused-login-names-both)
+  - [login --password-stdin sends the same password with or without a line end](#scenario-login---password-stdin-sends-the-same-password-with-or-without-a-line-end)
   - [download into an unwritable directory exits 3 without a partial file](#scenario-download-into-an-unwritable-directory-exits-3-without-a-partial-file)
 
 ## bsky commands
@@ -1837,6 +1842,187 @@ _expected stdout:_
 did:plc:me
 1 followers  2 following  3 posts
 ```
+
+### Scenario: post --dry-run --json names the action, the links and the character count, and creates nothing
+#### Given
+- Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/did_plc_me.json` is created.
+- Environment variables are set: BSKY_CONFIG_DIR, TZ.
+
+#### Inputs
+_Fixture `cfg/accounts/did_plc_me.json`:_
+
+```text
+{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
+```
+
+#### When
+
+```shell
+bsky post --dry-run --no-card --json "読んだ 📖 家族 👨‍👩‍👧 https://example.com/a and https://example.com/b"
+```
+
+#### Then
+- exit code is `0`
+- stdout at `$.action` equals `post`; at `$.dryRun` equals `true`; at `$.post.text` equals `読んだ 📖 家族 👨‍👩‍👧 https://example.com/a and https://example.com/b`; at `$.post.links` equals `[https://example.com/a https://example.com/b]`; at `$.post.files` equals `[]`; at `$.characters` equals `58`; at `$.maxCharacters` equals `300`
+- stderr is empty
+- mock `api` received `/xrpc/com.atproto.repo.uploadBlob` exactly 0 time(s)
+- mock `api` received `/xrpc/com.atproto.repo.createRecord` exactly 0 time(s)
+
+### Scenario: post keeps a line break before a link, and the link's facet covers exactly its bytes
+#### Given
+- Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/did_plc_me.json` is created.
+- Environment variables are set: BSKY_CONFIG_DIR, TZ.
+- Environment variables are set: BSKY_CONFIG_DIR, TZ.
+- Environment variables are set: BSKY_CONFIG_DIR, TZ.
+- Environment variables are set: BSKY_CONFIG_DIR, TZ.
+
+#### Inputs
+_Fixture `cfg/accounts/did_plc_me.json`:_
+
+```text
+{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
+```
+
+_stdin for `bsky`:_
+
+```text
+新しい記事 🐈‍⬛
+https://example.com/a
+```
+
+_stdin for `bsky`:_
+
+```text
+新しい記事 🐈‍⬛
+https://example.com/a
+```
+
+#### When
+
+```shell
+bsky post --no-card --json '新しい記事 🐈‍⬛
+https://example.com/a'
+bsky post - --no-card --json
+bsky post - --no-card --json
+bsky post --dry-run --no-card '新しい記事 🐈‍⬛
+https://example.com/a'
+```
+
+#### Then
+- after `bsky post --no-card --json '新しい記事 🐈‍⬛
+https://example.com/a'`:
+  - exit code is `0`
+  - stdout at `$.action` equals `post`; at `$.links` equals `[https://example.com/a]`
+  - mock `api` received `/xrpc/com.atproto.repo.createRecord` exactly 1 time(s)
+- after `bsky post - --no-card --json`:
+  - exit code is `0`
+  - stdout at `$.links` equals `[https://example.com/a]`
+  - mock `api` received `/xrpc/com.atproto.repo.createRecord` exactly 2 time(s)
+- after `bsky post - --no-card --json`:
+  - exit code is `0`
+  - stdout at `$.links` equals `[https://example.com/a]`
+  - mock `api` received `/xrpc/com.atproto.repo.createRecord` exactly 3 time(s)
+- after `bsky post --dry-run --no-card '新しい記事 🐈‍⬛
+https://example.com/a'`:
+  - exit code is `0`
+  - stdout contains `" of 300 characters):\n新しい記事 🐈\u200d⬛\nhttps://example.com/a\n"`
+  - mock `api` received `/xrpc/com.atproto.repo.createRecord` exactly 3 time(s)
+
+### Scenario: BSKY_IDENTIFIER and BSKY_APP_PASSWORD log each command in and leave the config folder empty
+#### Given
+- Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: BSKY_APP_PASSWORD, BSKY_CONFIG_DIR, BSKY_IDENTIFIER, BSKY_SERVICE, TZ.
+- Environment variables are set: BSKY_APP_PASSWORD, BSKY_CONFIG_DIR, BSKY_IDENTIFIER, BSKY_SERVICE, TZ.
+- Environment variables are set: BSKY_APP_PASSWORD, BSKY_CONFIG_DIR, BSKY_IDENTIFIER, BSKY_SERVICE, TZ.
+
+#### When
+
+```shell
+python3 -c "from pathlib import Path; Path('cfg').mkdir()"
+bsky whoami --json
+bsky author alice.test -n 2 --json
+bsky post --dry-run --no-card --json "CI から 🤖 https://example.com/a"
+```
+
+#### Then
+- after `python3 -c "from pathlib import Path; Path('cfg').mkdir()"`:
+  - exit code is `0`
+- after `bsky whoami --json`:
+  - exit code is `0`
+  - stdout at `$.id` equals `did:plc:me`; at `$.username` equals `me.test`; at `$.host` equals `null`
+  - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 1 time(s)
+  - mock `api` received `/xrpc/app.bsky.actor.getProfile`
+- after `bsky author alice.test -n 2 --json`:
+  - exit code is `0`
+  - stdout line `1` contains `"links":["https://example.com/a"]`
+  - stdout line `2` contains `"links":[]`
+  - mock `api` received `/xrpc/app.bsky.feed.getAuthorFeed`
+- after `bsky post --dry-run --no-card --json "CI から 🤖 https://example.com/a"`:
+  - exit code is `0`
+  - stdout at `$.action` equals `post`; at `$.dryRun` equals `true`; at `$.username` equals `me.test`; at `$.post.links` equals `[https://example.com/a]`
+  - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 3 time(s)
+  - dir `cfg` has 0 entries
+
+### Scenario: BSKY_IDENTIFIER without BSKY_APP_PASSWORD is a usage error, and a refused login names both
+#### Given
+- Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: BSKY_CONFIG_DIR, BSKY_IDENTIFIER, BSKY_SERVICE.
+- Environment variables are set: BSKY_APP_PASSWORD, BSKY_CONFIG_DIR, BSKY_IDENTIFIER, BSKY_SERVICE.
+
+#### When
+
+```shell
+bsky whoami --json
+bsky whoami
+```
+
+#### Then
+- after `bsky whoami --json`:
+  - exit code is `1`
+  - stderr contains `BSKY_IDENTIFIER is set but BSKY_APP_PASSWORD is not`
+  - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 0 time(s)
+- after `bsky whoami`:
+  - exit code is `4`
+  - stdout is empty
+  - stderr contains `error:`, `hint: check BSKY_IDENTIFIER and BSKY_APP_PASSWORD`
+  - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 1 time(s)
+  - dir `cfg` does not exist
+
+### Scenario: login --password-stdin sends the same password with or without a line end
+#### Given
+- Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: BSKY_CONFIG_DIR, TZ.
+- Environment variables are set: BSKY_CONFIG_DIR, TZ.
+
+#### Inputs
+_stdin for `bsky`:_
+
+```text
+pw
+```
+
+_stdin for `bsky`:_
+
+```text
+pw
+```
+
+#### When
+
+```shell
+bsky login new.test --password-stdin --service ${api.url}
+bsky login new.test --password-stdin --service ${api.url}
+```
+
+#### Then
+- after `bsky login new.test --password-stdin --service ${api.url}`:
+  - exit code is `0`
+  - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 1 time(s)
+- after `bsky login new.test --password-stdin --service ${api.url}`:
+  - exit code is `0`
+  - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 2 time(s)
 
 ### Scenario: download into an unwritable directory exits 3 without a partial file
 _skipped on Windows_

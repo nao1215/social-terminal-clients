@@ -1,14 +1,15 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 6 scenarios
+1 suite · 7 scenarios
 ## Contents
-- [mstdn login](#mstdn-login): 6 scenarios
+- [mstdn login](#mstdn-login): 7 scenarios
   - [login --oob registers, takes the pasted code, and whoami and logout use the token](#scenario-login---oob-registers-takes-the-pasted-code-and-whoami-and-logout-use-the-token)
   - [login takes the code the browser brings back to mstdn](#scenario-login-takes-the-code-the-browser-brings-back-to-mstdn)
   - [a code the server does not take saves nothing, and a denial in the browser says so](#scenario-a-code-the-server-does-not-take-saves-nothing-and-a-denial-in-the-browser-says-so)
   - [MSTDN_TOKEN is sent to its server only, and a token turned down says so](#scenario-mstdn_token-is-sent-to-its-server-only-and-a-token-turned-down-says-so)
   - [a broken login file says how to get out of it, and logout --all takes it away](#scenario-a-broken-login-file-says-how-to-get-out-of-it-and-logout---all-takes-it-away)
   - [the login speaks Japanese where the locale is Japanese](#scenario-the-login-speaks-japanese-where-the-locale-is-japanese)
+  - [MSTDN_TOKEN and MSTDN_HOST alone read the account and its posts and try a post, writing no login](#scenario-mstdn_token-and-mstdn_host-alone-read-the-account-and-its-posts-and-try-a-post-writing-no-login)
 
 ## mstdn login
 Source: `crates/mastodon-terminal-client/e2e/atago/login.atago.yaml`
@@ -274,3 +275,44 @@ mstdn login --oob --host ${api.url}
 #### Then
 - exit code is `1`
 - stderr contains `"127.0.0.1:${api.port} にログインするには、そのサーバーにサインインした状態でこのアドレスを開き、mstdn に読み書きを許可してください:\n"`, `ページに表示されたコードを貼り付けて Enter を押してください: `, `error: no code was given`
+
+### Scenario: MSTDN_TOKEN and MSTDN_HOST alone read the account and its posts and try a post, writing no login
+#### Given
+- Stub HTTP server `api` serves 5 canned route(s) at `${api.url}` and records every request (#24).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSTDN_CONFIG_DIR, MSTDN_HOST, MSTDN_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSTDN_CONFIG_DIR, MSTDN_HOST, MSTDN_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSTDN_CONFIG_DIR, MSTDN_HOST, MSTDN_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "import os; os.mkdir('cfg')"
+mstdn whoami --json
+mstdn author @me@127.0.0.1:${api.port} -n 2 --json
+mstdn post "CI から 🐈‍⬛ https://example.com/n" --dry-run --json
+```
+
+#### Then
+- after `python3 -c "import os; os.mkdir('cfg')"`:
+  - exit code is `0`
+- after `mstdn whoami --json`:
+  - exit code is `0`
+  - stdout at `$.username` equals `me`; at `$.host` equals `127.0.0.1:${api.port}`; at `$.name` equals `家族 👨‍👩‍👧 の私`
+  - stderr is empty
+- after `mstdn author @me@127.0.0.1:${api.port} -n 2 --json`:
+  - exit code is `0`
+  - stdout has valid JSON on every line with one value at "$.id" per line, all unique, whose set equals the reference set
+  - stdout line `1` contains `"links":["https://example.com/n"]`
+- after `mstdn post "CI から 🐈‍⬛ https://example.com/n" --dry-run --json`:
+  - exit code is `0`
+  - stdout at `$.action` equals `post`; at `$.dryRun` equals `true`; at `$.host` equals `127.0.0.1:${api.port}`; at `$.username` equals `me`; at `$.post.links` equals `[https://example.com/n]`; at `$.characters` equals `31`; at `$.maxCharacters` equals `500`
+  - mock `api` received `/api/v1/accounts/verify_credentials`
+  - mock `api` received `/api/v1/accounts/lookup` exactly 1 time(s)
+  - mock `api` received `/api/v1/accounts/lookup`
+  - mock `api` received `/api/v1/accounts/7/statuses`
+  - mock `api` received `POST /api/v1/statuses` exactly 0 time(s)
+  - dir `cfg` has 0 entries, (recursive)

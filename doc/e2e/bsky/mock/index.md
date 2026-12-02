@@ -1,10 +1,10 @@
 # atago Behavior Specs: Index
-26 suites · 258 scenarios
+26 suites · 264 scenarios
 ## Documents
 - [bsky chat](chat.md): 7 scenarios
 - [bsky narrow screen chrome](chrome.md): 1 scenario
 - [bsky CLI parity](cli-parity.md): 1 scenario
-- [bsky commands](cli.md): 45 scenarios
+- [bsky commands](cli.md): 50 scenarios
 - [bsky columns](columns.md): 2 scenarios
 - [bsky shared screen keys](common-keys.md): 1 scenario
 - [bsky continuation](continuation.md): 2 scenarios
@@ -19,7 +19,7 @@
 - [bsky profile](profile.md): 13 scenarios
 - [bsky search](search.md): 15 scenarios
 - [bsky startup keys](startup-keys.md): 1 scenario
-- [bsky terminal and exit codes](terminal.md): 15 scenarios
+- [bsky terminal and exit codes](terminal.md): 16 scenarios
 - [bsky themes](themes.md): 9 scenarios
 - [bsky threads](thread.md): 5 scenarios
 - [bsky timeline](timeline.md): 51 scenarios
