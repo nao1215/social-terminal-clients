@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-02
+
 `cli::partial_env_warning` words the warning bsky and nstr print when the environment holds only part of a login: the missing variables and the ignored ones, by name only.
 
 ## [0.20.0] - 2026-12-02
