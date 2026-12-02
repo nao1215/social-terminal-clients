@@ -634,8 +634,9 @@ fn avatars_keep_text_geometry_and_selection_in_every_note_list() {
                 .draw(|f| crate::tui::view::draw(f, &app, &mut images))
                 .unwrap();
             let loading = terminal.backend().buffer();
+            // The frame takes column 0: the avatar is drawn at 3..7.
             for y in 0..30 {
-                for x in [0, 1].into_iter().chain(6..80) {
+                for x in [0, 1, 2].into_iter().chain(7..80) {
                     assert_eq!(
                         absent[(x, y)],
                         loading[(x, y)],
@@ -644,11 +645,12 @@ fn avatars_keep_text_geometry_and_selection_in_every_note_list() {
                 }
             }
             let text_y = (0..30)
-                .find(|&y| loading[(7, y)].symbol() == "h" && loading[(8, y)].symbol() == "e")
+                .find(|&y| loading[(8, y)].symbol() == "h" && loading[(9, y)].symbol() == "e")
                 .unwrap();
-            assert_eq!(loading[(0, text_y)].symbol(), "▌");
+            assert_eq!(loading[(0, text_y)].symbol(), "│");
+            assert_eq!(loading[(1, text_y)].symbol(), "▌");
             assert_eq!(
-                loading[(7, text_y)].bg,
+                loading[(8, text_y)].bg,
                 terminal_kit::chrome::surface(&app.theme, 10)
             );
         }

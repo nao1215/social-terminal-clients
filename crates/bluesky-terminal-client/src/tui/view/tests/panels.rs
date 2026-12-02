@@ -387,7 +387,7 @@ fn a_short_conversation_sits_above_the_input_line() {
         rows[2].contains("Alice"),
         "the title stays on top: {screen}"
     );
-    assert!(rows[3].trim().is_empty(), "{screen}");
+    assert!(rows[3].trim_matches(['│', ' ']).is_empty(), "{screen}");
 }
 
 /// Someone's profile says when you muted or blocked them, and the actions

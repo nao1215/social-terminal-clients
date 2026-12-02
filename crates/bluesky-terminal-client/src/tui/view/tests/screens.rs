@@ -107,7 +107,7 @@ fn without_pictures_a_post_says_what_it_carries() {
         "the video is named once: {screen}"
     );
     assert!(
-        screen.lines().any(|l| l.starts_with("▌A Alice")),
+        screen.lines().any(|l| l.starts_with("│▌A Alice")),
         "{screen}"
     );
     let wide = render_text_only(&mut app, 200, 24);

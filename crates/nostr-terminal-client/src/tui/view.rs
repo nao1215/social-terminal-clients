@@ -115,7 +115,6 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         &app.theme,
     );
     terminal_kit::chrome::header(frame, rest, "nstr", labels, &account, &app.theme);
-    terminal_kit::chrome::rule(frame, rule, &app.theme);
     let list = app.list();
     let view = if !app.threads.is_empty() {
         app.t("Thread")
@@ -130,6 +129,7 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
         }
     };
     let position = terminal_kit::chrome::position(view, list.selected, list.notes.len());
+    let body = terminal_kit::chrome::panel(frame, rule, body, &position, &app.theme);
     let mut hints = super::keys::hints(app);
     if !hints.iter().any(|(key, _)| *key == "?") {
         hints.push(("?", app.t("help")));

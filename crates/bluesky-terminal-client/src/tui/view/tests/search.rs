@@ -104,7 +104,9 @@ fn accounts_mode_is_in_the_box_title_and_cancel_preserves_post_results() {
     press(&mut app, KeyCode::Esc);
     let screen = render_text_only(&mut app, 100, 24);
     assert!(screen.contains("post number 0"), "{screen}");
-    assert!(!screen.contains("╭ Search"), "{screen}");
+    // The box is gone; the frame's title still names the results.
+    assert!(!screen.contains("╭ Search ·"), "{screen}");
+    assert!(screen.contains("╭─ Search 1/3 "), "{screen}");
     press(&mut app, KeyCode::Char('/'));
     press(&mut app, KeyCode::Enter);
     app.handle_event(Event::SearchActors {

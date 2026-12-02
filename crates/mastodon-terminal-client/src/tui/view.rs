@@ -79,7 +79,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     ])
     .areas(area);
     draw_tabs(frame, top, app);
-    terminal_kit::chrome::rule(frame, rule, &th);
+    let body = terminal_kit::chrome::panel(frame, rule, body, &view_position(app), &th);
     let opened = app.opened.clone();
     let ctx = Ctx {
         opened: &opened,

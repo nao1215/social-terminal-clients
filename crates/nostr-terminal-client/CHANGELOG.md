@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Changed
+
+- The full-screen client draws its main view (the timeline, a thread, the notifications, a profile, the chat, search results and the columns) in a rounded frame whose top edge names the view and the selected position, such as `Thread 1/3`. On a terminal narrower than 50 columns or shorter than 12 rows the frame gives way to the rule under the header, as before.
+- The selected post keeps its bar and gets a light background tint taken from the theme's accent; the terminal and monochrome themes, whose background is not known, keep only the bar.
+- In a post's author row the display name, the handle and the time step down in color. The status bar shows the view's name and its position as two segments, and the client's badge in the header is no longer drawn like the tab being shown.
+
 ## [0.20.1] - 2026-12-02
 
 ### Fixed
