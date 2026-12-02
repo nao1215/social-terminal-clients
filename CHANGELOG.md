@@ -4,6 +4,46 @@ Each release includes all four clients and terminal-kit at the same version. A c
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-02
+
+| Client | Crate | Version |
+|---|---|---|
+| bsky | bluesky-terminal-client | 0.20.1 |
+| msky | misskey-terminal-client | 0.20.1 |
+| mstdn | mastodon-terminal-client | 0.20.1 |
+| nstr | nostr-terminal-client | 0.20.1 |
+| Shared library | terminal-kit | 0.20.1 |
+
+### bsky
+
+- With only one of `BSKY_IDENTIFIER` and `BSKY_APP_PASSWORD` set, commands use the saved login again, as in 0.18.0, and print a one-line warning naming the missing variable; 0.20.0 stopped them with a usage error.
+
+See the [bsky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.1/crates/bluesky-terminal-client/CHANGELOG.md) for details.
+
+### msky
+
+No changes.
+
+See the [msky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.1/crates/misskey-terminal-client/CHANGELOG.md) for details.
+
+### mstdn
+
+No changes.
+
+See the [mstdn changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.1/crates/mastodon-terminal-client/CHANGELOG.md) for details.
+
+### nstr
+
+- Unless both `NSTR_PUBLIC_KEY` and `NSTR_RELAYS` are set, commands and the full-screen client use the saved account again, as in 0.18.0, and print a one-line warning naming the missing variables; 0.20.0 stopped them with exit 1.
+
+See the [nstr changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.1/crates/nostr-terminal-client/CHANGELOG.md) for details.
+
+### terminal-kit
+
+- `cli::partial_env_warning` words that warning for bsky and nstr.
+
+See the [terminal-kit changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.1/crates/terminal-kit/CHANGELOG.md) for details.
+
 ## [0.20.0] - 2026-12-02
 
 | Client | Crate | Version |
