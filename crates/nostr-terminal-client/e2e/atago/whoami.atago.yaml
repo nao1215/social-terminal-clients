@@ -137,3 +137,101 @@ scenarios:
           exit_code: 3
           stderr:
             equals: "error: relay URLs require ws:// or wss://, a host, no credentials and no fragment\n"
+
+  # A job with no saved account names it in the environment: the public key
+  # and the relays are enough to read and to see a draft. The config
+  # directory it names is empty and stays empty.
+  - name: the public key and relays from the environment read without a config file
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready:
+          file: ready.txt
+          store: relay
+          timeout: 30s
+    steps:
+      - run:
+          command: python3 -c "import os; os.mkdir('ci')"
+      - run:
+          command: nstr whoami --json
+          env: &env_account
+            NSTR_CONFIG_DIR: ${workdir}/ci
+            NSTR_PUBLIC_KEY: npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8
+            NSTR_RELAYS: ${relay}
+            TZ: UTC
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.id", equals: 76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742 }
+              - { path: "$.username", equals: npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8 }
+              - { path: "$.host", equals: null }
+              - { path: "$.name", equals: "Alice 🐈‍⬛" }
+          stderr:
+            empty: true
+      - run:
+          command: nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 -n 2 --json
+          env: *env_account
+      - assert:
+          exit_code: 0
+          stdout:
+            matches: '^\{[^\n]*"text":"返信です"[^\n]*\}\n\{[^\n]*"text":"bob の二つ目 👨‍👩‍👧"[^\n]*\}\n$'
+          stderr:
+            matches: '^next: --cursor 1767225900:[0-9a-f]{64}\n$'
+      - run:
+          command: nstr post --dry-run --json "CI から 🐈‍⬛"
+          env: *env_account
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.dryRun", equals: true }
+              - { path: "$.username", equals: npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8 }
+              - { path: "$.host", equals: null }
+              - { path: "$.relays", equals: ["${relay}"] }
+              - { path: "$.post.text", equals: "CI から 🐈‍⬛" }
+          stderr:
+            empty: true
+      - assert:
+          dir: { path: ci, count: 0 }
+
+  # A signer without the public key is a usage error before any relay is
+  # asked, and the error does not repeat the bunker URI and its secret.
+  - name: a bunker from the environment without the public key is exit 1
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready:
+          file: ready.txt
+          store: relay
+          timeout: 30s
+    steps:
+      - run:
+          command: nstr post "届かない 🐈‍⬛"
+          env: &env_bunker
+            NSTR_CONFIG_DIR: ${workdir}/cfg
+            NSTR_BUNKER: bunker://76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742?relay=${relay}&secret=e2e-bunker-word
+      - assert:
+          exit_code: 1
+          stdout:
+            empty: true
+          stderr:
+            equals: "error: NSTR_PUBLIC_KEY is needed with NSTR_PUBLIC_KEY, NSTR_RELAYS and NSTR_BUNKER\nhint: set NSTR_PUBLIC_KEY and NSTR_RELAYS, and NSTR_BUNKER to post; or unset them to use the saved account\n"
+      - run:
+          command: nstr whoami --json
+          env: *env_bunker
+      - assert:
+          exit_code: 1
+          stdout:
+            json:
+              - { path: "$.status", equals: 1 }
+              - { path: "$.error", equals: "NSTR_PUBLIC_KEY is needed with NSTR_PUBLIC_KEY, NSTR_RELAYS and NSTR_BUNKER" }
+      - assert:
+          stdout:
+            not_contains: [e2e-bunker-word, "bunker://"]
+          stderr:
+            not_contains: [e2e-bunker-word, "bunker://"]
+      - assert:
+          file:
+            path: requests.jsonl
+            exists: false
