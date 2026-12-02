@@ -184,7 +184,7 @@ scenarios:
                     embed: { $type: app.bsky.embed.video#view, playlist: "${api.url}/v/playlist.m3u8", thumbnail: "${api.url}/img/v.png", alt: "a cat" }
     steps:
       - fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - pty:
@@ -295,7 +295,7 @@ scenarios:
   - name: a corrupt session file is a local-file error that names the way out
     steps:
       - fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: "{not json"
       - pty:
           command: bsky
@@ -332,11 +332,11 @@ scenarios:
   - name: logout removes the saved session and nothing else, and is idempotent
     steps:
       - fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "https://pds.example", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - fixture:
-          file: cfg/unrelated.txt
+          path: cfg/unrelated.txt
           content: "keep me\n"
       - run:
           command: bsky logout
@@ -387,7 +387,7 @@ scenarios:
                     indexedAt: "2026-09-20T10:00:05.000Z"
     steps:
       - fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - pty:
@@ -433,7 +433,7 @@ scenarios:
             json: { feed: [] }
     steps:
       - fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - pty:

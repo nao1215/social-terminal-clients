@@ -24,13 +24,13 @@ scenarios:
           - { method: GET, path: /api/v1/accounts/7/statuses, json: [{ id: my1, account: { id: "7", acct: me }, content: "<p>My profile post</p>" }] }
     steps:
       # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
-      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
+      - fixture: { path: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service":"${api.url}","userId":"7","username":"me","token":"e2e-fake-stage2-browse","scopes":["read","write"]}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: '{"current":"127.0.0.1:${api.port}"}'
       - pty:
           command: mstdn
@@ -154,11 +154,11 @@ scenarios:
           id: new
     steps:
     - fixture:
-        file: cfg/accounts/127.0.0.1_${api.port}.json
+        path: cfg/accounts/127.0.0.1_${api.port}.json
         content: '{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes":
           ["read", "write"]}'
     - fixture:
-        file: cfg/accounts.json
+        path: cfg/accounts.json
         content: '{"current":"127.0.0.1:${api.port}"}'
     - run:
         command: python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" record
@@ -202,7 +202,7 @@ scenarios:
     - assert:
         file:
           path: opened.txt
-          equals: http://127.0.0.1:9/@bob/copy-fixture
+          equals_bytes: http://127.0.0.1:9/@bob/copy-fixture
     name: o opens the selected address with the configured browser and c copies OSC 52
 
   - name: a 503 during refresh leaves the existing list visible with the error
@@ -214,7 +214,7 @@ scenarios:
         timeout: 30s
     steps:
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"checkNewPosts":false}'
     - pty:
         command: mstdn
@@ -260,7 +260,7 @@ scenarios:
         timeout: 30s
     steps:
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"checkNewPosts":false}'
     - pty:
         command: mstdn

@@ -416,7 +416,7 @@ scenarios:
           - { method: GET, path: /files/f1.png, body_file: testdata/photo.png, header: { Content-Type: image/png } }
           - { method: GET, path: /files/f2, body_file: testdata/clip.mp4, header: { Content-Type: video/mp4 } }
     steps:
-      - fixture: { file: expected/photo.png, from: testdata/photo.png }
+      - fixture: { path: expected/photo.png, from: testdata/photo.png }
       - run:
           command: msky author alice -n 2 -o out --host ${api.url}
           env: *env
@@ -485,7 +485,7 @@ scenarios:
       - assert:
           file:
             path: many-requests.jsonl
-            equals: |
+            equals_bytes: |
               {"path": "/api/users/show", "limit": null, "untilId": null}
               {"path": "/api/users/notes", "limit": 100, "untilId": null}
               {"path": "/api/users/notes", "limit": 100, "untilId": "n0251"}
@@ -525,7 +525,7 @@ scenarios:
       - assert:
           file:
             path: few-requests.jsonl
-            equals: |
+            equals_bytes: |
               {"path": "/api/users/show", "limit": null, "untilId": null}
               {"path": "/api/users/notes", "limit": 100, "untilId": null}
               {"path": "/api/users/notes", "limit": 100, "untilId": "n0051"}

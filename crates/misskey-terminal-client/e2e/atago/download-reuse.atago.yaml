@@ -15,7 +15,7 @@ scenarios:
                 - {id: f1, name: photo.png, type: image/png, size: 242, url: "${api.url}/photo"}
           - {method: GET, path: /photo, body_file: testdata/photo.png}
     steps:
-      - fixture: {file: out/alice-n1-1.png, content: "different bytes"}
+      - fixture: {path: out/alice-n1-1.png, content: "different bytes"}
       - run: &download
           command: msky download n1 -o out --json --host ${api.url}
       - assert:
@@ -32,7 +32,7 @@ scenarios:
               - {path: "$.path", matches: 'alice-n1-1-2\.png$'}
               - {path: "$.existing", equals: true}
       - assert:
-          file: {path: out/alice-n1-1.png, equals: "different bytes"}
+          file: {path: out/alice-n1-1.png, equals_bytes: "different bytes"}
       - assert:
           file: {path: out/alice-n1-1-2.png, size: 242}
       - assert:
@@ -51,7 +51,7 @@ scenarios:
                   - {id: f1, name: photo.png, type: image/png, size: 242, url: "${api.url}/photo"}
           - {method: GET, path: /photo, body_file: testdata/photo.png}
     steps:
-      - fixture: {file: cfg/settings.json, content: '{"checkNewPosts":false}'}
+      - fixture: {path: cfg/settings.json, content: '{"checkNewPosts":false}'}
       - pty: &visit
           command: msky --host ${api.url}
           rows: 30

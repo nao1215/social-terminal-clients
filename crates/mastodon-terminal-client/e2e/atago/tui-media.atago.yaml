@@ -20,9 +20,9 @@ scenarios:
           - { method: GET, path: /photo.png, body_file: testdata/photo.png, header: { Content-Type: image/png } }
           - { method: GET, path: /clip.mp4, body_file: testdata/clip.mp4, header: { Content-Type: video/mp4 } }
     steps:
-      - fixture: { file: want/photo.png, from: testdata/photo.png }
-      - fixture: { file: want/clip.mp4, from: testdata/clip.mp4 }
-      - fixture: { file: dl/alice-media1-1.png, content: original }
+      - fixture: { path: want/photo.png, from: testdata/photo.png }
+      - fixture: { path: want/clip.mp4, from: testdata/clip.mp4 }
+      - fixture: { path: dl/alice-media1-1.png, content: original }
       - pty:
           command: mstdn --host ${api.url}
           graphics: kitty

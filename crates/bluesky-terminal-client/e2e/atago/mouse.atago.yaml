@@ -100,10 +100,10 @@ scenarios:
         count: 0
   steps:
   - fixture:
-      file: cfg/accounts/did_plc_me.json
+      path: cfg/accounts/did_plc_me.json
       content: '{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "fake", "refreshJwt": "fake"}'
   - fixture:
-      file: cfg/settings.json
+      path: cfg/settings.json
       content: '{"checkNewPosts":false}'
   - pty:
       command: bsky

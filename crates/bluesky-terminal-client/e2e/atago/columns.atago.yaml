@@ -49,7 +49,7 @@ scenarios:
     steps:
       - &session
         fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - pty:
@@ -217,13 +217,13 @@ scenarios:
           cid: cid-l1
     steps:
     - fixture:
-        file: cfg/accounts/did_plc_me.json
+        path: cfg/accounts/did_plc_me.json
         content: '{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt":
           "ref"}
 
           '
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"checkNewPosts": false, "columns": {"did:plc:me": [{"kind": "following"}, {"kind": "notifications"},
           {"kind": "search", "query": "coffee"}]}}'
     - pty:

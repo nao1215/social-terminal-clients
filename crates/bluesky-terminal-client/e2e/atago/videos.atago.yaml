@@ -65,10 +65,10 @@ scenarios:
     steps:
       - &session
         fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
-      - fixture: { file: media/clip.mp4, from: testdata/clip.mp4 }
+      - fixture: { path: media/clip.mp4, from: testdata/clip.mp4 }
       - pty:
           command: bsky
           graphics: kitty
@@ -165,7 +165,7 @@ scenarios:
           - *create
     steps:
       - *session
-      - fixture: { file: media/classic.mov, from: testdata/classic.mov }
+      - fixture: { path: media/classic.mov, from: testdata/classic.mov }
       - pty:
           command: bsky
           graphics: kitty
@@ -229,7 +229,7 @@ scenarios:
           - *create
     steps:
       - *session
-      - fixture: { file: media/moving.gif, from: testdata/moving.gif }
+      - fixture: { path: media/moving.gif, from: testdata/moving.gif }
       - pty:
           command: bsky
           graphics: kitty
@@ -293,7 +293,7 @@ scenarios:
           - *create
     steps:
       - *session
-      - fixture: { file: media/clip.mp4, from: testdata/clip.mp4 }
+      - fixture: { path: media/clip.mp4, from: testdata/clip.mp4 }
       - pty:
           command: bsky
           graphics: kitty
@@ -350,7 +350,7 @@ scenarios:
           - *create
     steps:
       - *session
-      - fixture: { file: media/clip.mp4, from: testdata/clip.mp4 }
+      - fixture: { path: media/clip.mp4, from: testdata/clip.mp4 }
       - pty:
           command: bsky
           graphics: kitty
@@ -401,8 +401,8 @@ scenarios:
           - *empty_timeline
     steps:
       - *session
-      - fixture: { file: media/clip.mp4, from: testdata/clip.mp4 }
-      - fixture: { file: media/photo.png, from: testdata/photo.png }
+      - fixture: { path: media/clip.mp4, from: testdata/clip.mp4 }
+      - fixture: { path: media/photo.png, from: testdata/photo.png }
       - pty:
           command: bsky
           graphics: kitty
@@ -522,7 +522,7 @@ scenarios:
           - *create
     steps:
       - *session
-      - fixture: { file: media/too-long.mp4, from: testdata/too-long.mp4 }
+      - fixture: { path: media/too-long.mp4, from: testdata/too-long.mp4 }
       - pty:
           command: bsky
           graphics: kitty
@@ -593,7 +593,7 @@ scenarios:
             json: { feed: [] }
     steps:
       - *session
-      - fixture: { file: media/clip.mp4, from: testdata/clip.mp4 }
+      - fixture: { path: media/clip.mp4, from: testdata/clip.mp4 }
       - pty:
           command: bsky
           graphics: kitty
@@ -712,13 +712,13 @@ scenarios:
           cid: cid-new
     steps:
     - fixture:
-        file: cfg/accounts/did_plc_me.json
+        path: cfg/accounts/did_plc_me.json
         content: '{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt":
           "ref"}
 
           '
     - fixture:
-        file: media/clip.mp4
+        path: media/clip.mp4
         from: testdata/clip.mp4
     - run:
         command: bsky post "My clip" --video media/clip.mp4 --alt "a blue screen"

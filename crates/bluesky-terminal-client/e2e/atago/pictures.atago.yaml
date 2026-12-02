@@ -31,17 +31,17 @@ scenarios:
     steps:
       - &session
         fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - fixture:
-          file: pics/photo.png
+          path: pics/photo.png
           from: testdata/photo.png
       - fixture:
-          file: pics/sub/alice.png
+          path: pics/sub/alice.png
           from: testdata/avatar-alice.png
       - fixture:
-          file: pics/notes.txt
+          path: pics/notes.txt
           content: "not a picture, and not listed"
       - pty:
           command: bsky
@@ -149,12 +149,12 @@ scenarios:
           - *create
     steps:
       - *session
-      - fixture: { file: pics/p1.png, from: testdata/photo.png }
-      - fixture: { file: pics/p2.png, from: testdata/avatar-alice.png }
-      - fixture: { file: pics/p3.png, from: testdata/avatar-bob.png }
-      - fixture: { file: pics/p4.png, from: testdata/new-avatar.png }
+      - fixture: { path: pics/p1.png, from: testdata/photo.png }
+      - fixture: { path: pics/p2.png, from: testdata/avatar-alice.png }
+      - fixture: { path: pics/p3.png, from: testdata/avatar-bob.png }
+      - fixture: { path: pics/p4.png, from: testdata/new-avatar.png }
       - fixture:
-          file: pics/broken.png
+          path: pics/broken.png
           content: "only text"
       - pty:
           command: bsky
@@ -260,8 +260,8 @@ scenarios:
               blob: { $type: blob, ref: { $link: bafynewavatar }, mimeType: image/png, size: 178 }
     steps:
       - *session
-      - fixture: { file: me.png, from: testdata/new-avatar.png }
-      - fixture: { file: .hidden.png, from: testdata/avatar-bob.png }
+      - fixture: { path: me.png, from: testdata/new-avatar.png }
+      - fixture: { path: .hidden.png, from: testdata/avatar-bob.png }
       - pty:
           command: bsky
           graphics: kitty
@@ -331,10 +331,10 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: pics/photo.png
+          path: pics/photo.png
           from: testdata/photo.png
       - fixture:
-          file: pics/alice.png
+          path: pics/alice.png
           from: testdata/avatar-alice.png
       - pty:
           command: bsky
@@ -413,7 +413,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: pics/photo.png
+          path: pics/photo.png
           from: testdata/photo.png
       - pty:
           command: bsky

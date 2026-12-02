@@ -94,7 +94,7 @@ scenarios:
         posts: []
   steps:
   - fixture:
-      file: cfg/accounts/did_plc_me.json
+      path: cfg/accounts/did_plc_me.json
       content: '{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"acc","refreshJwt":"ref"}'
   - run:
       command: bsky search rust --sort top --since 2024-02-29 --until 2026-11-30T00:00:00Z

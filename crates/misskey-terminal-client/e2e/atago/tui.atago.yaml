@@ -78,16 +78,16 @@ scenarios:
           - { method: GET, path: /img/photo.png, body_file: testdata/photo.png, header: { Content-Type: image/png } }
     steps:
       # Foreground request counts are checked with background checks disabled.
-      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
+      - fixture: { path: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture: &account
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0101"}
       - fixture: &in_use
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
-      - fixture: { file: expected/photo.png, from: testdata/photo.png }
+      - fixture: { path: expected/photo.png, from: testdata/photo.png }
       - pty:
           command: msky
           graphics: kitty
@@ -258,7 +258,7 @@ scenarios:
               - { id: l1, createdAt: "2026-11-26T07:00:00.000Z", user: { username: fay }, text: "訪問者にも見えるノート" }
     steps:
       # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
-      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
+      - fixture: { path: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - pty:
           command: msky --host ${api.url}
           graphics: kitty
@@ -376,17 +376,17 @@ scenarios:
           - { method: POST, path: /api/i/notifications, json: [] }
     steps:
       # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
-      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
+      - fixture: { path: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-a", "username": "ann", "token": "e2e-fake-token-0101"}
       - fixture:
-          file: cfg/accounts/127.0.0.1_${other.port}.json
+          path: cfg/accounts/127.0.0.1_${other.port}.json
           content: |
             {"service": "${other.url}", "userId": "u-b", "username": "ben", "token": "e2e-fake-token-0102"}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
@@ -443,11 +443,11 @@ scenarios:
           - { method: GET, path: /files/clip.mp4, body_file: testdata/clip.mp4, header: { Content-Type: video/mp4 } }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0101"}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
@@ -501,11 +501,11 @@ scenarios:
           - { method: GET, path: /files/clip.mp4, body_file: testdata/clip.mp4, header: { Content-Type: video/mp4 } }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0101"}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
@@ -564,11 +564,11 @@ scenarios:
           - { method: GET, path: /emoji/blobcat.png, body_file: testdata/avatar-alice.png, header: { Content-Type: image/png } }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0101"}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
@@ -626,11 +626,11 @@ scenarios:
           - { method: GET, path: /emoji/budou.png, body_file: testdata/photo.png, header: { Content-Type: image/png } }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0101", "permissions": ["read:account", "read:notifications"]}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
@@ -676,15 +676,15 @@ scenarios:
           - { method: POST, path: /api/chat/history, json: [] }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0401", "permissions": []}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: |
             {"tabs": ["home", "chat"], "later": {"kept": true}}
       - pty:
@@ -796,11 +796,11 @@ scenarios:
               - { id: c1, createdAt: "2026-11-26T10:05:00.000Z", replyId: n1, userId: u-cat, user: { id: u-cat, username: cat }, text: "返信 🐈", reactions: {} }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0801", "permissions": ["read:account"]}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
@@ -958,20 +958,20 @@ scenarios:
         body: ''
     steps:
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"checkNewPosts":false}'
     - fixture:
-        file: cfg/accounts/127.0.0.1_${api.port}.json
+        path: cfg/accounts/127.0.0.1_${api.port}.json
         content: "{\"service\": \"${api.url}\", \"userId\": \"u-me\", \"username\": \"me\", \"token\": \"e2e-fake-token-0301\"\
           ,\n \"permissions\": [\"read:account\", \"read:notifications\", \"read:following\", \"read:reactions\",\
           \ \"write:notes\", \"write:drive\", \"write:following\", \"write:reactions\", \"write:notifications\"]}\n"
     - fixture:
-        file: cfg/accounts.json
+        path: cfg/accounts.json
         content: '{"current": "127.0.0.1:${api.port}"}
 
           '
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{invalid json'
     - pty:
         command: msky
@@ -1013,7 +1013,7 @@ scenarios:
     - assert:
         file:
           path: cfg/settings.json
-          equals: '{invalid json'
+          equals_bytes: '{invalid json'
     name: invalid settings JSON warns and keeps the original file
 
   - mock_servers:
@@ -1083,20 +1083,20 @@ scenarios:
         body: ''
     steps:
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"checkNewPosts":false}'
     - fixture:
-        file: cfg/accounts/127.0.0.1_${api.port}.json
+        path: cfg/accounts/127.0.0.1_${api.port}.json
         content: "{\"service\": \"${api.url}\", \"userId\": \"u-me\", \"username\": \"me\", \"token\": \"e2e-fake-token-0301\"\
           ,\n \"permissions\": [\"read:account\", \"read:notifications\", \"read:following\", \"read:reactions\",\
           \ \"write:notes\", \"write:drive\", \"write:following\", \"write:reactions\", \"write:notifications\"]}\n"
     - fixture:
-        file: cfg/accounts.json
+        path: cfg/accounts.json
         content: '{"current": "127.0.0.1:${api.port}"}
 
           '
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"theme":"terminal"}'
     - pty:
         command: msky

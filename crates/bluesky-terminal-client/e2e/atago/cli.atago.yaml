@@ -41,7 +41,7 @@ scenarios:
     steps:
       - &session
         fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - run:
@@ -268,7 +268,7 @@ scenarios:
                   record: { text: "hello", createdAt: "2026-09-20T10:00:00.000Z" }
     steps:
       - *session
-      - fixture: { file: photo.png, from: testdata/photo.png }
+      - fixture: { path: photo.png, from: testdata/photo.png }
       # The title and the address, as a script announcing a page posts them.
       - run:
           command: 'bsky post "A note ${api.url}/page"'
@@ -458,7 +458,7 @@ scenarios:
       - assert:
           mock: { name: api, path: /xrpc/com.atproto.repo.createRecord, count: 2, body: { not_contains: '"embed"' } }
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"link_cards": "off"}'
       - run:
           command: 'bsky post "${api.url}/page"'
@@ -594,8 +594,8 @@ scenarios:
             json: { uri: "at://did:plc:me/app.bsky.feed.post/x", cid: "c" }
     steps:
       - *session
-      - fixture: { file: clip.mp4, from: testdata/clip.mp4 }
-      - fixture: { file: photo.png, from: testdata/photo.png }
+      - fixture: { path: clip.mp4, from: testdata/clip.mp4 }
+      - fixture: { path: photo.png, from: testdata/photo.png }
       - run:
           command: bsky post "two things" --image photo.png --video clip.mp4
           env: *env
@@ -1716,7 +1716,7 @@ scenarios:
       os: linux  # /dev/full is Linux's
     steps:
       - fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "https://bsky.social", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - run:
@@ -1933,7 +1933,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: "写真 👨‍👩‍👧/alice.test-p1-1.png"
+          path: "写真 👨‍👩‍👧/alice.test-p1-1.png"
           content: "old"
       - run:
           command: bsky download https://bsky.app/profile/alice.test/post/p1 -o "${workdir}/写真 👨‍👩‍👧"
@@ -1947,7 +1947,7 @@ scenarios:
       - assert:
           dir: { path: "写真 👨‍👩‍👧", count: 5, contains: [alice.test-p1-1.png, alice.test-p1-1-2.png, alice.test-p1-2.png, alice.test-p1-3.png, alice.test-p1-4.png] }
       - assert:
-          file: { path: "写真 👨‍👩‍👧/alice.test-p1-1.png", equals: "old" }
+          file: { path: "写真 👨‍👩‍👧/alice.test-p1-1.png", equals_bytes: "old" }
       - assert:
           image: { path: "写真 👨‍👩‍👧/alice.test-p1-1-2.png", width: 120, height: 90 }
       - assert:
@@ -1993,7 +1993,7 @@ scenarios:
           - { method: GET, path: /watch/v1/v/seg0.ts, body_file: testdata/hls/v/seg0.ts, header: { Content-Type: video/mp2t } }
     steps:
       - *session
-      - fixture: { file: seg0.ts, from: testdata/hls/v/seg0.ts }
+      - fixture: { path: seg0.ts, from: testdata/hls/v/seg0.ts }
       - run:
           command: bsky download at://did:plc:alice/app.bsky.feed.post/v1 --json
           env:
@@ -2177,7 +2177,7 @@ scenarios:
                   record: { text: "hello", createdAt: "2026-09-20T10:00:00.000Z" }
     steps:
       - *session
-      - fixture: { file: photo.png, from: testdata/photo.png }
+      - fixture: { path: photo.png, from: testdata/photo.png }
       - run:
           command: 'bsky post --dry-run --reply at://did:plc:alice/app.bsky.feed.post/p1 "新しい記事 🐈‍⬛ ${api.url}/page"'
           env: *env
@@ -2652,7 +2652,7 @@ scenarios:
           Content-Type: image/png
     steps:
     - fixture:
-        file: cfg/accounts/did_plc_me.json
+        path: cfg/accounts/did_plc_me.json
         content: '{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt":
           "ref"}
 

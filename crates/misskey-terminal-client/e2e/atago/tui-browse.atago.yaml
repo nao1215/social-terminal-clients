@@ -40,14 +40,14 @@ scenarios:
           - { method: POST, path: /api/following/requests/cancel, json: { id: u-bob } }
     steps:
       # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
-      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
+      - fixture: { path: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0401",
              "permissions": ["read:account", "read:notifications", "read:following", "read:reactions", "write:notes", "write:drive", "write:following", "write:reactions", "write:notifications"]}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
@@ -176,12 +176,12 @@ scenarios:
               - { id: m1, createdAt: "2026-11-26T09:00:00.000Z", fromUserId: u-bob, fromUser: { id: u-bob, username: bob, host: x.test }, toUserId: u-me, text: "久しぶり 👋" }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0401",
              "permissions": ["read:account", "read:chat", "write:chat"]}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
@@ -248,11 +248,11 @@ scenarios:
               - { id: an1, createdAt: "2026-11-26T10:00:00.000Z", userId: u-bob, user: { id: u-bob, username: bob, name: "ボブ" }, text: "アンテナに来たノート 🇯🇵", reactions: {} }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0601", "permissions": ["read:account"]}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
@@ -334,15 +334,15 @@ scenarios:
               - { id: s1, createdAt: "2026-11-26T08:00:00.000Z", userId: u-cat, user: { id: u-cat, username: cat }, text: "猫を見つけた 🐈", reactions: {} }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0602", "permissions": ["read:account"]}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: |
             {"tabs": ["list/127.0.0.1:${api.port}/lst1/友達", "home"], "columns": {"me@127.0.0.1:${api.port}": [{"kind": "list", "id": "lst1", "name": "友達"}, {"kind": "notifications"}, {"kind": "search", "query": "猫"}]}}
       - pty:
@@ -452,15 +452,15 @@ scenarios:
         body: ''
     steps:
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"checkNewPosts":false}'
     - fixture:
-        file: cfg/accounts/127.0.0.1_${api.port}.json
+        path: cfg/accounts/127.0.0.1_${api.port}.json
         content: "{\"service\": \"${api.url}\", \"userId\": \"u-me\", \"username\": \"me\", \"token\": \"e2e-fake-token-0301\"\
           ,\n \"permissions\": [\"read:account\", \"read:notifications\", \"read:following\", \"read:reactions\",\
           \ \"write:notes\", \"write:drive\", \"write:following\", \"write:reactions\", \"write:notifications\"]}\n"
     - fixture:
-        file: cfg/accounts.json
+        path: cfg/accounts.json
         content: '{"current": "127.0.0.1:${api.port}"}
 
           '
@@ -514,5 +514,5 @@ scenarios:
     - assert:
         file:
           path: opened.txt
-          equals: ${api.url}/notes/mine1
+          equals_bytes: ${api.url}/notes/mine1
     name: o opens the selected address with the configured browser and c copies OSC 52

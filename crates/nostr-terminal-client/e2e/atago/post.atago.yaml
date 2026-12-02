@@ -159,7 +159,7 @@ scenarios:
               Hello from the terminal
           stderr: { empty: true }
       - fixture:
-          file: cfg/config.json
+          path: cfg/config.json
           content: 'invalid config'
       - run:
           command: nstr post --dry-run "Hello from the terminal"
@@ -173,7 +173,7 @@ scenarios:
   - name: dry run shows local relay hosts and the public key without a signer
     steps:
       - fixture:
-          file: cfg/config.json
+          path: cfg/config.json
           content: '{"publicKey":"76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742","keyFile":"missing-key","relays":["ws://127.0.0.1:1/","ws://127.0.0.1:2/path"]}'
       - run:
           command: nstr post --dry-run "Hello from the terminal"

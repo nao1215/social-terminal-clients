@@ -35,10 +35,10 @@ scenarios:
       path: /api/v1/statuses
       json: {id: new}
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
-  - fixture: {file: media/gps.jpg, from: testdata/gps.jpg}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: media/gps.jpg, from: testdata/gps.jpg}
   - pty:
       command: mstdn
       graphics: kitty
@@ -123,10 +123,10 @@ scenarios:
       path: /api/v1/statuses
       json: {id: new}
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
-  - fixture: {file: media/gps.mp4, from: testdata/gps.mp4}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: media/gps.mp4, from: testdata/gps.mp4}
   - pty:
       command: mstdn
       graphics: kitty
@@ -207,10 +207,10 @@ scenarios:
       path: /api/v1/statuses
       json: {id: new}
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
-  - fixture: {file: media/photo.png, from: testdata/photo.png}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: media/photo.png, from: testdata/photo.png}
   - pty:
       command: mstdn
       graphics: kitty
@@ -267,10 +267,10 @@ scenarios:
       path: /api/v1/statuses
       json: {id: new}
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
-  - fixture: {file: media/photo.png, from: testdata/photo.png}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: media/photo.png, from: testdata/photo.png}
   - pty:
       command: mstdn
       graphics: kitty
@@ -327,10 +327,10 @@ scenarios:
       path: /api/v1/statuses
       json: {id: new}
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
-  - fixture: {file: media/photo.png, from: testdata/photo.png}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: media/photo.png, from: testdata/photo.png}
   - pty:
       command: mstdn
       graphics: kitty
@@ -407,14 +407,14 @@ scenarios:
         id: new
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes":
         ["read", "write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - fixture:
-      file: media/gps.jpg
+      path: media/gps.jpg
       from: testdata/gps.jpg
   - pty:
       command: mstdn

@@ -11,10 +11,10 @@ scenarios:
       json: []
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"me","username":"me","token":"test","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn

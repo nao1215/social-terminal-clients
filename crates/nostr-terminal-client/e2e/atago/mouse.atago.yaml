@@ -18,7 +18,7 @@ scenarios:
       timeout: 30s
   steps:
   - fixture:
-      file: cfg/settings.json
+      path: cfg/settings.json
       content: '{"checkNewPosts":false}'
   - pty:
       command: nstr

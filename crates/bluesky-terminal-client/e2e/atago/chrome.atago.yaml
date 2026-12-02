@@ -9,10 +9,10 @@ scenarios:
           - { method: GET, path: /xrpc/app.bsky.feed.getTimeline, json: { feed: [] } }
     steps:
       - fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: '{"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"test","refreshJwt":"test"}'
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: '{"current":"did:plc:me"}'
       - pty:
           command: bsky

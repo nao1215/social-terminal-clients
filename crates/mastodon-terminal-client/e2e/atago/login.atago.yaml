@@ -294,10 +294,10 @@ scenarios:
   - name: a broken login file says how to get out of it, and logout --all takes it away
     steps:
       - fixture:
-          file: cfg/accounts/mastodon.social.json
+          path: cfg/accounts/mastodon.social.json
           content: '{"token": "e2e-fake-token-0001" oops'
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: '{"current": "mastodon.social"}'
       - run:
           command: mstdn whoami

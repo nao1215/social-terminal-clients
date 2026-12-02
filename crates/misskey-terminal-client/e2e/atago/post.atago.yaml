@@ -32,7 +32,7 @@ scenarios:
             path: /api/notes/create
             json: { createdNote: { id: 9new, text: "新しい記事 🐈‍⬛" } }
     steps:
-      - fixture: { file: photo.png, from: testdata/photo.png }
+      - fixture: { path: photo.png, from: testdata/photo.png }
       - run:
           command: msky post "新しい記事 🐈‍⬛ https://debimate.jp/post/a/" --image photo.png --alt "黒猫 🐈‍⬛ の写真" --cw ネタバレ --visibility home --reply 9old --host ${api.url}
           env: &env
@@ -136,7 +136,7 @@ scenarios:
           - { method: POST, path: /api/drive/files/create, json: { id: f1 } }
           - { method: POST, path: /api/notes/create, json: { createdNote: { id: 9no } } }
     steps:
-      - fixture: { file: photo.png, from: testdata/photo.png }
+      - fixture: { path: photo.png, from: testdata/photo.png }
       - run:
           command: msky post "新しい記事 https://debimate.jp/post/a/#top ?[静か](https://quiet.test/)" --image photo.png --dry-run --json --host ${api.url}
           env: &env2
@@ -244,7 +244,7 @@ scenarios:
         routes:
           - { method: POST, path: /api/i, json: { id: u-me, username: nchika } }
     steps:
-      - fixture: { file: photo.png, from: testdata/photo.png }
+      - fixture: { path: photo.png, from: testdata/photo.png }
       - run:
           command: msky post x --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --host ${api.url}
           env: &env3
@@ -253,7 +253,7 @@ scenarios:
           exit_code: 1
           stderr:
             equals: "error: a note can have at most 16 pictures\n"
-      - fixture: { file: long.txt, from: testdata/long.txt }
+      - fixture: { path: long.txt, from: testdata/long.txt }
       - run:
           command: msky post - --host ${api.url}
           stdin: { file: long.txt }
@@ -312,7 +312,7 @@ scenarios:
               error: not logged in on 127.0.0.1:${api.port}
               hint: run `msky login --host 127.0.0.1:${api.port}`
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: '{"service": "${api.url}", "userId": "u-me", "username": "nchika", "token": "e2e-saved-token-0002"}'
       - run:
           command: msky post hello --host ${api.url}
@@ -361,8 +361,8 @@ scenarios:
           - { method: POST, path: /api/drive/files/create, json: { id: f1, name: gps.jpg, type: image/jpeg } }
           - { method: POST, path: /api/notes/create, json: { createdNote: { id: 9new } } }
     steps:
-      - fixture: { file: gps.jpg, from: testdata/gps.jpg }
-      - fixture: { file: gps.mp4, from: testdata/gps.mp4 }
+      - fixture: { path: gps.jpg, from: testdata/gps.jpg }
+      - fixture: { path: gps.mp4, from: testdata/gps.mp4 }
       - run:
           command: msky post "写真 📷" --image gps.jpg --host ${api.url}
           env:

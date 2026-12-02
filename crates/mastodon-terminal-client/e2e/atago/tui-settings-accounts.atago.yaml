@@ -9,7 +9,7 @@ scenarios:
         routes:
           - { method: GET, path: /api/v1/timelines/public, json: [] }
     steps:
-      - fixture: { file: cfg/settings.json, content: '{"language":"en","later":{"kept":true}}' }
+      - fixture: { path: cfg/settings.json, content: '{"language":"en","later":{"kept":true}}' }
       - pty:
           command: mstdn --host ${api.url}
           graphics: kitty
@@ -74,15 +74,15 @@ scenarios:
           - { method: POST, path: /api/v1/statuses/new1/favourite, json: {} }
     steps:
       # The new-post check reads the timeline again at its own time; these counts are the screen's own reads.
-      - fixture: { file: cfg/settings.json, content: '{"checkNewPosts":false}' }
+      - fixture: { path: cfg/settings.json, content: '{"checkNewPosts":false}' }
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: '{"service":"${api.url}","userId":"1","username":"first","token":"e2e-fake-stage2-first","scopes":["read","write"]}'
       # localhost sorts after 127.0.0.1, regardless of the ports chosen.
       - fixture:
-          file: cfg/accounts/localhost_${second.port}.json
+          path: cfg/accounts/localhost_${second.port}.json
           content: '{"service":"http://localhost:${second.port}","userId":"2","username":"second","token":"e2e-fake-stage2-second","scopes":["read","write"]}'
-      - fixture: { file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}' }
+      - fixture: { path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}' }
       - pty:
           command: mstdn
           graphics: kitty
@@ -152,14 +152,14 @@ scenarios:
           id: new
     steps:
     - fixture:
-        file: cfg/accounts/127.0.0.1_${api.port}.json
+        path: cfg/accounts/127.0.0.1_${api.port}.json
         content: '{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes":
           ["read", "write"]}'
     - fixture:
-        file: cfg/accounts.json
+        path: cfg/accounts.json
         content: '{"current":"127.0.0.1:${api.port}"}'
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{invalid json'
     - pty:
         command: mstdn
@@ -204,7 +204,7 @@ scenarios:
     - assert:
         file:
           path: cfg/settings.json
-          equals: '{invalid json'
+          equals_bytes: '{invalid json'
     name: invalid settings JSON warns and keeps the original file
 
   - mock_servers:
@@ -250,14 +250,14 @@ scenarios:
           id: new
     steps:
     - fixture:
-        file: cfg/accounts/127.0.0.1_${api.port}.json
+        path: cfg/accounts/127.0.0.1_${api.port}.json
         content: '{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes":
           ["read", "write"]}'
     - fixture:
-        file: cfg/accounts.json
+        path: cfg/accounts.json
         content: '{"current":"127.0.0.1:${api.port}"}'
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"theme":"dracula"}'
     - pty:
         command: mstdn
@@ -285,5 +285,5 @@ scenarios:
     - assert:
         file:
           path: cfg/settings.json
-          equals: '{"theme":"dracula"}'
+          equals_bytes: '{"theme":"dracula"}'
     name: NO_COLOR overrides the saved color theme

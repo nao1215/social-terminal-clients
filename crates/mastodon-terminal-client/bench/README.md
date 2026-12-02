@@ -8,7 +8,7 @@ $ himorime compare --against main bench
 $ himorime run --filter 'client first post' bench
 ```
 
-The suite needs Python 3 and atago (CI uses v0.27.1). Every endpoint is on 127.0.0.1 and every configuration directory is temporary; no account or public server is used. `serve.sh` starts `mock.py` before command measurements and stops its process group afterward. The mock uses atago routes and the existing E2E public-100.json fixture, including HTML, Japanese and emoji.
+The suite needs Python 3 and atago (CI uses v0.31.0). Every endpoint is on 127.0.0.1 and every configuration directory is temporary; no account or public server is used. `serve.sh` starts `mock.py` before command measurements and stops its process group afterward. The mock uses atago routes and the existing E2E public-100.json fixture, including HTML, Japanese and emoji.
 
 | Benchmark | Commands | Measures |
 |---|---|---|

@@ -44,10 +44,10 @@ scenarios:
           content: <p>Search column post</p>
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-columns","scopes":["read"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn
@@ -189,13 +189,13 @@ scenarios:
           content: <p>Search column post</p>
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-columns","scopes":["read"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - fixture:
-      file: cfg/settings.json
+      path: cfg/settings.json
       content: '{"checkNewPosts": false, "decks": {"me@${api.url}": ["Home", "Notifications", {"Search": "coffee"}]}}'
   - pty:
       command: mstdn

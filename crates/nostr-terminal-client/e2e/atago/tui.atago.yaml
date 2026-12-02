@@ -243,7 +243,7 @@ scenarios:
         timeout: 60s
     steps:
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"theme":"dracula"}'
     - pty:
         command: nstr
@@ -271,7 +271,7 @@ scenarios:
     - assert:
         file:
           path: cfg/settings.json
-          equals: '{"theme":"dracula"}'
+          equals_bytes: '{"theme":"dracula"}'
     name: NO_COLOR overrides the saved color theme
 
   - name: x resets every settings override and preserves unknown keys
@@ -283,7 +283,7 @@ scenarios:
         timeout: 60s
     steps:
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{"theme": "dracula", "language": "en", "inlineVideo": false, "checkNewPosts": false, "mouse": false,
           "future": 7}'
     - pty:

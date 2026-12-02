@@ -79,11 +79,11 @@ scenarios:
           - { method: POST, path: /api/v1/statuses/s1/reblog, json: { id: b9, reblog: { id: s1 } } }
     steps:
       - fixture: &account
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-fake-token-0201", "scopes": ["read", "write"]}
       - fixture: &in_use
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - pty:
