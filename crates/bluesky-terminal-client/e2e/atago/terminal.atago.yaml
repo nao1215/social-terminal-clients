@@ -47,6 +47,25 @@ scenarios:
           stdout:
             matches: '^bsky \d+\.\d+\.\d+\n$'
 
+  - name: -V prints the same version line as --version, and nothing on stderr
+    steps:
+      - run:
+          command: bsky -V
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            matches: '^bsky \d+\.\d+\.\d+\n$'
+      - run:
+          command: bsky --version
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            matches: '^bsky \d+\.\d+\.\d+\n$'
+
   - name: an unknown flag is a usage error that points at help
     steps:
       - run:
