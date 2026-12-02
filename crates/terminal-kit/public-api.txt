@@ -22,7 +22,7 @@ pub fn terminal_kit::browser::open(&str, &str, core::option::Option<&str>) -> bo
 pub mod terminal_kit::chrome
 pub fn terminal_kit::chrome::header(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, alloc::vec::Vec<(alloc::string::String, bool)>, &str, &terminal_kit::theme::Theme)
 pub fn terminal_kit::chrome::new_posts(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, (usize, bool), &str, &terminal_kit::theme::Theme) -> ratatui_core::layout::rect::Rect
-pub fn terminal_kit::chrome::panel(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, ratatui_core::layout::rect::Rect, &str, &terminal_kit::theme::Theme) -> ratatui_core::layout::rect::Rect
+pub fn terminal_kit::chrome::panel(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, ratatui_core::layout::rect::Rect, &str, (usize, bool), &str, &terminal_kit::theme::Theme) -> ratatui_core::layout::rect::Rect
 pub fn terminal_kit::chrome::pill(&terminal_kit::theme::Theme) -> ratatui_core::style::Style
 pub fn terminal_kit::chrome::position(&str, usize, usize) -> alloc::string::String
 pub fn terminal_kit::chrome::post(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, u16, bool, &terminal_kit::theme::Theme)

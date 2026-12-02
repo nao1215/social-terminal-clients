@@ -12,17 +12,47 @@ use ratatui_image::picker::{Picker, ProtocolType};
 /// Draw the rows the clients lay out (header, rule, body, status) and frame
 /// the body; return the buffer and what `panel` left inside.
 fn screen(width: u16, height: u16, title: &str) -> (Buffer, Rect) {
+    full(width, height, title, (0, false))
+}
+
+/// The whole screen a client draws: header (with the arrivals pill, which a
+/// frame takes over), the framed body and the status bar.
+fn full(width: u16, height: u16, title: &str, arrived: (usize, bool)) -> (Buffer, Rect) {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     let mut inner = Rect::default();
     terminal
         .draw(|f| {
-            f.render_widget(Block::new().style(THEMES[0].base()), f.area());
+            let t = &THEMES[0];
+            f.render_widget(Block::new().style(t.base()), f.area());
+            let top = Rect::new(0, 0, width, 1);
+            let rest = new_posts(f, top, arrived, "{} new", t);
+            header(
+                f,
+                rest,
+                "bsky",
+                vec![(" 1 Timeline ".into(), true)],
+                "@me",
+                t,
+            );
             let rule_row = Rect::new(0, 1, width, 1);
             let body = Rect::new(0, 2, width, height.saturating_sub(3));
-            inner = panel(f, rule_row, body, title, &THEMES[0]);
+            inner = panel(f, rule_row, body, title, arrived, "{} new", t);
+            status(
+                f,
+                Rect::new(0, height - 1, width, 1),
+                title,
+                &[("j k", "move"), ("?", "help")],
+                None,
+                "",
+                t,
+            );
         })
         .unwrap();
     (terminal.backend().buffer().clone(), inner)
+}
+
+fn row(buf: &Buffer, y: u16) -> String {
+    (0..buf.area.width).map(|x| buf[(x, y)].symbol()).collect()
 }
 
 #[test]
@@ -37,7 +67,7 @@ fn the_frame_starts_at_50_columns_and_12_rows_and_gives_way_below() {
         (24, 8, false),
         (200, 60, true),
     ] {
-        let (buf, inner) = screen(width, height, "Timeline 1/11");
+        let (buf, inner) = screen(width, height, "Timeline");
         let body = Rect::new(0, 2, width, height - 3);
         if framed {
             assert_eq!(
@@ -54,7 +84,7 @@ fn the_frame_starts_at_50_columns_and_12_rows_and_gives_way_below() {
                 assert_eq!(buf[(width - 1, y)].symbol(), "│");
             }
             let top: String = (0..width).map(|x| buf[(x, 1)].symbol()).collect();
-            assert!(top.starts_with("╭─ Timeline 1/11 ─"), "{top}");
+            assert!(top.starts_with("╭─ Timeline ─"), "{top}");
             assert_eq!(buf[(3, 1)].fg, THEMES[0].accent);
             assert_eq!(buf[(1, 1)].fg, buf[(0, 1)].fg);
             assert_ne!(buf[(0, 1)].fg, THEMES[0].accent);
@@ -155,22 +185,68 @@ fn author_rows_step_down_from_name_to_handle_to_time() {
 const TERMINAL_DIM: Style = Style::new().fg(Color::DarkGray);
 
 #[test]
-fn a_view_name_and_position_split_only_at_a_trailing_count() {
-    for (view, expected) in [
-        ("Thread 1/3", ("Thread", Some("1/3"))),
-        ("Home 0/0", ("Home", Some("0/0"))),
-        ("検索 3/20", ("検索", Some("3/20"))),
-        (
-            "Timeline › Search: a 1/2 3/4",
-            ("Timeline › Search: a 1/2", Some("3/4")),
-        ),
-        ("Thread", ("Thread", None)),
-        ("1/3", ("1/3", None)),
-        ("Pictures 1/x", ("Pictures 1/x", None)),
-        ("Pictures /3", ("Pictures /3", None)),
-        ("  Chat 2/9  ", ("Chat", Some("2/9"))),
-    ] {
-        assert_eq!(split_position(view), expected, "{view:?}");
+fn a_framed_view_is_named_once_on_its_top_edge() {
+    // Framed: the edge names the view and the bar starts with its hints.
+    let (buf, _) = screen(80, 20, "Thread");
+    assert!(row(&buf, 1).starts_with("╭─ Thread ─"));
+    assert!(row(&buf, 19).starts_with(" j k move"), "{}", row(&buf, 19));
+    assert!(!row(&buf, 19).contains("Thread"));
+    // Unframed: the bar names it, in the pill, as before the frame.
+    for (width, height) in [(49, 20), (80, 11)] {
+        let (buf, _) = screen(width, height, "Thread");
+        let bar = row(&buf, height - 1);
+        assert!(bar.starts_with(" Thread "), "{width}x{height}: {bar}");
+        assert_eq!(buf[(1, height - 1)].bg, pill(&THEMES[0]).bg.unwrap());
+    }
+}
+
+#[test]
+fn arrivals_move_from_the_header_to_the_frame_and_back_below_it() {
+    let t = &THEMES[0];
+    let accent = pill(t).bg.unwrap();
+    for (count, label) in [((3, false), " 3 new "), ((20, true), " 20+ new ")] {
+        let (buf, _) = full(80, 20, "Timeline", count);
+        let edge = row(&buf, 1);
+        // " 3 new " in the pill, then a cell of line and the corner.
+        assert!(edge.ends_with(&format!("{label}─╮")), "{edge}");
+        let x = 80 - 2 - cells(label) as u16;
+        assert_eq!(buf[(x, 1)].bg, accent);
+        assert_eq!(buf[(79 - 2, 1)].bg, accent);
+        assert!(edge.starts_with("╭─ Timeline ─"), "{edge}");
+        assert!(!row(&buf, 0).contains("new"), "{}", row(&buf, 0));
+        // Below the frame's size the header announces them as before.
+        let (buf, _) = full(49, 20, "Timeline", count);
+        assert!(row(&buf, 0).trim_end().ends_with(label.trim_end()));
+        assert!(!row(&buf, 1).contains("new"));
+    }
+    // None waiting: no pill anywhere.
+    let (buf, _) = full(80, 20, "Timeline", (0, false));
+    assert!(row(&buf, 1).ends_with("──╮"));
+    assert!((0..80).all(|x| buf[(x, 1)].bg != accent));
+    assert!(!row(&buf, 0).contains("new"));
+    // A frame too narrow to hold both keeps the title and drops the pill.
+    let (buf, _) = full(50, 20, "Timeline", (123_456_789, true));
+    assert!(row(&buf, 1).starts_with("╭─ Timeline "));
+    assert_eq!(buf[(49, 1)].symbol(), "╮");
+}
+
+#[test]
+fn the_frame_leans_toward_the_accent_and_stays_off_the_background() {
+    for t in THEMES.iter().filter(|t| matches!(t.bg, Color::Rgb(..))) {
+        let line = rgb(border(t).fg.unwrap()).unwrap();
+        let (bg, accent) = (rgb(t.bg).unwrap(), rgb(t.accent).unwrap());
+        let plain = rgb(blend(t, t.bg, t.dim_color(), 50).unwrap()).unwrap();
+        assert!(contrast(line, bg) > 1.2, "{}", t.name);
+        let distance = |a: (u8, u8, u8), b: (u8, u8, u8)| {
+            (i32::from(a.0) - i32::from(b.0)).abs()
+                + (i32::from(a.1) - i32::from(b.1)).abs()
+                + (i32::from(a.2) - i32::from(b.2)).abs()
+        };
+        assert!(
+            distance(line, accent) <= distance(plain, accent),
+            "{}",
+            t.name
+        );
     }
 }
 
@@ -240,7 +316,9 @@ fn pictures_in_a_framed_list_land_inside_the_frame_for_every_protocol() {
                         f,
                         Rect::new(0, 1, width, 1),
                         body,
-                        "Timeline 1/1",
+                        "Timeline",
+                        (0, false),
+                        "{} new",
                         &THEMES[0],
                     );
                     assert_eq!(got, inner);

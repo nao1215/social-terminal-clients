@@ -65,42 +65,95 @@ pub(crate) fn framed(screen: Rect) -> bool {
     screen.width >= PANEL_MIN.0 && screen.height >= PANEL_MIN.1
 }
 
-/// The frame's line: between the background and the secondary text, so it
-/// separates without competing with the posts. Monochrome dims it.
-fn border(t: &Theme) -> Style {
+/// The frame's line: halfway from the background to the secondary text,
+/// then a third of the way on to the accent, so it carries the theme's color
+/// without competing with the posts. Monochrome dims it.
+pub(crate) fn border(t: &Theme) -> Style {
     if t.mono {
         return Style::new().add_modifier(ratatui::style::Modifier::DIM);
     }
-    Style::new().fg(blend(t, t.bg, t.dim_color(), 50).unwrap_or(t.dim))
+    let line = blend(t, t.bg, t.dim_color(), 50)
+        .and_then(|line| blend(t, line, t.accent, 35))
+        .unwrap_or(t.dim);
+    Style::new().fg(line)
 }
 
-/// Frame the main view, titled with what it shows, and return the cells
+/// Frame the main view, titled with the view's name, and return the cells
 /// inside the frame. `rule_row` is the row under the header and `body` the
 /// rows down to the status bar; the frame's top edge takes the rule's place.
+/// Posts that arrived and are not shown yet, `new_posts` as for
+/// [`new_posts`], are announced in a pill at the right end of the top edge,
+/// worded by `template`; clicking it loads them.
+///
 /// On a terminal narrower than 50 columns or shorter than 12 rows the rule is
 /// drawn instead and `body` is returned unchanged, so a small screen keeps
-/// all of its rows.
-pub fn panel(frame: &mut Frame, rule_row: Rect, body: Rect, title: &str, t: &Theme) -> Rect {
+/// all of its rows; [`new_posts`] and [`status`] then show the arrivals and
+/// the view's name.
+pub fn panel(
+    frame: &mut Frame,
+    rule_row: Rect,
+    body: Rect,
+    title: &str,
+    new_posts: (usize, bool),
+    template: &str,
+    t: &Theme,
+) -> Rect {
     if !framed(frame.area()) {
         rule(frame, rule_row, t);
         return body;
     }
     let area = rule_row.union(body);
-    // The title starts a cell of line in, so "╭─ Search 1/3 ─" never reads
-    // as a box titled "Search" (the search box's own top edge). Two corners,
-    // that cell, a cell of line after the title and its two spaces.
-    let room = usize::from(area.width.saturating_sub(6));
+    // The pill keeps a cell of line before the corner, and gives up the
+    // edge to the title when the two cannot share it.
+    let arrivals = arrivals(new_posts, template);
+    let pill_w = cells(&arrivals);
+    let pill_w = if pill_w + 14 <= usize::from(area.width) {
+        pill_w
+    } else {
+        0
+    };
+    // The title starts a cell of line in, so "╭─ Search ─" never reads as a
+    // box titled "Search" (the search box's own top edge). Two corners, that
+    // cell, a cell of line after the title and its two spaces.
+    let room = usize::from(area.width.saturating_sub(6)).saturating_sub(if pill_w > 0 {
+        pill_w + 1
+    } else {
+        0
+    });
     let title = truncate(&crate::text::drawable(title), room);
-    let block = Block::bordered()
+    let mut block = Block::bordered()
         .border_type(BorderType::Rounded)
         .border_style(border(t))
         .title(Line::from(vec![
             Span::styled("─", border(t)),
             Span::styled(format!(" {title} "), t.accent().bold()),
         ]));
+    if pill_w > 0 {
+        block = block.title(
+            Line::from(vec![
+                Span::styled(arrivals, pill(t)),
+                Span::styled("─", border(t)),
+            ])
+            .right_aligned(),
+        );
+        crate::mouse::record(
+            Rect::new(area.right() - 2 - pill_w as u16, area.y, pill_w as u16, 1),
+            crate::mouse::Target::NewPosts,
+        );
+    }
     let inner = block.inner(area);
     frame.render_widget(block, area);
     inner
+}
+
+/// " 3 new " for three posts waiting, " 3+ new " when more may follow, and
+/// nothing when none are.
+fn arrivals(count: (usize, bool), template: &str) -> String {
+    if count.0 == 0 {
+        return String::new();
+    }
+    let number = format!("{}{}", count.0, if count.1 { "+" } else { "" });
+    format!(" {} ", template.replace("{}", &number))
 }
 
 /// The selected post's background: a light wash of the accent, strong
@@ -112,10 +165,10 @@ pub(crate) fn selection(t: &Theme) -> Option<Color> {
         return None;
     }
     let (bg, fg, dim) = (rgb(t.bg)?, rgb(t.fg)?, rgb(t.dim_color())?);
-    // About a tenth of the accent; a 256-color terminal may need more before
-    // the wash leaves the background's palette entry, and a palette whose
-    // text barely clears its background gets less.
-    [10, 8, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+    // About an eighth of the accent; a palette whose text barely clears its
+    // background gets less, and a 256-color terminal may need more before
+    // the wash leaves the background's palette entry.
+    [13, 12, 11, 10, 9, 8, 14, 16, 18, 20, 22, 24, 26, 28, 30]
         .into_iter()
         .find_map(|percent| {
             let color = blend(t, t.bg, t.accent, percent)?;
@@ -215,7 +268,8 @@ pub fn pill(t: &Theme) -> Style {
 
 /// Announce arrivals at the right end of the header without changing list
 /// geometry. Returns the rest of the row, so the header's account label is
-/// drawn beside the pill instead of under it.
+/// drawn beside the pill instead of under it. A framed main view announces
+/// them on its own top edge (see [`panel`]), so there this draws nothing.
 pub fn new_posts(
     frame: &mut Frame,
     area: Rect,
@@ -223,11 +277,10 @@ pub fn new_posts(
     template: &str,
     t: &Theme,
 ) -> Rect {
-    if count.0 == 0 || area.is_empty() {
+    if count.0 == 0 || area.is_empty() || framed(frame.area()) {
         return area;
     }
-    let number = format!("{}{}", count.0, if count.1 { "+" } else { "" });
-    let label = format!(" {} ", template.replace("{}", &number));
+    let label = arrivals(count, template);
     let width = cells(&label).min(usize::from(area.width)) as u16;
     crate::mouse::record(
         Rect::new(area.right() - width, area.y, width, 1),
@@ -374,7 +427,9 @@ pub fn position(view: &str, selected: usize, len: usize) -> String {
     )
 }
 
-/// Bottom bar: view/position, colored key hints or transient message, activity.
+/// Bottom bar: the view's name, colored key hints or transient message,
+/// activity. A framed main view carries its name on the frame, so there the
+/// bar starts with the hints.
 /// Hints are in descending priority; whole hints are dropped from the end.
 /// Help always survives when the row can fit it. Only messages are truncated.
 pub fn status(
@@ -407,16 +462,11 @@ pub fn status(
     let rw = cells(&right)
         .min(width / 3)
         .min(width.saturating_sub(reserved));
-    // A bar without a view name (the hints inside a popup) draws no pill.
-    // The view's name is the pill and its position a chip beside it, with
-    // one space between them so the two still read as "Thread 1/3".
+    // A bar without a view name (the hints inside a popup) draws no pill,
+    // and neither does one under a frame, whose top edge names the view.
     let mut left = Vec::new();
-    if !view.trim().is_empty() {
-        let (name, place) = split_position(view);
-        left.push(Span::styled(format!(" {name} "), pill(t)));
-        if let Some(place) = place {
-            left.push(Span::styled(format!("{place} "), chip(t)));
-        }
+    if !view.trim().is_empty() && !framed(frame.area()) {
+        left.push(Span::styled(format!(" {} ", view.trim()), pill(t)));
     }
     let lw = left
         .iter()
@@ -484,29 +534,13 @@ pub fn status(
     );
 }
 
-/// A segment beside a pill: the accent on a deeper wash of it.
+/// The client's badge: the accent on a deeper wash of it, apart from the
+/// pill of the tab shown.
 fn chip(t: &Theme) -> Style {
     if t.mono {
         Style::new().bold()
     } else {
         t.accent().bold().bg(surface(t, 22))
-    }
-}
-
-/// Split "Thread 1/3" into the view's name and its position. A view without
-/// a trailing `n/m` is all name.
-fn split_position(view: &str) -> (&str, Option<&str>) {
-    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    match view.trim().rsplit_once(' ') {
-        Some((name, place))
-            if !name.trim().is_empty()
-                && place
-                    .split_once('/')
-                    .is_some_and(|(a, b)| digits(a) && digits(b)) =>
-        {
-            (name.trim_end(), Some(place))
-        }
-        _ => (view.trim(), None),
     }
 }
 
@@ -705,7 +739,7 @@ mod tests {
                         status(
                             f,
                             Rect::new(0, 9, 100, 1),
-                            "Thread 3/20",
+                            "Thread",
                             &[("esc", "back"), ("?", "help")],
                             None,
                             "kitty",
@@ -721,11 +755,11 @@ mod tests {
                     buffer[(40, 2)].bg,
                     selection(&t).unwrap_or(t.base().bg.unwrap_or(Color::Reset))
                 );
-                // The view's name and position read as one, on two segments.
+                // Unframed (ten rows), the bar names the view in its pill.
                 let row: String = (0..100).map(|x| buffer[(x, 9)].symbol()).collect();
-                assert!(row.starts_with(" Thread 3/20 "), "{row}");
+                assert!(row.starts_with(" Thread "), "{row}");
                 if !t.mono && t.bg != Color::Reset {
-                    assert_ne!(buffer[(1, 9)].bg, buffer[(8, 9)].bg, "{}", t.name);
+                    assert_eq!(buffer[(1, 9)].bg, pill(&t).bg.unwrap(), "{}", t.name);
                 }
                 if t.mono {
                     assert!(

@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-`chrome::panel` frames a client's main view between the header and the status bar, titled with the view, and returns the cells inside; below 50 x 12 cells it draws `chrome::rule` and returns the body unchanged. `chrome::post` tints the selected post's background from the theme, `Post`'s author row steps the name, handle and time down in color, `chrome::status` draws the view's position as a segment beside its name, and `chrome::header` draws the client's badge apart from the pill of the tab shown.
+`chrome::panel` frames a client's main view between the header and the status bar, titled with the view, announces posts waiting to be shown in a pill on its top edge and returns the cells inside; below 50 x 12 cells it draws `chrome::rule` and returns the body unchanged. On a framed screen `chrome::new_posts` draws nothing and `chrome::status` leaves out the view's name, which the frame shows. `chrome::post` tints the selected post's background from the theme, `Post`'s author row steps the name, handle and time down in color, and `chrome::header` draws the client's badge apart from the pill of the tab shown.
 
 ## [0.20.1] - 2026-12-02
 
