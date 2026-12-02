@@ -4,6 +4,58 @@ Each release includes all four clients and terminal-kit at the same version. A c
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-02
+
+| Client | Crate | Version |
+|---|---|---|
+| bsky | bluesky-terminal-client | 0.20.0 |
+| msky | misskey-terminal-client | 0.20.0 |
+| mstdn | mastodon-terminal-client | 0.20.0 |
+| nstr | nostr-terminal-client | 0.20.0 |
+| Shared library | terminal-kit | 0.20.0 |
+
+v0.19.0 was never tagged or published, so this release also carries its changes, listed in the 0.19.0 section of each changelog: `search --accounts` in msky and nstr, `--cursor` for mstdn text and account searches, and more help and messages in Japanese.
+
+### bsky
+
+- `BSKY_IDENTIFIER` and `BSKY_APP_PASSWORD` log each command in with an app password, without a saved login and without writing to the config folder.
+- With `--json`, posts have `links`, the web addresses their text links to; `post` and `post --dry-run --json` print them too, and the dry run prints `action`.
+- A picture whose download failed is fetched again after 2 seconds, backing off to 30 seconds.
+
+See the [bsky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.0/crates/bluesky-terminal-client/CHANGELOG.md) for details.
+
+### msky
+
+- With `--json`, posts have `links`; `post --dry-run --json` prints `action`, `characters` and `maxCharacters` as the other clients do.
+- A picture whose download failed is fetched again after 2 seconds, backing off to 30 seconds.
+- A JPEG that claims more pixels than 512 MiB holds is refused before upload instead of stopping msky.
+
+See the [msky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.0/crates/misskey-terminal-client/CHANGELOG.md) for details.
+
+### mstdn
+
+- With `--json`, posts have `links`; `post --dry-run --json` prints `action` as the other clients do.
+- A picture whose download failed is fetched again after 2 seconds, backing off to 30 seconds.
+- A JPEG that claims more pixels than 512 MiB holds is refused before upload instead of stopping mstdn.
+
+See the [mstdn changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.0/crates/mastodon-terminal-client/CHANGELOG.md) for details.
+
+### nstr
+
+- `NSTR_PUBLIC_KEY`, `NSTR_RELAYS` and `NSTR_BUNKER` describe the account without a config file; posting goes through the NIP-46 signer, and no secret key is read from the environment.
+- `nstr author --filter` takes `with-replies`, `no-replies`, `media`, `video` and `threads`.
+- With `--json`, posts have `links`; `post --dry-run --json` also prints the keys the other clients print.
+- A picture whose download failed is fetched again after 2 seconds, backing off to 30 seconds.
+- A JPEG that claims more pixels than 512 MiB holds is refused before upload instead of stopping nstr.
+
+See the [nstr changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.0/crates/nostr-terminal-client/CHANGELOG.md) for details.
+
+### terminal-kit
+
+- `Images` retries a failed picture after 2 seconds, doubling up to 30 seconds, and `media::metadata::strip` refuses JPEGs that claim too many pixels to turn upright.
+
+See the [terminal-kit changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.20.0/crates/terminal-kit/CHANGELOG.md) for details.
+
 ## [0.19.0] - 2026-12-01
 
 | Client | Crate | Version |

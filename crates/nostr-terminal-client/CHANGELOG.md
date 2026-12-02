@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-02
+
 ### Added
 
 - `NSTR_PUBLIC_KEY`, `NSTR_RELAYS` and `NSTR_BUNKER` describe the account in place of a saved one, as `publicKey`, `relays` and `bunker` do in `config.json`, so a job with no one at the keyboard needs no config file. There is still no way to give a secret key: posting goes through the NIP-46 signer.
