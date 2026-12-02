@@ -6,7 +6,7 @@
   - [whoami prints the newest profile metadata](#scenario-whoami-prints-the-newest-profile-metadata)
   - [terminal errors are exit 2, usage errors exit 1, and config errors exit 3](#scenario-terminal-errors-are-exit-2-usage-errors-exit-1-and-config-errors-exit-3)
   - [the public key and relays from the environment read without a config file](#scenario-the-public-key-and-relays-from-the-environment-read-without-a-config-file)
-  - [a bunker from the environment without the public key is exit 1](#scenario-a-bunker-from-the-environment-without-the-public-key-is-exit-1)
+  - [part of the account in the environment leaves the saved account in use, with a warning](#scenario-part-of-the-account-in-the-environment-leaves-the-saved-account-in-use-with-a-warning)
 
 ## nstr whoami
 Source: `crates/nostr-terminal-client/e2e/atago/whoami.atago.yaml`
@@ -177,38 +177,59 @@ nstr post --dry-run --json "CI から 🐈‍⬛"
   - stderr is empty
   - dir `ci` has 0 entries
 
-### Scenario: a bunker from the environment without the public key is exit 1
+### Scenario: part of the account in the environment leaves the saved account in use, with a warning
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
-- Environment variables are set: NSTR_BUNKER, NSTR_CONFIG_DIR.
+- Environment variables are set: NSTR_BUNKER, NSTR_CONFIG_DIR, TZ.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- Environment variables are set: NSTR_BUNKER, NSTR_CONFIG_DIR.
+- Environment variables are set: NSTR_BUNKER, NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_BUNKER, NSTR_CONFIG_DIR, NSTR_PUBLIC_KEY.
 - The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
 
 #### When
 
 ```shell
-nstr post "届かない 🐈‍⬛"
+nstr whoami
+nstr whoami --json
 nstr whoami --json
 ```
 
 #### Then
-- after `nstr post "届かない 🐈‍⬛"`:
-  - exit code is `1`
-  - stdout is empty
+- after `nstr whoami`:
+  - exit code is `0`
+  - stdout equals an exact value
   - stderr equals an exact value
 - after `nstr whoami --json`:
-  - exit code is `1`
-  - stdout at `$.status` equals `1`; at `$.error` equals `NSTR_PUBLIC_KEY is needed with NSTR_PUBLIC_KEY, NSTR_RELAYS and NSTR_BUNKER`
-  - stdout does not contain `e2e-bunker-word`, `bunker://`
+  - exit code is `0`
+  - stdout at `$.id` equals `76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742`; at `$.name` equals `Alice 🐈‍⬛`
+  - stderr equals an exact value
+  - stdout does not contain `e2e-bunker-word`, `bunker://`, `warning:`
   - stderr does not contain `e2e-bunker-word`, `bunker://`
-  - file `requests.jsonl` does not exist
+- after `nstr whoami --json`:
+  - exit code is `3`
+  - stdout at `$.status` equals `3`; at `$.hint` equals `` no account is saved; run `nstr login` first ``
+  - stderr matches `/^warning: NSTR_RELAYS is not set, so NSTR_PUBLIC_KEY and NSTR_BUNKER are ignored\nerror: cannot open config /`
+  - stderr does not contain `e2e-bunker-word`, `bunker://`
 
 #### Expected output
+_expected stdout:_
+
+```text
+npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8
+Alice 🐈‍⬛
+テスト用のアカウントです
+```
+
 _expected stderr:_
 
 ```text
-error: NSTR_PUBLIC_KEY is needed with NSTR_PUBLIC_KEY, NSTR_RELAYS and NSTR_BUNKER
-hint: set NSTR_PUBLIC_KEY and NSTR_RELAYS, and NSTR_BUNKER to post; or unset them to use the saved account
+warning: NSTR_PUBLIC_KEY and NSTR_RELAYS are not set, so NSTR_BUNKER is ignored
+```
+
+_expected stderr:_
+
+```text
+warning: NSTR_PUBLIC_KEY and NSTR_RELAYS are not set, so NSTR_BUNKER is ignored
 ```
 

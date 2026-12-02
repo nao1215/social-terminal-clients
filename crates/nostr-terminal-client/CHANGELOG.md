@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+- With only some of `NSTR_PUBLIC_KEY`, `NSTR_RELAYS` and `NSTR_BUNKER` set, such as a variable another program reads, commands and the full-screen client stopped with exit 1. Unless `NSTR_PUBLIC_KEY` and `NSTR_RELAYS` are both set, nstr now uses the saved account, as in 0.18.0, and prints a one-line warning on stderr naming the missing variables. The bunker URI is not shown.
+
 ## [0.20.0] - 2026-12-02
 
 ### Added

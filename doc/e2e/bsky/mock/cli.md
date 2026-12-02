@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 50 scenarios
+1 suite · 51 scenarios
 ## Contents
-- [bsky commands](#bsky-commands): 50 scenarios
+- [bsky commands](#bsky-commands): 51 scenarios
   - [timeline prints the posts the client shows, as text and as JSON lines](#scenario-timeline-prints-the-posts-the-client-shows-as-text-and-as-json-lines)
   - [a read goes on with refreshed tokens it cannot save, and says so](#scenario-a-read-goes-on-with-refreshed-tokens-it-cannot-save-and-says-so)
   - [timeline leaves out the control characters others wrote, and --json keeps them escaped](#scenario-timeline-leaves-out-the-control-characters-others-wrote-and---json-keeps-them-escaped)
@@ -50,7 +50,8 @@
   - [post --dry-run --json names the action, the links and the character count, and creates nothing](#scenario-post---dry-run---json-names-the-action-the-links-and-the-character-count-and-creates-nothing)
   - [post keeps a line break before a link, and the link's facet covers exactly its bytes](#scenario-post-keeps-a-line-break-before-a-link-and-the-links-facet-covers-exactly-its-bytes)
   - [BSKY_IDENTIFIER and BSKY_APP_PASSWORD log each command in and leave the config folder empty](#scenario-bsky_identifier-and-bsky_app_password-log-each-command-in-and-leave-the-config-folder-empty)
-  - [BSKY_IDENTIFIER without BSKY_APP_PASSWORD is a usage error, and a refused login names both](#scenario-bsky_identifier-without-bsky_app_password-is-a-usage-error-and-a-refused-login-names-both)
+  - [half a login in the environment leaves the saved login in use, with a warning](#scenario-half-a-login-in-the-environment-leaves-the-saved-login-in-use-with-a-warning)
+  - [a login from the environment the server refuses names both variables](#scenario-a-login-from-the-environment-the-server-refuses-names-both-variables)
   - [login --password-stdin sends the same password with or without a line end](#scenario-login---password-stdin-sends-the-same-password-with-or-without-a-line-end)
   - [download into an unwritable directory exits 3 without a partial file](#scenario-download-into-an-unwritable-directory-exits-3-without-a-partial-file)
 
@@ -1965,30 +1966,87 @@ bsky post --dry-run --no-card --json "CI から 🤖 https://example.com/a"
   - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 3 time(s)
   - dir `cfg` has 0 entries
 
-### Scenario: BSKY_IDENTIFIER without BSKY_APP_PASSWORD is a usage error, and a refused login names both
+### Scenario: half a login in the environment leaves the saved login in use, with a warning
 #### Given
-- Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
-- Environment variables are set: BSKY_CONFIG_DIR, BSKY_IDENTIFIER, BSKY_SERVICE.
-- Environment variables are set: BSKY_APP_PASSWORD, BSKY_CONFIG_DIR, BSKY_IDENTIFIER, BSKY_SERVICE.
+- Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
+- Fixture file `cfg/accounts/did_plc_me.json` is created.
+- Environment variables are set: BSKY_CONFIG_DIR, BSKY_IDENTIFIER, TZ.
+- Environment variables are set: BSKY_APP_PASSWORD, BSKY_CONFIG_DIR, TZ.
+- Environment variables are set: BSKY_APP_PASSWORD, BSKY_CONFIG_DIR, BSKY_SERVICE.
+
+#### Inputs
+_Fixture `cfg/accounts/did_plc_me.json`:_
+
+```text
+{"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
+```
 
 #### When
 
 ```shell
+bsky whoami
 bsky whoami --json
 bsky whoami
 ```
 
 #### Then
-- after `bsky whoami --json`:
-  - exit code is `1`
-  - stderr contains `BSKY_IDENTIFIER is set but BSKY_APP_PASSWORD is not`
-  - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 0 time(s)
 - after `bsky whoami`:
-  - exit code is `4`
+  - exit code is `0`
+  - stdout equals an exact value
+  - stderr equals an exact value
+- after `bsky whoami --json`:
+  - exit code is `0`
+  - stdout at `$.id` equals `did:plc:me`; at `$.username` equals `me.test`
+  - stderr equals an exact value
+  - stdout does not contain `app-pass-half`, `warning:`
+  - stderr does not contain `app-pass-half`
+  - mock `api` received `/xrpc/app.bsky.actor.getProfile`
+- after `bsky whoami`:
+  - exit code is `1`
   - stdout is empty
-  - stderr contains `error:`, `hint: check BSKY_IDENTIFIER and BSKY_APP_PASSWORD`
-  - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 1 time(s)
-  - dir `cfg` does not exist
+  - stderr matches `/^warning: BSKY_IDENTIFIER is not set, so BSKY_APP_PASSWORD is ignored\nerror: no account is logged in\n/`
+  - stderr does not contain `app-pass-half`
+  - mock `api` received `/xrpc/com.atproto.server.createSession` exactly 0 time(s)
+  - dir `none` does not exist
+
+#### Expected output
+_expected stdout:_
+
+```text
+私 🇯🇵 @me.test
+did:plc:me
+1 followers  2 following  3 posts
+```
+
+_expected stderr:_
+
+```text
+warning: BSKY_APP_PASSWORD is not set, so BSKY_IDENTIFIER is ignored
+```
+
+_expected stderr:_
+
+```text
+warning: BSKY_IDENTIFIER is not set, so BSKY_APP_PASSWORD is ignored
+```
+
+### Scenario: a login from the environment the server refuses names both variables
+#### Given
+- Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: BSKY_APP_PASSWORD, BSKY_CONFIG_DIR, BSKY_IDENTIFIER, BSKY_SERVICE.
+
+#### When
+
+```shell
+bsky whoami
+```
+
+#### Then
+- exit code is `4`
+- stdout is empty
+- stderr contains `error:`, `hint: check BSKY_IDENTIFIER and BSKY_APP_PASSWORD`
+- mock `api` received `/xrpc/com.atproto.server.createSession` exactly 1 time(s)
+- dir `cfg` does not exist
 
 ### Scenario: login --password-stdin sends the same password with or without a line end
 #### Given

@@ -77,8 +77,53 @@ pub fn command_path<C: clap::CommandFactory>(
         .collect()
 }
 
+/// What to say when the environment holds only part of a login: `set`
+/// names the variables that hold a value, `missing` those the login still
+/// needs. None when either list is empty: the environment then gives no
+/// login or a whole one. The caller uses the saved login instead, so a
+/// variable set for another program does not stop a command that runs on
+/// it. The warning names variables and never shows values, since one may
+/// be a password.
+pub fn partial_env_warning(set: &[&str], missing: &[&str]) -> Option<String> {
+    fn names(list: &[&str]) -> String {
+        match list {
+            [] => String::new(),
+            [one] => (*one).to_string(),
+            [init @ .., last] => format!("{} and {last}", init.join(", ")),
+        }
+    }
+    if set.is_empty() || missing.is_empty() {
+        return None;
+    }
+    let be = |list: &[&str]| if list.len() == 1 { "is" } else { "are" };
+    Some(format!(
+        "{} {} not set, so {} {} ignored",
+        names(missing),
+        be(missing),
+        names(set),
+        be(set)
+    ))
+}
+
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
+    #[rstest]
+    #[case(&["A"], &["B"], Some("B is not set, so A is ignored"))]
+    #[case(&["C"], &["A", "B"], Some("A and B are not set, so C is ignored"))]
+    #[case(&["A", "C"], &["B"], Some("B is not set, so A and C are ignored"))]
+    #[case(&["A", "B", "C"], &["D"], Some("D is not set, so A, B and C are ignored"))]
+    #[case(&[], &["A", "B"], None)]
+    #[case(&["A", "B"], &[], None)]
+    fn a_partial_login_in_the_environment_names_what_is_missing(
+        #[case] set: &[&str],
+        #[case] missing: &[&str],
+        #[case] expected: Option<&str>,
+    ) {
+        assert_eq!(partial_env_warning(set, missing).as_deref(), expected);
+    }
+
     use super::*;
     use clap::Parser;
     use std::num::NonZeroUsize;

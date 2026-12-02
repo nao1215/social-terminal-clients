@@ -51,7 +51,7 @@ impl std::ops::Deref for Cli {
 
 use commands::Command;
 
-fn diagnostics(message: &str) {
+pub(crate) fn diagnostics(message: &str) {
     if writeln!(
         io::stderr().lock(),
         "{}",

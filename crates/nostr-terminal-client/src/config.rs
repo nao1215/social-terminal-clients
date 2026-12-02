@@ -34,36 +34,53 @@ fn env_value(get: &impl Fn(&str) -> Option<String>, key: &str) -> Option<String>
         .filter(|v| !v.is_empty())
 }
 
-/// Whether the environment describes an account.
+/// Whether the environment describes an account: the public key and the
+/// relays, with or without a bunker.
 fn env_account_set(get: impl Fn(&str) -> Option<String>) -> bool {
-    [PUBLIC_KEY_ENV, RELAYS_ENV, BUNKER_ENV]
+    [PUBLIC_KEY_ENV, RELAYS_ENV]
         .iter()
-        .any(|k| env_value(&get, k).is_some())
+        .all(|k| env_value(&get, k).is_some())
 }
 
-/// The settings the environment gives, when it gives any. `NSTR_RELAYS`
-/// is a list separated by commas or spaces.
-fn env_settings(get: impl Fn(&str) -> Option<String>) -> Result<Option<Settings>> {
-    if !env_account_set(&get) {
-        return Ok(None);
+/// What to say when the environment holds part of an account, such as a
+/// variable another program reads: which variables are missing and which
+/// are ignored. The account is then not used; the saved one is, as before
+/// nstr read these variables. Only names are said: the bunker URI holds a
+/// secret.
+fn env_partial_warning(get: impl Fn(&str) -> Option<String>) -> Option<String> {
+    let set: Vec<&str> = [PUBLIC_KEY_ENV, RELAYS_ENV, BUNKER_ENV]
+        .into_iter()
+        .filter(|k| env_value(&get, k).is_some())
+        .collect();
+    let missing: Vec<&str> = [PUBLIC_KEY_ENV, RELAYS_ENV]
+        .into_iter()
+        .filter(|k| env_value(&get, k).is_none())
+        .collect();
+    terminal_kit::cli::partial_env_warning(&set, &missing)
+}
+
+/// Say on stderr, once a run, that the environment's account is not used.
+fn warn_partial_env() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    if let Some(warning) = env_partial_warning(|k| std::env::var(k).ok()) {
+        ONCE.call_once(|| crate::diagnostics(&format!("warning: {warning}")));
     }
-    let missing = |key: &str| {
-        let mut e = Error::usage(format!(
-            "{key} is needed with {PUBLIC_KEY_ENV}, {RELAYS_ENV} and {BUNKER_ENV}"
-        ));
-        e.hint = Some(format!(
-            "set {PUBLIC_KEY_ENV} and {RELAYS_ENV}, and {BUNKER_ENV} to post; or unset them to use the saved account"
-        ));
-        e
+}
+
+/// The settings the environment gives, when it gives an account. `NSTR_RELAYS`
+/// is a list separated by commas or spaces.
+fn env_settings(get: impl Fn(&str) -> Option<String>) -> Option<Settings> {
+    let (Some(public_key), Some(relays)) =
+        (env_value(&get, PUBLIC_KEY_ENV), env_value(&get, RELAYS_ENV))
+    else {
+        return None;
     };
-    let public_key = env_value(&get, PUBLIC_KEY_ENV).ok_or_else(|| missing(PUBLIC_KEY_ENV))?;
-    let relays: Vec<String> = env_value(&get, RELAYS_ENV)
-        .ok_or_else(|| missing(RELAYS_ENV))?
+    let relays: Vec<String> = relays
         .split([',', ' ', '\n', '\t'])
         .filter(|r| !r.is_empty())
         .map(str::to_string)
         .collect();
-    Ok(Some(Settings {
+    Some(Settings {
         public_key,
         key_file: None,
         bunker: env_value(&get, BUNKER_ENV),
@@ -72,7 +89,7 @@ fn env_settings(get: impl Fn(&str) -> Option<String>) -> Result<Option<Settings>
         dm_relays: Vec::new(),
         blossom_servers: Vec::new(),
         timeout_seconds: default_timeout(),
-    }))
+    })
 }
 
 #[cfg(not(test))]
@@ -164,9 +181,11 @@ impl Config {
 
     /// The account the environment describes, for a job with no one at the
     /// keyboard: `NSTR_PUBLIC_KEY` and `NSTR_RELAYS`, and `NSTR_BUNKER` to
-    /// post through a NIP-46 signer. None when none of them is set.
+    /// post through a NIP-46 signer. None unless both of the first two are
+    /// set.
     fn from_env() -> Result<Option<Self>> {
-        env_settings(|k| std::env::var(k).ok())?
+        warn_partial_env();
+        env_settings(|k| std::env::var(k).ok())
             .map(|settings| {
                 // The same checks as for config.json, with a usage status:
                 // the value to fix is in the environment, not in a file.
@@ -226,6 +245,9 @@ impl Config {
 
     /// Public reads have no identity or signer when no account is saved.
     pub(crate) fn load_read(account: Option<&str>, relays: &[String]) -> Result<Self> {
+        if account.is_none() {
+            warn_partial_env();
+        }
         let mut config = if account.is_none()
             && !env_account_set(|k| std::env::var(k).ok())
             && crate::accounts::current()?.is_none()
@@ -431,15 +453,14 @@ mod anonymous_tests {
 
     #[test]
     fn the_environment_describes_an_account_without_a_key_file() {
-        assert!(env_settings(vars(&[])).unwrap().is_none());
-        assert!(env_settings(vars(&[(BUNKER_ENV, " ")])).unwrap().is_none());
+        assert!(env_settings(vars(&[])).is_none());
+        assert!(env_settings(vars(&[(BUNKER_ENV, " ")])).is_none());
         let bunker = format!("bunker://{ALICE}?relay=ws%3A%2F%2F127.0.0.1%3A7000&secret=s3cret");
         let settings = env_settings(vars(&[
             (PUBLIC_KEY_ENV, ALICE),
             (RELAYS_ENV, "ws://127.0.0.1:7001, ws://127.0.0.1:7002\n"),
             (BUNKER_ENV, &bunker),
         ]))
-        .unwrap()
         .unwrap();
         let config = Config::from_settings(settings, Path::new(".")).unwrap();
         assert_eq!(config.public, ALICE);
@@ -454,7 +475,6 @@ mod anonymous_tests {
             (PUBLIC_KEY_ENV, ALICE),
             (RELAYS_ENV, "wss://relay.example"),
         ]))
-        .unwrap()
         .unwrap();
         assert!(
             Config::from_settings(read, Path::new("."))
@@ -464,20 +484,44 @@ mod anonymous_tests {
         );
     }
 
+    // Part of the account, set for another program, stopped every command
+    // that runs on the saved account with a usage error.
     #[test]
-    fn a_partial_environment_is_a_usage_error_that_keeps_the_secret_out() {
+    fn part_of_the_account_in_the_environment_is_left_unused_with_a_warning() {
         let bunker = format!("bunker://{ALICE}?relay=wss%3A%2F%2Fsigner.example&secret=s3cret");
+        for (set, warning) in [
+            (
+                vec![(BUNKER_ENV, bunker.as_str())],
+                "NSTR_PUBLIC_KEY and NSTR_RELAYS are not set, so NSTR_BUNKER is ignored",
+            ),
+            (
+                vec![(BUNKER_ENV, bunker.as_str()), (PUBLIC_KEY_ENV, ALICE)],
+                "NSTR_RELAYS is not set, so NSTR_PUBLIC_KEY and NSTR_BUNKER are ignored",
+            ),
+            (
+                vec![(RELAYS_ENV, "wss://relay.example 🐈‍⬛")],
+                "NSTR_PUBLIC_KEY is not set, so NSTR_RELAYS is ignored",
+            ),
+            (
+                vec![(PUBLIC_KEY_ENV, ALICE), (RELAYS_ENV, " \n")],
+                "NSTR_RELAYS is not set, so NSTR_PUBLIC_KEY is ignored",
+            ),
+        ] {
+            assert!(env_settings(vars(&set)).is_none(), "{set:?}");
+            assert!(!env_account_set(vars(&set)), "{set:?}");
+            assert_eq!(env_partial_warning(vars(&set)).as_deref(), Some(warning));
+        }
         for set in [
-            vec![(BUNKER_ENV, bunker.as_str())],
-            vec![(BUNKER_ENV, bunker.as_str()), (PUBLIC_KEY_ENV, ALICE)],
+            vec![],
+            vec![(BUNKER_ENV, " ")],
+            vec![(PUBLIC_KEY_ENV, ALICE), (RELAYS_ENV, "wss://relay.example")],
             vec![
-                (BUNKER_ENV, bunker.as_str()),
+                (PUBLIC_KEY_ENV, ALICE),
                 (RELAYS_ENV, "wss://relay.example"),
+                (BUNKER_ENV, bunker.as_str()),
             ],
         ] {
-            let e = env_settings(vars(&set)).err().unwrap();
-            assert_eq!(e.status, terminal_kit::error::Kind::Usage.exit_code());
-            assert!(!e.error.contains("s3cret") && !e.hint.unwrap().contains("s3cret"));
+            assert_eq!(env_partial_warning(vars(&set)), None, "{set:?}");
         }
     }
 
