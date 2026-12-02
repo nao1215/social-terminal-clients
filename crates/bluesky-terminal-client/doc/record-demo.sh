@@ -177,7 +177,7 @@ viewer() {
   sleep 1.5
   # The newest post's picture, full size: held long enough to look at.
   send " "
-  ready "d download"
+  ready "d save"
   sleep 4
   send "\x1b"
   sleep 1.5
@@ -378,7 +378,7 @@ demo_chat() {
   demo_server
   start 1120 700
   ready "Finished the trail"
-  send "2"
+  send "4"
   ready "1 new"
   send "\r"
   ready "clear skies"
