@@ -17,12 +17,14 @@ scenarios:
           session:
             - expect_screen: { matches: "(?m)^╭─ Home [^\\n]*\\n│▌", not_contains: "loading…", stable_for: 1s, timeout: 15s }
             - send: j
-            - expect_screen: { matches: "(?m)^╭─ Home [^\\n]*\\n│ [^\\n]*\\n(?:[^\\n]*\\n)*?│▌" }
+            # A long note can fill the frame, so the next one is drawn at the
+            # top once selected; wait for the move to settle instead.
+            - expect_screen: { matches: "(?m)^│▌", stable_for: 500ms }
             - exec:
                 command: msky post "compat-arrival-held-until-R"
                 timeout: 30s
-            - expect_screen: { contains: "1 new", matches: "(?m)^╭─ Home ─+ 1 new ─╮\\n│ ", not_contains: "compat-arrival-held-until-R", timeout: 75s }
+            - expect_screen: { contains: "1 new", matches: "(?m)^╭─ Home ─+ 1 new ─╮", not_contains: "compat-arrival-held-until-R", timeout: 75s }
             - send: R
-            - expect_screen: { contains: "compat-arrival-held-until-R", matches: "(?m)^╭─ Home [^\\n]*\\n│▌", not_contains: "1 new", timeout: 15s }
+            - expect_screen: { matches: "(?m)^│▌.*compat-arrival-held-until-R", not_contains: "1 new", timeout: 15s }
             - send: q
       - assert: { exit_code: 0 }
