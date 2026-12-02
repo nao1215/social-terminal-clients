@@ -9,7 +9,7 @@ use ratatui::{
     layout::Rect,
     style::{Color, Style},
     text::{Line, Span},
-    widgets::{Block, Paragraph},
+    widgets::{Block, BorderType, Paragraph},
 };
 
 // Mix indexed colors in RGB too, then return to the terminal's color depth.
@@ -34,20 +34,119 @@ pub fn surface(t: &Theme, percent: u16) -> Color {
     if t.mono {
         return Color::Reset;
     }
-    let (Some((r, g, b)), Some((ar, ag, ab))) = (rgb(t.bg), rgb(t.accent)) else {
-        return t.bg;
-    };
-    let mix = |a: u8, b: u8| {
-        ((u16::from(a) * (100 - percent.min(100)) + u16::from(b) * percent.min(100)) / 100) as u8
-    };
-    let color = Color::Rgb(mix(r, ar), mix(g, ag), mix(b, ab));
-    if matches!(t.bg, Color::Indexed(_)) {
+    blend(t, t.bg, t.accent, percent).unwrap_or(t.bg)
+}
+
+/// `percent` of the way from `from` to `to`, back at the theme's color depth.
+/// None when either color is the terminal's own (unknown) color.
+fn blend(t: &Theme, from: Color, to: Color, percent: u16) -> Option<Color> {
+    let ((r, g, b), (tr, tg, tb)) = (rgb(from)?, rgb(to)?);
+    let percent = percent.min(100);
+    let mix =
+        |a: u8, b: u8| ((u16::from(a) * (100 - percent) + u16::from(b) * percent) / 100) as u8;
+    let color = Color::Rgb(mix(r, tr), mix(g, tg), mix(b, tb));
+    Some(if matches!(t.bg, Color::Indexed(_)) {
         Theme { bg: color, ..*t }
             .for_depth(crate::theme::ColorDepth::Ansi256)
             .bg
     } else {
         color
+    })
+}
+
+/// Smallest terminal, in cells, whose main view is framed. Narrower, the two
+/// border columns cost a post's text a visible share of each line; shorter,
+/// the two border rows leave too little room for one post and its pictures.
+/// Below either bound the frame gives way to the plain rule under the header.
+pub(crate) const PANEL_MIN: (u16, u16) = (50, 12);
+
+/// Whether a terminal of `screen` cells frames its main view.
+pub(crate) fn framed(screen: Rect) -> bool {
+    screen.width >= PANEL_MIN.0 && screen.height >= PANEL_MIN.1
+}
+
+/// The frame's line: between the background and the secondary text, so it
+/// separates without competing with the posts. Monochrome dims it.
+fn border(t: &Theme) -> Style {
+    if t.mono {
+        return Style::new().add_modifier(ratatui::style::Modifier::DIM);
     }
+    Style::new().fg(blend(t, t.bg, t.dim_color(), 50).unwrap_or(t.dim))
+}
+
+/// Frame the main view, titled with what it shows, and return the cells
+/// inside the frame. `rule` is the row under the header and `body` the rows
+/// down to the status bar; the frame's top edge takes the rule's place. On a
+/// terminal smaller than [`PANEL_MIN`] the rule is drawn instead and `body`
+/// is returned unchanged, so a small screen keeps all of its rows.
+pub fn panel(frame: &mut Frame, rule_row: Rect, body: Rect, title: &str, t: &Theme) -> Rect {
+    if !framed(frame.area()) {
+        rule(frame, rule_row, t);
+        return body;
+    }
+    let area = rule_row.union(body);
+    // The title starts a cell of line in, so "╭─ Search 1/3 ─" never reads
+    // as a box titled "Search" (the search box's own top edge). Two corners,
+    // that cell, a cell of line after the title and its two spaces.
+    let room = usize::from(area.width.saturating_sub(6));
+    let title = truncate(&crate::text::drawable(title), room);
+    let block = Block::bordered()
+        .border_type(BorderType::Rounded)
+        .border_style(border(t))
+        .title(Line::from(vec![
+            Span::styled("─", border(t)),
+            Span::styled(format!(" {title} "), t.accent().bold()),
+        ]));
+    let inner = block.inner(area);
+    frame.render_widget(block, area);
+    inner
+}
+
+/// The selected post's background: a light wash of the accent, strong
+/// enough to tell apart at the theme's color depth and weak enough that the
+/// text and secondary text on it stay readable. None for monochrome and for
+/// the terminal's own palette, whose background is not known.
+pub(crate) fn selection(t: &Theme) -> Option<Color> {
+    if t.mono {
+        return None;
+    }
+    let (bg, fg, dim) = (rgb(t.bg)?, rgb(t.fg)?, rgb(t.dim_color())?);
+    // About a tenth of the accent; a 256-color terminal may need more before
+    // the wash leaves the background's palette entry, and a palette whose
+    // text barely clears its background gets less.
+    [10, 8, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+        .into_iter()
+        .find_map(|percent| {
+            let color = blend(t, t.bg, t.accent, percent)?;
+            let tint = rgb(color)?;
+            (tint != bg && readable_on(tint, bg, fg, dim)).then_some(color)
+        })
+}
+
+/// Whether the text and secondary text keep their contrast on `tint`: 4.5:1
+/// and 3.5:1, or nine and eight and a half tenths of what they have on the
+/// background when a palette starts below that.
+pub(crate) fn readable_on(
+    tint: (u8, u8, u8),
+    bg: (u8, u8, u8),
+    fg: (u8, u8, u8),
+    dim: (u8, u8, u8),
+) -> bool {
+    contrast(fg, tint) >= (contrast(fg, bg) * 0.9).min(4.5)
+        && contrast(dim, tint) >= (contrast(dim, bg) * 0.85).min(3.5)
+}
+
+/// The display name, the handle and the time of a post's author row: three
+/// steps down from the text color to the secondary color, so the eye finds
+/// the name first. Without known colors the handle and time share the
+/// secondary color; monochrome dims only the time.
+pub(crate) fn author_styles(t: &Theme) -> (Style, Style, Style) {
+    let name = Style::new().add_modifier(ratatui::style::Modifier::BOLD);
+    if t.mono {
+        return (name, Style::new(), t.dim());
+    }
+    let handle = blend(t, t.dim_color(), t.fg, 45).map_or(t.dim(), |c| Style::new().fg(c));
+    (name.fg(t.fg), handle, t.dim())
 }
 
 fn luminance((r, g, b): (u8, u8, u8)) -> f64 {
@@ -195,7 +294,9 @@ pub fn header(
     };
     let account_w = cells(account).min(account_room);
     let tab_w = available.saturating_sub(account_w + usize::from(account_w > 0));
-    let mut spans = vec![Span::styled(badge, pill(t)), Span::raw(" ")];
+    // The badge names the client in the accent on a deeper wash, so the
+    // only filled pill on the row is the tab being shown.
+    let mut spans = vec![Span::styled(badge, chip(t)), Span::raw(" ")];
     let compact = total > tab_w;
     let mut labels = Vec::new();
     let mut tab_x = badge_w + 1;
@@ -237,6 +338,11 @@ pub fn post(frame: &mut Frame, area: Rect, height: u16, selected: bool, t: &Them
     let h = height.saturating_sub(1).min(area.height);
     if selected {
         let content = Rect { height: h, ..area };
+        // The tint only sets the background: text and pictures drawn
+        // afterwards keep their own symbols and colors on it.
+        if let Some(tint) = selection(t) {
+            frame.render_widget(Block::new().style(Style::new().bg(tint)), content);
+        }
         frame.render_widget(
             Paragraph::new(vec![Line::raw("▌"); usize::from(h)]).style(t.accent()),
             Rect {
@@ -245,11 +351,11 @@ pub fn post(frame: &mut Frame, area: Rect, height: u16, selected: bool, t: &Them
             },
         );
     }
+    // Posts are parted in the frame's color, quieter than the header rule.
     if height <= area.height && height > 0 {
-        rule(
-            frame,
+        frame.render_widget(
+            Paragraph::new("─".repeat(usize::from(area.width))).style(border(t)),
             Rect::new(area.x, area.y + height - 1, area.width, 1),
-            t,
         );
     }
 }
@@ -301,18 +407,26 @@ pub fn status(
         .min(width / 3)
         .min(width.saturating_sub(reserved));
     // A bar without a view name (the hints inside a popup) draws no pill.
-    let left = if view.trim().is_empty() {
-        String::new()
-    } else {
-        format!(" {view} ")
-    };
-    let lw = cells(&left)
+    // The view's name is the pill and its position a chip beside it, with
+    // one space between them so the two still read as "Thread 1/3".
+    let mut left = Vec::new();
+    if !view.trim().is_empty() {
+        let (name, place) = split_position(view);
+        left.push(Span::styled(format!(" {name} "), pill(t)));
+        if let Some(place) = place {
+            left.push(Span::styled(format!("{place} "), chip(t)));
+        }
+    }
+    let lw = left
+        .iter()
+        .map(|s| cells(&s.content))
+        .sum::<usize>()
         .min(width.saturating_sub(rw + reserved))
         .min(width / 3);
     let middle = width.saturating_sub(lw + rw);
     frame.render_widget(Block::new().style(t.base().bg(surface(t, 6))), area);
     frame.render_widget(
-        Paragraph::new(truncate(&left, lw)).style(pill(t)),
+        Paragraph::new(truncate_line(Line::from(left), lw)),
         Rect {
             width: lw as u16,
             ..area
@@ -367,6 +481,32 @@ pub fn status(
         Paragraph::new(truncate(&right, rw)).style(t.base().bg(surface(t, 18))),
         Rect::new(area.right() - rw as u16, area.y, rw as u16, 1),
     );
+}
+
+/// A segment beside a pill: the accent on a deeper wash of it.
+fn chip(t: &Theme) -> Style {
+    if t.mono {
+        Style::new().bold()
+    } else {
+        t.accent().bold().bg(surface(t, 22))
+    }
+}
+
+/// Split "Thread 1/3" into the view's name and its position. A view without
+/// a trailing `n/m` is all name.
+fn split_position(view: &str) -> (&str, Option<&str>) {
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    match view.trim().rsplit_once(' ') {
+        Some((name, place))
+            if !name.trim().is_empty()
+                && place
+                    .split_once('/')
+                    .is_some_and(|(a, b)| digits(a) && digits(b)) =>
+        {
+            (name.trim_end(), Some(place))
+        }
+        _ => (view.trim(), None),
+    }
 }
 
 // Keep the action/reason at the start and the destination at the end. Dropping
@@ -576,7 +716,16 @@ mod tests {
                 assert_eq!(buffer[(0, 1)].symbol(), "─");
                 assert_eq!(buffer[(0, 2)].symbol(), "▌");
                 assert_eq!(buffer[(0, 5)].symbol(), "─");
-                assert_eq!(buffer[(40, 2)].bg, t.base().bg.unwrap_or(Color::Reset));
+                assert_eq!(
+                    buffer[(40, 2)].bg,
+                    selection(&t).unwrap_or(t.base().bg.unwrap_or(Color::Reset))
+                );
+                // The view's name and position read as one, on two segments.
+                let row: String = (0..100).map(|x| buffer[(x, 9)].symbol()).collect();
+                assert!(row.starts_with(" Thread 3/20 "), "{row}");
+                if !t.mono && t.bg != Color::Reset {
+                    assert_ne!(buffer[(1, 9)].bg, buffer[(8, 9)].bg, "{}", t.name);
+                }
                 if t.mono {
                     assert!(
                         buffer
@@ -681,7 +830,8 @@ mod tests {
                     assert_eq!(plain[(x, y)].diff_option, selected[(x, y)].diff_option);
                 }
             }
-            assert_eq!(selected[(20, 3)].bg, THEMES[0].bg);
+            assert_eq!(Some(selected[(20, 3)].bg), selection(&THEMES[0]));
+            assert_eq!(plain[(20, 3)].bg, THEMES[0].bg);
             assert_eq!(selected[(0, 7)].symbol(), "─");
             assert_eq!(selected[(20, 8)].bg, THEMES[0].bg);
         }
@@ -751,3 +901,7 @@ mod hint_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "chrome/panel_tests.rs"]
+mod panel_tests;

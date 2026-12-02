@@ -1876,7 +1876,11 @@ mod avatar_tests {
             let buf = terminal.backend().buffer();
             assert_eq!(buf[(0, 2)].symbol(), "▌");
             assert_eq!(buf[(0, 6)].symbol(), "─");
-            assert_eq!(buf[(7, 2)].bg, ratatui::style::Color::Reset);
+            // The selected post's tint, not a picture's or the screen's color.
+            assert_eq!(
+                Some(buf[(7, 2)].bg),
+                crate::chrome::selection(&crate::theme::THEMES[0])
+            );
             assert!(
                 buf[(2, 2)].symbol() != " " || buf[(2, 2)].diff_option != buf[(7, 2)].diff_option
             );

@@ -160,14 +160,12 @@ impl Post {
         let Some(a) = &self.author else {
             return self.header.clone();
         };
-        let mut spans = vec![Span::styled(
-            a.name.clone(),
-            ratatui::style::Style::new().bold(),
-        )];
+        let (name, handle, time) = crate::chrome::author_styles(theme);
+        let mut spans = vec![Span::styled(a.name.clone(), name)];
         if !a.handle.is_empty() {
-            spans.push(Span::styled(format!(" {}", a.handle), theme.dim()));
+            spans.push(Span::styled(format!(" {}", a.handle), handle));
         }
-        spans.push(Span::styled(format!(" · {}", a.timestamp), theme.dim()));
+        spans.push(Span::styled(format!(" · {}", a.timestamp), time));
         spans.extend(a.badges.clone());
         Line::from(spans)
     }

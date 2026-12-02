@@ -91,9 +91,13 @@ pub fn alignment(
                     check(text_x, y + 8, &first)?;
                     check(0, y + 9, "─")?;
                 }
+                // The selected row is one wash of the theme's tint, behind
+                // text and placeholders alike; NO_COLOR keeps no background.
+                let tint =
+                    crate::chrome::selection(&theme).unwrap_or(theme.base().bg.unwrap_or_default());
                 for x in (if cell.is_some() { 1 } else { 3 })..width {
-                    if buf[(x, 0)].bg != theme.base().bg.unwrap_or_default() {
-                        return Err(format!("selection tinted cell {x}"));
+                    if buf[(x, 0)].bg != tint {
+                        return Err(format!("selection tint missing at cell {x}"));
                     }
                 }
             }
@@ -150,6 +154,9 @@ fn edges(convert: &mut impl FnMut(u16, Option<(u16, u16)>) -> post::Post) -> Res
                 for picture in &placed.pictures {
                     let expected = if remaining >= 2 {
                         ratatui::style::Color::Rgb(0, 0, 0)
+                    } else if remaining == 1 {
+                        // Inside the selected post, without its picture.
+                        crate::chrome::selection(&theme).unwrap_or(ratatui::style::Color::Reset)
                     } else {
                         ratatui::style::Color::Reset
                     };
