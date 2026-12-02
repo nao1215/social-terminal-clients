@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-02
+
 ### Changed
 
 - The full-screen client draws its main view (the timeline, a thread, the notifications, a profile, the chat, search results and the columns) in a rounded frame whose top edge names the view. Posts that arrived and are not shown yet are announced in a pill at the right end of that edge (`3 new`), which a click or `R` loads. On a terminal narrower than 50 columns or shorter than 12 rows the frame gives way to the rule under the header, the status bar names the view and the header announces the arrivals, as before.

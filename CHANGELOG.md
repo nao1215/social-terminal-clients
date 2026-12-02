@@ -4,6 +4,54 @@ Each release includes all four clients and terminal-kit at the same version. A c
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-02
+
+| Client | Crate | Version |
+|---|---|---|
+| bsky | bluesky-terminal-client | 0.21.0 |
+| msky | misskey-terminal-client | 0.21.0 |
+| mstdn | mastodon-terminal-client | 0.21.0 |
+| nstr | nostr-terminal-client | 0.21.0 |
+| Shared library | terminal-kit | 0.21.0 |
+
+### bsky
+
+- The full-screen client frames its main view in a rounded border titled with the view's name, and announces posts waiting to be shown in a `3 new` pill on the frame's top edge; a click or `R` loads them. Below 50 columns or 12 rows the old layout returns.
+- The selected post gets a background tint from the theme, and the author row steps the name, handle and time down in color.
+- The frame and the status bar no longer show the list position (`Timeline 1/11`), whose count only grew as pages loaded; the picture viewer keeps `1/4`.
+
+See the [bsky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.0/crates/bluesky-terminal-client/CHANGELOG.md) for details.
+
+### msky
+
+- The full-screen client frames its main view in a rounded border titled with the view's name, and announces posts waiting to be shown in a `3 new` pill on the frame's top edge; a click or `R` loads them. Below 50 columns or 12 rows the old layout returns.
+- The selected post gets a background tint from the theme, and the author row steps the name, handle and time down in color.
+- The frame and the status bar no longer show the list position (`Timeline 1/11`), whose count only grew as pages loaded; the picture viewer keeps `1/4`.
+
+See the [msky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.0/crates/misskey-terminal-client/CHANGELOG.md) for details.
+
+### mstdn
+
+- The full-screen client frames its main view in a rounded border titled with the view's name, and announces posts waiting to be shown in a `3 new` pill on the frame's top edge; a click or `R` loads them. Below 50 columns or 12 rows the old layout returns.
+- The selected post gets a background tint from the theme, and the author row steps the name, handle and time down in color.
+- The frame and the status bar no longer show the list position (`Timeline 1/11`), whose count only grew as pages loaded; the picture viewer keeps `1/4`.
+
+See the [mstdn changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.0/crates/mastodon-terminal-client/CHANGELOG.md) for details.
+
+### nstr
+
+- The full-screen client frames its main view in a rounded border titled with the view's name, and announces posts waiting to be shown in a `3 new` pill on the frame's top edge; a click or `R` loads them. Below 50 columns or 12 rows the old layout returns.
+- The selected post gets a background tint from the theme, and the author row steps the name, handle and time down in color.
+- The frame and the status bar no longer show the list position (`Timeline 1/11`), whose count only grew as pages loaded; the picture viewer keeps `1/4`.
+
+See the [nstr changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.0/crates/nostr-terminal-client/CHANGELOG.md) for details.
+
+### terminal-kit
+
+- `chrome::panel` frames the main view and shows the waiting arrivals on its top edge; on a framed screen `chrome::new_posts` and the view name in `chrome::status` give way to it.
+
+See the [terminal-kit changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.0/crates/terminal-kit/CHANGELOG.md) for details.
+
 ## [0.20.1] - 2026-12-02
 
 | Client | Crate | Version |
