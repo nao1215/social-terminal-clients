@@ -21,6 +21,60 @@ pub(crate) const DEFAULT_SEARCH_RELAY: &str = "wss://search.nos.today";
 /// Environment variable that overrides the config directory.
 pub(crate) const CONFIG_DIR_ENV: &str = "NSTR_CONFIG_DIR";
 
+/// Environment variables that describe the account in place of a saved
+/// one, as `publicKey`, `relays` and `bunker` do in `config.json`. They
+/// hold no secret key: posting goes through the NIP-46 signer.
+pub(crate) const PUBLIC_KEY_ENV: &str = "NSTR_PUBLIC_KEY";
+pub(crate) const RELAYS_ENV: &str = "NSTR_RELAYS";
+pub(crate) const BUNKER_ENV: &str = "NSTR_BUNKER";
+
+fn env_value(get: &impl Fn(&str) -> Option<String>, key: &str) -> Option<String> {
+    get(key)
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+/// Whether the environment describes an account.
+fn env_account_set(get: impl Fn(&str) -> Option<String>) -> bool {
+    [PUBLIC_KEY_ENV, RELAYS_ENV, BUNKER_ENV]
+        .iter()
+        .any(|k| env_value(&get, k).is_some())
+}
+
+/// The settings the environment gives, when it gives any. `NSTR_RELAYS`
+/// is a list separated by commas or spaces.
+fn env_settings(get: impl Fn(&str) -> Option<String>) -> Result<Option<Settings>> {
+    if !env_account_set(&get) {
+        return Ok(None);
+    }
+    let missing = |key: &str| {
+        let mut e = Error::usage(format!(
+            "{key} is needed with {PUBLIC_KEY_ENV}, {RELAYS_ENV} and {BUNKER_ENV}"
+        ));
+        e.hint = Some(format!(
+            "set {PUBLIC_KEY_ENV} and {RELAYS_ENV}, and {BUNKER_ENV} to post; or unset them to use the saved account"
+        ));
+        e
+    };
+    let public_key = env_value(&get, PUBLIC_KEY_ENV).ok_or_else(|| missing(PUBLIC_KEY_ENV))?;
+    let relays: Vec<String> = env_value(&get, RELAYS_ENV)
+        .ok_or_else(|| missing(RELAYS_ENV))?
+        .split([',', ' ', '\n', '\t'])
+        .filter(|r| !r.is_empty())
+        .map(str::to_string)
+        .collect();
+    Ok(Some(Settings {
+        public_key,
+        key_file: None,
+        bunker: env_value(&get, BUNKER_ENV),
+        relays,
+        search_relays: Vec::new(),
+        dm_relays: Vec::new(),
+        blossom_servers: Vec::new(),
+        timeout_seconds: default_timeout(),
+    }))
+}
+
 #[cfg(not(test))]
 fn platform_config_dir() -> Option<PathBuf> {
     dirs::config_dir().map(|d| d.join("nstr"))
@@ -83,6 +137,11 @@ impl Config {
     }
 
     pub(crate) fn load_account(account: Option<&str>) -> Result<Self> {
+        if account.is_none()
+            && let Some(config) = Self::from_env()?
+        {
+            return Ok(config);
+        }
         let path = crate::accounts::path(account)?;
         let file = File::open(&path).map_err(|e| {
             let mut error = Error::file(format!("cannot open config {}: {e}", path.display()));
@@ -100,6 +159,31 @@ impl Config {
         })?;
         let settings: Settings = serde_json::from_reader(file.take(65537))
             .map_err(|e| Error::file(format!("cannot parse config: {e}")))?;
+        Self::from_settings(settings, path.parent().unwrap_or(Path::new(".")))
+    }
+
+    /// The account the environment describes, for a job with no one at the
+    /// keyboard: `NSTR_PUBLIC_KEY` and `NSTR_RELAYS`, and `NSTR_BUNKER` to
+    /// post through a NIP-46 signer. None when none of them is set.
+    fn from_env() -> Result<Option<Self>> {
+        env_settings(|k| std::env::var(k).ok())?
+            .map(|settings| {
+                // The same checks as for config.json, with a usage status:
+                // the value to fix is in the environment, not in a file.
+                Self::from_settings(settings, Path::new(".")).map_err(|mut e| {
+                    e.status = terminal_kit::error::Kind::Usage.exit_code();
+                    e.hint = Some(format!(
+                        "check {PUBLIC_KEY_ENV}, {RELAYS_ENV} and {BUNKER_ENV}"
+                    ));
+                    e
+                })
+            })
+            .transpose()
+    }
+
+    /// Check what a config file or the environment says. A relative key
+    /// path is read beside `base`.
+    fn from_settings(settings: Settings, base: &Path) -> Result<Self> {
         let key = if settings.public_key.len() == 64 {
             bytes::<32>(&settings.public_key)
         } else {
@@ -121,13 +205,9 @@ impl Config {
         }
         let relays = relay_urls(settings.relays)?;
         let bunker = settings.bunker.map(|uri| Bunker::parse(&uri)).transpose()?;
-        let key_file = settings.key_file.map(|p| {
-            if p.is_absolute() {
-                p
-            } else {
-                path.parent().unwrap_or(Path::new(".")).join(p)
-            }
-        });
+        let key_file = settings
+            .key_file
+            .map(|p| if p.is_absolute() { p } else { base.join(p) });
         Ok(Self {
             public: hex::encode(key),
             relays,
@@ -147,6 +227,7 @@ impl Config {
     /// Public reads have no identity or signer when no account is saved.
     pub(crate) fn load_read(account: Option<&str>, relays: &[String]) -> Result<Self> {
         let mut config = if account.is_none()
+            && !env_account_set(|k| std::env::var(k).ok())
             && crate::accounts::current()?.is_none()
             && crate::accounts::list()?.is_empty()
         {
@@ -337,6 +418,68 @@ pub(crate) fn read_relays(values: Vec<String>) -> Result<Vec<String>> {
 #[cfg(test)]
 mod anonymous_tests {
     use super::*;
+
+    const ALICE: &str = "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742";
+
+    fn vars<'a>(set: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
+        |k| {
+            set.iter()
+                .find(|(n, _)| *n == k)
+                .map(|(_, v)| (*v).to_string())
+        }
+    }
+
+    #[test]
+    fn the_environment_describes_an_account_without_a_key_file() {
+        assert!(env_settings(vars(&[])).unwrap().is_none());
+        assert!(env_settings(vars(&[(BUNKER_ENV, " ")])).unwrap().is_none());
+        let bunker = format!("bunker://{ALICE}?relay=ws%3A%2F%2F127.0.0.1%3A7000&secret=s3cret");
+        let settings = env_settings(vars(&[
+            (PUBLIC_KEY_ENV, ALICE),
+            (RELAYS_ENV, "ws://127.0.0.1:7001, ws://127.0.0.1:7002\n"),
+            (BUNKER_ENV, &bunker),
+        ]))
+        .unwrap()
+        .unwrap();
+        let config = Config::from_settings(settings, Path::new(".")).unwrap();
+        assert_eq!(config.public, ALICE);
+        assert_eq!(
+            config.relays,
+            ["ws://127.0.0.1:7001/", "ws://127.0.0.1:7002/"]
+        );
+        assert!(config.bunker.is_some());
+        assert!(config.key_file.is_none());
+        // Reading needs no signer.
+        let read = env_settings(vars(&[
+            (PUBLIC_KEY_ENV, ALICE),
+            (RELAYS_ENV, "wss://relay.example"),
+        ]))
+        .unwrap()
+        .unwrap();
+        assert!(
+            Config::from_settings(read, Path::new("."))
+                .unwrap()
+                .bunker
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn a_partial_environment_is_a_usage_error_that_keeps_the_secret_out() {
+        let bunker = format!("bunker://{ALICE}?relay=wss%3A%2F%2Fsigner.example&secret=s3cret");
+        for set in [
+            vec![(BUNKER_ENV, bunker.as_str())],
+            vec![(BUNKER_ENV, bunker.as_str()), (PUBLIC_KEY_ENV, ALICE)],
+            vec![
+                (BUNKER_ENV, bunker.as_str()),
+                (RELAYS_ENV, "wss://relay.example"),
+            ],
+        ] {
+            let e = env_settings(vars(&set)).err().unwrap();
+            assert_eq!(e.status, terminal_kit::error::Kind::Usage.exit_code());
+            assert!(!e.error.contains("s3cret") && !e.hint.unwrap().contains("s3cret"));
+        }
+    }
 
     #[test]
     fn read_relay_validation_bounds_and_local_plaintext() {

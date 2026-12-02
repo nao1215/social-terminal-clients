@@ -423,6 +423,10 @@ impl Ctx<'_> {
             Error::new(Kind::Usage, "no account is logged in")
                 .with_hint("run `bsky login`, or `bsky` to log in in the client")
         })?;
+        if self.from_env {
+            // Tokens from the environment's login live as long as the command.
+            return Ok(Client::new(session, None));
+        }
         let store = self.accounts.store_for(&session.did);
         Ok(Client::new(session, Some(store)).on_unsaved(std::sync::Arc::new(warn_unsaved)))
     }
@@ -1700,6 +1704,7 @@ fn post(ctx: &Ctx, out: &mut dyn Write, text_arg: &str, flags: PostFlags) -> Res
     .web_url();
     let mut v = json::wrote("post", None, Some(&created.uri), url.as_deref(), false);
     v["cid"] = json!(created.cid);
+    v["links"] = json!(crate::api::facets::links(body.trim_end()));
     wrote(ctx, out, v, &said)
 }
 
@@ -1759,6 +1764,7 @@ fn show_draft(ctx: &Ctx, out: &mut dyn Write, d: &Draft) -> Result<()> {
         return json_line(
             out,
             &json!({
+                "action": "post",
                 "dryRun": true,
                 "host": host,
                 "username": handle,
@@ -1769,6 +1775,7 @@ fn show_draft(ctx: &Ctx, out: &mut dyn Write, d: &Draft) -> Result<()> {
                     "replyId": d.reply,
                     "quoteId": d.quote,
                     "files": files,
+                    "links": crate::api::facets::links(text_sent),
                 },
                 "characters": n,
                 "maxCharacters": api::MAX_POST_GRAPHEMES,
@@ -2616,6 +2623,7 @@ mod tests {
             lang: crate::i18n::Lang::En,
             dir,
             accounts,
+            from_env: false,
             session: Some(crate::config::Session {
                 service: "http://127.0.0.1:9".into(),
                 did: "did:plc:me".into(),
@@ -2985,6 +2993,7 @@ mod tests {
             dir: dir.path(),
             accounts: &accounts,
             session: None,
+            from_env: false,
             service: "http://127.0.0.1:9",
             json: false,
             raw: false,

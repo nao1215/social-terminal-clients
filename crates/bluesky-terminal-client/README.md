@@ -134,11 +134,15 @@ bsky download https://bsky.app/profile/alice.bsky.social/post/3l... -o pics
 
 `--json` prints one object a line in the shape msky and mstdn print ([doc/json.md](https://github.com/nao1215/social-terminal-clients/blob/main/doc/json.md) lists every key): a post's `id` and `uri` are its at:// URI and `url` its page on bsky.app. `--raw` prints the server's own objects instead, as `--json` did in 0.15.0 and earlier.
 
+For a job with no one at the keyboard, set `BSKY_IDENTIFIER` and `BSKY_APP_PASSWORD`: each command logs in with them, keeps the tokens in memory and writes nothing to the config folder.
+
 ## Environment
 
 | Variable | Meaning |
 |---|---|
 | `BSKY_ACCOUNT` | Account for this run (also `-a`) |
+| `BSKY_IDENTIFIER` | Handle or email to log in as for each command, with `BSKY_APP_PASSWORD`; nothing is saved |
+| `BSKY_APP_PASSWORD` | App password for `BSKY_IDENTIFIER` |
 | `BSKY_CONFIG_DIR` | Config folder |
 | `BSKY_CACHE_DIR` | Picture cache; `off` for none |
 | `BSKY_DOWNLOAD_DIR` | Where `d` saves |
