@@ -31,13 +31,25 @@ const CONFIG_DIR_ENV: &str = "BSKY_CONFIG_DIR";
 pub(crate) const IDENTIFIER_ENV: &str = "BSKY_IDENTIFIER";
 pub(crate) const APP_PASSWORD_ENV: &str = "BSKY_APP_PASSWORD";
 
-/// The handle and app password the environment holds, if it holds both.
-/// One without the other is a usage error, before anything is sent.
-pub(crate) fn env_login() -> Result<Option<(String, String)>> {
+/// What the environment holds of a login.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum EnvLogin {
+    /// Neither variable: the saved login is used.
+    Absent,
+    /// One without the other, such as a variable another program reads.
+    /// The saved login is used, as before bsky read these variables, and
+    /// the warning says which one is missing. It holds no value.
+    Partial(String),
+    /// The handle and the app password to log in with.
+    Whole(String, String),
+}
+
+/// The login the environment holds.
+pub(crate) fn env_login() -> EnvLogin {
     env_login_from(|k| std::env::var(k).ok())
 }
 
-fn env_login_from(get: impl Fn(&str) -> Option<String>) -> Result<Option<(String, String)>> {
+fn env_login_from(get: impl Fn(&str) -> Option<String>) -> EnvLogin {
     let identifier = get(IDENTIFIER_ENV)
         .map(|v| v.trim().to_string())
         .filter(|v| !v.is_empty());
@@ -47,23 +59,17 @@ fn env_login_from(get: impl Fn(&str) -> Option<String>) -> Result<Option<(String
         .map(|v| v.trim_end_matches(['\r', '\n']).to_string())
         .filter(|v| !v.is_empty());
     match (identifier, password) {
-        (Some(i), Some(p)) => Ok(Some((i, p))),
-        (None, None) => Ok(None),
-        (Some(_), None) => Err(Error::new(
-            crate::error::Kind::Usage,
-            format!("{IDENTIFIER_ENV} is set but {APP_PASSWORD_ENV} is not"),
-        )
-        .with_hint(format!(
-            "set both, or unset {IDENTIFIER_ENV} to use the saved login"
-        ))),
-        (None, Some(_)) => Err(Error::new(
-            crate::error::Kind::Usage,
-            format!("{APP_PASSWORD_ENV} is set but {IDENTIFIER_ENV} is not"),
-        )
-        .with_hint(format!(
-            "set {IDENTIFIER_ENV} to the handle or email of the account"
-        ))),
+        (Some(i), Some(p)) => EnvLogin::Whole(i, p),
+        (None, None) => EnvLogin::Absent,
+        (Some(_), None) => partial(IDENTIFIER_ENV, APP_PASSWORD_ENV),
+        (None, Some(_)) => partial(APP_PASSWORD_ENV, IDENTIFIER_ENV),
     }
+}
+
+fn partial(set: &str, missing: &str) -> EnvLogin {
+    EnvLogin::Partial(
+        terminal_kit::cli::partial_env_warning(&[set], &[missing]).unwrap_or_default(),
+    )
 }
 
 const SETTINGS_FILE: &str = "settings.json";
@@ -851,27 +857,34 @@ mod tests {
 
     #[test]
     fn the_environment_logs_in_with_both_variables_or_neither() {
-        assert_eq!(env_login_from(env_of(&[])).unwrap(), None);
+        assert_eq!(env_login_from(env_of(&[])), EnvLogin::Absent);
         assert_eq!(
-            env_login_from(env_of(&[(IDENTIFIER_ENV, " "), (APP_PASSWORD_ENV, "")])).unwrap(),
-            None
+            env_login_from(env_of(&[(IDENTIFIER_ENV, " "), (APP_PASSWORD_ENV, "")])),
+            EnvLogin::Absent
         );
         assert_eq!(
             env_login_from(env_of(&[
                 (IDENTIFIER_ENV, " me.test\n"),
                 (APP_PASSWORD_ENV, " abcd-efgh \r\n"),
-            ]))
-            .unwrap(),
-            Some(("me.test".into(), " abcd-efgh ".into()))
+            ])),
+            EnvLogin::Whole("me.test".into(), " abcd-efgh ".into())
         );
-        for vars in [
-            [(IDENTIFIER_ENV, "me.test")],
-            [(APP_PASSWORD_ENV, "abcd-efgh")],
-        ] {
-            let e = env_login_from(env_of(&vars)).unwrap_err();
-            assert_eq!(e.kind(), crate::error::Kind::Usage, "{e:?}");
-            assert!(!e.message().contains("abcd"), "{e:?}");
-        }
+    }
+
+    // One of the two, set for another program, stopped every command that
+    // runs on the saved login with a usage error.
+    #[rstest::rstest]
+    #[case(&[(IDENTIFIER_ENV, "me.test")], "BSKY_APP_PASSWORD is not set, so BSKY_IDENTIFIER is ignored")]
+    #[case(&[(APP_PASSWORD_ENV, "abcd-efgh")], "BSKY_IDENTIFIER is not set, so BSKY_APP_PASSWORD is ignored")]
+    #[case(&[(IDENTIFIER_ENV, "👨‍👩‍👧.test"), (APP_PASSWORD_ENV, "\n")], "BSKY_APP_PASSWORD is not set, so BSKY_IDENTIFIER is ignored")]
+    fn half_a_login_in_the_environment_is_left_unused_with_a_warning(
+        #[case] vars: &[(&str, &str)],
+        #[case] warning: &str,
+    ) {
+        assert_eq!(
+            env_login_from(env_of(vars)),
+            EnvLogin::Partial(warning.into())
+        );
     }
 
     // Printed with {:?}, a session showed both tokens.

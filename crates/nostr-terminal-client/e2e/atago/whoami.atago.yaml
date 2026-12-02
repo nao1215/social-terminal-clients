@@ -195,9 +195,12 @@ scenarios:
       - assert:
           dir: { path: ci, count: 0 }
 
-  # A signer without the public key is a usage error before any relay is
-  # asked, and the error does not repeat the bunker URI and its secret.
-  - name: a bunker from the environment without the public key is exit 1
+  # A part of the account in the environment, such as a bunker URI another
+  # program reads, is not used: the saved account runs the command, as it
+  # did before nstr read the environment, and one warning names what is
+  # missing without repeating the bunker URI and its secret. With no saved
+  # account it is the same as no account at all.
+  - name: part of the account in the environment leaves the saved account in use, with a warning
     services:
       - name: relay
         command: python3 "${specdir}/testdata/relay.py"
@@ -207,31 +210,50 @@ scenarios:
           timeout: 30s
     steps:
       - run:
-          command: nstr post "届かない 🐈‍⬛"
+          command: nstr whoami
           env: &env_bunker
             NSTR_CONFIG_DIR: ${workdir}/cfg
             NSTR_BUNKER: bunker://76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742?relay=${relay}&secret=e2e-bunker-word
+            TZ: UTC
       - assert:
-          exit_code: 1
+          exit_code: 0
           stdout:
-            empty: true
+            equals: |
+              npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8
+              Alice 🐈‍⬛
+              テスト用のアカウントです
           stderr:
-            equals: "error: NSTR_PUBLIC_KEY is needed with NSTR_PUBLIC_KEY, NSTR_RELAYS and NSTR_BUNKER\nhint: set NSTR_PUBLIC_KEY and NSTR_RELAYS, and NSTR_BUNKER to post; or unset them to use the saved account\n"
+            equals: "warning: NSTR_PUBLIC_KEY and NSTR_RELAYS are not set, so NSTR_BUNKER is ignored\n"
       - run:
           command: nstr whoami --json
           env: *env_bunker
       - assert:
-          exit_code: 1
+          exit_code: 0
           stdout:
             json:
-              - { path: "$.status", equals: 1 }
-              - { path: "$.error", equals: "NSTR_PUBLIC_KEY is needed with NSTR_PUBLIC_KEY, NSTR_RELAYS and NSTR_BUNKER" }
+              - { path: "$.id", equals: 76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742 }
+              - { path: "$.name", equals: "Alice 🐈‍⬛" }
+          stderr:
+            equals: "warning: NSTR_PUBLIC_KEY and NSTR_RELAYS are not set, so NSTR_BUNKER is ignored\n"
       - assert:
           stdout:
-            not_contains: [e2e-bunker-word, "bunker://"]
+            not_contains: [e2e-bunker-word, "bunker://", "warning:"]
           stderr:
             not_contains: [e2e-bunker-word, "bunker://"]
+      - run:
+          command: nstr whoami --json
+          env:
+            NSTR_CONFIG_DIR: ${workdir}/none
+            NSTR_PUBLIC_KEY: npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8
+            NSTR_BUNKER: bunker://76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742?relay=${relay}&secret=e2e-bunker-word
       - assert:
-          file:
-            path: requests.jsonl
-            exists: false
+          exit_code: 3
+          stdout:
+            json:
+              - { path: "$.status", equals: 3 }
+              - { path: "$.hint", equals: "no account is saved; run `nstr login` first" }
+          stderr:
+            matches: '^warning: NSTR_RELAYS is not set, so NSTR_PUBLIC_KEY and NSTR_BUNKER are ignored\nerror: cannot open config '
+      - assert:
+          stderr:
+            not_contains: [e2e-bunker-word, "bunker://"]

@@ -32,7 +32,7 @@ A job with no one at the keyboard, such as a CI job, can log in from the environ
   run: bsky post "hello"
 ```
 
-bsky logs in with the app password for each command. msky and mstdn take an access token made in the server's settings (`MSKY_TOKEN`, `MSTDN_TOKEN`). nstr takes the account's public key and relays, and a NIP-46 bunker URI to post (`NSTR_PUBLIC_KEY`, `NSTR_RELAYS`, `NSTR_BUNKER`); it never takes a secret key.
+bsky logs in with the app password for each command. msky and mstdn take an access token made in the server's settings (`MSKY_TOKEN`, `MSTDN_TOKEN`). nstr takes the account's public key and relays, and a NIP-46 bunker URI to post (`NSTR_PUBLIC_KEY`, `NSTR_RELAYS`, `NSTR_BUNKER`); it never takes a secret key. With only part of the login set, bsky and nstr use the saved login and print a warning naming what is missing.
 
 ## Accounts
 

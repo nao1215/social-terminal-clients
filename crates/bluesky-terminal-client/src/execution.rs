@@ -1,5 +1,5 @@
 //! Settings resolved once before command or full-screen dispatch.
-use crate::config::{AccountStore, Session};
+use crate::config::{AccountStore, EnvLogin, Session};
 use crate::error::Result;
 use crate::{Cli, Command, cli};
 
@@ -8,7 +8,8 @@ pub(crate) struct ExecutionContext<'a> {
     pub dir: &'a std::path::Path,
     pub accounts: &'a AccountStore,
     /// The account `-a` named, or the one in use; for a command, the one
-    /// `BSKY_IDENTIFIER` and `BSKY_APP_PASSWORD` logged in when both are set.
+    /// `BSKY_IDENTIFIER` and `BSKY_APP_PASSWORD` logged in when both are set
+    /// (with one alone, the saved login and a warning).
     pub session: Option<Session>,
     /// Whether `session` came from the environment: its tokens are kept in
     /// memory for this command and never saved.
@@ -36,12 +37,16 @@ impl<'a> ExecutionContext<'a> {
             }
             // The full-screen client keeps its logins on disk; the
             // environment is for the commands.
-            Some(Command::Other(_)) => match crate::config::env_login()? {
-                Some((identifier, password)) => {
+            Some(Command::Other(_)) => match crate::config::env_login() {
+                EnvLogin::Whole(identifier, password) => {
                     from_env = true;
                     Some(env_session(service, &identifier, &password)?)
                 }
-                None => crate::chosen_account(accounts, cli.account.as_deref())?,
+                EnvLogin::Partial(warning) => {
+                    warn(&warning);
+                    crate::chosen_account(accounts, cli.account.as_deref())?
+                }
+                EnvLogin::Absent => crate::chosen_account(accounts, cli.account.as_deref())?,
             },
             None => crate::chosen_account(accounts, cli.account.as_deref())?,
         };
@@ -56,6 +61,20 @@ impl<'a> ExecutionContext<'a> {
             lang: crate::i18n::current(),
         })
     }
+}
+
+/// Say on stderr, in one line, that the environment's login is not used.
+fn warn(warning: &str) {
+    use std::io::Write;
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a warning on stderr; the command goes on whether it showed or not"
+    )]
+    let _: std::io::Result<()> = writeln!(
+        std::io::stderr(),
+        "{}",
+        terminal_kit::text::drawable(&format!("warning: {warning}"))
+    );
 }
 
 /// Log in with the handle and app password of the environment, saying

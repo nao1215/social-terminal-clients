@@ -2455,9 +2455,81 @@ scenarios:
       - assert:
           dir: { path: cfg, count: 0 }
 
-  # Half a login in the environment is a mistake in the job, told before
-  # anything is sent; a password the server turns down names the variables.
-  - name: BSKY_IDENTIFIER without BSKY_APP_PASSWORD is a usage error, and a refused login names both
+  # Half a login in the environment, such as a BSKY_IDENTIFIER another
+  # program reads, is not used: the saved login runs the command, as it did
+  # before bsky read the environment, and one warning names the variable
+  # that is missing without showing the password. With no saved login it is
+  # the same as no login at all.
+  - name: half a login in the environment leaves the saved login in use, with a warning
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /xrpc/com.atproto.server.createSession
+            json: { did: "did:plc:env", handle: "env.test", accessJwt: "acc-env", refreshJwt: "ref-env" }
+          - method: GET
+            path: /xrpc/app.bsky.actor.getProfile
+            json: { did: did:plc:me, handle: me.test, displayName: "私 🇯🇵", followersCount: 1, followsCount: 2, postsCount: 3 }
+    steps:
+      - *session
+      - run:
+          command: bsky whoami
+          env:
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_IDENTIFIER: someone-else.test
+            TZ: UTC
+      - assert:
+          exit_code: 0
+          stdout:
+            equals: |
+              私 🇯🇵 @me.test
+              did:plc:me
+              1 followers  2 following  3 posts
+          stderr:
+            equals: "warning: BSKY_APP_PASSWORD is not set, so BSKY_IDENTIFIER is ignored\n"
+      - run:
+          command: bsky whoami --json
+          env:
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_APP_PASSWORD: app-pass-half
+            TZ: UTC
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.id", equals: did:plc:me }
+              - { path: "$.username", equals: me.test }
+          stderr:
+            equals: "warning: BSKY_IDENTIFIER is not set, so BSKY_APP_PASSWORD is ignored\n"
+      - assert:
+          stdout:
+            not_contains: [app-pass-half, "warning:"]
+          stderr:
+            not_contains: app-pass-half
+      - assert:
+          mock: { name: api, path: /xrpc/app.bsky.actor.getProfile, header: { name: Authorization, equals: "Bearer acc" } }
+      - run:
+          command: bsky whoami
+          env:
+            BSKY_CONFIG_DIR: ${workdir}/none
+            BSKY_APP_PASSWORD: app-pass-half
+            BSKY_SERVICE: ${api.url}
+      - assert:
+          exit_code: 1
+          stdout:
+            empty: true
+          stderr:
+            matches: '^warning: BSKY_IDENTIFIER is not set, so BSKY_APP_PASSWORD is ignored\nerror: no account is logged in\n'
+      - assert:
+          stderr:
+            not_contains: app-pass-half
+      - assert:
+          mock: { name: api, path: /xrpc/com.atproto.server.createSession, count: 0 }
+      - assert:
+          dir: { path: none, exists: false }
+
+  # A password the server turns down names the variables to check.
+  - name: a login from the environment the server refuses names both variables
     mock_servers:
       - name: api
         routes:
@@ -2466,18 +2538,6 @@ scenarios:
             status: 401
             json: { error: "AuthenticationRequired", message: "Invalid identifier or password" }
     steps:
-      - run:
-          command: bsky whoami --json
-          env:
-            BSKY_CONFIG_DIR: ${workdir}/cfg
-            BSKY_IDENTIFIER: me.test
-            BSKY_SERVICE: ${api.url}
-      - assert:
-          exit_code: 1
-          stderr:
-            contains: "BSKY_IDENTIFIER is set but BSKY_APP_PASSWORD is not"
-      - assert:
-          mock: { name: api, path: /xrpc/com.atproto.server.createSession, count: 0 }
       - run:
           command: bsky whoami
           env:
