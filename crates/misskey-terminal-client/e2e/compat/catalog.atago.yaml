@@ -3973,9 +3973,9 @@ scenarios:
           stable_for: 200ms
       - expect_screen:
           timeout: 10s
-          # The shared segmented status bar occupies the terminal's last row.
-          line: 40
-          contains: [Search 1/1, "? help"]
+          # The frame names the view; the status bar on the last row starts
+          # with the keys.
+          contains: ["╭─ Search ─", "? help"]
           stable_for: 200ms
       - send: q
   - assert:

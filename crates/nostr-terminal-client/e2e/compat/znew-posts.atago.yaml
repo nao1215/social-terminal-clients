@@ -15,14 +15,14 @@ scenarios:
             NSTR_CONFIG_DIR: ${env:NSTR_COMPAT_CONFIG}
             LC_ALL: C.UTF-8
           session:
-            - expect_screen: { contains: "Home 1/", not_contains: "loading…", stable_for: 1s, timeout: 15s }
+            - expect_screen: { matches: "(?m)^╭─ Home [^\\n]*\\n│▌", not_contains: "loading…", stable_for: 1s, timeout: 15s }
             - send: j
-            - expect_screen: { contains: "Home 2/" }
+            - expect_screen: { matches: "(?m)^╭─ Home [^\\n]*\\n│ [^\\n]*\\n(?:[^\\n]*\\n)*?│▌" }
             - exec:
                 command: nstr post "compat-arrival-held-until-R"
                 timeout: 30s
-            - expect_screen: { contains: ["1 new", "Home 2/"], not_contains: "compat-arrival-held-until-R", timeout: 75s }
+            - expect_screen: { contains: "1 new", matches: "(?m)^╭─ Home ─+ 1 new ─╮\\n│ ", not_contains: "compat-arrival-held-until-R", timeout: 75s }
             - send: R
-            - expect_screen: { contains: ["compat-arrival-held-until-R", "Home 1/"], not_contains: "1 new", timeout: 15s }
+            - expect_screen: { contains: "compat-arrival-held-until-R", matches: "(?m)^╭─ Home [^\\n]*\\n│▌", not_contains: "1 new", timeout: 15s }
             - send: q
       - assert: { exit_code: 0 }

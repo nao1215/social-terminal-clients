@@ -633,9 +633,9 @@ scenarios:
       cols: 140
       timeout: 100s
       session:
-      - expect_screen: { contains: "Timeline 1/", stable_for: 1s, timeout: 15s }
+      - expect_screen: { matches: "(?m)^╭─ Timeline [^\\n]*\\n│▌", stable_for: 1s, timeout: 15s }
       - exec: { command: 'bsky post "compat-arrival-held-until-R"', timeout: 30s }
-      - expect_screen: { contains: "1 new", not_contains: "compat-arrival-held-until-R", timeout: 75s }
+      - expect_screen: { contains: "1 new", matches: "(?m)^╭─ Timeline ─+ 1 new ─╮", not_contains: "compat-arrival-held-until-R", timeout: 75s }
       - send: R
       - expect_screen: { contains: "compat-arrival-held-until-R", not_contains: "1 new" }
       - send: q
