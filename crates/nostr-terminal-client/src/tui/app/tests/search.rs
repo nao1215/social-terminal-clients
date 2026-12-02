@@ -529,5 +529,5 @@ fn failed_search_from_a_result_thread_preserves_the_thread_title_and_list() {
     app.answer(Answer::Loaded(seq, Err(Error::network("search failed"))));
     assert_eq!(app.threads.len(), 1);
     assert_list(app.list(), &before);
-    assert!(screen(&app).contains("Thread 1/1"));
+    assert!(screen(&app).contains("╭─ Thread ─"));
 }

@@ -132,9 +132,11 @@ fn the_timeline_draws_the_tabs_the_note_and_the_keys() {
         "{screen}"
     );
     assert!(
-        lines[11].starts_with(" Home 1/1  j k move  . actions  space view"),
+        lines[11].starts_with(" j k move  . actions  space view"),
         "{screen}"
     );
+    // The frame names the view; the bar under it starts with the keys.
+    assert!(lines[1].starts_with("╭─ Home ─"), "{screen}");
     let wide = render_text(&mut app, 160, 12);
     assert!(
         wide.lines().last().unwrap().contains("n note  / search"),

@@ -40,18 +40,18 @@ scenarios:
             col: 10
             button: wheel-down
       - expect_screen:
-          contains: 2/
+          matches: '(?m)^│▌.*Content warning: ネタバレ'
       - send: "\x1b[<0;10;12M"
       - expect_screen:
-          contains: Home 3/
+          matches: '(?m)^│▌.*bob の一つ目'
       - send: "\x1b[<0;10;12M"
       - expect_screen:
-          contains: Profile 1/
+          contains: ╭─ Profile ─
           not_contains: Thread
       - send: "\x1b[<0;10;1M"
       - expect_screen:
-          contains: Home 3/
-          not_contains: Profile 1/
+          matches: '(?m)^│▌.*bob の一つ目'
+          not_contains: ╭─ Profile ─
       - send: s
       - expect_screen:
           contains: 'Mouse: on'

@@ -212,7 +212,7 @@ scenarios:
         - send: '3'
         - expect_screen:
             contains:
-            - Profile 1/1
+            - ╭─ Profile ─
             - はじめての投稿
             stable_for: 300ms
         - send: D

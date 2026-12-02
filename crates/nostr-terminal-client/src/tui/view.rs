@@ -116,20 +116,8 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
     );
     terminal_kit::chrome::header(frame, rest, "nstr", labels, &account, &app.theme);
     let list = app.list();
-    let view = if !app.threads.is_empty() {
-        app.t("Thread")
-    } else if app.searching() {
-        app.t("Search")
-    } else {
-        match app.tab {
-            Tab::Home => app.t("Home"),
-            Tab::Notifications => app.t("Notifications"),
-            Tab::Profile => app.t("Profile"),
-            Tab::Chat => app.t("Chat"),
-        }
-    };
-    let position = terminal_kit::chrome::position(view, list.selected, list.notes.len());
-    let body = terminal_kit::chrome::panel(frame, rule, body, &position, &app.theme);
+    let view = view_name(app);
+    let body = main_frame(frame, rule, body, app);
     let mut hints = super::keys::hints(app);
     if !hints.iter().any(|(key, _)| *key == "?") {
         hints.push(("?", app.t("help")));
@@ -155,7 +143,7 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
     terminal_kit::chrome::status(
         frame,
         status,
-        &position,
+        view,
         &hints,
         (!app.message.is_empty())
             .then(|| Span::styled(app.message.as_str(), app.theme.ok()))
@@ -832,6 +820,28 @@ fn draw_dialog(frame: &mut Frame, area: Rect, app: &App, dialog: &super::extras:
         ),
         area,
     );
+}
+
+/// The view's name, on the frame's top edge or, unframed, the status bar.
+fn view_name(app: &App) -> &str {
+    if !app.threads.is_empty() {
+        app.t("Thread")
+    } else if app.searching() {
+        app.t("Search")
+    } else {
+        match app.tab {
+            Tab::Home => app.t("Home"),
+            Tab::Notifications => app.t("Notifications"),
+            Tab::Profile => app.t("Profile"),
+            Tab::Chat => app.t("Chat"),
+        }
+    }
+}
+
+/// Frame the main view, named and announcing arrivals on its top edge.
+fn main_frame(frame: &mut Frame, rule: Rect, body: Rect, app: &App) -> Rect {
+    let (name, waiting, template) = (view_name(app), app.new_posts_count(), app.t("{} new"));
+    terminal_kit::chrome::panel(frame, rule, body, name, waiting, template, &app.theme)
 }
 
 #[cfg(test)]
