@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 9 scenarios
+1 suite · 11 scenarios
 ## Contents
-- [msky post](#msky-post): 9 scenarios
+- [msky post](#msky-post): 11 scenarios
   - [post uploads the pictures and makes the note with them](#scenario-post-uploads-the-pictures-and-makes-the-note-with-them)
   - [post reads the text from stdin with - and posts on MSKY_HOST](#scenario-post-reads-the-text-from-stdin-with---and-posts-on-msky_host)
   - [post --dry-run shows the note and the preview of its first link and sends nothing](#scenario-post---dry-run-shows-the-note-and-the-preview-of-its-first-link-and-sends-nothing)
@@ -12,6 +12,8 @@
   - [post with a read-only login or none says to log in, and sends nothing](#scenario-post-with-a-read-only-login-or-none-says-to-log-in-and-sends-nothing)
   - [an MSKY_TOKEN without the permission says what it needs](#scenario-an-msky_token-without-the-permission-says-what-it-needs)
   - [a photo's EXIF (its GPS position among it) and a video's metadata are taken off before they are uploaded](#scenario-a-photos-exif-its-gps-position-among-it-and-a-videos-metadata-are-taken-off-before-they-are-uploaded)
+  - [post --dry-run --json shows the length, the server's limit and the links of the note](#scenario-post---dry-run---json-shows-the-length-the-servers-limit-and-the-links-of-the-note)
+  - [post keeps the line breaks of the note and finds an address right after one](#scenario-post-keeps-the-line-breaks-of-the-note-and-finds-an-address-right-after-one)
 
 ## msky post
 Source: `crates/misskey-terminal-client/e2e/atago/post.atago.yaml`
@@ -318,3 +320,72 @@ msky post "動画 🎥" --video gps.mp4 --host ${api.url}
 - after `msky post "動画 🎥" --video gps.mp4 --host ${api.url}`:
   - exit code is `0`
   - mock `api` received `/api/drive/files/create`
+
+### Scenario: post --dry-run --json shows the length, the server's limit and the links of the note
+#### Given
+- Stub HTTP server `api` serves 4 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: MSKY_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+msky post "家族 👨‍👩‍👧 ❤️ https://example.com/a と ?[静か](https://quiet.test/) https://example.com/a" --dry-run --json --host ${api.url}
+```
+
+#### Then
+- exit code is `0`
+- stdout at `$.action` equals `post`; at `$.dryRun` equals `true`; at `$.username` equals `nchika`; at `$.post.text` equals `家族 👨‍👩‍👧 ❤️ https://example.com/a と ?[静か](https://quiet.test/) https://example.com/a`; at `$.post.links` equals `[https://example.com/a https://quiet.test/]`; at `$.characters` equals `84`; at `$.maxCharacters` equals `2000`
+- stderr is empty
+- mock `api` received `/api/meta` exactly 1 time(s)
+- mock `api` received `/api/notes/create` exactly 0 time(s)
+
+### Scenario: post keeps the line breaks of the note and finds an address right after one
+#### Given
+- Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: MSKY_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSKY_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSKY_TOKEN.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### Inputs
+_stdin for `msky`:_
+
+```text
+新しい記事 🐈‍⬛
+https://example.com/post/a/
+二行目 ❤️
+```
+
+#### When
+
+```shell
+msky post "新しい記事 🐈‍⬛
+https://example.com/post/a/
+二行目 ❤️" --dry-run --json --host ${api.url}
+msky post "新しい記事 🐈‍⬛
+https://example.com/post/a/
+二行目 ❤️" --json --host ${api.url}
+msky post - --json --host ${api.url}
+```
+
+#### Then
+- after `msky post "新しい記事 🐈‍⬛
+https://example.com/post/a/
+
+二行目 ❤️" --dry-run --json --host ${api.url}`:
+  - exit code is `0`
+  - stdout at `$.post.text` equals `"新しい記事 🐈\u200d⬛\nhttps://example.com/post/a/\n二行目 ❤️"`; at `$.post.links` equals `[https://example.com/post/a/]`; at `$.previewed[0]` equals `https://example.com/post/a/`
+- after `msky post "新しい記事 🐈‍⬛
+https://example.com/post/a/
+
+二行目 ❤️" --json --host ${api.url}`:
+  - exit code is `0`
+  - stdout at `$.action` equals `post`; at `$.id` equals `9ml`; at `$.links` equals `[https://example.com/post/a/]`
+  - mock `api` received `/api/notes/create` exactly 1 time(s)
+- after `msky post - --json --host ${api.url}`:
+  - exit code is `0`
+  - stdout at `$.links` equals `[https://example.com/post/a/]`
+  - mock `api` received `/api/notes/create` exactly 2 time(s)

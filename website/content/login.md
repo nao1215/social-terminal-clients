@@ -20,6 +20,20 @@ For an account, choose one to sixteen relays. If you already use Nostr, export t
 
 When `--host` or `MSKY_HOST` is supplied, msky's login screen preselects that server and fetches the public server list only when requested with `s`.
 
+## Without a saved login
+
+A job with no one at the keyboard, such as a CI job, can log in from the environment and save nothing. The [environment](../environment/) page lists the variables.
+
+```yaml
+- name: Post
+  env:
+    BSKY_IDENTIFIER: alice.example
+    BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+  run: bsky post "hello"
+```
+
+bsky logs in with the app password for each command. msky and mstdn take an access token made in the server's settings (`MSKY_TOKEN`, `MSTDN_TOKEN`). nstr takes the account's public key and relays, and a NIP-46 bunker URI to post (`NSTR_PUBLIC_KEY`, `NSTR_RELAYS`, `NSTR_BUNKER`); it never takes a secret key.
+
 ## Accounts
 
 `bsky accounts`, `msky accounts`, `mstdn accounts` and `nstr accounts` list saved accounts. All four keep several accounts. `-a` picks one for a run (`-a alice.example` for bsky, `-a @alice@host` for msky and mstdn, `-a NAME` for nstr), and `A` switches in the full-screen client.

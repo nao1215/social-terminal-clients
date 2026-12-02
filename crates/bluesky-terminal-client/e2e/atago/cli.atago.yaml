@@ -2247,6 +2247,292 @@ scenarios:
               did:plc:me
               1 followers  2 following  3 posts
 
+  # The JSON a dry run prints says what the post would be: the action, the
+  # web addresses its text links to and how many characters (graphemes) it
+  # has of how many. Nothing is uploaded or created.
+  - name: post --dry-run --json names the action, the links and the character count, and creates nothing
+    mock_servers:
+      - name: api
+        routes:
+          - *card_upload
+          - *card_create
+    steps:
+      - *session
+      - run:
+          command: 'bsky post --dry-run --no-card --json "読んだ 📖 家族 👨‍👩‍👧 https://example.com/a and https://example.com/b"'
+          env: *env
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.dryRun", equals: true }
+              - { path: "$.post.text", equals: "読んだ 📖 家族 👨‍👩‍👧 https://example.com/a and https://example.com/b" }
+              - { path: "$.post.links", equals: ["https://example.com/a", "https://example.com/b"] }
+              - { path: "$.post.files", equals: [] }
+              - { path: "$.characters", equals: 58 }
+              - { path: "$.maxCharacters", equals: 300 }
+      - assert:
+          mock: { name: api, path: /xrpc/com.atproto.repo.uploadBlob, count: 0 }
+      - assert:
+          mock: { name: api, path: /xrpc/com.atproto.repo.createRecord, count: 0 }
+
+  # A post of two lines, its link on the second: the line break stays in
+  # the text, and the link's facet covers the address's UTF-8 bytes and no
+  # more, whether the text came as an argument or from stdin.
+  - name: post keeps a line break before a link, and the link's facet covers exactly its bytes
+    mock_servers:
+      - name: api
+        routes:
+          - *card_create
+    steps:
+      - *session
+      - run:
+          command: "bsky post --no-card --json '新しい記事 🐈‍⬛\nhttps://example.com/a'"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.links", equals: ["https://example.com/a"] }
+      - assert:
+          mock:
+            name: api
+            path: /xrpc/com.atproto.repo.createRecord
+            count: 1
+            body:
+              json:
+                - { path: "$.record.text", equals: "新しい記事 🐈‍⬛\nhttps://example.com/a" }
+                - { path: "$.record.facets[0].index.byteStart", equals: 27 }
+                - { path: "$.record.facets[0].index.byteEnd", equals: 48 }
+                - { path: "$.record.facets[0].features[0]['$type']", equals: "app.bsky.richtext.facet#link" }
+                - { path: "$.record.facets[0].features[0].uri", equals: "https://example.com/a" }
+      - run:
+          command: bsky post - --no-card --json
+          env: *env
+          stdin: "新しい記事 🐈‍⬛\nhttps://example.com/a\n"
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.links", equals: ["https://example.com/a"] }
+      - assert:
+          mock:
+            name: api
+            path: /xrpc/com.atproto.repo.createRecord
+            count: 2
+            body:
+              json:
+                - { path: "$.record.text", equals: "新しい記事 🐈‍⬛\nhttps://example.com/a" }
+                - { path: "$.record.facets[0].index.byteStart", equals: 27 }
+                - { path: "$.record.facets[0].index.byteEnd", equals: 48 }
+                - { path: "$.record.facets[0].features[0].uri", equals: "https://example.com/a" }
+      # A line ended with CR LF: the link starts after both, and the CR is
+      # not part of it.
+      - run:
+          command: bsky post - --no-card --json
+          env: *env
+          stdin: "新しい記事 🐈‍⬛\r\nhttps://example.com/a\r\n"
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.links", equals: ["https://example.com/a"] }
+      - assert:
+          mock:
+            name: api
+            path: /xrpc/com.atproto.repo.createRecord
+            count: 3
+            body:
+              json:
+                - { path: "$.record.facets[0].index.byteStart", equals: 28 }
+                - { path: "$.record.facets[0].index.byteEnd", equals: 49 }
+                - { path: "$.record.facets[0].features[0].uri", equals: "https://example.com/a" }
+      # The dry run shows both lines as they would go.
+      - run:
+          command: "bsky post --dry-run --no-card '新しい記事 🐈‍⬛\nhttps://example.com/a'"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            contains: " of 300 characters):\n新しい記事 🐈‍⬛\nhttps://example.com/a\n"
+      - assert:
+          mock: { name: api, path: /xrpc/com.atproto.repo.createRecord, count: 3 }
+
+  # A job with no one at the keyboard: an empty config folder, the handle
+  # and an app password in the environment. Each command logs in for its
+  # own run, and nothing is written to the folder.
+  - name: BSKY_IDENTIFIER and BSKY_APP_PASSWORD log each command in and leave the config folder empty
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /xrpc/com.atproto.server.createSession
+            json: { did: "did:plc:me", handle: "me.test", accessJwt: "acc-env", refreshJwt: "ref-env" }
+          - method: GET
+            path: /xrpc/app.bsky.actor.getProfile
+            json: { did: did:plc:me, handle: me.test, displayName: "私 🇯🇵", followersCount: 1, followsCount: 2, postsCount: 3 }
+          - method: GET
+            path: /xrpc/app.bsky.feed.getAuthorFeed
+            json:
+              feed:
+                - post:
+                    uri: at://did:plc:alice/app.bsky.feed.post/p1
+                    cid: cid-p1
+                    author: { did: did:plc:alice, handle: alice.test, displayName: "家族👨‍👩‍👧 Alice" }
+                    record:
+                      text: "読んだ 📖 https://example.com/a"
+                      createdAt: "2026-09-20T10:00:00.000Z"
+                      facets:
+                        - index: { byteStart: 15, byteEnd: 36 }
+                          features: [ { $type: "app.bsky.richtext.facet#link", uri: "https://example.com/a" } ]
+                - post:
+                    uri: at://did:plc:alice/app.bsky.feed.post/p2
+                    cid: cid-p2
+                    author: { did: did:plc:alice, handle: alice.test, displayName: "家族👨‍👩‍👧 Alice" }
+                    record: { text: "リンクなし ❤️", createdAt: "2026-09-20T09:00:00.000Z" }
+    steps:
+      - run:
+          command: python3 -c "from pathlib import Path; Path('cfg').mkdir()"
+      - assert:
+          exit_code: 0
+      - run:
+          command: bsky whoami --json
+          env: &env_login
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_IDENTIFIER: me.test
+            BSKY_APP_PASSWORD: app-pass-env
+            BSKY_SERVICE: ${api.url}
+            TZ: UTC
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.id", equals: did:plc:me }
+              - { path: "$.username", equals: me.test }
+              - { path: "$.host", equals: null }
+      - assert:
+          mock:
+            name: api
+            path: /xrpc/com.atproto.server.createSession
+            count: 1
+            body:
+              json:
+                - { path: "$.identifier", equals: "me.test" }
+                - { path: "$.password", equals: "app-pass-env" }
+      - assert:
+          mock: { name: api, path: /xrpc/app.bsky.actor.getProfile, header: { name: Authorization, equals: "Bearer acc-env" } }
+      - run:
+          command: bsky author alice.test -n 2 --json
+          env: *env_login
+      - assert:
+          exit_code: 0
+          stdout:
+            line: 1
+            contains: '"links":["https://example.com/a"]'
+      - assert:
+          stdout:
+            line: 2
+            contains: '"links":[]'
+      - assert:
+          mock: { name: api, path: /xrpc/app.bsky.feed.getAuthorFeed, header: { name: Authorization, equals: "Bearer acc-env" } }
+      - run:
+          command: 'bsky post --dry-run --no-card --json "CI から 🤖 https://example.com/a"'
+          env: *env_login
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.dryRun", equals: true }
+              - { path: "$.username", equals: me.test }
+              - { path: "$.post.links", equals: ["https://example.com/a"] }
+      - assert:
+          mock: { name: api, path: /xrpc/com.atproto.server.createSession, count: 3 }
+      - assert:
+          dir: { path: cfg, count: 0 }
+
+  # Half a login in the environment is a mistake in the job, told before
+  # anything is sent; a password the server turns down names the variables.
+  - name: BSKY_IDENTIFIER without BSKY_APP_PASSWORD is a usage error, and a refused login names both
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /xrpc/com.atproto.server.createSession
+            status: 401
+            json: { error: "AuthenticationRequired", message: "Invalid identifier or password" }
+    steps:
+      - run:
+          command: bsky whoami --json
+          env:
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_IDENTIFIER: me.test
+            BSKY_SERVICE: ${api.url}
+      - assert:
+          exit_code: 1
+          stderr:
+            contains: "BSKY_IDENTIFIER is set but BSKY_APP_PASSWORD is not"
+      - assert:
+          mock: { name: api, path: /xrpc/com.atproto.server.createSession, count: 0 }
+      - run:
+          command: bsky whoami
+          env:
+            BSKY_CONFIG_DIR: ${workdir}/cfg
+            BSKY_IDENTIFIER: me.test
+            BSKY_APP_PASSWORD: wrong-pass
+            BSKY_SERVICE: ${api.url}
+      - assert:
+          exit_code: 4
+          stdout:
+            empty: true
+          stderr:
+            contains: ["error:", "hint: check BSKY_IDENTIFIER and BSKY_APP_PASSWORD"]
+      - assert:
+          mock: { name: api, path: /xrpc/com.atproto.server.createSession, count: 1 }
+      - assert:
+          dir: { path: cfg, exists: false }
+
+  # --password-stdin takes the password up to the end of its line; one
+  # piped without a line end is the same password.
+  - name: login --password-stdin sends the same password with or without a line end
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /xrpc/com.atproto.server.createSession
+            json: { did: "did:plc:new", handle: "new.test", accessJwt: "acc-new", refreshJwt: "ref-new" }
+    steps:
+      - run:
+          command: bsky login new.test --password-stdin --service ${api.url}
+          env: *env
+          stdin: "pw\n"
+      - assert:
+          exit_code: 0
+      - assert:
+          mock:
+            name: api
+            path: /xrpc/com.atproto.server.createSession
+            count: 1
+            body:
+              json: { path: "$.password", equals: "pw" }
+      - run:
+          command: bsky login new.test --password-stdin --service ${api.url}
+          env: *env
+          stdin: "pw"
+      - assert:
+          exit_code: 0
+      - assert:
+          mock:
+            name: api
+            path: /xrpc/com.atproto.server.createSession
+            count: 2
+            body:
+              json: { path: "$.password", equals: "pw" }
+
   # Windows chmod does not remove directory write access; this requires POSIX permission bits.
   - name: download into an unwritable directory exits 3 without a partial file
     skip:

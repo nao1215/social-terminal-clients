@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 14 scenarios
+1 suite · 15 scenarios
 ## Contents
-- [mstdn shared unsupported errors](#mstdn-shared-unsupported-errors): 14 scenarios
+- [mstdn shared unsupported errors](#mstdn-shared-unsupported-errors): 15 scenarios
   - [like returns shared unsupported status for HTTP 501 without retry](#scenario-like-returns-shared-unsupported-status-for-http-501-without-retry)
   - [unlike returns shared unsupported status for HTTP 501 without retry](#scenario-unlike-returns-shared-unsupported-status-for-http-501-without-retry)
   - [repost returns shared unsupported status for HTTP 501 without retry](#scenario-repost-returns-shared-unsupported-status-for-http-501-without-retry)
@@ -17,6 +17,7 @@
   - [absent endpoints are exit 5 with server identity but missing resources and forbidden requests remain exit 4](#scenario-absent-endpoints-are-exit-5-with-server-identity-but-missing-resources-and-forbidden-requests-remain-exit-4)
   - [help documents the CLI without an account](#scenario-help-documents-the-cli-without-an-account)
   - [version documents the CLI without an account](#scenario-version-documents-the-cli-without-an-account)
+  - [-V prints the version line as --version does](#scenario--v-prints-the-version-line-as---version-does)
 
 ## mstdn shared unsupported errors
 Source: `crates/mastodon-terminal-client/e2e/atago/unsupported.atago.yaml`
@@ -285,3 +286,26 @@ mstdn --version
 - exit code is `0`
 - stdout matches `/^mstdn \d+\.\d+\.\d+\n$/`
 - stderr is empty
+
+### Scenario: -V prints the version line as --version does
+#### Given
+- Environment variables are set: LANG, LC_ALL, MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+mstdn -V
+# capture ${short_version} from stdout
+mstdn --version
+```
+
+#### Then
+- after `mstdn -V`:
+  - exit code is `0`
+  - stdout matches `/^mstdn \d+\.\d+\.\d+\n$/`
+  - stderr is empty
+- after `mstdn --version`:
+  - exit code is `0`
+  - stdout equals an exact value

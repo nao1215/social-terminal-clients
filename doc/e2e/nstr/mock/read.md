@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 8 scenarios
+1 suite · 10 scenarios
 ## Contents
-- [nstr read](#nstr-read): 8 scenarios
+- [nstr read](#nstr-read): 10 scenarios
   - [timeline shows alice's and her contacts' notes, newest first](#scenario-timeline-shows-alices-and-her-contacts-notes-newest-first)
   - [without a contact list the timeline is alice's own notes](#scenario-without-a-contact-list-the-timeline-is-alices-own-notes)
   - [notifications are the notes that tag alice, as replies and mentions](#scenario-notifications-are-the-notes-that-tag-alice-as-replies-and-mentions)
@@ -11,6 +11,8 @@
   - [help documents the CLI without an account](#scenario-help-documents-the-cli-without-an-account)
   - [version documents the CLI without an account](#scenario-version-documents-the-cli-without-an-account)
   - [timeline reports a full output device with exit 3](#scenario-timeline-reports-a-full-output-device-with-exit-3)
+  - [author filters notes, replies, reposts and pictures](#scenario-author-filters-notes-replies-reposts-and-pictures)
+  - [short version flag prints the version](#scenario-short-version-flag-prints-the-version)
 
 ## nstr read
 Source: `crates/nostr-terminal-client/e2e/atago/read.atago.yaml`
@@ -218,3 +220,64 @@ nstr timeline -n 100 --json > /dev/full
 #### Then
 - exit code is `3`
 - stderr contains `error: cannot write output`, does not contain `panicked`
+
+### Scenario: author filters notes, replies, reposts and pictures
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --author-kinds`.
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_CONFIG_DIR, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 -n 20 --json
+nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter no-replies -n 20 --json
+nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter threads -n 20 --json
+nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter media -n 20 --json
+nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter video -n 20 --json
+```
+
+#### Then
+- after `nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 -n 20 --json`:
+  - exit code is `0`
+  - stdout matches `/^\{[^\n]*"text":"続きです ❤️"[^\n]*\}\n\{[^\n]*"text":"猫の写真[^\n]*\}\n\{[^\n]*"kind":6[^\n]*\}\n\{[^\n]*"text":"返信です"[^\n]*\}\n\{[^\n]*"text":"bob の二つ目[^\n]*\}\n\{[^\n]*"text":"bob の一つ目"[^\n]*\}\n$/`
+  - stderr is empty
+- after `nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter no-replies -n 20 --json`:
+  - exit code is `0`
+  - stdout does not contain `返信です`, `続きです`, matches `/^\{[^\n]*"text":"猫の写真[^\n]*\}\n\{[^\n]*"kind":6[^\n]*\}\n\{[^\n]*"text":"bob の二つ目[^\n]*\}\n\{[^\n]*"text":"bob の一つ目"[^\n]*\}\n$/`
+  - stderr is empty
+- after `nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter threads -n 20 --json`:
+  - exit code is `0`
+  - stdout does not contain `返信です`, matches `/^\{[^\n]*"text":"続きです ❤️"[^\n]*\}\n\{[^\n]*"text":"猫の写真[^\n]*\}\n\{[^\n]*"kind":6[^\n]*\}\n\{[^\n]*"text":"bob の二つ目[^\n]*\}\n\{[^\n]*"text":"bob の一つ目"[^\n]*\}\n$/`
+  - stderr is empty
+- after `nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter media -n 20 --json`:
+  - exit code is `0`
+  - stdout at `$.text` equals `猫の写真 🐈‍⬛ https://example.com/cat.png`; at `$.files[0].type` equals `image`; at `$.files[0].url` equals `https://example.com/cat.png`; at `$.links` equals `[]`
+  - stderr is empty
+- after `nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter video -n 20 --json`:
+  - exit code is `0`
+  - stdout is empty
+
+### Scenario: short version flag prints the version
+#### Given
+- Environment variables are set: LANG, LC_ALL, NSTR_CACHE_DIR, NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+nstr -V
+```
+
+#### Then
+- exit code is `0`
+- stdout matches `/^nstr \d+\.\d+\.\d+\n$/`
+- stderr is empty

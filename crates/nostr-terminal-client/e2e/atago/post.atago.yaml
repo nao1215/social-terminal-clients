@@ -187,3 +187,148 @@ scenarios:
               text:
               Hello from the terminal
           stderr: { empty: true }
+
+  # --dry-run --json has the keys every client's dry run has (action,
+  # dryRun, host, username, post, characters, maxCharacters) next to the
+  # keys nstr printed before them. Nostr has no host and no length limit,
+  # and the username is the npub of the account in use. Nothing reaches the
+  # relay that is running.
+  - name: dry run json has the shared draft keys and the older keys with a saved account
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready:
+          file: ready.txt
+          store: relay
+          timeout: 30s
+    steps:
+      - run:
+          command: nstr post --dry-run --json "家族 👨‍👩‍👧 https://example.com/a" --cw 注意 --reply note1reply --quote note1quote --image cat.png --alt "黒猫 🐈‍⬛"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.dryRun", equals: true }
+              - { path: "$.host", equals: null }
+              - { path: "$.username", equals: npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8 }
+              - { path: "$.post.text", equals: "家族 👨‍👩‍👧 https://example.com/a" }
+              - { path: "$.post.cw", equals: 注意 }
+              - { path: "$.post.visibility", equals: null }
+              - { path: "$.post.replyId", equals: note1reply }
+              - { path: "$.post.quoteId", equals: note1quote }
+              - { path: "$.post.files[0].path", equals: cat.png }
+              - { path: "$.post.files[0].type", equals: image }
+              - { path: "$.post.files[0].alt", equals: "黒猫 🐈‍⬛" }
+              - { path: "$.post.links", equals: ["https://example.com/a"] }
+              # Graphemes: the family emoji is one.
+              - { path: "$.characters", equals: 26 }
+              - { path: "$.maxCharacters", equals: null }
+              - { path: "$.text", equals: "家族 👨‍👩‍👧 https://example.com/a" }
+              - { path: "$.cw", equals: 注意 }
+              - { path: "$.replyId", equals: note1reply }
+              - { path: "$.quoteId", equals: note1quote }
+              - { path: "$.files[0]", equals: cat.png }
+              - { path: "$.alt", equals: ["黒猫 🐈‍⬛"] }
+              - { path: "$.relays", equals: ["${relay}"] }
+              - { path: "$.user.id", equals: 76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742 }
+              - { path: "$.user.username", equals: npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8 }
+          stderr: { empty: true }
+      - assert:
+          file:
+            path: requests.jsonl
+            exists: false
+
+  # Without an account the draft has no username and no relays or user.
+  - name: dry run json without a saved account has a null username
+    steps:
+      - run:
+          command: nstr post --dry-run --json "ひとこと 🐈‍⬛"
+          env:
+            NSTR_CONFIG_DIR: ${workdir}/none
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.dryRun", equals: true }
+              - { path: "$.host", equals: null }
+              - { path: "$.username", equals: null }
+              - { path: "$.post.text", equals: "ひとこと 🐈‍⬛" }
+              - { path: "$.post.cw", equals: null }
+              - { path: "$.post.visibility", equals: null }
+              - { path: "$.post.replyId", equals: null }
+              - { path: "$.post.quoteId", equals: null }
+              - { path: "$.post.files", equals: [] }
+              - { path: "$.post.links", equals: [] }
+              - { path: "$.characters", equals: 6 }
+              - { path: "$.maxCharacters", equals: null }
+              - { path: "$.text", equals: "ひとこと 🐈‍⬛" }
+              - { path: "$.files", equals: [] }
+          stderr: { empty: true }
+      - assert:
+          stdout:
+            not_contains: ['"relays"', '"user"']
+
+  # A note of two lines, the second a link, as an argument and from stdin
+  # with -: the newline reaches the relay as it is, and the link is listed.
+  - name: a multi-line note keeps its newline as an argument and from stdin
+    services:
+      - name: relay
+        command: python3 "${specdir}/testdata/relay.py"
+        ready:
+          file: ready.txt
+          store: relay
+          timeout: 30s
+    steps:
+      - run:
+          # A real newline inside the quotes, the same on every OS.
+          command: |-
+            nstr post --dry-run "一行目 ❤️
+            https://example.com/b/"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            matches: '^dry run: nothing was sent to 127\.0\.0\.1:[0-9]+\nas npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8\ntext:\n一行目 ❤️\nhttps://example\.com/b/\n$'
+          stderr: { empty: true }
+      - run:
+          # A real newline inside the quotes, the same on every OS.
+          command: |-
+            nstr post --json "一行目 ❤️
+            https://example.com/b/"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.links", equals: ["https://example.com/b/"] }
+      - assert:
+          file:
+            path: published.json
+            json: { path: "$.content", equals: "一行目 ❤️\nhttps://example.com/b/" }
+      - run:
+          command: nstr post --dry-run --json -
+          stdin: "家族 👨‍👩‍👧\nhttps://example.com/c/"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.text", equals: "家族 👨‍👩‍👧\nhttps://example.com/c/" }
+              - { path: "$.post.links", equals: ["https://example.com/c/"] }
+      - run:
+          command: nstr post --json -
+          stdin: "家族 👨‍👩‍👧\nhttps://example.com/c/"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.links", equals: ["https://example.com/c/"] }
+      - assert:
+          file:
+            path: published.json
+            json: { path: "$.content", equals: "家族 👨‍👩‍👧\nhttps://example.com/c/" }

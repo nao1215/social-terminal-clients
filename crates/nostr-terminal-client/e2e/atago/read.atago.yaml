@@ -250,3 +250,84 @@ scenarios:
           not_contains: panicked
     only:
       os: linux
+
+  # bob's notes on the relay: two notes, a reply to alice, a repost of
+  # alice's note, a note with a picture and a reply to his own note.
+  # author --filter keeps the ones its name says; a repost is not a reply.
+  - name: author filters notes, replies, reposts and pictures
+    services:
+    - name: relay
+      command: python3 "${specdir}/testdata/relay.py" --author-kinds
+      ready:
+        file: ready.txt
+        timeout: 30s
+    steps:
+    - run:
+        command: nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 -n 20 --json
+        env: &author_env
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          TZ: UTC
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: '^\{[^\n]*"text":"続きです ❤️"[^\n]*\}\n\{[^\n]*"text":"猫の写真[^\n]*\}\n\{[^\n]*"kind":6[^\n]*\}\n\{[^\n]*"text":"返信です"[^\n]*\}\n\{[^\n]*"text":"bob の二つ目[^\n]*\}\n\{[^\n]*"text":"bob の一つ目"[^\n]*\}\n$'
+        stderr:
+          empty: true
+    - run:
+        command: nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter no-replies -n 20 --json
+        env: *author_env
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: '^\{[^\n]*"text":"猫の写真[^\n]*\}\n\{[^\n]*"kind":6[^\n]*\}\n\{[^\n]*"text":"bob の二つ目[^\n]*\}\n\{[^\n]*"text":"bob の一つ目"[^\n]*\}\n$'
+          not_contains: [返信です, 続きです]
+        stderr:
+          empty: true
+    # Threads keeps bob's reply to his own note, not his reply to alice.
+    - run:
+        command: nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter threads -n 20 --json
+        env: *author_env
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: '^\{[^\n]*"text":"続きです ❤️"[^\n]*\}\n\{[^\n]*"text":"猫の写真[^\n]*\}\n\{[^\n]*"kind":6[^\n]*\}\n\{[^\n]*"text":"bob の二つ目[^\n]*\}\n\{[^\n]*"text":"bob の一つ目"[^\n]*\}\n$'
+          not_contains: 返信です
+        stderr:
+          empty: true
+    # The picture's address is a file of the note, not one of its links.
+    - run:
+        command: nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter media -n 20 --json
+        env: *author_env
+    - assert:
+        exit_code: 0
+        stdout:
+          json:
+          - { path: "$.text", equals: "猫の写真 🐈‍⬛ https://example.com/cat.png" }
+          - { path: "$.files[0].type", equals: image }
+          - { path: "$.files[0].url", equals: "https://example.com/cat.png" }
+          - { path: "$.links", equals: [] }
+        stderr:
+          empty: true
+    - run:
+        command: nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 --filter video -n 20 --json
+        env: *author_env
+    - assert:
+        exit_code: 0
+        stdout:
+          empty: true
+
+  - name: short version flag prints the version
+    steps:
+    - run:
+        command: nstr -V
+        env:
+          NSTR_CONFIG_DIR: ${workdir}/cfg
+          NSTR_CACHE_DIR: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: ^nstr \d+\.\d+\.\d+\n$
+        stderr:
+          empty: true

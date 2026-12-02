@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 8 scenarios
+1 suite · 10 scenarios
 ## Contents
-- [msky author](#msky-author): 8 scenarios
+- [msky author](#msky-author): 10 scenarios
   - [author prints the account's notes as text, emoji and CJK whole](#scenario-author-prints-the-accounts-notes-as-text-emoji-and-cjk-whole)
   - [author reads pages back until -n notes came, and stops on a page with nothing new](#scenario-author-reads-pages-back-until--n-notes-came-and-stops-on-a-page-with-nothing-new)
   - [author --reposts keeps the renotes, each under a line that says who renoted it](#scenario-author---reposts-keeps-the-renotes-each-under-a-line-that-says-who-renoted-it)
@@ -11,6 +11,8 @@
   - [author asks the server --host, MSKY_HOST or the account's address names](#scenario-author-asks-the-server---host-msky_host-or-the-accounts-address-names)
   - [an account the server does not know is an API error with what to check](#scenario-an-account-the-server-does-not-know-is-an-api-error-with-what-to-check)
   - [author --download saves the notes' files instead of printing them, and never writes over one](#scenario-author---download-saves-the-notes-files-instead-of-printing-them-and-never-writes-over-one)
+  - [author -n 300 joins the pages by untilId, newest first, each note once, and stops at 300](#scenario-author--n-300-joins-the-pages-by-untilid-newest-first-each-note-once-and-stops-at-300)
+  - [author -n 300 stops when the pages run out](#scenario-author--n-300-stops-when-the-pages-run-out)
 
 ## msky author
 Source: `crates/misskey-terminal-client/e2e/atago/author.atago.yaml`
@@ -273,3 +275,54 @@ msky author alice -n 2 --download --json --host ${api.url}
   - stdout matches `/^\{"existing":true,"path":"out[/\\]+alice-9c-1\.png","postId":"9c","type":"image","url":"[^"]*/files/f1\.png"\}\n\{"existing":true,"path":"out[/\\]+alice-9c-2\.mp4","postId":"9c","type":"video","url":"[^"]*/files/f2"\}\n$/`
   - dir `out` contains `alice-9c-1.png`, contains `alice-9c-2.mp4`, has 2 entries
   - file `out/alice-9c-1.png` is exactly 242 bytes
+
+### Scenario: author -n 300 joins the pages by untilId, newest first, each note once, and stops at 300
+#### Given
+- Background service `api` is started: `python3 "${specdir}/../../../../scripts/e2e/note_pages_server.py" 350 many`.
+- Environment variables are set: TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+# capture ${port} from file many-port.txt
+msky author @me@127.0.0.1:${port} -n 300 --json --host ${server_url}
+```
+
+#### Then
+- exit code is `0`
+- stdout has valid JSON on every line with one value at "$.id" per line, all unique, ordered descending as string
+- stderr equals an exact value
+- stdout has valid JSON on every line with one value at "$.id" per line, ordered descending as time by $.createdAt
+- stdout contains `"id":"n` exactly 300 times
+- stdout line `1` contains `"id":"n0350"`
+- stdout line `300` contains `"id":"n0051"`
+- file `many-requests.jsonl` equals exact bytes
+
+#### Expected output
+_expected stderr:_
+
+```text
+next: --cursor n0051
+```
+
+### Scenario: author -n 300 stops when the pages run out
+#### Given
+- Background service `api` is started: `python3 "${specdir}/../../../../scripts/e2e/note_pages_server.py" 150 few`.
+- Environment variables are set: TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+# capture ${port} from file few-port.txt
+msky author @me@127.0.0.1:${port} -n 300 --json --host ${server_url}
+```
+
+#### Then
+- exit code is `0`
+- stdout has valid JSON on every line with one value at "$.id" per line, all unique, ordered descending as string
+- stderr is empty
+- stdout contains `"id":"n` exactly 150 times
+- stdout line `150` contains `"id":"n0001"`
+- file `few-requests.jsonl` equals exact bytes

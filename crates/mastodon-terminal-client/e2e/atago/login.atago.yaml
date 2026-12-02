@@ -337,3 +337,101 @@ scenarios:
               - "127.0.0.1:${api.port} にログインするには、そのサーバーにサインインした状態でこのアドレスを開き、mstdn に読み書きを許可してください:\n"
               - "ページに表示されたコードを貼り付けて Enter を押してください: "
               - "error: no code was given"
+
+  # With no login saved, MSTDN_TOKEN and MSTDN_HOST are enough to read
+  # and to try a post, one command after another: the token goes to the
+  # server MSTDN_HOST names, as a Bearer token, and nothing is written to
+  # the config folder.
+  - name: MSTDN_TOKEN and MSTDN_HOST alone read the account and its posts and try a post, writing no login
+    mock_servers:
+      - name: api
+        routes:
+          - method: GET
+            path: /api/v1/accounts/verify_credentials
+            json: { id: "7", username: me, acct: me, display_name: "家族 👨‍👩‍👧 の私" }
+          - method: GET
+            path: /api/v1/accounts/lookup
+            json: { id: "7", username: me, acct: me }
+          - method: GET
+            path: /api/v1/accounts/7/statuses
+            json:
+              - { id: "12", created_at: "2026-11-20T10:00:00.000Z", account: { id: "7", username: me, acct: me }, content: '<p>新しい ❤️ <a href="https://example.com/n">記事</a></p>' }
+              - { id: "11", created_at: "2026-11-20T09:00:00.000Z", account: { id: "7", username: me, acct: me }, content: "<p>前の 🐈‍⬛</p>" }
+              - { id: "10", created_at: "2026-11-20T08:00:00.000Z", account: { id: "7", username: me, acct: me }, content: "<p>その前</p>" }
+          - method: GET
+            path: /api/v2/instance
+            json: { configuration: { statuses: { max_characters: 500, characters_reserved_per_url: 23 } } }
+          - { method: POST, path: /api/v1/statuses, json: { id: "1" } }
+    steps:
+      - run:
+          command: python3 -c "import os; os.mkdir('cfg')"
+      - assert:
+          exit_code: 0
+      - run:
+          command: mstdn whoami --json
+          env: &ci_env
+            MSTDN_CONFIG_DIR: ${workdir}/cfg
+            MSTDN_HOST: ${api.url}
+            MSTDN_TOKEN: e2e-fake-token-0001
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            json:
+              - { path: "$.username", equals: me }
+              - { path: "$.host", equals: "127.0.0.1:${api.port}" }
+              - { path: "$.name", equals: "家族 👨‍👩‍👧 の私" }
+      - run:
+          command: mstdn author @me@127.0.0.1:${api.port} -n 2 --json
+          env: *ci_env
+      - assert:
+          exit_code: 0
+          stdout:
+            json_lines:
+              path: $.id
+              unique: true
+              set: { relation: equals, values: ["12", "11"] }
+      - assert:
+          stdout:
+            line: 1
+            contains: '"links":["https://example.com/n"]'
+      - run:
+          command: mstdn post "CI から 🐈‍⬛ https://example.com/n" --dry-run --json
+          env: *ci_env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.dryRun", equals: true }
+              - { path: "$.host", equals: "127.0.0.1:${api.port}" }
+              - { path: "$.username", equals: me }
+              - { path: "$.post.links", equals: ["https://example.com/n"] }
+              - { path: "$.characters", equals: 31 }
+              - { path: "$.maxCharacters", equals: 500 }
+      - assert:
+          mock:
+            name: api
+            path: /api/v1/accounts/verify_credentials
+            header: { name: Authorization, equals: "Bearer e2e-fake-token-0001" }
+      - assert:
+          mock:
+            name: api
+            path: /api/v1/accounts/lookup
+            count: 1
+            query: { name: acct, equals: me }
+      - assert:
+          mock:
+            name: api
+            path: /api/v1/accounts/lookup
+            header: { name: Authorization, equals: "Bearer e2e-fake-token-0001" }
+      - assert:
+          mock:
+            name: api
+            path: /api/v1/accounts/7/statuses
+            header: { name: Authorization, equals: "Bearer e2e-fake-token-0001" }
+      - assert:
+          mock: { name: api, path: /api/v1/statuses, method: POST, count: 0 }
+      - assert:
+          dir: { path: cfg, count: 0, recursive: true }

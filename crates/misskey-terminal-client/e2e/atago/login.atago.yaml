@@ -343,3 +343,111 @@ scenarios:
           file:
             path: cfg/accounts/misskey.io.json
             exists: false
+
+  # With no login saved, MSKY_TOKEN and MSKY_HOST are enough to read and
+  # to try a note, one command after another: the token goes with each
+  # call to the server MSKY_HOST names, and nothing is written to the
+  # config folder.
+  - name: MSKY_TOKEN and MSKY_HOST alone read the account and its notes and try a note, writing no login
+    mock_servers:
+      - name: api
+        routes:
+          - method: POST
+            path: /api/i
+            json: { id: u-me, username: me, host: null, name: "家族 👨‍👩‍👧 の私" }
+          - method: POST
+            path: /api/users/show
+            json: { id: u-me, username: me, host: null }
+          - method: POST
+            path: /api/users/notes
+            json:
+              - { id: 9c, createdAt: "2026-11-20T10:00:00.000Z", user: { id: u-me, username: me }, text: "新しい ❤️ https://example.com/n" }
+              - { id: 9b, createdAt: "2026-11-20T09:00:00.000Z", user: { id: u-me, username: me }, text: "前の 🐈‍⬛" }
+              - { id: 9a, createdAt: "2026-11-20T08:00:00.000Z", user: { id: u-me, username: me }, text: "その前" }
+          - { method: POST, path: /api/meta, json: { maxNoteTextLength: 3000 } }
+          - method: GET
+            path: /url
+            json: { url: "https://example.com/n", title: "記事", description: null, thumbnail: null, icon: null, sitename: example, sensitive: false, player: { url: null } }
+          - { method: POST, path: /api/notes/create, json: { createdNote: { id: 9no } } }
+    steps:
+      - run:
+          command: python3 -c "import os; os.mkdir('cfg')"
+      - assert:
+          exit_code: 0
+      - run:
+          command: msky whoami --json
+          env: &ci_env
+            TZ: UTC
+            MSKY_CONFIG_DIR: ${workdir}/cfg
+            MSKY_HOST: ${api.url}
+            MSKY_TOKEN: e2e-fake-token-0001
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            json:
+              - { path: "$.username", equals: me }
+              - { path: "$.host", equals: "127.0.0.1:${api.port}" }
+              - { path: "$.name", equals: "家族 👨‍👩‍👧 の私" }
+      - assert:
+          mock:
+            name: api
+            path: /api/i
+            count: 1
+            body:
+              json: { path: "$.i", equals: e2e-fake-token-0001 }
+      # no-replies is Misskey's withReplies false; -n 2 is the newest two.
+      - run:
+          command: msky author @me@127.0.0.1:${api.port} -n 2 --filter no-replies --json
+          env: *ci_env
+      - assert:
+          exit_code: 0
+          stdout:
+            json_lines:
+              path: $.id
+              unique: true
+              set: { relation: equals, values: [9c, 9b] }
+      - assert:
+          stdout:
+            json_lines:
+              path: $.links
+              set: { relation: equals, values: [["https://example.com/n"], []] }
+      - assert:
+          mock:
+            name: api
+            path: /api/users/show
+            count: 1
+            body:
+              json:
+                - { path: "$.username", equals: me }
+                - { path: "$.host", equals: null }
+                - { path: "$.i", equals: e2e-fake-token-0001 }
+      - assert:
+          mock:
+            name: api
+            path: /api/users/notes
+            body:
+              json:
+                - { path: "$.userId", equals: u-me }
+                - { path: "$.withReplies", equals: false }
+                - { path: "$.i", equals: e2e-fake-token-0001 }
+      - run:
+          command: msky post "更新 🐈‍⬛ https://example.com/n" --dry-run --json
+          env: *ci_env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.dryRun", equals: true }
+              - { path: "$.host", equals: "127.0.0.1:${api.port}" }
+              - { path: "$.username", equals: me }
+              - { path: "$.post.links", equals: ["https://example.com/n"] }
+              # 🐈‍⬛ is 3 code points.
+              - { path: "$.characters", equals: 28 }
+              - { path: "$.maxCharacters", equals: 3000 }
+      - assert:
+          mock: { name: api, path: /api/notes/create, count: 0 }
+      - assert:
+          dir: { path: cfg, count: 0, recursive: true }

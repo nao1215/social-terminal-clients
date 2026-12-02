@@ -204,6 +204,7 @@ mod tests {
 
     struct Fixture {
         dir: tempfile::TempDir,
+        bunker: String,
         signer: Arc<Signer>,
         remote: Relay,
         publication: Relay,
@@ -236,6 +237,7 @@ mod tests {
             std::fs::write(dir.path().join("config.json"), json!({"publicKey":hex::encode(signer.owner.verifying_key().to_bytes()), "relays":[publication.url], "bunker":bunker.as_str(), "timeoutSeconds":1}).to_string()).map_err(error::Error::file).unwrap();
             Self {
                 dir,
+                bunker: bunker.to_string(),
                 signer,
                 remote,
                 publication,
@@ -295,6 +297,56 @@ mod tests {
             );
         }
         assert_eq!(std::fs::read_dir(f.dir.path()).unwrap().count(), 1);
+    }
+
+    // A CI job names the account and its signer in the environment; no
+    // config file is written or read, and no secret key is involved.
+    #[test]
+    fn bunker_from_the_environment_posts_with_an_empty_config_dir() {
+        let f = Fixture::new(Mode::Success);
+        let empty = tempfile::tempdir().unwrap();
+        let owner = hex::encode(f.signer.owner.verifying_key().to_bytes());
+        let run = |command: &[&str]| {
+            Command::new(env!("CARGO_BIN_EXE_nstr"))
+                .env("NSTR_CONFIG_DIR", empty.path())
+                .env("XDG_CONFIG_HOME", empty.path())
+                .env("NSTR_PUBLIC_KEY", &owner)
+                .env("NSTR_RELAYS", &f.publication.url)
+                .env("NSTR_BUNKER", &f.bunker)
+                .args(command)
+                .arg("--json")
+                .output()
+                .unwrap()
+        };
+        let out = run(&["whoami"]);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let me: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(me["id"], owner);
+        let out = run(&["post", "環境変数から 🐈‍⬛"]);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let value: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(value["action"], "post");
+        assert_eq!(value["acceptedRelays"], 1);
+        for stream in [&out.stdout, &out.stderr] {
+            assert!(!String::from_utf8_lossy(stream).contains("test-secret"));
+        }
+        let publications = f.publication.log.lock().unwrap();
+        let note = publications
+            .iter()
+            .find(|m| m[0] == "EVENT")
+            .expect("the note was published");
+        verify(&note[1]);
+        assert_eq!(note[1]["content"], "環境変数から 🐈‍⬛");
+        assert_eq!(note[1]["pubkey"], owner);
+        assert_eq!(std::fs::read_dir(empty.path()).unwrap().count(), 0);
     }
 
     #[test]

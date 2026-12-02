@@ -1,14 +1,15 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 6 scenarios
+1 suite · 7 scenarios
 ## Contents
-- [msky login](#msky-login): 6 scenarios
+- [msky login](#msky-login): 7 scenarios
   - [login shows the page to open, takes the token, and whoami and logout use it](#scenario-login-shows-the-page-to-open-takes-the-token-and-whoami-and-logout-use-it)
   - [a login not allowed in time says so and saves nothing](#scenario-a-login-not-allowed-in-time-says-so-and-saves-nothing)
   - [a server that turns the check down has denied the access, and nothing is saved](#scenario-a-server-that-turns-the-check-down-has-denied-the-access-and-nothing-is-saved)
   - [search, author and note send the saved token to its own server only](#scenario-search-author-and-note-send-the-saved-token-to-its-own-server-only)
   - [a token the server no longer takes is an API error that says to log in again](#scenario-a-token-the-server-no-longer-takes-is-an-api-error-that-says-to-log-in-again)
   - [a broken login file says how to get out of it, and logout --all takes it away](#scenario-a-broken-login-file-says-how-to-get-out-of-it-and-logout---all-takes-it-away)
+  - [MSKY_TOKEN and MSKY_HOST alone read the account and its notes and try a note, writing no login](#scenario-msky_token-and-msky_host-alone-read-the-account-and-its-notes-and-try-a-note-writing-no-login)
 
 ## msky login
 Source: `crates/misskey-terminal-client/e2e/atago/login.atago.yaml`
@@ -278,3 +279,42 @@ _expected stdout:_
 logged out of misskey.io
 ```
 
+### Scenario: MSKY_TOKEN and MSKY_HOST alone read the account and its notes and try a note, writing no login
+#### Given
+- Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSKY_CONFIG_DIR, MSKY_HOST, MSKY_TOKEN, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSKY_CONFIG_DIR, MSKY_HOST, MSKY_TOKEN, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: MSKY_CONFIG_DIR, MSKY_HOST, MSKY_TOKEN, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "import os; os.mkdir('cfg')"
+msky whoami --json
+msky author @me@127.0.0.1:${api.port} -n 2 --filter no-replies --json
+msky post "更新 🐈‍⬛ https://example.com/n" --dry-run --json
+```
+
+#### Then
+- after `python3 -c "import os; os.mkdir('cfg')"`:
+  - exit code is `0`
+- after `msky whoami --json`:
+  - exit code is `0`
+  - stdout at `$.username` equals `me`; at `$.host` equals `127.0.0.1:${api.port}`; at `$.name` equals `家族 👨‍👩‍👧 の私`
+  - stderr is empty
+  - mock `api` received `/api/i` exactly 1 time(s)
+- after `msky author @me@127.0.0.1:${api.port} -n 2 --filter no-replies --json`:
+  - exit code is `0`
+  - stdout has valid JSON on every line with one value at "$.id" per line, all unique, whose set equals the reference set
+  - stdout has valid JSON on every line with one value at "$.links" per line, whose set equals the reference set
+  - mock `api` received `/api/users/show` exactly 1 time(s)
+  - mock `api` received `/api/users/notes`
+- after `msky post "更新 🐈‍⬛ https://example.com/n" --dry-run --json`:
+  - exit code is `0`
+  - stdout at `$.action` equals `post`; at `$.dryRun` equals `true`; at `$.host` equals `127.0.0.1:${api.port}`; at `$.username` equals `me`; at `$.post.links` equals `[https://example.com/n]`; at `$.characters` equals `28`; at `$.maxCharacters` equals `3000`
+  - mock `api` received `/api/notes/create` exactly 0 time(s)
+  - dir `cfg` has 0 entries, (recursive)

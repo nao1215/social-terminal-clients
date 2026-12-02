@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 16 scenarios
+1 suite · 17 scenarios
 ## Contents
-- [msky client](#msky-client): 16 scenarios
+- [msky client](#msky-client): 17 scenarios
   - [the home timeline draws its notes and pictures, and the keys act on them](#scenario-the-home-timeline-draws-its-notes-and-pictures-and-the-keys-act-on-them)
   - [without an account the login form lists the servers, and esc reads as a visitor](#scenario-without-an-account-the-login-form-lists-the-servers-and-esc-reads-as-a-visitor)
   - [the login form logs in with MiAuth on a server typed, saves it, and reads its home](#scenario-the-login-form-logs-in-with-miauth-on-a-server-typed-saves-it-and-reads-its-home)
@@ -16,6 +16,7 @@
   - [the thread where the selection rests is read ahead, so v asks nothing; the Notifications tab counts the unread](#scenario-the-thread-where-the-selection-rests-is-read-ahead-so-v-asks-nothing-the-notifications-tab-counts-the-unread)
   - [help documents the CLI without an account](#scenario-help-documents-the-cli-without-an-account)
   - [version documents the CLI without an account](#scenario-version-documents-the-cli-without-an-account)
+  - [-V prints the version line as --version does](#scenario--v-prints-the-version-line-as---version-does)
   - [invalid settings JSON warns and keeps the original file](#scenario-invalid-settings-json-warns-and-keeps-the-original-file)
   - [T previews and saves the next theme](#scenario-t-previews-and-saves-the-next-theme)
   - [a in Accounts adds an account through MiAuth](#scenario-a-in-accounts-adds-an-account-through-miauth)
@@ -395,6 +396,29 @@ msky --version
 - exit code is `0`
 - stdout matches `/^msky \d+\.\d+\.\d+\n$/`
 - stderr is empty
+
+### Scenario: -V prints the version line as --version does
+#### Given
+- Environment variables are set: LANG, LC_ALL, MSKY_CACHE_DIR, MSKY_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+msky -V
+# capture ${short_version} from stdout
+msky --version
+```
+
+#### Then
+- after `msky -V`:
+  - exit code is `0`
+  - stdout matches `/^msky \d+\.\d+\.\d+\n$/`
+  - stderr is empty
+- after `msky --version`:
+  - exit code is `0`
+  - stdout equals an exact value
 
 ### Scenario: invalid settings JSON warns and keeps the original file
 #### Given

@@ -85,6 +85,17 @@ For remote signing, replace `keyFile` with a signer-provided NIP-46 `bunker://` 
 
 `nstr post "hello"` creates an ephemeral client key in memory, connects to the bunker, checks `get_public_key` against `publicKey`, and requests a signature for the kind-1 note with `sign_event`. Requests and responses use signed kind-24133 events with NIP-44 v2 encryption and matched request IDs. The client verifies the returned signature and every requested event field before publishing. The client identity and connection authorization are reused in memory for all signing and encryption calls on that loaded account, including both DM layers. Nothing is persisted; a new process or account reload needs a new connection, so a single-use bunker secret must be replaced then. The connect request asks for the supported event kinds and NIP-44 encrypt/decrypt permissions. Public reading and hashtag search use the top-level relays, text search uses `searchRelays`, and DM delivery and reading use the recipient’s kind-10050 relay list. Private-message reading also requires NIP-44 decryption by the configured signer.
 
+For a job with no one at the keyboard, the environment can stand in for `config.json`: `NSTR_PUBLIC_KEY` for `publicKey`, `NSTR_RELAYS` for `relays` (separated by commas or spaces) and `NSTR_BUNKER` for `bunker`. When any of them is set, commands and the full-screen client use them instead of the account in use, unless `--account NAME` names a saved one; `NSTR_PUBLIC_KEY` and `NSTR_RELAYS` are then required. Nothing is written to the config directory. There is no variable for a secret key: posting from the environment goes through the bunker.
+
+```yaml
+- name: Post
+  env:
+    NSTR_PUBLIC_KEY: npub1...
+    NSTR_RELAYS: wss://YOUR_PUBLICATION_RELAY_HOST
+    NSTR_BUNKER: ${{ secrets.NSTR_BUNKER }}
+  run: nstr post "hello"
+```
+
 Signing requests are sent to the bunker URI's relays concurrently, using the same request ID and encrypted event on each relay. `timeoutSeconds` bounds the whole signing session, including connection and user authorization; publication then uses its own relay deadlines. An `auth_url` response shows an instruction and an HTTP or HTTPS URL in the full-screen client, or on stderr for commands, including with `--json`; open it yourself to authorize before the timeout. The client keeps waiting for the matching response and never opens the URL automatically. NIP-44 plaintext is limited to 65,535 UTF-8 bytes per request or response, including JSON overhead. Only signer-initiated `bunker://` connections are accepted.
 
 ## Full-screen client
@@ -150,7 +161,7 @@ Theme and language choices are kept in `settings.json` beside `config.json`. The
 | `nstr timeline [-n LIMIT]` | Read kind-1 notes from the account and its latest kind-3 contact list |
 | `nstr notifications [-n LIMIT]` | Read mentions, replies, quotes, reactions, reposts and follows; `--seen` marks them read locally |
 | `nstr post TEXT` | Sign a public kind-1 note; `-` reads stdin |
-| `nstr profile [ACTOR]` / `author ACTOR [-n LIMIT]` | Read metadata or an author’s notes and reposts |
+| `nstr profile [ACTOR]` / `author ACTOR [-n LIMIT] [--filter FILTER]` | Read metadata or an author’s notes and reposts; `--filter` is `with-replies` (the default), `no-replies`, `media`, `video` or `threads` (the author's replies to their own notes) |
 | `nstr note ID` / `thread ID [-n LIMIT]` | Read one event or its ancestors and replies |
 | `nstr search TEXT [-n LIMIT]` | Search #hashtags on normal relays, or text on configured NIP-50 search relays; `--accounts` finds profiles (npub, name, NIP-05) by text |
 | `nstr like ID [--reaction TEXT]` / `unlike ID` | Publish a reaction or request its deletion |
@@ -185,6 +196,9 @@ See the [compatibility record](../../doc/compat.md#nstr-results) for relay behav
 | Variable | Use |
 |---|---|
 | `NSTR_CONFIG_DIR` | Non-empty override of the configuration directory |
+| `NSTR_PUBLIC_KEY` | Account public key in place of the saved account |
+| `NSTR_RELAYS` | Account relays, with `NSTR_PUBLIC_KEY` |
+| `NSTR_BUNKER` | NIP-46 `bunker://` URI to post through, with `NSTR_PUBLIC_KEY` |
 | `NSTR_GRAPHICS` | Force `kitty`, `sixel` or `iterm2` graphics |
 | `LC_ALL`, `LC_MESSAGES`, `LANG` | UI language when no saved choice exists |
 | `NO_COLOR` | Monochrome rendering |

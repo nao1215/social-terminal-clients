@@ -73,6 +73,67 @@ pub(crate) struct Continuation {
     cursor: Option<Cursor>,
 }
 
+/// Which of an author's notes `author` prints, as msky, mstdn and bsky
+/// name them. Relays cannot be asked for these, so the events are told
+/// apart here and pages are read until there are enough. A repost is kept
+/// as the author's own, and for media and video its note is looked at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub(crate) enum AuthorFilter {
+    /// Notes and replies.
+    WithReplies,
+    /// Notes, not replies.
+    NoReplies,
+    /// Notes with pictures, videos or other files.
+    Media,
+    /// Notes with a video.
+    Video,
+    /// Notes, and the author's replies to their own notes.
+    Threads,
+}
+
+impl AuthorFilter {
+    /// Whether `event`, by the author, is kept.
+    fn keeps(self, event: &crate::api::event::Event) -> bool {
+        let repost = matches!(event.kind, 6 | 16);
+        match self {
+            Self::WithReplies => true,
+            Self::NoReplies => repost || event.reply_id().is_none(),
+            Self::Threads => repost || event.reply_id().is_none() || replies_to_self(event),
+            Self::Media => !media::files(event).is_empty(),
+            Self::Video => media::files(event).iter().any(|f| f["type"] == "video"),
+        }
+    }
+}
+
+/// Whether the reply `event` answers a note of its own author: the parent's
+/// key in the marked reply tag (NIP-10) says so, or else every key it tags
+/// is the author's.
+fn replies_to_self(event: &crate::api::event::Event) -> bool {
+    let parent_key = event
+        .tags
+        .iter()
+        .filter(|t| t.first().is_some_and(|s| s == "e"))
+        .find(|t| t.get(3).is_some_and(|m| m == "reply"))
+        .or_else(|| {
+            event
+                .tags
+                .iter()
+                .filter(|t| t.first().is_some_and(|s| s == "e"))
+                .find(|t| t.get(3).is_some_and(|m| m == "root"))
+        })
+        .and_then(|t| t.get(4))
+        .filter(|k| !k.is_empty());
+    match parent_key {
+        Some(key) => *key == event.pubkey,
+        None => event
+            .tags
+            .iter()
+            .filter(|t| t.first().is_some_and(|s| s == "p"))
+            .filter_map(|t| t.get(1))
+            .all(|k| *k == event.pubkey),
+    }
+}
+
 #[derive(Clone, Debug)]
 struct Cursor {
     until: u64,
@@ -99,7 +160,7 @@ fn search(client: &Client, command: Command, json: bool) -> Result<(Vec<Value>, 
             count.limit.get(),
             &continuation,
             &read_filter,
-            false,
+            (false, &|_| true),
             |n, until| client.search_page(&text, n, until),
         );
     }
@@ -202,6 +263,9 @@ pub(crate) enum Command {
         actor: String,
         #[command(flatten)]
         count: LimitArgs<NonZeroUsize>,
+        /// Which of the author's notes.
+        #[arg(long, value_enum, default_value_t = AuthorFilter::WithReplies)]
+        filter: AuthorFilter,
         #[command(flatten)]
         continuation: Continuation,
         #[command(flatten)]
@@ -395,6 +459,9 @@ fn wrote(
     let mut value = output::publication(&out.value, out.answered)?;
     value["action"] = json!(action);
     value["target"] = json!(target);
+    if action == "post" {
+        value["links"] = json!(media::links(&out.value));
+    }
     Ok((vec![value], out.warnings))
 }
 pub(crate) fn run(
@@ -492,10 +559,12 @@ pub(crate) fn run(
         let mut preview = json!({"action":"post","dryRun":true,"text":text,"replyId":p.reply,"quoteId":p.quote,"cw":p.cw,"files":p.image.iter().chain(p.video.iter()).map(|p|p.display().to_string()).collect::<Vec<_>>(),"alt":p.alt});
         // Loading config only parses local settings; it never opens the key file
         // or creates a client. Missing or invalid config must not prevent a preview.
-        if let Ok(config) = Config::load_account(account) {
+        let config = Config::load_account(account).ok();
+        if let Some(config) = &config {
             preview["relays"] = json!(config.relays);
             preview["user"] = output::user(&config.public)?;
         }
+        draft_shape(&mut preview, p, &text);
         return Ok((vec![preview], vec![]));
     }
     if let Command::Post(p) = &command
@@ -539,7 +608,7 @@ pub(crate) fn run(
                 count.limit.get(),
                 &continuation,
                 &read_filter,
-                true,
+                (true, &|_| true),
                 |n, until| {
                     let mut filter = home.value.clone();
                     filter.until = until;
@@ -572,6 +641,7 @@ pub(crate) fn run(
         Command::Author {
             actor,
             count,
+            filter,
             continuation,
             ..
         } => {
@@ -581,7 +651,7 @@ pub(crate) fn run(
                 count.limit.get(),
                 &continuation,
                 &ReadFilter::default(),
-                false,
+                (false, &|e| filter.keeps(e)),
                 |n, until| {
                     client.relays().query(
                         Filter {
@@ -795,6 +865,49 @@ fn download(client: &Client, id: &str, files: DownloadArgs) -> Result<(Vec<Value
     Ok((media::save_note(&note, &dir, files.info)?, vec![]))
 }
 
+/// The keys a dry run of msky, mstdn and bsky prints, beside nstr's own:
+/// `post` as it would be sent, the account as `username` (its npub; Nostr
+/// has no host), and the length. A file is only looked at, and one that
+/// is missing has no size.
+fn draft_shape(preview: &mut Value, p: &Post, text: &str) {
+    let files: Vec<Value> = p
+        .image
+        .iter()
+        .chain(p.video.iter())
+        .enumerate()
+        .map(|(i, path)| {
+            json!({
+                "path": path.display().to_string(),
+                "type": if i < p.image.len() { "image" } else { "video" },
+                "size": std::fs::metadata(path).ok().map(|m| m.len()),
+                "alt": p.alt.get(i).filter(|a| !a.trim().is_empty()),
+            })
+        })
+        .collect();
+    let note = crate::api::event::Event {
+        id: String::new(),
+        pubkey: String::new(),
+        created_at: 0,
+        kind: 1,
+        tags: Vec::new(),
+        content: text.to_string(),
+        sig: String::new(),
+    };
+    preview["host"] = Value::Null;
+    preview["username"] = preview["user"]["username"].clone();
+    preview["post"] = json!({
+        "text": text,
+        "cw": p.cw,
+        "visibility": null,
+        "replyId": p.reply,
+        "quoteId": p.quote,
+        "files": files,
+        "links": media::links(&note),
+    });
+    preview["characters"] = json!(terminal_kit::text::graphemes(text).count());
+    preview["maxCharacters"] = Value::Null;
+}
+
 fn validate_post(p: &Post, text: &str) -> Result<()> {
     if text.trim().is_empty() && p.image.is_empty() && p.video.is_none() {
         return Err(Error::usage("post text must not be empty"));
@@ -810,7 +923,7 @@ fn continued_posts(
     limit: usize,
     continuation: &Continuation,
     read: &ReadFilter,
-    apply_mutes: bool,
+    (apply_mutes, keep): (bool, &dyn Fn(&crate::api::event::Event) -> bool),
     fetch: impl Fn(
         usize,
         Option<u64>,
@@ -836,7 +949,9 @@ fn continued_posts(
             result = client.visible(result);
         }
         result.value.retain(|e| {
-            !excluded.contains(&e.pubkey) && !start.is_some_and(|c| c.seen.contains(&e.id))
+            !excluded.contains(&e.pubkey)
+                && !start.is_some_and(|c| c.seen.contains(&e.id))
+                && keep(e)
         });
         if result.value.len() >= limit || exhausted {
             result.value.truncate(limit);
@@ -867,6 +982,87 @@ fn continued_posts(
         wanted = wanted
             .checked_mul(2)
             .ok_or_else(|| Error::network("too many excluded events to continue"))?;
+    }
+}
+
+#[cfg(test)]
+mod author_filter_tests {
+    use super::AuthorFilter;
+    use crate::api::event::Event;
+
+    const ME: &str = "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742";
+    const OTHER: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+    const PARENT: &str = "2222222222222222222222222222222222222222222222222222222222222222";
+
+    fn event(kind: u16, content: &str, tags: &[&[&str]]) -> Event {
+        Event {
+            id: "3333333333333333333333333333333333333333333333333333333333333333".into(),
+            pubkey: ME.into(),
+            created_at: 1,
+            kind,
+            tags: tags
+                .iter()
+                .map(|t| t.iter().map(|s| (*s).to_string()).collect())
+                .collect(),
+            content: content.into(),
+            sig: String::new(),
+        }
+    }
+
+    #[test]
+    fn author_filters_tell_notes_apart() {
+        // Kept by: with-replies, no-replies, media, video, threads.
+        let cases = [
+            // A note of its own: kept by every filter but the file ones.
+            (
+                event(1, "家族 👨‍👩‍👧 hello", &[]),
+                [true, true, false, false, true],
+            ),
+            (
+                event(1, "猫 https://e.test/cat.png", &[]),
+                [true, true, true, false, true],
+            ),
+            (
+                event(1, "https://e.test/clip.mp4", &[]),
+                [true, true, true, true, true],
+            ),
+            (
+                event(
+                    1,
+                    "返信",
+                    &[&["e", PARENT, "", "reply", OTHER], &["p", OTHER]],
+                ),
+                [true, false, false, false, false],
+            ),
+            (
+                event(1, "続き 1️⃣", &[&["e", PARENT, "", "reply", ME], &["p", ME]]),
+                [true, false, false, false, true],
+            ),
+            (
+                event(1, "続き", &[&["e", PARENT, "", "root"], &["p", ME]]),
+                [true, false, false, false, true],
+            ),
+            (
+                event(1, "古い形", &[&["e", PARENT], &["p", OTHER]]),
+                [true, false, false, false, false],
+            ),
+            // A repost tags the note it reposts with "e"; it is not a reply.
+            (
+                event(6, "", &[&["e", PARENT], &["p", OTHER]]),
+                [true, true, false, false, true],
+            ),
+        ];
+        for (e, want) in cases {
+            let got = [
+                AuthorFilter::WithReplies,
+                AuthorFilter::NoReplies,
+                AuthorFilter::Media,
+                AuthorFilter::Video,
+                AuthorFilter::Threads,
+            ]
+            .map(|f| f.keeps(&e));
+            assert_eq!(got, want, "{:?} {}", e.tags, e.content);
+        }
     }
 }
 

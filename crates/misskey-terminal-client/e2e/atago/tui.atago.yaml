@@ -868,6 +868,29 @@ scenarios:
         stderr:
           empty: true
 
+  - name: -V prints the version line as --version does
+    steps:
+    - run:
+        command: msky -V
+        env:
+          MSKY_CONFIG_DIR: ${workdir}/cfg
+          MSKY_CACHE_DIR: 'off'
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+    - assert:
+        exit_code: 0
+        stdout:
+          matches: ^msky \d+\.\d+\.\d+\n$
+        stderr:
+          empty: true
+    - store: { name: short_version, from: { stdout: { trim: false } } }
+    - run:
+        command: msky --version
+    - assert:
+        exit_code: 0
+        stdout:
+          equals: ${short_version}
+
   - mock_servers:
     - name: api
       routes:

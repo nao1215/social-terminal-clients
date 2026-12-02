@@ -62,6 +62,7 @@ pub(crate) fn post(event: &Event) -> Result<Value> {
         "id": event.id, "url": null, "uri": format!("nostr:{note}"), "createdAt": timestamp(event)?,
         "user": user(&event.pubkey)?, "text": if matches!(event.kind,6|16) { "" } else { &event.content }, "cw": event.tags.iter().find(|t|t.first().is_some_and(|s|s=="content-warning")).map(|t|t.get(1).map_or("",String::as_str)),
         "likeCount": null, "repostCount": null, "repliesCount": null, "files": if matches!(event.kind,6|16) { vec![] } else { crate::api::media::files(event) },
+        "links": if matches!(event.kind,6|16) { vec![] } else { crate::api::media::links(event) },
         "replyId": event.reply_id(), "quoteId": event.tag_values("q").next(), "repostOf": repost_of(event)?,
         "kind": event.kind, "tags": event.tags, "sig": event.sig, "note": note,
         "nevent": Identifier::Event { id, relays: Vec::new(), author: Some(bytes(&event.pubkey)?), kind: Some(u32::from(event.kind)) }.encode()?

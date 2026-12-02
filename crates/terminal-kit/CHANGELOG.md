@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+`test_support::json_keys::POST` includes `links`, and `POSTED`, `DRY_RUN` and `DRAFT` list the keys of what `post` and `post --dry-run` print with `--json`.
+
 `Images` fetches a picture that failed again after 2 seconds, doubling the wait with each failure in a row up to 30 seconds, instead of always waiting 30 seconds.
 
 `media::metadata::strip` refuses a JPEG to be turned upright when its header claims more pixels than the image crate's default 512 MiB budget, before the decoder allocates for them.

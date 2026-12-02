@@ -1,10 +1,12 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 2 scenarios
+1 suite · 4 scenarios
 ## Contents
-- [nstr whoami](#nstr-whoami): 2 scenarios
+- [nstr whoami](#nstr-whoami): 4 scenarios
   - [whoami prints the newest profile metadata](#scenario-whoami-prints-the-newest-profile-metadata)
   - [terminal errors are exit 2, usage errors exit 1, and config errors exit 3](#scenario-terminal-errors-are-exit-2-usage-errors-exit-1-and-config-errors-exit-3)
+  - [the public key and relays from the environment read without a config file](#scenario-the-public-key-and-relays-from-the-environment-read-without-a-config-file)
+  - [a bunker from the environment without the public key is exit 1](#scenario-a-bunker-from-the-environment-without-the-public-key-is-exit-1)
 
 ## nstr whoami
 Source: `crates/nostr-terminal-client/e2e/atago/whoami.atago.yaml`
@@ -138,5 +140,75 @@ _expected stderr:_
 
 ```text
 error: relay URLs require ws:// or wss://, a host, no credentials and no fragment
+```
+
+### Scenario: the public key and relays from the environment read without a config file
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_CONFIG_DIR, NSTR_PUBLIC_KEY, NSTR_RELAYS, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_CONFIG_DIR, NSTR_PUBLIC_KEY, NSTR_RELAYS, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_CONFIG_DIR, NSTR_PUBLIC_KEY, NSTR_RELAYS, TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+python3 -c "import os; os.mkdir('ci')"
+nstr whoami --json
+nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 -n 2 --json
+nstr post --dry-run --json "CI から 🐈‍⬛"
+```
+
+#### Then
+- after `nstr whoami --json`:
+  - exit code is `0`
+  - stdout at `$.id` equals `76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742`; at `$.username` equals `npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8`; at `$.host` equals `null`; at `$.name` equals `Alice 🐈‍⬛`
+  - stderr is empty
+- after `nstr author npub1yluhcpenal4x57hawx40489ppxpfsgn5emgnahx6ce09kcetkkysac2sl5 -n 2 --json`:
+  - exit code is `0`
+  - stdout matches `/^\{[^\n]*"text":"返信です"[^\n]*\}\n\{[^\n]*"text":"bob の二つ目 👨‍👩‍👧"[^\n]*\}\n$/`
+  - stderr matches `/^next: --cursor 1767225900:[0-9a-f]{64}\n$/`
+- after `nstr post --dry-run --json "CI から 🐈‍⬛"`:
+  - exit code is `0`
+  - stdout at `$.dryRun` equals `true`; at `$.username` equals `npub1wmzszgqc4h2r7n2m8ppwg7w50pgrx0jtsef9j35xy3m4gmhdwapqx894z8`; at `$.host` equals `null`; at `$.relays` equals `[${relay}]`; at `$.post.text` equals `CI から 🐈‍⬛`
+  - stderr is empty
+  - dir `ci` has 0 entries
+
+### Scenario: a bunker from the environment without the public key is exit 1
+#### Given
+- Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
+- Environment variables are set: NSTR_BUNKER, NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: NSTR_BUNKER, NSTR_CONFIG_DIR.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+nstr post "届かない 🐈‍⬛"
+nstr whoami --json
+```
+
+#### Then
+- after `nstr post "届かない 🐈‍⬛"`:
+  - exit code is `1`
+  - stdout is empty
+  - stderr equals an exact value
+- after `nstr whoami --json`:
+  - exit code is `1`
+  - stdout at `$.status` equals `1`; at `$.error` equals `NSTR_PUBLIC_KEY is needed with NSTR_PUBLIC_KEY, NSTR_RELAYS and NSTR_BUNKER`
+  - stdout does not contain `e2e-bunker-word`, `bunker://`
+  - stderr does not contain `e2e-bunker-word`, `bunker://`
+  - file `requests.jsonl` does not exist
+
+#### Expected output
+_expected stderr:_
+
+```text
+error: NSTR_PUBLIC_KEY is needed with NSTR_PUBLIC_KEY, NSTR_RELAYS and NSTR_BUNKER
+hint: set NSTR_PUBLIC_KEY and NSTR_RELAYS, and NSTR_BUNKER to post; or unset them to use the saved account
 ```
 

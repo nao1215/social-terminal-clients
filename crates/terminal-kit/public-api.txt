@@ -767,6 +767,8 @@ pub fn terminal_kit::test_support::i18n::marked_strings(&std::path::Path, &[term
 pub fn terminal_kit::test_support::i18n::validate_catalog(&alloc::collections::btree::set::BTreeSet<alloc::string::String>, &terminal_kit::i18n::Catalog, &[terminal_kit::i18n::Lang], usize) -> alloc::vec::Vec<alloc::string::String>
 pub mod terminal_kit::test_support::json_keys
 pub const terminal_kit::test_support::json_keys::ACCOUNT: &[&str]
+pub const terminal_kit::test_support::json_keys::DRAFT: &[&str]
+pub const terminal_kit::test_support::json_keys::DRY_RUN: &[&str]
 pub const terminal_kit::test_support::json_keys::FILE: &[&str]
 pub const terminal_kit::test_support::json_keys::FILE_TYPES: &[&str]
 pub const terminal_kit::test_support::json_keys::LOGIN: &[&str]
@@ -774,6 +776,7 @@ pub const terminal_kit::test_support::json_keys::MESSAGE: &[&str]
 pub const terminal_kit::test_support::json_keys::NOTIFICATION: &[&str]
 pub const terminal_kit::test_support::json_keys::NOTIFICATION_TYPES: &[&str]
 pub const terminal_kit::test_support::json_keys::POST: &[&str]
+pub const terminal_kit::test_support::json_keys::POSTED: &[&str]
 pub const terminal_kit::test_support::json_keys::SAVED: &[&str]
 pub const terminal_kit::test_support::json_keys::USER: &[&str]
 pub const terminal_kit::test_support::json_keys::WROTE: &[&str]

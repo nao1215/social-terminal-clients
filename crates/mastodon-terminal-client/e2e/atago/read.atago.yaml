@@ -465,3 +465,95 @@ scenarios:
         exit_code: 4
         stderr:
           contains: 'error:'
+
+  # --filter no-replies asks Mastodon to leave the replies out, and leaves
+  # out here a reply the server sent all the same; --reposts keeps the
+  # boosts. --json keeps the HTML as content, the boosted post as
+  # repostOf, and the web addresses the HTML links to as links (not the
+  # mentions or the hashtags).
+  - name: author --filter no-replies --json leaves out the replies, keeps the boosts, and prints the HTML and its links
+    mock_servers:
+      - name: api
+        routes:
+          - method: GET
+            path: /api/v1/accounts/lookup
+            json: { id: "7", username: alice, acct: alice }
+          - method: GET
+            path: /api/v1/accounts/7/statuses
+            json:
+              - id: "104"
+                created_at: "2026-11-20T12:00:00.000Z"
+                account: { id: "7", username: alice, acct: alice }
+                content: ""
+                reblog:
+                  id: "90"
+                  created_at: "2026-11-19T08:00:00.000Z"
+                  account: { id: "8", username: bob, acct: bob@far.test, display_name: "Bob 🐈‍⬛" }
+                  content: '<p>ブーストされた ❤️ <a href="https://far.test/notes/1" rel="nofollow noopener" target="_blank">far.test/notes/1</a></p>'
+              - id: "103"
+                created_at: "2026-11-20T11:00:00.000Z"
+                account: { id: "7", username: alice, acct: alice }
+                in_reply_to_id: "50"
+                in_reply_to_account_id: "8"
+                content: '<p><span class="h-card"><a href="https://far.test/@bob" class="u-url mention">@<span>bob</span></a></span> 返信です <a href="https://reply.test/x">x</a></p>'
+              - id: "102"
+                created_at: "2026-11-20T10:00:00.000Z"
+                account: { id: "7", username: alice, acct: alice }
+                content: '<p><span class="h-card"><a href="https://far.test/@bob" class="u-url mention">@<span>bob</span></a></span> 家族 👨‍👩‍👧 <a href="https://m.test/tags/rust" class="mention hashtag" rel="tag">#<span>rust</span></a><br /><a href="https://example.com/a" rel="nofollow noopener" target="_blank">example.com/a</a> と <a href="https://e.test/b?x=1&amp;y=2">記事</a> <a href="https://example.com/a">もう一度</a></p>'
+    steps:
+      - run:
+          command: mstdn author alice --filter no-replies --reposts -n 1 --json --host ${api.url}
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.id", equals: "104" }
+              - { path: "$.content", equals: "" }
+              - { path: "$.links", equals: [] }
+              - { path: "$.replyId", equals: null }
+              - { path: "$.repostOf.id", equals: "90" }
+              - { path: "$.repostOf.user.username", equals: bob }
+              - { path: "$.repostOf.content", equals: '<p>ブーストされた ❤️ <a href="https://far.test/notes/1" rel="nofollow noopener" target="_blank">far.test/notes/1</a></p>' }
+              - { path: "$.repostOf.links", equals: ["https://far.test/notes/1"] }
+              - { path: "$.repostOf.repostOf", equals: null }
+      - assert:
+          mock:
+            name: api
+            path: /api/v1/accounts/7/statuses
+            count: 1
+            query: { name: exclude_replies, equals: "true" }
+      - assert:
+          mock: { name: api, path: /api/v1/accounts/7/statuses, query: { name: exclude_reblogs, equals: "false" } }
+      # The reply is left out: the boost and the post, newest first.
+      - run:
+          command: mstdn author alice --filter no-replies --reposts -n 3 --json --host ${api.url}
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json_lines:
+              path: $.id
+              unique: true
+              ordered: { path: $.createdAt, direction: descending, type: time }
+              set: { relation: equals, values: ["104", "102"] }
+      - assert:
+          stdout:
+            json_lines:
+              path: $.content
+              set:
+                relation: equals
+                values:
+                  - ""
+                  - '<p><span class="h-card"><a href="https://far.test/@bob" class="u-url mention">@<span>bob</span></a></span> 家族 👨‍👩‍👧 <a href="https://m.test/tags/rust" class="mention hashtag" rel="tag">#<span>rust</span></a><br /><a href="https://example.com/a" rel="nofollow noopener" target="_blank">example.com/a</a> と <a href="https://e.test/b?x=1&amp;y=2">記事</a> <a href="https://example.com/a">もう一度</a></p>'
+      - assert:
+          stdout:
+            json_lines:
+              path: $.links
+              set: { relation: equals, values: [[], ["https://example.com/a", "https://e.test/b?x=1&y=2"]] }
+      - assert:
+          stdout:
+            line: 2
+            contains: ['"id":"102"', '"repostOf":null', '"replyId":null']
+      - assert:
+          mock: { name: api, path: /api/v1/accounts/7/statuses, query: { name: exclude_replies, equals: "true" } }

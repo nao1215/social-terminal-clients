@@ -1,8 +1,8 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 10 scenarios
+1 suite · 11 scenarios
 ## Contents
-- [mstdn read](#mstdn-read): 10 scenarios
+- [mstdn read](#mstdn-read): 11 scenarios
   - [author prints the account's posts as text, the HTML read back, emoji and CJK whole](#scenario-author-prints-the-accounts-posts-as-text-the-html-read-back-emoji-and-cjk-whole)
   - [status, thread and profile read one post, its thread and an account, an address on its own server](#scenario-status-thread-and-profile-read-one-post-its-thread-and-an-account-an-address-on-its-own-server)
   - [the local and public timelines are read as a visitor, home needs a login](#scenario-the-local-and-public-timelines-are-read-as-a-visitor-home-needs-a-login)
@@ -13,6 +13,7 @@
   - [a pipe closed early ends the output quietly with exit 0](#scenario-a-pipe-closed-early-ends-the-output-quietly-with-exit-0)
   - [timeline reports a full output device with exit 3](#scenario-timeline-reports-a-full-output-device-with-exit-3)
   - [503 and an unreachable loopback host exit 4](#scenario-503-and-an-unreachable-loopback-host-exit-4)
+  - [author --filter no-replies --json leaves out the replies, keeps the boosts, and prints the HTML and its links](#scenario-author---filter-no-replies---json-leaves-out-the-replies-keeps-the-boosts-and-prints-the-html-and-its-links)
 
 ## mstdn read
 Source: `crates/mastodon-terminal-client/e2e/atago/read.atago.yaml`
@@ -361,3 +362,32 @@ mstdn timeline local --json --host 127.0.0.1:9
 - after `mstdn timeline local --json --host 127.0.0.1:9`:
   - exit code is `4`
   - stderr contains `error:`
+
+### Scenario: author --filter no-replies --json leaves out the replies, keeps the boosts, and prints the HTML and its links
+#### Given
+- Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
+- Environment variables are set: TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- Environment variables are set: TZ.
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+
+#### When
+
+```shell
+mstdn author alice --filter no-replies --reposts -n 1 --json --host ${api.url}
+mstdn author alice --filter no-replies --reposts -n 3 --json --host ${api.url}
+```
+
+#### Then
+- after `mstdn author alice --filter no-replies --reposts -n 1 --json --host ${api.url}`:
+  - exit code is `0`
+  - stdout at `$.id` equals `104`; at `$.content` equals ``; at `$.links` equals `[]`; at `$.replyId` equals `null`; at `$.repostOf.id` equals `90`; at `$.repostOf.user.username` equals `bob`; at `$.repostOf.content` equals `<p>ブーストされた ❤️ <a href="https://far.test/notes/1" rel="nofollow noopener" target="_blank">far.test/notes/1</a></p>`; at `$.repostOf.links` equals `[https://far.test/notes/1]`; at `$.repostOf.repostOf` equals `null`
+  - mock `api` received `/api/v1/accounts/7/statuses` exactly 1 time(s)
+  - mock `api` received `/api/v1/accounts/7/statuses`
+- after `mstdn author alice --filter no-replies --reposts -n 3 --json --host ${api.url}`:
+  - exit code is `0`
+  - stdout has valid JSON on every line with one value at "$.id" per line, all unique, ordered descending as time by $.createdAt, whose set equals the reference set
+  - stdout has valid JSON on every line with one value at "$.content" per line, whose set equals the reference set
+  - stdout has valid JSON on every line with one value at "$.links" per line, whose set equals the reference set
+  - stdout line `2` contains `"id":"102"`, `"repostOf":null`, `"replyId":null`
+  - mock `api` received `/api/v1/accounts/7/statuses`

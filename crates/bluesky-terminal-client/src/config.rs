@@ -25,6 +25,47 @@ use crate::error::{Error, Result};
 /// Environment variable that overrides the config directory.
 const CONFIG_DIR_ENV: &str = "BSKY_CONFIG_DIR";
 
+/// Environment variables holding a handle (or email) and an app password
+/// to log in with for each command, in place of the saved logins: for a
+/// run with no one at the keyboard, such as a CI job. Nothing is saved.
+pub(crate) const IDENTIFIER_ENV: &str = "BSKY_IDENTIFIER";
+pub(crate) const APP_PASSWORD_ENV: &str = "BSKY_APP_PASSWORD";
+
+/// The handle and app password the environment holds, if it holds both.
+/// One without the other is a usage error, before anything is sent.
+pub(crate) fn env_login() -> Result<Option<(String, String)>> {
+    env_login_from(|k| std::env::var(k).ok())
+}
+
+fn env_login_from(get: impl Fn(&str) -> Option<String>) -> Result<Option<(String, String)>> {
+    let identifier = get(IDENTIFIER_ENV)
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty());
+    // A password is taken as it is, but a line end a secret store or
+    // `echo` left is not part of it, as with --password-stdin.
+    let password = get(APP_PASSWORD_ENV)
+        .map(|v| v.trim_end_matches(['\r', '\n']).to_string())
+        .filter(|v| !v.is_empty());
+    match (identifier, password) {
+        (Some(i), Some(p)) => Ok(Some((i, p))),
+        (None, None) => Ok(None),
+        (Some(_), None) => Err(Error::new(
+            crate::error::Kind::Usage,
+            format!("{IDENTIFIER_ENV} is set but {APP_PASSWORD_ENV} is not"),
+        )
+        .with_hint(format!(
+            "set both, or unset {IDENTIFIER_ENV} to use the saved login"
+        ))),
+        (None, Some(_)) => Err(Error::new(
+            crate::error::Kind::Usage,
+            format!("{APP_PASSWORD_ENV} is set but {IDENTIFIER_ENV} is not"),
+        )
+        .with_hint(format!(
+            "set {IDENTIFIER_ENV} to the handle or email of the account"
+        ))),
+    }
+}
+
 const SETTINGS_FILE: &str = "settings.json";
 
 /// User preferences.
@@ -799,6 +840,39 @@ fn file_stem(did: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn env_of<'a>(vars: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
+        |k| {
+            vars.iter()
+                .find(|(n, _)| *n == k)
+                .map(|(_, v)| v.to_string())
+        }
+    }
+
+    #[test]
+    fn the_environment_logs_in_with_both_variables_or_neither() {
+        assert_eq!(env_login_from(env_of(&[])).unwrap(), None);
+        assert_eq!(
+            env_login_from(env_of(&[(IDENTIFIER_ENV, " "), (APP_PASSWORD_ENV, "")])).unwrap(),
+            None
+        );
+        assert_eq!(
+            env_login_from(env_of(&[
+                (IDENTIFIER_ENV, " me.test\n"),
+                (APP_PASSWORD_ENV, " abcd-efgh \r\n"),
+            ]))
+            .unwrap(),
+            Some(("me.test".into(), " abcd-efgh ".into()))
+        );
+        for vars in [
+            [(IDENTIFIER_ENV, "me.test")],
+            [(APP_PASSWORD_ENV, "abcd-efgh")],
+        ] {
+            let e = env_login_from(env_of(&vars)).unwrap_err();
+            assert_eq!(e.kind(), crate::error::Kind::Usage, "{e:?}");
+            assert!(!e.message().contains("abcd"), "{e:?}");
+        }
+    }
 
     // Printed with {:?}, a session showed both tokens.
     #[test]

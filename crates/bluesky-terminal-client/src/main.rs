@@ -118,6 +118,9 @@ Space opens a post's pictures or video on bsky.app in the web browser.
 Without a command bsky opens the client. The commands read and write
 Bluesky from scripts, as the account in use or the one -a names; --json
 prints the JSON msky and mstdn print, --raw the server's own objects.
+With BSKY_IDENTIFIER and BSKY_APP_PASSWORD set, a command logs in as that
+account for its own run and saves nothing, for a job with no one at the
+keyboard.
 
 Exit status: 0 success, 1 usage error, 2 not an interactive terminal,
 3 local file error, 4 network or server error (a command's; the client

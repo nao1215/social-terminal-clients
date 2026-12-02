@@ -1,8 +1,8 @@
 # Exact jscpd fingerprints; locations describe the reviewed clone at ratchet adoption.
 # Do not raise limits or add fingerprints to approve new copies.
 [limits]
-clones = 85
-duplicated_lines = 1830
+clones = 83
+duplicated_lines = 1788
 
 [[clone]]
 fingerprint = "05c33b34fde41cfc"
@@ -234,13 +234,6 @@ owner = "Account storage adapters"
 reason = "Client settings and session models adapt the shared storage with different migrations and diagnostics."
 remove_when = "Share account operations once session adapters preserve the current migration contracts."
 locations = ["crates/mastodon-terminal-client/src/config.rs:239-260", "crates/misskey-terminal-client/src/config.rs:352-373"]
-
-[[clone]]
-fingerprint = "000992e6f408ae95"
-owner = "Download adapters"
-reason = "Each client keeps its own error wording and exit classes for shared download failures, and runs the shared format contract from its own test module."
-remove_when = "Move the error mapping into terminal-kit behind a per-client message table, or let the contract test build the client request itself."
-locations = ["crates/mastodon-terminal-client/src/download.rs:139-157", "crates/misskey-terminal-client/src/download.rs:172-190"]
 
 [[clone]]
 fingerprint = "6dbdc3a2219abe4b"

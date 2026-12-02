@@ -1,10 +1,11 @@
 # atago Behavior Specs
 ## Summary
-1 suite · 15 scenarios
+1 suite · 16 scenarios
 ## Contents
-- [bsky terminal and exit codes](#bsky-terminal-and-exit-codes): 15 scenarios
+- [bsky terminal and exit codes](#bsky-terminal-and-exit-codes): 16 scenarios
   - [help documents the image protocols, the text fallback, and the exit codes](#scenario-help-documents-the-image-protocols-the-text-fallback-and-the-exit-codes)
   - [version names the binary and a semantic version](#scenario-version-names-the-binary-and-a-semantic-version)
+  - [-V prints the same version line as --version, and nothing on stderr](#scenario--v-prints-the-same-version-line-as---version-and-nothing-on-stderr)
   - [an unknown flag is a usage error that points at help](#scenario-an-unknown-flag-is-a-usage-error-that-points-at-help)
   - [a service URL without a scheme is a usage error](#scenario-a-service-url-without-a-scheme-is-a-usage-error)
   - [a service URL with more than a host is a usage error, quoted as it was typed](#scenario-a-service-url-with-more-than-a-host-is-a-usage-error-quoted-as-it-was-typed)
@@ -43,6 +44,24 @@ bsky --version
 #### Then
 - exit code is `0`
 - stdout matches `/^bsky \d+\.\d+\.\d+\n$/`
+
+### Scenario: -V prints the same version line as --version, and nothing on stderr
+#### When
+
+```shell
+bsky -V
+bsky --version
+```
+
+#### Then
+- after `bsky -V`:
+  - exit code is `0`
+  - stdout matches `/^bsky \d+\.\d+\.\d+\n$/`
+  - stderr is empty
+- after `bsky --version`:
+  - exit code is `0`
+  - stdout matches `/^bsky \d+\.\d+\.\d+\n$/`
+  - stderr is empty
 
 ### Scenario: an unknown flag is a usage error that points at help
 #### When

@@ -425,3 +425,26 @@ scenarios:
         matches: ^mstdn \d+\.\d+\.\d+\n$
       stderr:
         empty: true
+
+- name: -V prints the version line as --version does
+  steps:
+  - run:
+      command: mstdn -V
+      env:
+        MSTDN_CONFIG_DIR: ${workdir}/cfg
+        MSTDN_CACHE_DIR: 'off'
+        LC_ALL: C.UTF-8
+        LANG: C.UTF-8
+  - assert:
+      exit_code: 0
+      stdout:
+        matches: ^mstdn \d+\.\d+\.\d+\n$
+      stderr:
+        empty: true
+  - store: { name: short_version, from: { stdout: { trim: false } } }
+  - run:
+      command: mstdn --version
+  - assert:
+      exit_code: 0
+      stdout:
+        equals: ${short_version}

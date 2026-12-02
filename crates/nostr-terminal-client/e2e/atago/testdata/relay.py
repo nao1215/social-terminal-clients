@@ -20,6 +20,7 @@ it half written. Every
 message received is appended to requests.jsonl.
 
 Usage: relay.py [--reject REASON] [--dead] [--no-contacts] [--no-key] [--many]
+       [--author-kinds]
 """
 
 import argparse
@@ -151,14 +152,24 @@ def store(args):
     if not args.no_contacts:
         events.append(make(ALICE, T + 20, 3, [["p", bob], ["p", "not-a-key"]], ""))
     first = make(ALICE, T + 100, 1, [], "はじめての投稿 🐈‍⬛")
+    bob_first = make(BOB, T + 200, 1, [], "bob の一つ目")
     events += [
         first,
-        make(BOB, T + 200, 1, [], "bob の一つ目"),
+        bob_first,
         make(BOB, T + 300, 1, [["content-warning", "ネタバレ"]], "bob の二つ目 👨‍👩‍👧"),
         make(CAROL, T + 400, 1, [], "carol is not followed"),
         make(CAROL, T + 500, 1, [["p", alice]], "@alice こんにちは"),
         make(BOB, T + 600, 1, [["e", first["id"], "", "reply"], ["p", alice]], "返信です"),
     ]
+    if args.author_kinds:
+        # One of each kind of event by bob that author --filter tells apart:
+        # a repost of alice's note, a note with a picture, and a reply to
+        # his own note (beside the existing reply to alice's).
+        events += [
+            make(BOB, T + 800, 6, [["e", first["id"], ""], ["p", alice]], json.dumps(first, ensure_ascii=False)),
+            make(BOB, T + 810, 1, [], "猫の写真 🐈‍⬛ https://example.com/cat.png"),
+            make(BOB, T + 820, 1, [["e", bob_first["id"], "", "reply", bob]], "続きです ❤️"),
+        ]
     if args.continuation_fixtures:
         events += [make(BOB, T + 700, 1, [["t", "continuation"]], f"tied {i}") for i in range(3)]
     if args.many:
@@ -346,6 +357,7 @@ def main():
     ap.add_argument("--no-contacts", action="store_true", help="store no kind-3 contact list")
     ap.add_argument("--no-key", action="store_true", help="leave keyFile out of the config")
     ap.add_argument("--continuation-fixtures", action="store_true")
+    ap.add_argument("--author-kinds", action="store_true", help="add bob's repost, picture note and reply to himself")
     ap.add_argument("--many", action="store_true", help="store 120 more long notes by bob")
     ap.add_argument("--arrivals", action="store_true")
     ap.add_argument("--notice", action="store_true")
