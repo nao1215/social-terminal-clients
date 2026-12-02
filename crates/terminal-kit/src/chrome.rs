@@ -75,10 +75,11 @@ fn border(t: &Theme) -> Style {
 }
 
 /// Frame the main view, titled with what it shows, and return the cells
-/// inside the frame. `rule` is the row under the header and `body` the rows
-/// down to the status bar; the frame's top edge takes the rule's place. On a
-/// terminal smaller than [`PANEL_MIN`] the rule is drawn instead and `body`
-/// is returned unchanged, so a small screen keeps all of its rows.
+/// inside the frame. `rule_row` is the row under the header and `body` the
+/// rows down to the status bar; the frame's top edge takes the rule's place.
+/// On a terminal narrower than 50 columns or shorter than 12 rows the rule is
+/// drawn instead and `body` is returned unchanged, so a small screen keeps
+/// all of its rows.
 pub fn panel(frame: &mut Frame, rule_row: Rect, body: Rect, title: &str, t: &Theme) -> Rect {
     if !framed(frame.area()) {
         rule(frame, rule_row, t);
