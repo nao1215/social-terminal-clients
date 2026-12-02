@@ -291,3 +291,115 @@ scenarios:
                 visibility: public
                 media_ids:
                 - m1
+
+  # --dry-run --json says what would be posted, as whom and on which
+  # server, and how long the text is by the server's count; nothing is
+  # uploaded or posted.
+  - name: post --dry-run --json shows the status, the account, the server and its length, and posts nothing
+    mock_servers:
+      - name: api
+        routes:
+          - method: GET
+            path: /api/v2/instance
+            json: { configuration: { statuses: { max_characters: 500, characters_reserved_per_url: 23 } } }
+          - { method: GET, path: /api/v1/accounts/verify_credentials, json: { id: "7", username: nchika, acct: nchika } }
+          - { method: POST, path: /api/v1/statuses, json: { id: "1" } }
+          - { method: POST, path: /api/v2/media, json: { id: m1 } }
+    steps:
+      - run:
+          command: mstdn post "家族 👨‍👩‍👧 と ❤️ https://example.com/a/very/long/path/to/the/article と https://e.test/b" --visibility unlisted --dry-run --json --host ${api.url}
+          env: *env
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.dryRun", equals: true }
+              - { path: "$.host", equals: "127.0.0.1:${api.port}" }
+              - { path: "$.username", equals: nchika }
+              - { path: "$.post.text", equals: "家族 👨‍👩‍👧 と ❤️ https://example.com/a/very/long/path/to/the/article と https://e.test/b" }
+              - { path: "$.post.visibility", equals: unlisted }
+              - { path: "$.post.links", equals: ["https://example.com/a/very/long/path/to/the/article", "https://e.test/b"] }
+              # 家族 👨‍👩‍👧 と ❤️ is 9, each address 23, " と " 3.
+              - { path: "$.characters", equals: 58 }
+              - { path: "$.maxCharacters", equals: 500 }
+      - assert:
+          mock: { name: api, path: /api/v1/statuses, method: POST, count: 0 }
+      - assert:
+          mock: { name: api, path: /api/v2/media, count: 0 }
+
+  # A text of several lines goes as it was written, the address on the
+  # line after the first counted as 23 characters; from an argument or
+  # from stdin alike.
+  - name: post keeps the line breaks of the text and counts an address after one as 23 characters
+    mock_servers:
+      - name: api
+        routes:
+          - method: GET
+            path: /api/v2/instance
+            json: { configuration: { statuses: { max_characters: 500, characters_reserved_per_url: 23 } } }
+          - { method: GET, path: /api/v1/accounts/verify_credentials, json: { id: "7", username: nchika, acct: nchika } }
+          - method: POST
+            path: /api/v1/statuses
+            json: { id: "901", uri: "${api.url}/users/nchika/statuses/901", account: { acct: nchika } }
+    steps:
+      - run:
+          command: "mstdn post \"新しい記事 🐈‍⬛\nhttps://example.com/a/very/long/path/to/the/article\n二行目 ❤️\" --dry-run --json --host ${api.url}"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.post.text", equals: "新しい記事 🐈‍⬛\nhttps://example.com/a/very/long/path/to/the/article\n二行目 ❤️" }
+              - { path: "$.post.links", equals: ["https://example.com/a/very/long/path/to/the/article"] }
+              # 新しい記事 🐈‍⬛ and its line break are 8, the address 23,
+              # the line break and 二行目 ❤️ 6.
+              - { path: "$.characters", equals: 37 }
+      - run:
+          command: mstdn post - --dry-run --json --host ${api.url}
+          stdin: "新しい記事 🐈‍⬛\nhttps://example.com/a/very/long/path/to/the/article\n二行目 ❤️\n"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.post.text", equals: "新しい記事 🐈‍⬛\nhttps://example.com/a/very/long/path/to/the/article\n二行目 ❤️" }
+              - { path: "$.characters", equals: 37 }
+      - assert:
+          mock: { name: api, path: /api/v1/statuses, method: POST, count: 0 }
+      - run:
+          command: "mstdn post \"新しい記事 🐈‍⬛\nhttps://example.com/a/very/long/path/to/the/article\n二行目 ❤️\" --json --host ${api.url}"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.id", equals: "901" }
+              - { path: "$.links", equals: ["https://example.com/a/very/long/path/to/the/article"] }
+      - assert:
+          mock:
+            name: api
+            path: /api/v1/statuses
+            method: POST
+            count: 1
+            body:
+              json: { path: "$.status", equals: "新しい記事 🐈‍⬛\nhttps://example.com/a/very/long/path/to/the/article\n二行目 ❤️" }
+      - run:
+          command: mstdn post - --json --host ${api.url}
+          stdin: "新しい記事 🐈‍⬛\nhttps://example.com/a/very/long/path/to/the/article\n二行目 ❤️\n"
+          env: *env
+      - assert:
+          exit_code: 0
+          stdout:
+            json: { path: "$.links", equals: ["https://example.com/a/very/long/path/to/the/article"] }
+      - assert:
+          mock:
+            name: api
+            path: /api/v1/statuses
+            method: POST
+            count: 2
+            body:
+              json: { path: "$.status", equals: "新しい記事 🐈‍⬛\nhttps://example.com/a/very/long/path/to/the/article\n二行目 ❤️" }
