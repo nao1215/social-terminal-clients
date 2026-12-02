@@ -390,3 +390,96 @@ scenarios:
             body:
               contains: ["filename=\"gps.mp4\"", "ftyp", "mdat"]
               not_contains: ["SecretCam", "Taro Secret", "+35.68"]
+
+  # --dry-run --json says it is a post, how long the text is in the code
+  # points Misskey counts, the server's limit from meta, and the web
+  # addresses the text links to, silent links among them.
+  - name: post --dry-run --json shows the length, the server's limit and the links of the note
+    mock_servers:
+      - name: api
+        routes:
+          - { method: POST, path: /api/i, json: { id: u-me, username: nchika } }
+          - { method: POST, path: /api/meta, json: { maxNoteTextLength: 2000 } }
+          - method: GET
+            path: /url
+            json: { url: "https://example.com/a", title: "記事 ❤️", description: null, thumbnail: null, icon: null, sitename: example, sensitive: false, player: { url: null } }
+          - { method: POST, path: /api/notes/create, json: { createdNote: { id: 9no } } }
+    steps:
+      - run:
+          command: msky post "家族 👨‍👩‍👧 ❤️ https://example.com/a と ?[静か](https://quiet.test/) https://example.com/a" --dry-run --json --host ${api.url}
+          env:
+            MSKY_TOKEN: e2e-env-token-0001
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.dryRun", equals: true }
+              - { path: "$.username", equals: nchika }
+              - { path: "$.post.text", equals: "家族 👨‍👩‍👧 ❤️ https://example.com/a と ?[静か](https://quiet.test/) https://example.com/a" }
+              - { path: "$.post.links", equals: ["https://example.com/a", "https://quiet.test/"] }
+              # Code points: 👨‍👩‍👧 is 5 and ❤️ 2.
+              - { path: "$.characters", equals: 84 }
+              - { path: "$.maxCharacters", equals: 2000 }
+      - assert:
+          mock: { name: api, path: /api/meta, count: 1 }
+      - assert:
+          mock: { name: api, path: /api/notes/create, count: 0 }
+
+  # A text of several lines goes as it was written, with an address at the
+  # start of the second line, from an argument or from stdin alike.
+  - name: post keeps the line breaks of the note and finds an address right after one
+    mock_servers:
+      - name: api
+        routes:
+          - { method: POST, path: /api/i, json: { id: u-me, username: nchika } }
+          - method: GET
+            path: /url
+            json: { url: "https://example.com/post/a/", title: "記事 🐈‍⬛", description: null, thumbnail: null, icon: null, sitename: example, sensitive: false, player: { url: null } }
+          - { method: POST, path: /api/notes/create, json: { createdNote: { id: 9ml } } }
+    steps:
+      - run:
+          command: "msky post \"新しい記事 🐈‍⬛\nhttps://example.com/post/a/\n二行目 ❤️\" --dry-run --json --host ${api.url}"
+          env: &env4
+            MSKY_TOKEN: e2e-env-token-0001
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.post.text", equals: "新しい記事 🐈‍⬛\nhttps://example.com/post/a/\n二行目 ❤️" }
+              - { path: "$.post.links", equals: ["https://example.com/post/a/"] }
+              - { path: "$.previewed[0]", equals: "https://example.com/post/a/" }
+      - run:
+          command: "msky post \"新しい記事 🐈‍⬛\nhttps://example.com/post/a/\n二行目 ❤️\" --json --host ${api.url}"
+          env: *env4
+      - assert:
+          exit_code: 0
+          stdout:
+            json:
+              - { path: "$.action", equals: post }
+              - { path: "$.id", equals: 9ml }
+              - { path: "$.links", equals: ["https://example.com/post/a/"] }
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/create
+            count: 1
+            body:
+              json: { path: "$.text", equals: "新しい記事 🐈‍⬛\nhttps://example.com/post/a/\n二行目 ❤️" }
+      - run:
+          command: msky post - --json --host ${api.url}
+          stdin: "新しい記事 🐈‍⬛\nhttps://example.com/post/a/\n二行目 ❤️\n"
+          env: *env4
+      - assert:
+          exit_code: 0
+          stdout:
+            json: { path: "$.links", equals: ["https://example.com/post/a/"] }
+      - assert:
+          mock:
+            name: api
+            path: /api/notes/create
+            count: 2
+            body:
+              json: { path: "$.text", equals: "新しい記事 🐈‍⬛\nhttps://example.com/post/a/\n二行目 ❤️" }

@@ -441,3 +441,92 @@ scenarios:
           dir: { path: out, count: 2, contains: ["alice-9c-1.png", "alice-9c-2.mp4"] }
       - assert:
           file: { path: out/alice-9c-1.png, size: 242 }
+
+  # -n 300 reads three full pages and a last one of one note. The server
+  # repeats on the second page the note the first ended with: it is
+  # printed once. The stand-in answers users/notes by its untilId (an
+  # atago mock answers by path only) and keeps what each request asked.
+  - name: author -n 300 joins the pages by untilId, newest first, each note once, and stops at 300
+    services:
+      - name: api
+        command: python3 "${specdir}/../../../../scripts/e2e/note_pages_server.py" 350 many
+        ready:
+          file: many-ready.txt
+          store: server_url
+          timeout: 30s
+    steps:
+      - store: { name: port, from: { file: { path: many-port.txt, text: true } } }
+      - run:
+          command: msky author @me@127.0.0.1:${port} -n 300 --json --host ${server_url}
+          env: *env
+      # The note to go on from is said, as more may follow.
+      - assert:
+          exit_code: 0
+          stderr:
+            equals: "next: --cursor n0051\n"
+          stdout:
+            json_lines:
+              path: $.id
+              unique: true
+              ordered: { direction: descending, type: string }
+      - assert:
+          stdout:
+            json_lines:
+              path: $.id
+              ordered: { path: $.createdAt, direction: descending, type: time }
+      - assert:
+          stdout:
+            contains: '"id":"n'
+            count: 300
+      - assert:
+          stdout: { line: 1, contains: '"id":"n0350"' }
+      - assert:
+          stdout: { line: 300, contains: '"id":"n0051"' }
+      - assert:
+          file:
+            path: many-requests.jsonl
+            equals: |
+              {"path": "/api/users/show", "limit": null, "untilId": null}
+              {"path": "/api/users/notes", "limit": 100, "untilId": null}
+              {"path": "/api/users/notes", "limit": 100, "untilId": "n0251"}
+              {"path": "/api/users/notes", "limit": 100, "untilId": "n0152"}
+              {"path": "/api/users/notes", "limit": 1, "untilId": "n0052"}
+
+  # An account with fewer notes than -n asks for: the pages are read
+  # until one comes back empty.
+  - name: author -n 300 stops when the pages run out
+    services:
+      - name: api
+        command: python3 "${specdir}/../../../../scripts/e2e/note_pages_server.py" 150 few
+        ready:
+          file: few-ready.txt
+          store: server_url
+          timeout: 30s
+    steps:
+      - store: { name: port, from: { file: { path: few-port.txt, text: true } } }
+      - run:
+          command: msky author @me@127.0.0.1:${port} -n 300 --json --host ${server_url}
+          env: *env
+      - assert:
+          exit_code: 0
+          stderr:
+            empty: true
+          stdout:
+            json_lines:
+              path: $.id
+              unique: true
+              ordered: { direction: descending, type: string }
+      - assert:
+          stdout:
+            contains: '"id":"n'
+            count: 150
+      - assert:
+          stdout: { line: 150, contains: '"id":"n0001"' }
+      - assert:
+          file:
+            path: few-requests.jsonl
+            equals: |
+              {"path": "/api/users/show", "limit": null, "untilId": null}
+              {"path": "/api/users/notes", "limit": 100, "untilId": null}
+              {"path": "/api/users/notes", "limit": 100, "untilId": "n0051"}
+              {"path": "/api/users/notes", "limit": 100, "untilId": "n0001"}
