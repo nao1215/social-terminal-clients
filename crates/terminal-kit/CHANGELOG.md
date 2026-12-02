@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-02
+
 `test_support::json_keys::POST` includes `links`, and `POSTED`, `DRY_RUN` and `DRAFT` list the keys of what `post` and `post --dry-run` print with `--json`.
 
 `Images` fetches a picture that failed again after 2 seconds, doubling the wait with each failure in a row up to 30 seconds, instead of always waiting 30 seconds.

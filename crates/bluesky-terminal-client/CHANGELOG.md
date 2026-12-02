@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-02
+
 ### Added
 
 - `BSKY_IDENTIFIER` and `BSKY_APP_PASSWORD` log each command in as that account without a saved login, for a job with no one at the keyboard. The tokens stay in memory and nothing is written to the config folder; the full-screen client still uses the saved logins.
