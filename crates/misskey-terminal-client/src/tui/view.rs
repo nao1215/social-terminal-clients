@@ -90,15 +90,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     ])
     .areas(area);
     draw_tabs(frame, top, app);
-    let body = terminal_kit::chrome::panel(
-        frame,
-        rule,
-        body,
-        view_name(app),
-        app.new_posts_count(),
-        i18n::t("{} new"),
-        &t,
-    );
+    let body = main_frame(frame, rule, body, app, &t);
     let ctx = Ctx {
         opened: &app.opened,
         emojis: &app.emojis,
@@ -1569,6 +1561,12 @@ fn view_name(app: &App) -> &'static str {
         return i18n::t("Search");
     }
     i18n::t(app.tab.title())
+}
+
+/// Frame the main view, named and announcing arrivals on its top edge.
+fn main_frame(frame: &mut Frame, rule: Rect, body: Rect, app: &App, t: &Theme) -> Rect {
+    let (name, waiting) = (view_name(app), app.new_posts_count());
+    terminal_kit::chrome::panel(frame, rule, body, name, waiting, i18n::t("{} new"), t)
 }
 
 fn note_video(note: &Note) -> Option<&str> {

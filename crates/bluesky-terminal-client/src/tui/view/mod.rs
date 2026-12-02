@@ -161,15 +161,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     ])
     .areas(area);
     draw_tabs(frame, top, app);
-    let body = terminal_kit::chrome::panel(
-        frame,
-        rule,
-        body,
-        view_name(app),
-        app.new_posts_count(),
-        i18n::t("{} new"),
-        &t,
-    );
+    let body = main_frame(frame, rule, body, app, &t);
     let inline = app.inline_video() && app.overlay.is_none();
     if let Some(th) = app.threads.last_mut() {
         let me = app.session.as_ref().map(|s| s.did.as_str());
@@ -451,6 +443,12 @@ fn popup(frame: &mut Frame, area: Rect, w: u16, h: u16, title: &str, t: &Theme) 
 use terminal_kit::text::human_bytes;
 
 use crate::tui::text::truncate_start;
+
+/// Frame the main view, named and announcing arrivals on its top edge.
+fn main_frame(frame: &mut Frame, rule: Rect, body: Rect, app: &App, t: &Theme) -> Rect {
+    let (name, waiting) = (view_name(app), app.new_posts_count());
+    terminal_kit::chrome::panel(frame, rule, body, name, waiting, i18n::t("{} new"), t)
+}
 
 /// The view's name, on the frame's top edge or, unframed, the status bar.
 fn view_name(app: &App) -> &'static str {
