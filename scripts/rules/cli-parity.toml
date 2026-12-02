@@ -16,7 +16,7 @@ flags = {}
 
 [[commands]]
 path = "author"
-flags = {"--cursor" = {value = true}, "--limit" = {short = "-n", value = true}, "--output" = {short = "-o", value = true}}
+flags = {"--cursor" = {value = true}, "--filter" = {value = true}, "--limit" = {short = "-n", value = true}, "--output" = {short = "-o", value = true}}
 
 [[commands]]
 path = "chat"
@@ -168,14 +168,6 @@ paths = ["search", "timeline"]
 flag = "--exclude-author"
 value = true
 reason = "These clients filter authors while refilling pages; Misskey CLI currently exposes unfiltered note pages."
-
-# The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts.
-[[exceptions]]
-client = "bsky"
-paths = ["author"]
-flag = "--filter"
-value = true
-reason = "The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts."
 
 # Bulk author downloads can also archive each attachment owner metadata.
 [[exceptions]]
@@ -329,14 +321,6 @@ flag = "--download"
 value = false
 reason = "This author endpoint supports bulk attachment export alongside feed paging."
 
-# The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts.
-[[exceptions]]
-client = "msky"
-paths = ["author"]
-flag = "--filter"
-value = true
-reason = "The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts."
-
 # Misskey and Mastodon select an HTTP instance; Bluesky uses --service and Nostr uses relays.
 [[exceptions]]
 client = "msky"
@@ -457,14 +441,6 @@ paths = ["search", "timeline"]
 flag = "--exclude-author"
 value = true
 reason = "These clients filter authors while refilling pages; Misskey CLI currently exposes unfiltered note pages."
-
-# The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts.
-[[exceptions]]
-client = "mstdn"
-paths = ["author"]
-flag = "--filter"
-value = true
-reason = "The HTTP author feeds expose replies, original posts and media filters; Nostr author reads events and reposts."
 
 # Misskey and Mastodon select an HTTP instance; Bluesky uses --service and Nostr uses relays.
 [[exceptions]]

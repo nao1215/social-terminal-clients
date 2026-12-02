@@ -11,6 +11,7 @@ accounts --use <VALUE>
 author
 author --account (-a) <VALUE>
 author --cursor <VALUE>
+author --filter <VALUE>
 author --json
 author --limit (-n) <VALUE>
 author --relay <VALUE>

@@ -409,6 +409,20 @@ const PUNCTUATION: [(u32, u32); 198] = [
     (0x1DA87, 0x1DA8B), (0x1E5FF, 0x1E5FF), (0x1E95E, 0x1E95F),
 ];
 
+/// The addresses the links of `text` point at, in order and each once:
+/// what the facets of a post of this text link to.
+pub(crate) fn links(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for span in detect(text) {
+        if let Target::Link(uri) = span.target
+            && !out.contains(&uri)
+        {
+            out.push(uri);
+        }
+    }
+    out
+}
+
 /// The facet JSON for one span. A mention needs its resolved DID; spans of
 /// other kinds ignore `did`.
 pub(crate) fn to_json(span: &Span, did: Option<&str>) -> Option<Value> {
@@ -429,6 +443,17 @@ pub(crate) fn to_json(span: &Span, did: Option<&str>) -> Option<Value> {
 mod tests {
     use super::*;
     use rstest::rstest;
+
+    // A line break ends a link as a space does, and a bare domain on the
+    // next line is linked with https:// in front.
+    #[rstest]
+    #[case::after_a_line_break("新しい記事\nhttps://example.com/a", &["https://example.com/a"])]
+    #[case::crlf("題 👨‍👩‍👧\r\nhttps://example.com/a\r\n", &["https://example.com/a"])]
+    #[case::twice_once("https://example.com/a https://example.com/a\nexample.org", &["https://example.com/a", "https://example.org"])]
+    #[case::none("@alice.test #tag ❤️", &[])]
+    fn links_are_the_link_facets_each_once(#[case] text: &str, #[case] want: &[&str]) {
+        assert_eq!(links(text), want);
+    }
 
     fn targets(text: &str) -> Vec<(String, Target)> {
         detect(text)

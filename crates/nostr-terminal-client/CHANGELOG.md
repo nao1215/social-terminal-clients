@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+- `NSTR_PUBLIC_KEY`, `NSTR_RELAYS` and `NSTR_BUNKER` describe the account in place of a saved one, as `publicKey`, `relays` and `bunker` do in `config.json`, so a job with no one at the keyboard needs no config file. There is still no way to give a secret key: posting goes through the NIP-46 signer.
+- `nstr author --filter` takes `with-replies` (the default), `no-replies`, `media`, `video` and `threads`, as `author` of bsky, msky and mstdn does. Pages are read until there are `--limit` notes.
+- With `--json`, a post has `links`: the web addresses its text links to, in order and each once. `post` prints the `links` of the post it made, and `post --dry-run --json` those of the post it would make. The addresses of the note's files are left out.
+- `post --dry-run --json` also prints the keys bsky, msky and mstdn print: `host` (null), `username` (the npub), `post` with `text`, `cw`, `visibility`, `replyId`, `quoteId`, `files` and `links`, `characters` and `maxCharacters` (null). The earlier keys stay.
+
 ### Fixed
 
 - A picture whose download failed is fetched again 2 seconds later, then 4, 8 and 16, and every 30 seconds after that; before, it showed × for 30 seconds after any failure.

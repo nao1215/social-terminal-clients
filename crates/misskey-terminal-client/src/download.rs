@@ -65,6 +65,18 @@ pub(crate) fn links(note: &crate::api::types::Note) -> Vec<String> {
         .collect()
 }
 
+/// Every web address `text` links to, in order and each once, silent
+/// links (`?[...]`) included: what `--json` prints as a note's `links`.
+pub(crate) fn text_links(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for l in crate::mfm::links(text) {
+        if is_web_address(&l.url) && !out.contains(&l.url) {
+            out.push(l.url);
+        }
+    }
+    out
+}
+
 /// Archive the attachment owner's metadata with the media collision policy.
 pub(crate) fn save_info(note: &crate::api::types::Note, origin: &str, dir: &Path) -> Result<()> {
     use std::io::Write;
@@ -221,6 +233,20 @@ fn download_error(error: FileError, dir: &Path, name: &str, url: &str) -> Error 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // A line break ends an address; a silent link and one in brackets
+    // count, each address once.
+    #[test]
+    fn text_links_are_every_web_link_once() {
+        assert_eq!(
+            text_links(
+                "記事 👨‍👩‍👧\nhttps://example.com/a\n?[静か](https://example.com/b) <https://example.com/a> ftp://x.test"
+            ),
+            ["https://example.com/a", "https://example.com/b"]
+        );
+        assert!(text_links("@alice #タグ ❤️").is_empty());
+    }
+
     #[test]
     fn download_format_contract() {
         terminal_kit::test_support::download::format_contract(|url, dir| {

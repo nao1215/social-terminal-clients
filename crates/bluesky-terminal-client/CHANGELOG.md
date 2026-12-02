@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+- `BSKY_IDENTIFIER` and `BSKY_APP_PASSWORD` log each command in as that account without a saved login, for a job with no one at the keyboard. The tokens stay in memory and nothing is written to the config folder; the full-screen client still uses the saved logins.
+- With `--json`, a post has `links`: the web addresses its text links to, in order and each once. `post` prints the `links` of the post it made, and `post --dry-run --json` those of the post it would make. bsky reads them from the link facets, the link card's address first.
+- `post --dry-run --json` prints `action: "post"` and `post.links`, as msky, mstdn and nstr do.
+
 ### Fixed
 
 - A picture whose download failed is fetched again 2 seconds later, then 4, 8 and 16, and every 30 seconds after that; before, it showed × for 30 seconds after any failure.

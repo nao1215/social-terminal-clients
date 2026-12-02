@@ -114,6 +114,39 @@ pub(crate) fn counted(text: &str, per_url: usize) -> usize {
         return graphemes(text);
     }
     let mut countable = String::with_capacity(text.len());
+    walk(text, |piece| match piece {
+        Piece::Url(_) => countable.extend(std::iter::repeat_n('x', per_url)),
+        Piece::Mention(name) | Piece::Text(name) => countable.push_str(name),
+    });
+    graphemes(&countable)
+}
+
+/// The addresses of `text` as Mastodon links them, in order and each once.
+pub(crate) fn text_links(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    walk(text, |piece| {
+        if let Piece::Url(url) = piece
+            && !out.iter().any(|u| u == url)
+        {
+            out.push(url.to_string());
+        }
+    });
+    out
+}
+
+/// A part of a post's text, as Mastodon reads it.
+enum Piece<'a> {
+    /// An address.
+    Url(&'a str),
+    /// A mention of another server's account, as `@name`.
+    Mention(&'a str),
+    /// A character of the text.
+    Text(&'a str),
+}
+
+/// Read `text` as Mastodon does: an address or a mention only after a
+/// character that cannot be part of a word.
+fn walk<'a>(text: &'a str, mut on: impl FnMut(Piece<'a>)) {
     let mut prev: Option<char> = None;
     let mut i = 0;
     while i < text.len() {
@@ -121,24 +154,23 @@ pub(crate) fn counted(text: &str, per_url: usize) -> usize {
         let free = prev.is_none_or(|p| !(p.is_alphanumeric() || p == '_' || p == '/'));
         if free {
             if let Some(len) = url_len(rest) {
-                countable.extend(std::iter::repeat_n('x', per_url));
+                on(Piece::Url(&rest[..len]));
                 i += len;
                 prev = Some('x');
                 continue;
             }
             if let Some((name, len)) = remote_mention(rest) {
-                countable.push_str(&rest[..1 + name]);
+                on(Piece::Mention(&rest[..1 + name]));
                 i += len;
                 prev = Some('x');
                 continue;
             }
         }
         let Some(c) = rest.chars().next() else { break };
-        countable.push(c);
+        on(Piece::Text(&rest[..c.len_utf8()]));
         prev = Some(c);
         i += c.len_utf8();
     }
-    graphemes(&countable)
 }
 
 /// The length in bytes of the address `s` starts with, if it starts with
@@ -433,7 +465,7 @@ pub(super) fn post(
     if ctx.json {
         return json_line(
             out,
-            &json!({"action": "post", "target": null, "id": made.id, "url": url, "already": false, "uri": made.uri}),
+            &json!({"action": "post", "target": null, "id": made.id, "url": url, "already": false, "uri": made.uri, "links": text_links(&d.text)}),
         );
     }
     text(out, &format!("{url}\n"))
@@ -577,6 +609,7 @@ fn dry_run(
         return json_line(
             out,
             &json!({
+                "action": "post",
                 "dryRun": true,
                 "host": client.host(),
                 "username": me.map(|u| &u.username),
@@ -588,6 +621,7 @@ fn dry_run(
                     "replyId": reply.map(|r| &r.id),
                     "quoteId": quote.map(|q| &q.id),
                     "files": files,
+                    "links": text_links(&d.text),
                 },
                 "characters": n,
                 "maxCharacters": limits.max_characters,

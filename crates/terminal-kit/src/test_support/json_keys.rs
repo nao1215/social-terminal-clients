@@ -17,6 +17,7 @@ pub const POST: &[&str] = &[
     "repostCount",
     "repliesCount",
     "files",
+    "links",
     "replyId",
     "quoteId",
     "repostOf",
@@ -64,6 +65,31 @@ pub const SAVED: &[&str] = &["postId", "type", "url", "path"];
 /// What a write did.
 pub const WROTE: &[&str] = &["action", "target", "id", "url", "already"];
 
+/// What `post` did: a [`WROTE`] and the links of the text it sent.
+pub const POSTED: &[&str] = &["action", "target", "id", "url", "already", "links"];
+
+/// What `post --dry-run` would send.
+pub const DRY_RUN: &[&str] = &[
+    "action",
+    "dryRun",
+    "host",
+    "username",
+    "post",
+    "characters",
+    "maxCharacters",
+];
+
+/// The `post` of a [`DRY_RUN`].
+pub const DRAFT: &[&str] = &[
+    "text",
+    "cw",
+    "visibility",
+    "replyId",
+    "quoteId",
+    "files",
+    "links",
+];
+
 /// The keys of `keys` that `have` lacks: what a printed object must still
 /// gain to be the shape. `have` is the object's keys.
 pub fn missing<'a>(keys: &[&'a str], have: &[&str]) -> Vec<&'a str> {
@@ -90,6 +116,7 @@ mod tests {
     fn an_account_is_a_user_and_more() {
         assert!(missing(USER, ACCOUNT).is_empty());
         assert!(missing(&["id", "username", "host"], LOGIN).is_empty());
+        assert!(missing(WROTE, POSTED).is_empty());
     }
 
     // No list names a key twice, and every key is camelCase.
@@ -105,6 +132,9 @@ mod tests {
             LOGIN,
             SAVED,
             WROTE,
+            POSTED,
+            DRY_RUN,
+            DRAFT,
         ] {
             for (i, k) in list.iter().enumerate() {
                 assert!(!list[..i].contains(k), "{k} twice");

@@ -284,7 +284,8 @@ pub(super) fn post(
     let client = ctx.writer(&needs, "post notes")?;
     // The limit is the server's own: it says it in `meta`, counted in code
     // points as its API counts them.
-    too_long(&d, client.max_note_chars())?;
+    let max_chars = client.max_note_chars();
+    too_long(&d, max_chars)?;
     if d.files.iter().any(|file| !file.alt.is_empty()) {
         // Sharkey publishes its configured limit in NodeInfo and checks JS
         // string length (UTF-16); the standard API's 512-character schema
@@ -330,7 +331,15 @@ pub(super) fn post(
         .map_err(|e| ctx.explained(e))?;
     d.recipients = resolve_recipients(&client, &a.to).map_err(|e| ctx.explained(e))?;
     if a.dry_run {
-        return dry_run(ctx, out, &client, a, &d, me.as_ref(), quote.as_ref());
+        return dry_run(
+            ctx,
+            out,
+            &client,
+            a,
+            &d,
+            (me.as_ref(), quote.as_ref()),
+            max_chars,
+        );
     }
     let mut ids = Vec::new();
     for f in &d.files {
@@ -372,8 +381,8 @@ pub(super) fn post(
     })?;
     let url = format::note_url(client.origin(), &made.id);
     if ctx.json {
-        let mut result =
-            json!({"action": "post", "target": null, "id": made.id, "url": url, "already": false});
+        let mut result = json!({"action": "post", "target": null, "id": made.id, "url": url, "already": false,
+            "links": crate::download::text_links(&d.text)});
         if !d.recipients.is_empty() {
             result["visibility"] = json!(a.visibility.name());
             result["recipients"] = json!(recipients_json(&d.recipients, client.host()));
@@ -410,8 +419,8 @@ fn dry_run(
     client: &Client,
     a: &PostArgs,
     d: &Draft,
-    me: Option<&User>,
-    quote: Option<&Note>,
+    (me, quote): (Option<&User>, Option<&Note>),
+    max_chars: usize,
 ) -> Result<()> {
     let skip: Vec<&str> = quote
         .into_iter()
@@ -472,9 +481,12 @@ fn dry_run(
         .collect();
     if ctx.json {
         let mut v = json!({
+            "action": "post",
             "dryRun": true,
             "host": client.host(),
             "username": me.map(|u| &u.username),
+            "characters": chars(&d.text),
+            "maxCharacters": max_chars,
             "post": {
                 "text": (!d.text.is_empty()).then_some(&d.text),
                 "cw": d.cw,
@@ -484,6 +496,7 @@ fn dry_run(
                 "replyId": d.reply,
                 "quoteId": d.quote,
                 "files": files,
+                "links": crate::download::text_links(&d.text),
             },
             "previewed": previewed,
             "preview": preview,
@@ -956,8 +969,11 @@ mod tests {
         let v: Value = serde_json::from_str(&out).unwrap();
         assert_eq!(
             v,
-            json!({"action": "post", "target": null, "id": "9new", "url": format!("{url}/notes/9new"), "already": false})
+            json!({"action": "post", "target": null, "id": "9new", "url": format!("{url}/notes/9new"), "already": false,
+                "links": ["https://debimate.jp/post/a/"]})
         );
+        let have: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
+        assert!(crate::json_keys::missing(crate::json_keys::POSTED, &have).is_empty());
         assert_eq!(
             paths(&calls),
             [
@@ -1071,6 +1087,25 @@ mod tests {
         r.unwrap();
         let v: Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["dryRun"], true);
+        for (shape, of) in [
+            (crate::json_keys::DRY_RUN, &v),
+            (crate::json_keys::DRAFT, &v["post"]),
+        ] {
+            let have: Vec<&str> = of.as_object().unwrap().keys().map(String::as_str).collect();
+            assert!(
+                crate::json_keys::missing(shape, &have).is_empty(),
+                "{have:?}"
+            );
+        }
+        // The silent link is a link of the text, though not previewed.
+        assert_eq!(
+            v["post"]["links"],
+            json!([
+                "https://debimate.jp/post/a/#top",
+                "https://s.test",
+                "https://b.test"
+            ])
+        );
         assert_eq!(v["username"], "me");
         assert_eq!(v["post"]["visibility"], "public");
         assert_eq!(v["post"]["files"][0]["size"], 3);

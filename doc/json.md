@@ -21,6 +21,7 @@ Every key is camelCase. Times are the server's own ISO 8601 strings; nstr conver
 | `repostCount` | Reposts; Misskey's renotes, Mastodon's boosts |
 | `repliesCount` | Replies |
 | `files` | Its pictures, videos and other files, each a [file](#file) |
+| `links` | The web addresses its text links to, in order and each once; empty for a repost. bsky reads them from the link facets (the link card's address first), mstdn from the HTML, msky from the MFM (silent links too), nstr from the content, leaving out the addresses of its files |
 | `replyId` | The `id` of the post it answers, or `null` |
 | `quoteId` | The `id` of the post it quotes, or `null` |
 | `repostOf` | For a repost, the post reposted, whole; else `null`. A repost has no text or files of its own |
@@ -136,9 +137,9 @@ A write prints one object:
 | `url` | The web page of what it made, or `null` |
 | `already` | `true` when there was nothing to do: liked already, following already |
 
-More keys: bsky `cid`, and for `app-passwords add` the `password`; msky `reaction`, `requested` (a follow the account has to accept), and a report's `comment`; mstdn `uri`; nstr `uri` and `acceptedRelays` (the number of relays acknowledging the publication).
+`post` adds `links`, the addresses the text it sent links to, as a post's `links`. More keys: bsky `cid`, and for `app-passwords add` the `password`; msky `reaction`, `requested` (a follow the account has to accept), and a report's `comment`; mstdn `uri`; nstr `uri` and `acceptedRelays` (the number of relays acknowledging the publication).
 
-`post --dry-run --json` prints what would be sent and sends nothing: `{"dryRun": true, "host", "username", "post": {"text", "cw", "visibility", "replyId", "files"}, ...}`; msky, bsky and mstdn add the quote's `quoteId`, msky the link preview the server would make, and bsky the `card` its first link would get.
+`post --dry-run --json` prints what would be sent and sends nothing: `{"action": "post", "dryRun": true, "host", "username", "post": {"text", "cw", "visibility", "replyId", "quoteId", "files", "links"}, "characters", "maxCharacters"}`. `links` are the addresses the post would link to, as a posted one's `links`. A file is `{"path", "size", "alt"}` and more. msky adds the link preview the server would make, and bsky the `card` its first link would get. nstr has `null` for `host` and `maxCharacters`, its npub as `username`, and keeps its earlier keys beside these (see the Nostr additions).
 
 ## Errors
 

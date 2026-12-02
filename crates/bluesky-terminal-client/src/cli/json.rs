@@ -123,6 +123,7 @@ fn post_with(p: &Post, counts: Option<(u64, u64, u64)>) -> Value {
         "repostCount": counts.map(|c| c.1),
         "repliesCount": counts.map(|c| c.2),
         "files": files,
+        "links": p.links(),
         "replyId": record.reply.map(|r| r.parent.uri),
         "quoteId": quoted(p.embed.as_ref()),
         "repostOf": null,
@@ -157,6 +158,7 @@ pub(super) fn feed_item(item: &FeedItem) -> Value {
         "repostCount": 0,
         "repliesCount": 0,
         "files": [],
+        "links": [],
         "replyId": null,
         "quoteId": null,
         "repostOf": post(&item.post),
@@ -310,6 +312,28 @@ mod tests {
             let p = a_post(json!({"labels":labels}));
             assert_eq!(post(&p)["cw"], Value::Null);
         }
+    }
+
+    // A post's links are what its link facets point at, the card first:
+    // the text may shorten an address, the facet has it whole.
+    #[test]
+    fn links_come_from_the_facets_whole_and_each_once() {
+        let text = "記事 👨‍👩‍👧\nexample.com/a/very-lo...";
+        let start = text.find("example").unwrap();
+        let p = a_post(json!({"record": {"text": text, "facets": [
+            {"index": {"byteStart": start, "byteEnd": text.len()},
+             "features": [{"$type": "app.bsky.richtext.facet#link", "uri": "https://example.com/a/very-long"}]},
+            {"index": {"byteStart": 0, "byteEnd": 6},
+             "features": [{"$type": "app.bsky.richtext.facet#tag", "tag": "記事"}]},
+        ]}}));
+        assert_eq!(
+            post(&p)["links"],
+            json!(["https://example.com/a/very-long"])
+        );
+        assert_eq!(
+            post(&a_post(json!({"record": {"text": "no links"}})))["links"],
+            json!([])
+        );
     }
 
     #[test]

@@ -714,6 +714,7 @@
 "accounts --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }
 "accounts --use <VALUE>" = { usecase = "inspect saved identities and choose the default configuration with an explicitly chosen use value", without = "account selection would require manual file editing" }
 "author" = { usecase = "read an author’s notes and reposts", without = "each note would have to be found in a timeline" }
+"author --filter <VALUE>" = { usecase = "leave an author's replies out, or keep only notes with files or a video, as the other clients' author does", without = "a script would have to tell replies and media apart from the tags itself" }
 "author --account (-a) <VALUE>" = { usecase = "select a saved identity for a command or full-screen session", without = "changing identities would require replacing the default configuration" }
 "author --cursor <VALUE>" = { usecase = "Readers resume the next page without repeating posts, including JSON pipelines", without = "The command restarts at the newest results and cannot continue a bounded read" }
 "author --json" = { usecase = "read profiles, notes, notifications and posting results with the workspace's JSON-lines consumers", without = "scripts would parse text intended for people" }

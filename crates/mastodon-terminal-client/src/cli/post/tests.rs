@@ -180,8 +180,10 @@ fn a_reply_to_another_servers_post_is_fetched_first() {
     let v: Value = serde_json::from_slice(&out).unwrap();
     assert_eq!(
         v,
-        json!({"action": "post", "target": null, "id": "900", "url": format!("{url}/@me/900"), "already": false, "uri": "https://m.test/users/me/statuses/900"})
+        json!({"action": "post", "target": null, "id": "900", "url": format!("{url}/@me/900"), "already": false, "uri": "https://m.test/users/me/statuses/900", "links": []})
     );
+    let have: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
+    assert!(crate::json_keys::missing(crate::json_keys::POSTED, &have).is_empty());
     let log = log.lock().unwrap();
     let s = log.iter().find(|c| c.path() == "/api/v2/search").unwrap();
     assert_eq!(s.query("q").as_deref(), Some("https://far.test/@far/123"));
@@ -278,8 +280,18 @@ fn an_address_counts_as_the_server_says() {
 #[case("@a_b@far.test", 4)]
 #[case("@bob@localhost", 14)]
 #[case("http://e.test https://f.test", 23 + 1 + 23)]
+#[case("記事\nhttps://e.test/a/very/long", 2 + 1 + 23)]
+#[case("記事\r\nhttps://e.test/a\r\n", 2 + 1 + 23 + 1)]
 fn a_post_is_counted_as_mastodon_counts_it(#[case] text: &str, #[case] want: usize) {
     assert_eq!(counted(text, 23), want);
+}
+
+#[rstest]
+#[case("記事 👨‍👩‍👧\nhttps://e.test/a.", &["https://e.test/a"])]
+#[case("https://e.test/a https://e.test/a\nhttp://f.test", &["https://e.test/a", "http://f.test"])]
+#[case("xhttps://e.test @bob@far.test ❤️", &[])]
+fn text_links_are_the_addresses_mastodon_counts(#[case] text: &str, #[case] want: &[&str]) {
+    assert_eq!(text_links(text), want);
 }
 
 #[test]
@@ -347,15 +359,24 @@ fn live_extension_quotes_use_the_advertised_contract_without_approval_policies(
     assert_eq!(format::status_json(&made, &url)["quoteId"], root);
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx_of(&url, dir.path(), true, &["read", "write"]);
-    let mut a = args("CLI quote");
+    let mut a = args("CLI quote\nhttps://e.test/a");
     a.quote = Some(root.clone());
     a.dry_run = true;
     let mut out = Vec::new();
     post(&ctx, &mut out, &a, &mut b"".as_slice(), &mut WallClock).unwrap();
-    assert_eq!(
-        serde_json::from_slice::<Value>(&out).unwrap()["post"]["quoteId"],
-        root
-    );
+    let v = serde_json::from_slice::<Value>(&out).unwrap();
+    assert_eq!(v["post"]["quoteId"], root);
+    assert_eq!(v["post"]["links"], json!(["https://e.test/a"]));
+    for (shape, of) in [
+        (crate::json_keys::DRY_RUN, &v),
+        (crate::json_keys::DRAFT, &v["post"]),
+    ] {
+        let have: Vec<&str> = of.as_object().unwrap().keys().map(String::as_str).collect();
+        assert!(
+            crate::json_keys::missing(shape, &have).is_empty(),
+            "{have:?}"
+        );
+    }
     assert_eq!(
         calls
             .lock()
