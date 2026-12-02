@@ -76,13 +76,13 @@ scenarios:
       json: {}
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service": "${api.url}", "userId": "me", "username": "me", "token": "fake"}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - fixture:
-      file: cfg/settings.json
+      path: cfg/settings.json
       content: '{"checkNewPosts":false}'
   - pty:
       command: msky

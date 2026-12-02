@@ -499,7 +499,7 @@ class RunnerVersion(unittest.TestCase):
             return result, generate.called
 
     def test_pinned_release(self):
-        self.assertEqual(self.check("atago v0.29.1"), (0, True))
+        self.assertEqual(self.check("atago v0.31.0"), (0, True))
 
     def test_old_release_and_dev_require_opt_in(self):
         for version in ["atago v0.29.0", "atago dev", "atago v0.29.0-dev"]:

@@ -37,10 +37,10 @@ scenarios:
         display_name: New
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-profile","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn
@@ -120,10 +120,10 @@ scenarios:
         display_name: New
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-profile","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn
@@ -198,10 +198,10 @@ scenarios:
         display_name: New
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-profile","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn
@@ -317,13 +317,13 @@ scenarios:
         display_name: New
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-profile","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - fixture:
-      file: pictures/gps.jpg
+      path: pictures/gps.jpg
       from: testdata/gps.jpg
   - pty:
       command: mstdn
@@ -424,13 +424,13 @@ scenarios:
         display_name: New
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-profile","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - fixture:
-      file: pictures/gps.jpg
+      path: pictures/gps.jpg
       from: testdata/gps.jpg
   - pty:
       command: mstdn

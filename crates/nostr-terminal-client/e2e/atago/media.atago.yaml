@@ -98,7 +98,7 @@ scenarios:
         timeout: 60s
     steps:
     - fixture:
-        file: media/photo.png
+        path: media/photo.png
         from: ../../../misskey-terminal-client/e2e/atago/testdata/photo.png
     - pty:
         command: nstr

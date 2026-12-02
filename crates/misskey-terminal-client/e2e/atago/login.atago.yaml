@@ -231,7 +231,7 @@ scenarios:
             json: { id: n2, user: { username: carol }, text: "よそ" }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${home.port}.json
+          path: cfg/accounts/127.0.0.1_${home.port}.json
           content: |
             {"service": "${home.url}", "userId": "u-alice", "username": "alice", "token": "e2e-fake-token-0001"}
       - run:
@@ -297,11 +297,11 @@ scenarios:
             json: { error: { message: "Authentication failed. Please ensure your token is correct.", code: AUTHENTICATION_FAILED, id: b0a7f5f8-dc2f-4171-b91f-de88ad238e14 } }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-alice", "username": "alice", "token": "e2e-fake-token-0001"}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - run:
@@ -318,10 +318,10 @@ scenarios:
   - name: a broken login file says how to get out of it, and logout --all takes it away
     steps:
       - fixture:
-          file: cfg/accounts/misskey.io.json
+          path: cfg/accounts/misskey.io.json
           content: '{"token": "e2e-fake-token-0001" oops'
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: '{"current": "misskey.io"}'
       - run:
           command: msky whoami

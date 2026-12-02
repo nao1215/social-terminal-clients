@@ -41,7 +41,7 @@ scenarios:
     steps:
       - &session
         fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - pty:
@@ -320,7 +320,7 @@ scenarios:
           - *convos
     steps:
       - fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${entry.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - run:

@@ -140,7 +140,7 @@ scenarios:
         timeout: 60s
     steps:
     - fixture:
-        file: cfg/settings.json
+        path: cfg/settings.json
         content: '{invalid json'
     - pty:
         command: nstr
@@ -182,7 +182,7 @@ scenarios:
     - assert:
         file:
           path: cfg/settings.json
-          equals: '{invalid json'
+          equals_bytes: '{invalid json'
     name: invalid settings JSON warns and keeps the original file
 
   - name: D publishes delete only after confirmation or send

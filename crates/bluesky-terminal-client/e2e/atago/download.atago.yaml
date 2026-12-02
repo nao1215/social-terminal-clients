@@ -65,7 +65,7 @@ scenarios:
     steps:
       - &session
         fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |-
             {"service":"${api.url}","did":"did:plc:me","handle":"me.test","accessJwt":"acc","refreshJwt":"ref"}
       - run:
@@ -154,7 +154,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: expected
+          path: expected
           from: testdata/photo.png
       - run:
           command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
@@ -238,7 +238,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: expected
+          path: expected
           from: testdata/clip.mp4
       - run:
           command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
@@ -295,7 +295,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: expected
+          path: expected
           from: testdata/hls/v/seg0.ts
       - run:
           command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --json
@@ -382,7 +382,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"pictures":"off"}'
       - pty:
           command: bsky
@@ -452,7 +452,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: expected
+          path: expected
           from: testdata/clip.mp4
       - run:
           command: bsky author alice.test --filter video -o out --info --json
@@ -564,7 +564,7 @@ scenarios:
       - assert:
           file:
             path: out/alice.test-p1-1.ts
-            equals: LOWER
+            equals_bytes: LOWER
       - assert:
           mock:
             name: api
@@ -604,7 +604,7 @@ scenarios:
       - assert:
           file:
             path: out/alice.test-p1-1.ts
-            equals: LOWER
+            equals_bytes: LOWER
       - assert:
           mock:
             name: api
@@ -671,7 +671,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: expected
+          path: expected
           from: testdata/clip.mp4
       - assert:
           file:
@@ -720,7 +720,7 @@ scenarios:
       - assert:
           file:
             path: out/alice.test-p1-1.ts
-            equals: LOWER
+            equals_bytes: LOWER
 
   - name: HLS every variant exceeds the limit and explains max-size
     mock_servers:
@@ -796,7 +796,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"pictures":"off"}'
       - pty:
           command: bsky
@@ -823,7 +823,7 @@ scenarios:
       - assert:
           file:
             path: out/alice.test-p1-1.ts
-            equals: LOWER
+            equals_bytes: LOWER
 
   - name: HLS middle segment recovers on the third attempt and playlist retries once
     mock_servers:
@@ -861,7 +861,7 @@ scenarios:
       - assert:
           file:
             path: out/alice.test-p1-1.ts
-            equals: FIRSTMIDDLELAST
+            equals_bytes: FIRSTMIDDLELAST
       - assert:
           file:
             path: retry-counts.json
@@ -922,7 +922,7 @@ scenarios:
       - assert:
           file:
             path: out/alice.test-p1-1.ts
-            equals: LOWER
+            equals_bytes: LOWER
       - assert:
           mock:
             name: api
@@ -1025,7 +1025,7 @@ scenarios:
       - assert:
           file:
             path: out/alice.test-p1-1.ts
-            equals: FIRSTMIDDLELAST
+            equals_bytes: FIRSTMIDDLELAST
       - assert:
           file:
             path: retry-counts.json
@@ -1095,7 +1095,7 @@ scenarios:
       - assert:
           file:
             path: out/alice.test-p1-1.ts
-            equals: LOWER
+            equals_bytes: LOWER
 
   - name: HLS viewer d saves a lower variant after the top segment exhausts retries
     mock_servers:
@@ -1152,7 +1152,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"inline_video":false}'
       - pty:
           command: bsky
@@ -1184,7 +1184,7 @@ scenarios:
       - assert:
           exit_code: 0
       - fixture:
-          file: expected
+          path: expected
           from: testdata/hls/v/seg0.ts
       - assert:
           file:
@@ -1235,7 +1235,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"pictures":"off"}'
       - pty:
           command: bsky
@@ -1257,7 +1257,7 @@ scenarios:
       - assert:
           file:
             path: out/alice.test-p1-1.ts
-            equals: FIRSTMIDDLELAST
+            equals_bytes: FIRSTMIDDLELAST
 
       - assert:
           mock:
@@ -1297,7 +1297,7 @@ scenarios:
             contains: saved HLS copy
             not_contains: saved lower HLS variant
       - fixture:
-          file: expected
+          path: expected
           from: testdata/hls/v/seg0.ts
       - assert:
           file:

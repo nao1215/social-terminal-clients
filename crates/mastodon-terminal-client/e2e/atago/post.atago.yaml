@@ -39,7 +39,7 @@ scenarios:
             path: /api/v1/statuses
             json: { id: "900", uri: "${api.url}/users/nchika/statuses/900", account: { acct: nchika } }
     steps:
-      - fixture: { file: gps.jpg, from: testdata/gps.jpg }
+      - fixture: { path: gps.jpg, from: testdata/gps.jpg }
       - run:
           command: mstdn post "新しい記事 🐈‍⬛ https://debimate.jp/post/a/" --image gps.jpg --alt "黒猫 🐈‍⬛ の写真" --cw ネタバレ --visibility unlisted --reply 100 --host ${api.url}
           env: &env
@@ -131,7 +131,7 @@ scenarios:
             equals: |
               error: the post is 37 characters with its content warning; 127.0.0.1:${api.port} takes up to 30
               hint: an address counts as 23 characters, and @name@host as @name
-      - fixture: { file: photo.png, from: testdata/photo.png }
+      - fixture: { path: photo.png, from: testdata/photo.png }
       - run:
           command: mstdn post x --image photo.png --image photo.png --image photo.png --image photo.png --image photo.png --host ${api.url}
           env: *env
@@ -230,14 +230,14 @@ scenarios:
           id: new
     steps:
     - fixture:
-        file: cfg/accounts/127.0.0.1_${api.port}.json
+        path: cfg/accounts/127.0.0.1_${api.port}.json
         content: '{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes":
           ["read", "write"]}'
     - fixture:
-        file: cfg/accounts.json
+        path: cfg/accounts.json
         content: '{"current":"127.0.0.1:${api.port}"}'
     - fixture:
-        file: media/gps.mp4
+        path: media/gps.mp4
         from: testdata/gps.mp4
     - run:
         command: mstdn post "CLI video" --video media/gps.mp4 --alt "Attachment description"

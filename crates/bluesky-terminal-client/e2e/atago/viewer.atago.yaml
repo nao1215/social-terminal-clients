@@ -42,7 +42,7 @@ scenarios:
     steps:
       - &session
         fixture:
-          file: cfg/accounts/did_plc_me.json
+          path: cfg/accounts/did_plc_me.json
           content: |
             {"service": "${api.url}", "did": "did:plc:me", "handle": "me.test", "accessJwt": "acc", "refreshJwt": "ref"}
       - pty:
@@ -336,7 +336,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"inline_video":false,"language":"ja"}'
       - pty:
           command: bsky
@@ -369,7 +369,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"inline_video":true}'
       - pty:
           command: bsky
@@ -414,7 +414,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"inline_video":false}'
       - pty:
           command: bsky
@@ -591,7 +591,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"pictures":"auto"}'
       - pty:
           command: bsky
@@ -624,7 +624,7 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: '{"pictures":"off"}'
       - pty:
           command: bsky
@@ -829,7 +829,7 @@ scenarios:
       - run:
           command: mkfifo opened.fifo
       - fixture:
-          file: opener.sh
+          path: opener.sh
           mode: "0755"
           content: |
             #!/bin/sh
@@ -922,7 +922,7 @@ scenarios:
       # started a moment apart both appending to one file could lose a line
       # (Windows lets one writer have the file at a time).
       - fixture:
-          file: opener.cmd
+          path: opener.cmd
           content: |
             @echo off
             setlocal enabledelayedexpansion
@@ -970,11 +970,11 @@ scenarios:
       - assert:
           file:
             path: opened-artic.txt
-            equals: "https://example.com/article?a=1&b=2\r\n"
+            equals_bytes: "https://example.com/article?a=1&b=2\r\n"
       - assert:
           file:
             path: opened-photo.txt
-            equals: "https://example.com/photo-page\r\n"
+            equals_bytes: "https://example.com/photo-page\r\n"
 
   - name: without a program to open links, it says what to set
     mock_servers:
@@ -1181,11 +1181,11 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: |
             {"download_dir": "first", "theme": "nord"}
-      - fixture: { file: first/keep.txt, content: "the folder settings.json names" }
-      - fixture: { file: first-写真👨‍👩‍👧/keep.txt, content: "the folder to choose" }
+      - fixture: { path: first/keep.txt, content: "the folder settings.json names" }
+      - fixture: { path: first-写真👨‍👩‍👧/keep.txt, content: "the folder to choose" }
       - pty:
           command: bsky
           graphics: kitty
@@ -1285,10 +1285,10 @@ scenarios:
     steps:
       - *session
       - fixture:
-          file: cfg/settings.json
+          path: cfg/settings.json
           content: |
             {"download_dir": "saved"}
-      - fixture: { file: saved/keep.txt, content: "the folder settings.json names" }
+      - fixture: { path: saved/keep.txt, content: "the folder settings.json names" }
       - pty:
           command: bsky
           graphics: kitty

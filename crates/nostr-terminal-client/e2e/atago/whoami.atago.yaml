@@ -105,7 +105,7 @@ scenarios:
           stderr:
             contains: "error: cannot open config "
       - fixture:
-          file: unselected/accounts/reader.json
+          path: unselected/accounts/reader.json
           content: '{"publicKey": "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", "relays": ["ws://127.0.0.1:1/"]}'
       - run:
           command: nstr search "#nostr"
@@ -116,7 +116,7 @@ scenarios:
           stderr:
             contains: "hint: choose an account with `nstr accounts --use NAME`"
       - fixture:
-          file: bad/config.json
+          path: bad/config.json
           content: '{"publicKey": "npub1notakey", "relays": ["ws://127.0.0.1:1/"]}'
       - run:
           command: nstr timeline
@@ -127,7 +127,7 @@ scenarios:
           stderr:
             equals: "error: publicKey must be hex, npub or nprofile\n"
       - fixture:
-          file: http/config.json
+          path: http/config.json
           content: '{"publicKey": "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", "relays": ["https://127.0.0.1:1/"]}'
       - run:
           command: nstr notifications

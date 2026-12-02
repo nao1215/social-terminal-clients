@@ -6,7 +6,7 @@ bsky lives in `crates/bluesky-terminal-client` of the [social-terminal-clients](
 
 - Rust stable (`rustup default stable`); the minimum supported version is the `rust-version` in `Cargo.toml`
 - [just](https://github.com/casey/just) (`cargo install just`)
-- [atago](https://github.com/nao1215/atago) for the end-to-end suite (`go install github.com/nao1215/atago@latest`)
+- [atago](https://github.com/nao1215/atago) for the end-to-end suite (`go install github.com/nao1215/atago@v0.31.0`)
 - [himorime](https://github.com/nao1215/himorime) and python3 for the benchmarks (`go install github.com/nao1215/himorime@latest`)
 
 ## Checks

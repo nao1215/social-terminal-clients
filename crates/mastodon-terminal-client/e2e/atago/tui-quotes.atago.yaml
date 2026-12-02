@@ -42,10 +42,10 @@ scenarios:
         id: '20'
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-quote","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn
@@ -134,10 +134,10 @@ scenarios:
         id: '20'
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-quote","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn
@@ -213,10 +213,10 @@ scenarios:
         id: '20'
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"me","token":"fake-quote","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn

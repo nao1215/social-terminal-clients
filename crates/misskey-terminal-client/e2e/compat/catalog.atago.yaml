@@ -361,7 +361,7 @@ scenarios:
 - name: 'usable: download preserves the picture'
   steps:
   - fixture:
-      file: expected.png
+      path: expected.png
       from: ../atago/testdata/photo.png
   - run:
       command: msky download ${env:MSKY_SEED_PICTURE_FIRST} -o downloaded --json

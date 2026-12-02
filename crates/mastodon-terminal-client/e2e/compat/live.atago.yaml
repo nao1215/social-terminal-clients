@@ -335,8 +335,8 @@ scenarios:
         matches: ^(?:\{[^\n]+\}\n){500,}$
 - name: 'heavy: longest text and one over'
   steps:
-  - fixture: {file: max-text.txt, from: '${env:MSTDN_COMPAT_SEED}/max-text.txt'}
-  - fixture: {file: over-text.txt, from: '${env:MSTDN_COMPAT_SEED}/over-text.txt'}
+  - fixture: {path: max-text.txt, from: '${env:MSTDN_COMPAT_SEED}/max-text.txt'}
+  - fixture: {path: over-text.txt, from: '${env:MSTDN_COMPAT_SEED}/over-text.txt'}
   - run:
       command: mstdn --json post -
       timeout: 60s
@@ -1718,8 +1718,8 @@ scenarios:
         contains: at most 4 pictures
 - name: 'heavy: advertised or fallback alt text limit and one over'
   steps:
-  - fixture: {file: max-alt.txt, from: '${env:MSTDN_COMPAT_SEED}/max-alt.txt'}
-  - fixture: {file: over-alt.txt, from: '${env:MSTDN_COMPAT_SEED}/over-alt.txt'}
+  - fixture: {path: max-alt.txt, from: '${env:MSTDN_COMPAT_SEED}/max-alt.txt'}
+  - fixture: {path: over-alt.txt, from: '${env:MSTDN_COMPAT_SEED}/over-alt.txt'}
   - store:
       name: alt
       from:

@@ -39,7 +39,7 @@ scenarios:
                 achievement: notes1
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-alice", "username": "alice", "token": "e2e-fake-token-0001"}
       - run:

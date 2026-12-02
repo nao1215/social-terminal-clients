@@ -106,7 +106,7 @@ scenarios:
             - expect_screen: { contains: ["1 Home", "返信です"], not_contains: "Log in to Nostr" }
             - send: q
       - assert: { exit_code: 0 }
-      - assert: { file: { path: login/active-account, equals: main } }
+      - assert: { file: { path: login/active-account, equals_bytes: main } }
       - assert:
           file:
             path: login/accounts/main.json
@@ -163,7 +163,7 @@ scenarios:
         ready: { file: ready.txt, store: relay, timeout: 60s }
     steps:
       - fixture:
-          file: login/accounts/main.json
+          path: login/accounts/main.json
           content: '{"publicKey": "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", "relays": ["ws://127.0.0.1:1/"]}'
       - pty:
           command: nstr login --json
@@ -200,9 +200,9 @@ scenarios:
       - run: { command: nstr login --json, env: *env }
       - assert: { exit_code: 1, stdout: { contains: '"status":1' } }
       - run: { command: 'nstr login file --key-file cfg/key --relay "${relay}" --json', env: *env }
-      - assert: { exit_code: 0, stdout: { contains: '"name":"file"' }, file: { path: login/active-account, equals: file } }
+      - assert: { exit_code: 0, stdout: { contains: '"name":"file"' }, file: { path: login/active-account, equals_bytes: file } }
       - run: { command: 'nstr login reader --public-key 27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589 --relay "${relay}" --json', env: *env }
-      - assert: { exit_code: 0, file: { path: login/active-account, equals: file } }
+      - assert: { exit_code: 0, file: { path: login/active-account, equals_bytes: file } }
       - run: { command: nstr accounts, env: *env }
       - assert: { exit_code: 0, stdout: { contains: ["* file  npub1wmzszgqc4h2r7n2m8ppw", "  reader  npub1yluhcpenal4x57hawx40"] } }
       - run: { command: nstr accounts --json, env: *env }

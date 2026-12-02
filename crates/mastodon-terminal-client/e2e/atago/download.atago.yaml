@@ -28,8 +28,8 @@ scenarios:
           - { method: GET, path: /files/original/a.png, body_file: testdata/photo.png, header: { Content-Type: image/png } }
           - { method: GET, path: /files/remote/b, body_file: testdata/clip.mp4, header: { Content-Type: video/mp4 } }
     steps:
-      - fixture: { file: want/photo.png, from: testdata/photo.png }
-      - fixture: { file: want/clip.mp4, from: testdata/clip.mp4 }
+      - fixture: { path: want/photo.png, from: testdata/photo.png }
+      - fixture: { path: want/clip.mp4, from: testdata/clip.mp4 }
       - run:
           command: mstdn download 300 -o 写真 --host ${api.url}
       - assert:
@@ -116,7 +116,7 @@ scenarios:
           exit_code: 0
           stdout:
             matches: 'dl[/\\]alice-12-1\.png\n$'
-      - fixture: { file: want/photo.png, from: testdata/photo.png }
+      - fixture: { path: want/photo.png, from: testdata/photo.png }
       - assert:
           file: { path: dl/alice-12-1.png, equals_file: want/photo.png }
       - assert:

@@ -36,9 +36,9 @@ scenarios:
       path: /api/v1/accounts/2/statuses
       json: []
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -107,9 +107,9 @@ scenarios:
       json: {error: write refused}
       status: 403
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -169,9 +169,9 @@ scenarios:
       path: /api/v1/accounts/2/statuses
       json: []
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -244,9 +244,9 @@ scenarios:
       json: {error: write refused}
       status: 403
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -308,9 +308,9 @@ scenarios:
       path: /api/v1/accounts/2/statuses
       json: []
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -383,9 +383,9 @@ scenarios:
       json: {error: write refused}
       status: 403
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -456,9 +456,9 @@ scenarios:
       path: /api/v1/accounts/2/statuses
       json: []
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -524,9 +524,9 @@ scenarios:
       path: /api/v1/statuses/s1
       json: {}
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -573,9 +573,9 @@ scenarios:
       json: {error: delete refused}
       status: 403
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -623,9 +623,9 @@ scenarios:
       path: /api/v1/reports
       json: {id: r1}
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -689,9 +689,9 @@ scenarios:
       path: /api/v1/accounts/2/statuses
       json: []
   steps:
-  - fixture: {file: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
+  - fixture: {path: 'cfg/accounts/127.0.0.1_${api.port}.json', content: '{"service": "${api.url}", "userId": "7", "username": "me",
         "token": "e2e-stage3-fake", "scopes": ["read", "write"]}'}
-  - fixture: {file: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
+  - fixture: {path: cfg/accounts.json, content: '{"current":"127.0.0.1:${api.port}"}'}
   - pty:
       command: mstdn
       graphics: kitty
@@ -777,11 +777,11 @@ scenarios:
       json: []
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service": "${api.url}", "userId": "7", "username": "me", "token": "e2e-stage3-fake", "scopes":
         ["read", "write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn

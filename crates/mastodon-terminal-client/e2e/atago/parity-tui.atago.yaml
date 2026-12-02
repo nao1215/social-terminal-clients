@@ -276,10 +276,10 @@ scenarios:
       status: 200
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"alice","token":"parity-fake-token","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn --host ${api.url}
@@ -346,10 +346,10 @@ scenarios:
       status: 403
   steps:
   - fixture:
-      file: cfg/accounts/127.0.0.1_${api.port}.json
+      path: cfg/accounts/127.0.0.1_${api.port}.json
       content: '{"service":"${api.url}","userId":"7","username":"alice","token":"parity-fake-token","scopes":["read","write"]}'
   - fixture:
-      file: cfg/accounts.json
+      path: cfg/accounts.json
       content: '{"current":"127.0.0.1:${api.port}"}'
   - pty:
       command: mstdn --host ${api.url}

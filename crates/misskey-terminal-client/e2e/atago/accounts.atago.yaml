@@ -22,15 +22,15 @@ scenarios:
           stdout:
             equals: "not logged in\n"
       - fixture:
-          file: cfg/accounts/a.test.json
+          path: cfg/accounts/a.test.json
           content: |
             {"service": "https://a.test", "userId": "u-a", "username": "ann", "token": "e2e-fake-token-0201"}
       - fixture:
-          file: cfg/accounts/b.test.json
+          path: cfg/accounts/b.test.json
           content: |
             {"service": "https://b.test", "userId": "u-b", "username": "ben", "token": "e2e-fake-token-0202"}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "a.test"}
       - run:
@@ -132,11 +132,11 @@ scenarios:
               - { id: q1, follower: { id: u-me, username: me }, followee: { id: u-dan, username: dan, host: remote.test } }
     steps:
       - fixture:
-          file: cfg/accounts/127.0.0.1_${api.port}.json
+          path: cfg/accounts/127.0.0.1_${api.port}.json
           content: |
             {"service": "${api.url}", "userId": "u-me", "username": "me", "token": "e2e-fake-token-0201"}
       - fixture:
-          file: cfg/accounts.json
+          path: cfg/accounts.json
           content: |
             {"current": "127.0.0.1:${api.port}"}
       - run:

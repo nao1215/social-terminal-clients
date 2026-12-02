@@ -339,7 +339,7 @@ scenarios:
       status: 500
   steps:
   - fixture:
-      file: expected
+      path: expected
       from: testdata/photo.png
   - run:
       command: bsky download at://did:plc:alice/app.bsky.feed.post/p1 -o out --info --json

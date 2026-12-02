@@ -147,7 +147,7 @@ scenarios:
   - name: no relay answering is exit 4
     steps:
       - fixture:
-          file: cfg/config.json
+          path: cfg/config.json
           content: '{"publicKey": "76c5012018add43f4d5b3842e479d47850333e4b86525946862477546eed7742", "relays": ["ws://127.0.0.1:1/"], "timeoutSeconds": 5}'
       - run:
           command: nstr timeline --json
