@@ -55,6 +55,8 @@ brew install nao1215/tap/bsky nao1215/tap/msky nao1215/tap/mstdn nao1215/tap/nst
 cargo install --locked bluesky-terminal-client misskey-terminal-client mastodon-terminal-client nostr-terminal-client
 ```
 
+Other programs can be installed under the same command names, such as a Bluesky CLI written in Go that is also called `bsky`, and the one found first in `PATH` runs. `bsky --version` (and `msky`, `mstdn`, `nstr`) prints only the name and a version number, such as `bsky 1.2.3`; `command -v bsky` shows which file runs.
+
 The [Install](https://nao1215.github.io/social-terminal-clients/install/) page has the release archives for Linux, macOS and Windows and how to verify them.
 
 ## Use
