@@ -21,7 +21,10 @@
 #                               added as columns, and scrolled
 #   doc/record-demo.sh chat     doc/img/chat.png: a conversation, a reply typed
 #                               but not sent
-#                               These three run against doc/demo-server.py,
+#   doc/record-demo.sh screens  doc/img/theme-*.png, actions.png,
+#                               settings.png, search.png, editor.png and
+#                               text.png, as the modes above take them
+#                               These four run against doc/demo-server.py,
 #                               with made-up accounts and messages, so no real
 #                               account's messages are shown or changed.
 #
@@ -124,7 +127,7 @@ typed() { # TEXT, a key at a time
 
 record() {
   ffmpeg -nostdin -loglevel error -y -f x11grab -draw_mouse 0 -window_id "$W" \
-    -framerate 15 -i :0 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p "$WORK/rec.mp4" &
+    -framerate 15 -i "${DISPLAY:-:0}" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p "$WORK/rec.mp4" &
   FPID=$!
   sleep 1
 }
@@ -140,7 +143,7 @@ stop() { # OUTPUT.gif [WIDTH] [FPS]
 }
 
 shot() { # OUTPUT.png
-  ffmpeg -nostdin -loglevel error -y -f x11grab -draw_mouse 0 -window_id "$W" -i :0 -frames:v 1 "$1"
+  ffmpeg -nostdin -loglevel error -y -f x11grab -draw_mouse 0 -window_id "$W" -i "${DISPLAY:-:0}" -frames:v 1 "$1"
   ls -la "$1"
 }
 
@@ -174,7 +177,7 @@ viewer() {
   sleep 1.5
   # The newest post's picture, full size: held long enough to look at.
   send " "
-  ready "d download"
+  ready "d save"
   sleep 4
   send "\x1b"
   sleep 1.5
@@ -375,7 +378,7 @@ demo_chat() {
   demo_server
   start 1120 700
   ready "Finished the trail"
-  send "2"
+  send "4"
   ready "1 new"
   send "\r"
   ready "clear skies"
@@ -389,6 +392,73 @@ demo_chat() {
   quit
   kill "$SPID" || true
 }
+
+# The README's still screens against the stand-in server: the themes, the
+# actions of a post, the settings, a search, the profile editor and the
+# timeline without pictures. Nothing typed is sent and nothing is saved.
+demo_screens() {
+  demo_server
+  for theme in bluesky bluesky-light dracula nord gruvbox catppuccin-latte; do
+    demo_settings "$theme"
+    start 960 600
+    ready "Finished the trail"
+    # Every picture on the first screen, the video's thumbnail included.
+    sleep 4
+    shot "$OUT/theme-$theme.png"
+    quit
+  done
+  demo_settings bluesky
+  start 1120 700
+  ready "Finished the trail"
+  send "j"
+  sleep 1
+  send "."
+  ready "Actions"
+  sleep 1
+  shot "$OUT/actions.png"
+  quit
+  start 1120 700
+  ready "Finished the trail"
+  send "3"
+  ready "followers"
+  sleep 2
+  send "s"
+  ready "Picture cache"
+  sleep 1
+  shot "$OUT/settings.png"
+  quit
+  start 1120 700
+  ready "Finished the trail"
+  send "/"
+  sleep 0.6
+  typed trail
+  send "\r"
+  ready "Search"
+  sleep 3
+  shot "$OUT/search.png"
+  quit
+  start 1120 700
+  ready "Finished the trail"
+  send "3"
+  ready "followers"
+  send "e"
+  ready "New avatar"
+  sleep 1
+  shot "$OUT/editor.png"
+  send "\x1b"
+  sleep 1
+  quit
+  demo_settings bluesky ', "pictures": "off"'
+  start 1120 700
+  ready "Finished the trail"
+  sleep 1
+  shot "$OUT/text.png"
+  quit
+  kill "$SPID" || true
+}
+
+# The stand-in server's settings: THEME, in English, plus EXTRA keys.
+demo_settings() { printf '{"theme": "%s", "language": "en"%s}\n' "$1" "${2:-}" > "$DCFG/settings.json"; }
 
 bs_config_dir() {
   if [ -n "${BSKY_CONFIG_DIR:-}" ]; then echo "$BSKY_CONFIG_DIR"; else echo "${XDG_CONFIG_HOME:-$HOME/.config}/bsky"; fi
@@ -419,7 +489,8 @@ case "${1:-demo}" in
   accounts) demo_accounts ;;
   columns) demo_columns ;;
   chat) demo_chat ;;
+  screens) demo_screens ;;
   text) text ;;
   all) demo; viewer; themes; actions; settings; thread; search; editor; compose; text; demo_accounts; demo_columns; demo_chat ;;
-  *) echo "usage: $0 [readme|demo|viewer|themes|actions|settings|thread|search|editor|compose|text|accounts|columns|chat|all]" >&2; exit 2 ;;
+  *) echo "usage: $0 [readme|demo|viewer|themes|actions|settings|thread|search|editor|compose|text|accounts|columns|chat|screens|all]" >&2; exit 2 ;;
 esac

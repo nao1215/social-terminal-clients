@@ -186,6 +186,10 @@ def answer(path, query):
                                "2026-09-23T09:50:00.000Z")]}
     if path == "com.atproto.identity.resolveHandle":
         return {"did": "did:plc:alice"}
+    if path == "com.atproto.repo.getRecord":
+        # The profile editor reads the account's own profile record.
+        return {"cid": "bafyreiprofile", "value": {"$type": "app.bsky.actor.profile",
+                "displayName": ME["displayName"], "description": "Walks, code, and bread."}}
     return None
 
 

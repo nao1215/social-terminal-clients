@@ -381,7 +381,8 @@ fn view_has_bordered_box_bilingual_hints_result_title_and_empty_message() {
             crate::tui::view::draw(f, &app, &mut terminal_kit::media::images::Images::none())
         })
         .unwrap();
-        let selected = term.backend().buffer()[(0, 0)].style();
+        // The tab shown is the header's pill, right of the client's badge.
+        let selected = term.backend().buffer()[(8, 0)].style();
         assert_eq!(selected.fg, terminal_kit::chrome::pill(&app.theme).fg);
         assert_eq!(
             selected.add_modifier,
@@ -400,8 +401,11 @@ fn search_box_clears_the_selected_row_at_both_edges() {
     })
     .unwrap();
     let buf = term.backend().buffer();
+    // Inside the main view's frame, which keeps columns 0 and 99.
     for y in 3..=5 {
-        for x in [0, 11, 88, 99] {
+        assert_eq!(buf[(0, y)].symbol(), "│");
+        assert_eq!(buf[(99, y)].symbol(), "│");
+        for x in [1, 11, 88, 98] {
             let cell = &buf[(x, y)];
             assert_eq!(cell.symbol(), " ");
             assert_eq!(cell.bg, app.theme.base().bg.unwrap());
@@ -525,5 +529,5 @@ fn failed_search_from_a_result_thread_preserves_the_thread_title_and_list() {
     app.answer(Answer::Loaded(seq, Err(Error::network("search failed"))));
     assert_eq!(app.threads.len(), 1);
     assert_list(app.list(), &before);
-    assert!(screen(&app).contains("Thread 1/1"));
+    assert!(screen(&app).contains("╭─ Thread ─"));
 }

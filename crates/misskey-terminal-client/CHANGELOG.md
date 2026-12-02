@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Changed
+
+- The full-screen client draws its main view (the timeline, a thread, the notifications, a profile, the chat, search results and the columns) in a rounded frame whose top edge names the view. Posts that arrived and are not shown yet are announced in a pill at the right end of that edge (`3 new`), which a click or `R` loads. On a terminal narrower than 50 columns or shorter than 12 rows the frame gives way to the rule under the header, the status bar names the view and the header announces the arrivals, as before.
+- The selected post keeps its bar and gets a background tint taken from the theme's accent; the terminal and monochrome themes, whose background is not known, keep only the bar.
+- The status bar and the frame no longer show the selected position (`Timeline 1/11`): its count was only the posts loaded so far and grew with every page. Under the frame the status bar starts with the keys. The picture viewer still shows `1/4`.
+- In a post's author row the display name, the handle and the time step down in color, and the client's badge in the header is no longer drawn like the tab being shown.
+
 ## [0.20.1] - 2026-12-02
 
 No changes.

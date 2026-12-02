@@ -135,7 +135,8 @@ fn clipped_posts_draw_fitting_avatars_and_only_pictures_with_two_rows() {
             if rows >= 2 {
                 ratatui::style::Color::Rgb(0, 0, 0)
             } else {
-                ratatui::style::Color::Reset
+                // No avatar fits: the cell keeps the selected post's tint.
+                crate::chrome::selection(&crate::theme::THEMES[0]).unwrap()
             },
             "avatar at {rows} rows"
         );
@@ -143,6 +144,9 @@ fn clipped_posts_draw_fitting_avatars_and_only_pictures_with_two_rows() {
             buf[(7, 3)].bg,
             if remaining >= 2 {
                 ratatui::style::Color::Rgb(0, 0, 0)
+            } else if rows >= 3 {
+                // Inside the selected post, without a picture: its tint.
+                crate::chrome::selection(&crate::theme::THEMES[0]).unwrap()
             } else {
                 ratatui::style::Color::Reset
             },

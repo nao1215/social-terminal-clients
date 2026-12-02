@@ -17,6 +17,18 @@ items = [
 ]
 
 [[exception]]
+reason = "Clients frame the main view with chrome::panel, which draws chrome::rule itself on a terminal too small for the frame; the rule stays public so the change removes nothing from terminal-kit's API."
+items = [
+  "terminal_kit::chrome::rule",
+]
+
+[[exception]]
+reason = "Clients name the view on the frame and in the status bar without the selected position, whose count grew with every page loaded; chrome::position stays public so the change removes nothing from terminal-kit's API."
+items = [
+  "terminal_kit::chrome::position",
+]
+
+[[exception]]
 reason = "Composer action and returned Regions are used through inferred values in client compose views; the shared renderer also reads these public model fields."
 items = [
   "terminal_kit::composer::Action::Edit",

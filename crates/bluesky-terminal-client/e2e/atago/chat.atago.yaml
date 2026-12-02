@@ -157,7 +157,9 @@ scenarios:
           command: bsky
           graphics: kitty
           rows: 30
-          cols: 100
+          # Wide enough that the frame's two columns leave the quoted setting
+          # name on one line.
+          cols: 120
           env: *env
           timeout: 20s
           session:

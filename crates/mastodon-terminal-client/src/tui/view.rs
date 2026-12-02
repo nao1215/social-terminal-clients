@@ -79,7 +79,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     ])
     .areas(area);
     draw_tabs(frame, top, app);
-    terminal_kit::chrome::rule(frame, rule, &th);
+    let body = main_frame(frame, rule, body, app, &th);
     let opened = app.opened.clone();
     let ctx = Ctx {
         opened: &opened,
@@ -423,7 +423,7 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &App, images: &Images) {
     terminal_kit::chrome::status(
         frame,
         area,
-        &view_position(app),
+        view_name(app),
         &terminal_kit::hints::new_posts(
             keys::hints(app),
             app.overlay.is_none() && app.new_posts_count().0 > 0,
@@ -1259,50 +1259,21 @@ fn draw_report(frame: &mut Frame, area: Rect, report: &crate::tui::app::Report, 
 #[cfg(test)]
 mod tests;
 
-fn view_position(app: &App) -> String {
-    let pos = terminal_kit::chrome::position;
-    if let Some(thread) = app.threads.last() {
-        return pos(t("Thread"), thread.rows.selected, thread.rows.items.len());
+/// Frame the main view, named and announcing arrivals on its top edge.
+fn main_frame(frame: &mut Frame, rule: Rect, body: Rect, app: &App, th: &Theme) -> Rect {
+    let (name, waiting) = (view_name(app), app.new_posts_count());
+    terminal_kit::chrome::panel(frame, rule, body, name, waiting, t("{} new"), th)
+}
+
+/// The view's name, on the frame's top edge or, unframed, the status bar.
+fn view_name(app: &App) -> &'static str {
+    if !app.threads.is_empty() {
+        return t("Thread");
     }
     if app.search_results() {
-        let (selected, len) = if app.search.result_accounts {
-            (app.search.users.selected, app.search.users.items.len())
-        } else {
-            (app.search.posts.selected, app.search.posts.items.len())
-        };
-        return pos(t("Search"), selected, len);
+        return t("Search");
     }
-    let (selected, len) = if app.in_deck() {
-        app.deck
-            .columns
-            .get(app.deck.focus)
-            .map(|c| {
-                if c.source == crate::tui::columns::Source::Notifications {
-                    (c.notifications.selected, c.notifications.items.len())
-                } else {
-                    (c.posts.selected, c.posts.items.len())
-                }
-            })
-            .unwrap_or_default()
-    } else {
-        match app.tab {
-            Tab::Home | Tab::Local | Tab::Federated => {
-                let l = app.timeline(match app.tab {
-                    Tab::Home => crate::cli::TimelineKind::Home,
-                    Tab::Local => crate::cli::TimelineKind::Local,
-                    _ => crate::cli::TimelineKind::Public,
-                });
-                (l.selected, l.items.len())
-            }
-            Tab::Notifications => (app.notifications.selected, app.notifications.items.len()),
-            Tab::Profile => (app.profile.posts.selected, app.profile.posts.items.len()),
-            Tab::Chat => (
-                app.chat.conversations.selected,
-                app.chat.conversations.items.len(),
-            ),
-        }
-    };
-    pos(t(app.tab.title()), selected, len)
+    t(app.tab.title())
 }
 
 fn status_video(status: &Status) -> Option<&str> {

@@ -111,7 +111,7 @@ scenarios:
                 contains: ["compat-pictures", "compat reply", "日本語"]
                 images: { min_count: 4 }
                 timeout: 10s
-            - expect_screen: { line: 40, contains: ["Profile 1/20", "? help", "relays 1/1"] }
+            - expect_screen: { line: 40, contains: ["? help", "relays 1/1"], not_contains: "Profile" }
             - send: { key: down, times: 10 }
             - expect_screen: { contains: "wide reply", images: { min_count: 1 }, timeout: 2s }
             - send: { key: end }
@@ -180,11 +180,11 @@ scenarios:
             # The breadcrumb is drawn before the body/status. It can already
             # say Thread while the previous frame's reply is still visible.
             # Wait for both loaded notes and the focal selection before k.
-            - expect_screen: { contains: ["Home › Thread", "Thread 2/2", "esc back", "compat reply"], not_contains: "Loading…", timeout: 10s }
+            - expect_screen: { contains: ["Home › Thread", "esc back", "compat reply"], matches: "(?m)^╭─ Thread [^\\n]*\\n│ [^\\n]*\\n(?:[^\\n]*\\n)*?│▌", not_contains: "Loading…", timeout: 10s }
             - send: k
             # Both notes fit now: seeing the parent's warning alone does not
             # establish that k selected it. w must act on the parent.
-            - expect_screen: { contains: ["Thread 1/2", "Content warning"], not_contains: "compat own note", timeout: 2s }
+            - expect_screen: { contains: "Content warning", matches: "(?m)^╭─ Thread [^\\n]*\\n│▌", not_contains: "compat own note", timeout: 2s }
             - send: w
             - expect_screen: { contains: "compat own note", timeout: 2s }
             - send: { key: esc }

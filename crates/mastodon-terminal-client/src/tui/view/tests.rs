@@ -744,7 +744,8 @@ fn search_box_results_title_empty_message_and_cancel_in_both_languages() {
         assert!(!shown.contains(title));
         let mut term = Terminal::new(TestBackend::new(120, 30)).unwrap();
         term.draw(|f| draw(f, &mut app)).unwrap();
-        let cell = &term.backend().buffer()[(1, 0)];
+        // The tab shown is the header's pill, right of the client's badge.
+        let cell = &term.backend().buffer()[(9, 0)];
         assert_eq!(cell.fg, terminal_kit::chrome::pill(&app.theme).fg.unwrap());
         assert!(
             cell.modifier

@@ -112,10 +112,10 @@ scenarios:
             col: 10
             button: wheel-down
       - expect_screen:
-          contains: 2/3
+          matches: '(?m)^│▌.*Mouse post 1'
       - send: "\x1b[<0;10;3M"
       - expect_screen:
-          contains: 1/3
+          matches: '(?m)^│▌.*Mouse post 0'
           not_contains: Mouse author profile
       - send: "\x1b[<0;10;3M"
       - expect_screen:
@@ -130,14 +130,15 @@ scenarios:
       - send: s
       - expect_screen:
           contains: 'Mouse: on'
-      - send: "\x1b[<0;40;24M"
+      # The settings box is centered in the framed main view: Mouse is row 23.
+      - send: "\x1b[<0;40;23M"
       - expect_screen:
           contains: 'Mouse: on'
           stable_for: 100ms
-      - send: "\x1b[<0;40;24M"
+      - send: "\x1b[<0;40;23M"
       - expect_screen:
           contains: 'Mouse: off'
-      - send: "\x1b[<65;40;24M"
+      - send: "\x1b[<65;40;23M"
       - expect_screen:
           contains: 'Mouse: off'
           stable_for: 100ms

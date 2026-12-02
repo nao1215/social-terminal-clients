@@ -425,7 +425,7 @@ remove_when = "Move subscription setup into service workers and share the schedu
 locations = ["crates/bluesky-terminal-client/src/tui/app/arrivals.rs:39-52", "crates/misskey-terminal-client/src/tui/app/arrivals.rs:157-170"]
 
 [[clone]]
-fingerprint = "bfbda02fc342a788"
+fingerprint = "0acc51804484adef"
 owner = "TUI views"
 reason = "Client views keep their translated labels, fallback content and popup layout."
 remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."

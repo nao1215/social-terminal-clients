@@ -25,11 +25,11 @@ scenarios:
           session:
             - expect_screen: { contains: "Original timeline entry", not_contains: "Arrival held until R" }
             - send: j
-            - expect_screen: { contains: "2/2" }
+            - expect_screen: { matches: "(?m)^│▌.*Older timeline entry" }
             - exec: { command: 'python3 -c "from pathlib import Path; Path(''release-arrival'').touch()"' }
-            - expect_screen: { contains: ["1 new", "@me.test", "Original timeline entry", "2/2"], not_contains: "Arrival held until R" }
+            - expect_screen: { contains: ["1 new", "@me.test", "Original timeline entry"], matches: "(?m)^╭─ [^─]+ ─+ 1 new ─╮", not_contains: "Arrival held until R" }
             - send: R
-            - expect_screen: { contains: ["Arrival held until R", "Original timeline entry", "1/3"], not_contains: "1 new" }
+            - expect_screen: { contains: ["Arrival held until R", "Original timeline entry"], matches: "(?m)^│▌.*Arrival held until R", not_contains: "1 new" }
             # The first R consumes held arrivals; the second performs an explicit refetch.
             - exec: { command: 'python3 "${specdir}/../../../../scripts/e2e/check_refresh.py" bsky before' }
             - send: R

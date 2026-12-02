@@ -90,7 +90,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     ])
     .areas(area);
     draw_tabs(frame, top, app);
-    terminal_kit::chrome::rule(frame, rule, &t);
+    let body = main_frame(frame, rule, body, app, &t);
     let ctx = Ctx {
         opened: &app.opened,
         emojis: &app.emojis,
@@ -371,7 +371,7 @@ fn draw_status(frame: &mut Frame, area: Rect, app: &App, images: &Images) {
     terminal_kit::chrome::status(
         frame,
         area,
-        &view_position(app),
+        view_name(app),
         &terminal_kit::hints::new_posts(
             keys::hints(app),
             app.overlay.is_none() && app.new_posts_count().0 > 0,
@@ -1552,41 +1552,21 @@ fn draw_help(frame: &mut Frame, area: Rect, scroll: &mut u16, images: &Images, t
     );
 }
 
-fn view_position(app: &App) -> String {
-    let pos = terminal_kit::chrome::position;
-    if let Some(thread) = app.threads.last() {
-        return pos(
-            i18n::t("Thread"),
-            thread.list.selected,
-            thread.list.items.len(),
-        );
+/// The view's name, on the frame's top edge or, unframed, the status bar.
+fn view_name(app: &App) -> &'static str {
+    if !app.threads.is_empty() {
+        return i18n::t("Thread");
     }
     if app.search_shown() {
-        let (selected, len) = match app.search.result_mode {
-            crate::tui::app::SearchMode::Notes => {
-                (app.search.notes.selected, app.search.notes.items.len())
-            }
-            crate::tui::app::SearchMode::Accounts => {
-                (app.search.users.selected, app.search.users.items.len())
-            }
-        };
-        return pos(i18n::t("Search"), selected, len);
+        return i18n::t("Search");
     }
-    let (selected, len) = match app.tab {
-        Tab::Timeline(kind) => {
-            let l = &app.timelines[kind.index()];
-            (l.selected, l.items.len())
-        }
-        Tab::Notifications => (app.notifications.selected, app.notifications.items.len()),
-        Tab::Profile => (app.profile.notes.selected, app.profile.notes.items.len()),
-        Tab::Chat => (app.chat.convos.selected, app.chat.convos.items.len()),
-        Tab::Columns => app
-            .columns
-            .focused()
-            .map(|c| crate::tui::columns::each_list!(&c.rows, |l| (l.selected, l.items.len())))
-            .unwrap_or_default(),
-    };
-    pos(i18n::t(app.tab.title()), selected, len)
+    i18n::t(app.tab.title())
+}
+
+/// Frame the main view, named and announcing arrivals on its top edge.
+fn main_frame(frame: &mut Frame, rule: Rect, body: Rect, app: &App, t: &Theme) -> Rect {
+    let (name, waiting) = (view_name(app), app.new_posts_count());
+    terminal_kit::chrome::panel(frame, rule, body, name, waiting, i18n::t("{} new"), t)
 }
 
 fn note_video(note: &Note) -> Option<&str> {

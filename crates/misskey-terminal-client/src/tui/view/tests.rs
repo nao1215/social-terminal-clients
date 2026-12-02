@@ -132,9 +132,11 @@ fn the_timeline_draws_the_tabs_the_note_and_the_keys() {
         "{screen}"
     );
     assert!(
-        lines[11].starts_with(" Home 1/1  j k move  . actions  space view"),
+        lines[11].starts_with(" j k move  . actions  space view"),
         "{screen}"
     );
+    // The frame names the view; the bar under it starts with the keys.
+    assert!(lines[1].starts_with("╭─ Home ─"), "{screen}");
     let wide = render_text(&mut app, 160, 12);
     assert!(
         wide.lines().last().unwrap().contains("n note  / search"),
@@ -456,8 +458,9 @@ fn a_thread_draws_its_replies_indented() {
         "{screen}"
     );
     let line = |s: &str| screen.lines().find(|l| l.contains(s)).unwrap().to_string();
-    assert!(line("jo @jo").starts_with("  │"), "{screen}");
-    assert!(line("kay @kay").starts_with("  │ │"), "{screen}");
+    // Inside the frame's left edge.
+    assert!(line("jo @jo").starts_with("│  │"), "{screen}");
+    assert!(line("kay @kay").starts_with("│  │ │"), "{screen}");
 }
 
 // A notification says who did what to which note.
@@ -780,7 +783,13 @@ fn profiles_and_search_results_draw_their_headers_and_lists() {
         )))),
     );
     let screen = render_text(&mut app, 140, 20);
-    assert!(screen.contains("わたし 👩🏽‍💻\n"), "{screen}");
+    // The name ends its line, short of the frame's right edge.
+    assert!(
+        screen
+            .lines()
+            .any(|l| l.trim_end_matches(['│', ' ']).ends_with("わたし 👩🏽‍💻")),
+        "{screen}"
+    );
     assert!(
         screen.contains("4 followers  3 following  12 notes"),
         "{screen}"
@@ -871,7 +880,8 @@ fn another_profile_says_how_you_are_related() {
     let pictures = render(&mut app, 100, 16);
     let line = pictures.lines().find(|l| l.contains("アン")).unwrap();
     let x = crate::tui::text::cells(&line[..line.find("アン").unwrap()]);
-    assert_eq!(x, usize::from(MARK_W + BIG_AVATAR.0 + 2), "{pictures}");
+    // One more for the frame's left edge.
+    assert_eq!(x, usize::from(1 + MARK_W + BIG_AVATAR.0 + 2), "{pictures}");
 }
 
 // The notifications not read when the tab showed them keep a dot; the
@@ -905,7 +915,7 @@ fn unread_notifications_and_chats_are_marked() {
     assert_eq!(jobs[0].1, crate::tui::worker::Job::MarkRead);
     let screen = render_text(&mut app, 100, 12);
     assert!(screen.contains("● new @new followed you"), "{screen}");
-    assert!(screen.contains("\n   old @old followed you"), "{screen}");
+    assert!(screen.contains("\n│   old @old followed you"), "{screen}");
     app.handle_key(key('6'));
     let screen = render_text(&mut app, 100, 12);
     assert!(screen.contains("you: どうも"), "{screen}");
@@ -1450,8 +1460,9 @@ fn search_box_overlays_the_list_and_results_title_replaces_the_timeline_title() 
     let mut term = Terminal::new(TestBackend::new(100, 20)).unwrap();
     term.draw(|f| draw(f, &mut app, &mut Images::none()))
         .unwrap();
+    // The tab shown is the header's pill, right of the client's badge.
     assert_eq!(
-        term.backend().buffer()[(1, 0)].modifier,
+        term.backend().buffer()[(8, 0)].modifier,
         app.theme.selected().add_modifier
     );
     crate::i18n::set(crate::i18n::Lang::Ja);

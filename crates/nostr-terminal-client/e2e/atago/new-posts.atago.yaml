@@ -20,9 +20,9 @@ scenarios:
           session:
             - expect_screen: { contains: "返信です", not_contains: "Arrival held until R" }
             - send: j
-            - expect_screen: { contains: "Home 2/" }
+            - expect_screen: { matches: "(?m)^│ +返信です" }
             - exec: { command: 'python3 -c "from pathlib import Path; Path(''release-arrival'').touch()"' }
-            - expect_screen: { contains: ["1 new", "Home 2/"], not_contains: "Arrival held until R" }
+            - expect_screen: { contains: "1 new", matches: "(?m)^╭─ Home ─+ 1 new ─╮", not_contains: "Arrival held until R" }
             - send: R
             - expect_screen: { contains: "Arrival held until R", not_contains: "1 new" }
             # The first R consumes held arrivals; the second performs an explicit refetch.

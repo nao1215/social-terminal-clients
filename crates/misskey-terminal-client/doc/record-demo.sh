@@ -276,7 +276,7 @@ screens() {
   record
   sleep 1
   send " "
-  ready "d download"
+  ready "d save"
   sleep 2.5
   send "\033[C"
   sleep 2.5
@@ -327,9 +327,10 @@ screens() {
   send "/"
   sleep 0.6
   typed aquarium
+  # Ctrl+T in the search box looks for accounts instead of notes.
+  send "\x14"
+  sleep 0.3
   send "\r"
-  sleep 1.5
-  send "t"
   ready "following"
   sleep 1.5
   shot "$OUT/search.png"
@@ -337,7 +338,7 @@ screens() {
   # The profile editor, opened and closed: nothing is saved.
   start 1120 700
   ready "♡"
-  send "6"
+  send "5"
   ready "Edit profile"
   send "e"
   ready "New avatar"
@@ -367,7 +368,7 @@ screens() {
   # A conversation, a reply typed but not sent.
   start 1120 700
   ready "♡"
-  send "7"
+  send "6"
   ready "@mika@mi.example"
   send "\r"
   ready "dolphin show"
