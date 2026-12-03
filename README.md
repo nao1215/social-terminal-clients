@@ -1,5 +1,5 @@
 <!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-1-orange.svg?style=flat-square)](#contributors)
+[![All Contributors](https://img.shields.io/badge/all_contributors-2-orange.svg?style=flat-square)](#contributors)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 [![CI](https://github.com/nao1215/social-terminal-clients/actions/workflows/rust.yml/badge.svg)](https://github.com/nao1215/social-terminal-clients/actions/workflows/rust.yml)
 [![E2E](https://github.com/nao1215/social-terminal-clients/actions/workflows/e2e.yml/badge.svg)](https://github.com/nao1215/social-terminal-clients/actions/workflows/e2e.yml)
@@ -57,7 +57,7 @@ cargo install --locked bluesky-terminal-client misskey-terminal-client mastodon-
 
 Other programs can be installed under the same command names, such as a Bluesky CLI written in Go that is also called `bsky`, and the one found first in `PATH` runs. `bsky --version` (and `msky`, `mstdn`, `nstr`) prints only the name and a version number, such as `bsky 1.2.3`; `command -v bsky` shows which file runs.
 
-The [Install](https://nao1215.github.io/social-terminal-clients/install/) page has the release archives for Linux, macOS and Windows and how to verify them.
+The [Install](https://nao1215.github.io/social-terminal-clients/install/) page has the community-maintained Arch Linux package (AUR), the release archives for Linux, macOS and Windows and how to verify them.
 
 ## Use
 
@@ -123,6 +123,7 @@ People who report bugs, suggest features, send pull requests or package a client
   <tbody>
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="https://debimate.jp/"><img src="https://avatars.githubusercontent.com/u/22737008?v=4?s=75" width="75px;" alt="CHIKAMATSU Naohiro"/><br /><sub><b>CHIKAMATSU Naohiro</b></sub></a><br /><a href="https://github.com/nao1215/social-terminal-clients/commits?author=nao1215" title="Code">💻</a> <a href="https://github.com/nao1215/social-terminal-clients/commits?author=nao1215" title="Documentation">📖</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://rafaeldominiquini.ddns.net/"><img src="https://avatars.githubusercontent.com/u/1180808?v=4?s=75" width="75px;" alt="Rafael Baboni Dominiquini"/><br /><sub><b>Rafael Baboni Dominiquini</b></sub></a><br /><a href="#platform-Dominiquini" title="Packaging/porting to new platform">📦</a></td>
     </tr>
   </tbody>
 </table>

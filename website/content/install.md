@@ -1,6 +1,6 @@
 ---
 title: Install
-description: Install bsky, msky, mstdn and nstr with Homebrew, Cargo, cargo-binstall or a release archive, and verify a release.
+description: Install bsky, msky, mstdn and nstr with Homebrew, Cargo, cargo-binstall, the AUR or a release archive, and verify a release.
 ---
 
 ## Homebrew
@@ -29,6 +29,14 @@ cargo binstall bluesky-terminal-client misskey-terminal-client mastodon-terminal
 | msky | [misskey-terminal-client](https://crates.io/crates/misskey-terminal-client) |
 | mstdn | [mastodon-terminal-client](https://crates.io/crates/mastodon-terminal-client) |
 | nstr | [nostr-terminal-client](https://crates.io/crates/nostr-terminal-client) |
+
+## Arch Linux (AUR)
+
+The [social-terminal-clients-bin](https://aur.archlinux.org/packages/social-terminal-clients-bin) package installs the release binaries of bsky, msky, mstdn and nstr. It is community-maintained by [Dominiquini](https://github.com/Dominiquini), not by this project, so a new release can reach it later than Homebrew and crates.io. With an AUR helper such as yay:
+
+```sh
+yay -S social-terminal-clients-bin
+```
 
 ## Release archives
 
