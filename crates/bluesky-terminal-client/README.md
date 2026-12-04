@@ -31,6 +31,14 @@ cargo install --locked bluesky-terminal-client
 cargo binstall bluesky-terminal-client
 ```
 
+```sh
+scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
+```
+
+```sh
+scoop install bsky
+```
+
 Binaries for Linux, macOS and Windows are on the [releases page](https://github.com/nao1215/social-terminal-clients/releases), with the license texts of the crates they contain in `bsky-<version>-THIRD_PARTY_LICENSES.html`.
 
 ### Verifying a release

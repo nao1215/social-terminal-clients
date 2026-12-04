@@ -1,12 +1,22 @@
 ---
 title: Install
-description: Install bsky, msky, mstdn and nstr with Homebrew, Cargo, cargo-binstall, the AUR or a release archive, and verify a release.
+description: Install bsky, msky, mstdn and nstr with Homebrew, Scoop, Cargo, cargo-binstall, the AUR or a release archive, and verify a release.
 ---
 
 ## Homebrew
 
 ```sh
 brew install nao1215/tap/bsky nao1215/tap/msky nao1215/tap/mstdn nao1215/tap/nstr
+```
+
+## Scoop (Windows)
+
+```sh
+scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
+```
+
+```sh
+scoop install bsky msky mstdn nstr
 ```
 
 ## Cargo

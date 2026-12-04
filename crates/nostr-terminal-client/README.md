@@ -43,6 +43,14 @@ brew install nao1215/tap/nstr
 cargo install --locked nostr-terminal-client
 ```
 
+```sh
+scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
+```
+
+```sh
+scoop install nstr
+```
+
 Building it needs Rust 1.90 or later. Binaries for Linux, macOS and Windows are on the [releases page](https://github.com/nao1215/social-terminal-clients/releases), tagged `nstr-v<version>`.
 
 ## Build
