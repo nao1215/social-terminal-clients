@@ -53,6 +53,14 @@ brew install nao1215/tap/mstdn
 cargo install --locked mastodon-terminal-client
 ```
 
+```sh
+scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
+```
+
+```sh
+scoop install mstdn
+```
+
 Building it needs Rust 1.90 or later. Binaries for Linux, macOS and Windows are on the [releases page](https://github.com/nao1215/social-terminal-clients/releases), tagged `mstdn-v<version>`.
 
 ## Full-screen client

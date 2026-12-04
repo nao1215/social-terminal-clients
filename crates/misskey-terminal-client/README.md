@@ -28,6 +28,14 @@ cargo install --locked misskey-terminal-client
 cargo binstall misskey-terminal-client
 ```
 
+```sh
+scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
+```
+
+```sh
+scoop install msky
+```
+
 Binaries for Linux, macOS and Windows of 0.1.1 and earlier are on the [releases page of nao1215/misskey-terminal-client](https://github.com/nao1215/misskey-terminal-client/releases), tagged `v<version>`. Releases made from this repository are tagged `msky-v<version>` on its [releases page](https://github.com/nao1215/social-terminal-clients/releases). Each carries the license texts of the crates its binaries contain in `msky-v<version>-THIRD_PARTY_LICENSES.html`. Building it needs Rust 1.90 or later.
 
 ### Verifying a release
