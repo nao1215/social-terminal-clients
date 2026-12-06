@@ -343,5 +343,6 @@ fn is_local_ip(ip: IpAddr) -> bool {
 }
 
 #[cfg(test)]
+#[cfg(feature = "test-support")]
 #[path = "linked_tests.rs"]
 mod tests;

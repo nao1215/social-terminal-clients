@@ -4324,7 +4324,8 @@ scenarios:
           - compat-picture-098
           images:
             regions:
-            - after: 'compat-picture-[0-9]{3} #compatregions *$'
+            # The post body ends at the search panel's right border.
+            - after: 'compat-picture-[0-9]{3} #compatregions *│$'
               before: '[♡♥].*⟳.*↩'
               min_count: 4
           timeout: 30s
