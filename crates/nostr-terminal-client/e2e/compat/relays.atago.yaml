@@ -349,7 +349,8 @@ scenarios:
             - pictures 098
             images:
               regions:
-              - after: 'pictures [0-9]{3} *$'
+              # The post body ends at the search panel's right border.
+              - after: 'pictures [0-9]{3} *│$'
                 before: '[♡♥].*⟳'
                 min_count: 4
             timeout: 30s
