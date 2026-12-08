@@ -13,7 +13,7 @@ Source: `crates/nostr-terminal-client/e2e/atago/usage.atago.yaml`
 ### Scenario: missing search query points to subcommand help
 #### Given
 - Environment variables are set: LC_ALL, NSTR_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -29,7 +29,7 @@ nstr search --json
 ### Scenario: mistyped search suggests the closest subcommand
 #### Given
 - Environment variables are set: LC_ALL, NSTR_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -45,7 +45,7 @@ nstr serch --json
 ### Scenario: invalid search option value points to subcommand help
 #### Given
 - Environment variables are set: LC_ALL, NSTR_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -60,7 +60,7 @@ nstr search cats -n invalid --json
 ### Scenario: a Japanese locale shows an empty search query error in Japanese
 #### Given
 - Environment variables are set: LC_ALL, NSTR_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

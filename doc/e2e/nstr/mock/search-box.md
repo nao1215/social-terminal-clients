@@ -12,8 +12,8 @@ Source: `crates/nostr-terminal-client/e2e/atago/search-box.atago.yaml`
 ### Scenario: search overlays the list and Escape restores its selected note without refetching
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --parity`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -32,8 +32,8 @@ python3 "${specdir}/testdata/check_search.py" restore
 ### Scenario: failed search preserves the previous list content
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -51,8 +51,8 @@ python3 "${specdir}/testdata/check_tui.py" none
 ### Scenario: search results page through a timestamp tie and remain usable as a column
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --pages --parity`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

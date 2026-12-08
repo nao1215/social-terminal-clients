@@ -11,8 +11,8 @@ Source: `crates/nostr-terminal-client/e2e/atago/avatars.atago.yaml`
 ### Scenario: HTTPS kind-0 pictures appear across lists and failed avatars preserve notes
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --avatars`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -31,7 +31,7 @@ python3 "${specdir}/testdata/check_avatars.py"
 ### Scenario: HTTPS avatars never follow metadata redirects
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --avatars --avatar-failure redirect`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

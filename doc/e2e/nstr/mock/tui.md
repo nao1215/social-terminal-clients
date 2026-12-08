@@ -16,9 +16,9 @@ Source: `crates/nostr-terminal-client/e2e/atago/tui.atago.yaml`
 ### Scenario: tabs thread help settings and cancellation never publish
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --notice --dead`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -42,8 +42,8 @@ python3 "${specdir}/testdata/check_tui.py" none
 ### Scenario: ctrl+s sends new note and nested reply and l b send exact signed events
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -62,8 +62,8 @@ python3 "${specdir}/testdata/check_tui.py" writes
 ### Scenario: rejected writes roll back their marks and keep the composer text
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --reject "blocked by fixture"`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -82,8 +82,8 @@ python3 "${specdir}/testdata/check_tui.py" reject
 ### Scenario: inclusive timestamp boundary paging reaches older notes and thread parents
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --pages`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -102,8 +102,8 @@ python3 "${specdir}/testdata/check_tui.py" pages
 ### Scenario: content URLs and imeta pictures use terminal graphics
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay_without_dns.py" --pictures`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -124,7 +124,7 @@ python3 "${specdir}/testdata/check_tui.py" none
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --parity`.
 - Fixture file `cfg/settings.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_
@@ -147,7 +147,7 @@ _Fixture `cfg/settings.json`:_
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --parity`.
 - Fixture file `cfg/settings.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_

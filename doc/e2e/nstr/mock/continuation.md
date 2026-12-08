@@ -11,7 +11,7 @@ Source: `crates/nostr-terminal-client/e2e/atago/continuation.atago.yaml`
 ### Scenario: continuation and exclusion keep disjoint pages and count printed posts
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py"`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -25,7 +25,7 @@ python3 "${specdir}/testdata/check_continuation.py"
 ### Scenario: continuation keeps every event at a shared timestamp and accepts npub exclusions
 #### Given
 - Background service `relay` is started: `python3 "${specdir}/testdata/relay.py" --continuation-fixtures`.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

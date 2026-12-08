@@ -19,7 +19,7 @@ Secrets declared: `e2e-fake-stage2-browse`.
 - Fixture file `cfg/settings.json` is created.
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_
@@ -55,7 +55,7 @@ _Fixture `cfg/accounts.json`:_
 ### Scenario: visitors search hashtags and refuse account and full text searches
 #### Given
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -73,8 +73,8 @@ _Fixture `cfg/accounts.json`:_
 - Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
@@ -109,7 +109,7 @@ python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" record
 #### Given
 - Background service `api` is started: `python3 "${specdir}/../../../../scripts/e2e/account_server.py" --arrivals mstdn`.
 - Fixture file `cfg/settings.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_
@@ -132,7 +132,7 @@ _Fixture `cfg/settings.json`:_
 #### Given
 - Background service `api` is started: `python3 "${specdir}/../../../../scripts/e2e/account_server.py" --arrivals mstdn`.
 - Fixture file `cfg/settings.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_
