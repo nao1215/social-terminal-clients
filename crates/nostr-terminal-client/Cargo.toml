@@ -27,9 +27,9 @@ name = "nstr"
 path = "src/main.rs"
 
 [dependencies]
-base64 = "0.22"
-bech32 = "0.11"
-chacha20 = { version = "0.9", features = ["zeroize"] }
+base64 = "0.23"
+bech32 = "0.12"
+chacha20 = { version = "0.10", features = ["zeroize"] }
 hmac = "0.13"
 clap.workspace = true
 crossterm.workspace = true
@@ -41,7 +41,7 @@ k256 = { version = "0.14", default-features = false, features = ["schnorr", "std
 serde.workspace = true
 serde_json.workspace = true
 terminal-kit = { path = "../terminal-kit", version = "0.21.0", features = ["cli"] }
-tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }
+tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 url = "2"
 ureq.workspace = true
 zeroize = "1"
