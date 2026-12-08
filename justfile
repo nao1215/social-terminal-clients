@@ -56,7 +56,7 @@ e2e-nstr *ARGS:
 # Run every end-to-end suite
 e2e: e2e-bsky e2e-msky e2e-mstdn e2e-nstr
 
-# Regenerate mock and live compatibility scenario pages (atago v0.31.0)
+# Regenerate mock and live compatibility scenario pages (the latest atago release)
 e2e-docs:
     python3 scripts/rules/e2e_docs.py --update
 
@@ -76,7 +76,7 @@ bench-mstdn *ARGS:
 bench-nstr *ARGS:
     just --justfile crates/nostr-terminal-client/justfile bench {{ARGS}}
 
-# The rules CI checks in .github/workflows/rules.yml (needs atago v0.31.0, npx, cargo-machete, cargo-public-api and the nightly public_api.sh names)
+# The rules CI checks in .github/workflows/rules.yml (needs the latest atago release, npx, cargo-machete, cargo-public-api and the nightly public_api.sh names)
 rules:
     ./scripts/rules/fast.sh
     python3 scripts/rules/e2e_docs.py

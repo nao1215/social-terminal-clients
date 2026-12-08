@@ -11,7 +11,7 @@ The workflows, `deny.toml`, `about.toml`, `clippy.toml`, `.cargo/mutants.toml` a
 
 - Rust stable (`rustup default stable`); the minimum supported version is the `rust-version` in each crate's `Cargo.toml`
 - [just](https://github.com/casey/just) (`cargo install just`)
-- [atago](https://github.com/nao1215/atago) for the end-to-end suites (`go install github.com/nao1215/atago@v0.31.0`)
+- [atago](https://github.com/nao1215/atago) for the end-to-end suites (`go install github.com/nao1215/atago@latest`)
 - [himorime](https://github.com/nao1215/himorime) and python3 for the benchmarks (`go install github.com/nao1215/himorime@latest`)
 
 ## Checks
@@ -50,7 +50,7 @@ just release-test  # the release scripts, without a tag
 | terminal-kit's API changes only on purpose | `public_api.sh` | what terminal-kit lets other crates reach is not `crates/terminal-kit/public-api.txt` | `scripts/rules/public_api.sh --update`, with the reason a client needs it in the PR |
 | Every command and flag is listed | `cli.py` | `doc/cli-surface/<client>.txt` is not what `--help` says, or the source hides a command or flag from `--help` | `python3 scripts/rules/cli.py --update surface` |
 | A command or flag is added for a use | `cli.py` | an entry added to `doc/cli-surface/<client>.txt` without its `usecase` and `without` in `doc/cli-surface/usecases.toml` | none: say who uses it and what happens without it, or leave it out |
-| Generated E2E pages match their specs | `e2e_docs.py` | atago v0.31.0 produces different pages or the tree contains missing or obsolete files | `just e2e-docs` |
+| Generated E2E pages match their specs | `e2e_docs.py` | the latest atago release produces different pages or the tree contains missing or obsolete files | `just e2e-docs` |
 | Shared CLI options use shared argument groups | `shared_cli.py` | a client declares limit, output or info itself | none: flatten terminal-kit cli groups |
 | Shared commands keep their option contracts | `cli.py parity` | a shared command, short option or value arity differs from `scripts/rules/cli-parity.toml` | an exact client and path exception with a protocol reason |
 | Every command has an E2E spec | `cli.py` | no atago spec in the crate's `e2e/atago/` runs a command, or a client with a full-screen client has no pty spec for it | an entry in `scripts/rules/e2e-allow.toml` with the reason |
@@ -84,4 +84,4 @@ The workflow builds all four clients for every target in `.github/release-target
 
 A version with a prerelease suffix, such as `v0.16.0-rc.1`, creates a GitHub prerelease and skips crates.io and Homebrew. Crates.io uses `CARGO_REGISTRY_TOKEN` when configured, otherwise trusted publishing. The first publication requires the token. Homebrew updates require `HOMEBREW_TAP_GITHUB_TOKEN`.
 
-To check a local atago fix before its release, set `STC_E2E_DOCS_ATAGO_VERSION` to its exact `atago version` output when running `just e2e-docs` or `just rules`. Without this explicit override, documentation generation requires atago v0.31.0.
+To check a local atago fix before its release, set `STC_E2E_DOCS_ATAGO_VERSION` to its exact `atago version` output when running `just e2e-docs` or `just rules`. Without this explicit override, documentation generation accepts only a released atago; CI uses the latest release.

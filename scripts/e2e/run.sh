@@ -11,7 +11,7 @@ WORKSPACE_ROOT="$(cd -- "$CRATE_DIR/../.." && pwd)"
 
 if ! command -v atago >/dev/null 2>&1; then
     echo "e2e: atago is not installed. Install it from https://github.com/nao1215/atago" >&2
-    echo "e2e: e.g. 'go install github.com/nao1215/atago@v0.31.0' (CI uses the release pinned in the workspace's .github/workflows/e2e.yml)" >&2
+    echo "e2e: e.g. 'go install github.com/nao1215/atago@latest' (CI installs the latest release)" >&2
     exit 127
 fi
 
