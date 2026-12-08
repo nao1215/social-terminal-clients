@@ -23,7 +23,7 @@ The heavy checks include 100 video-only posts, 100 posts with four pictures, 50-
 
 ### Reproducing the runs
 
-Install Rust, Docker with Compose supporting `!override`, Python 3.10 or later, curl, ffmpeg with libx264/libvpx-vp9, and atago. CI and documentation generation pin atago v0.31.0. The scripts build mstdn with the workspace `e2e` Cargo profile.
+Install Rust, Docker with Compose supporting `!override`, Python 3.10 or later, curl, ffmpeg with libx264/libvpx-vp9, and atago. CI and documentation generation use the latest atago release. The scripts build mstdn with the workspace `e2e` Cargo profile.
 
 ```sh
 scripts/compat/gotosocial.sh

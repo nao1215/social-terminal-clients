@@ -13,7 +13,7 @@ Source: `crates/misskey-terminal-client/e2e/atago/usage.atago.yaml`
 ### Scenario: missing search query points to subcommand help
 #### Given
 - Environment variables are set: LC_ALL, MSKY_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -29,7 +29,7 @@ msky search --json
 ### Scenario: mistyped search suggests the closest subcommand
 #### Given
 - Environment variables are set: LC_ALL, MSKY_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -45,7 +45,7 @@ msky serch --json
 ### Scenario: invalid search option value points to subcommand help
 #### Given
 - Environment variables are set: LC_ALL, MSKY_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -60,9 +60,9 @@ msky search cats -n invalid --json
 ### Scenario: a Japanese locale shows the help and search errors in Japanese
 #### Given
 - Environment variables are set: LC_ALL, MSKY_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: LC_ALL, MSKY_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

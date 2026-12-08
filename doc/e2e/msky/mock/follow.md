@@ -16,7 +16,7 @@ Secrets declared: `e2e-env-token-0003`.
 #### Given
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSKY_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -41,7 +41,7 @@ asked to follow @alice@misskey.design; pending until their server accepts (msky 
 #### Given
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSKY_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -66,9 +66,9 @@ _expected stdout:_
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
 - Stub HTTP server `other` serves 2 canned route(s) at `${other.url}` and records every request (#24).
 - Environment variables are set: MSKY_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: MSKY_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -102,7 +102,7 @@ error: you do not follow @carol@127.0.0.1:${other.port}
 ### Scenario: follow without a login says to log in, and sends nothing
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

@@ -14,8 +14,8 @@ Source: `crates/mastodon-terminal-client/e2e/atago/parity-tui.atago.yaml`
 ### Scenario: add an account with browser OAuth then decline and confirm logout
 #### Given
 - Stub HTTP server `api` serves 9 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -40,7 +40,7 @@ python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" oauth
 ### Scenario: cancelling browser login saves no account and does not exchange a token
 #### Given
 - Stub HTTP server `api` serves 7 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -58,7 +58,7 @@ python3 "${specdir}/../../../../scripts/e2e/browser_stub.py" oauth
 - Stub HTTP server `api` serves 7 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
@@ -89,7 +89,7 @@ _Fixture `cfg/accounts.json`:_
 - Stub HTTP server `api` serves 7 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
@@ -118,7 +118,7 @@ _Fixture `cfg/accounts.json`:_
 ### Scenario: download and browser settings can be saved cancelled and reset
 #### Given
 - Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

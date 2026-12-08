@@ -50,7 +50,7 @@ Source: `crates/mastodon-terminal-client/e2e/atago/parity-cli.atago.yaml`
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -68,7 +68,7 @@ mstdn like 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -85,7 +85,7 @@ mstdn like 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -103,7 +103,7 @@ mstdn unlike 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -120,7 +120,7 @@ mstdn unlike 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -138,7 +138,7 @@ mstdn repost 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -155,7 +155,7 @@ mstdn repost 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -173,7 +173,7 @@ mstdn unrepost 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -190,7 +190,7 @@ mstdn unrepost 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -208,7 +208,7 @@ mstdn delete 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -225,7 +225,7 @@ mstdn delete 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -243,7 +243,7 @@ mstdn bookmark 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -260,7 +260,7 @@ mstdn bookmark 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -278,7 +278,7 @@ mstdn unbookmark 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -295,7 +295,7 @@ mstdn unbookmark 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -313,7 +313,7 @@ mstdn follow @bob --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -331,7 +331,7 @@ mstdn unfollow @bob --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -349,7 +349,7 @@ mstdn mute @bob --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -367,7 +367,7 @@ mstdn unmute @bob --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -385,7 +385,7 @@ mstdn block @bob --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -403,9 +403,9 @@ mstdn unblock @bob --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -428,7 +428,7 @@ mstdn report 42 --reason spam --comment unsolicited --yes --host ${api.url} --js
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -445,7 +445,7 @@ mstdn likes 42 -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -462,7 +462,7 @@ mstdn reposts 42 -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -479,7 +479,7 @@ mstdn followers -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -496,7 +496,7 @@ mstdn follows -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -513,7 +513,7 @@ mstdn followers --pending -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -530,7 +530,7 @@ mstdn mutes -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -547,7 +547,7 @@ mstdn blocks -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -564,7 +564,7 @@ mstdn favourites -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -581,7 +581,7 @@ mstdn bookmarks -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -598,7 +598,7 @@ mstdn lists -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -615,7 +615,7 @@ mstdn list 9 -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -632,7 +632,7 @@ mstdn search bob --accounts -n 2 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -649,7 +649,7 @@ mstdn chat -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -667,9 +667,9 @@ mstdn chat bob hello --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 4 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -694,7 +694,7 @@ mstdn post comment --quote 42 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -710,7 +710,7 @@ mstdn notifications --seen -n 1 --host ${api.url} --json
 ### Scenario: interactive report decline sends no request
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -726,7 +726,7 @@ mstdn notifications --seen -n 1 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 1 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -743,7 +743,7 @@ mstdn status 43 --host ${api.url} --json
 #### Given
 - Stub HTTP server `api` serves 4 canned route(s) at `${api.url}` and records every request (#24).
 - Environment variables are set: MSTDN_CACHE_DIR, MSTDN_CONFIG_DIR, MSTDN_TOKEN.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

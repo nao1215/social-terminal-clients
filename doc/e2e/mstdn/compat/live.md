@@ -714,7 +714,7 @@ mstdn search "#compatvideo" -n 50 --json --max-id ${cursor}
 
 ### Scenario: heavy: each visible media post has its own thumbnails
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -727,7 +727,7 @@ mstdn search "#compatvideo" -n 50 --json --max-id ${cursor}
 
 ### Scenario: heavy: wide graphemes occupy their cells without spilling
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

@@ -15,7 +15,7 @@ Source: `crates/mastodon-terminal-client/e2e/atago/tui-media.atago.yaml`
 - Fixture file `want/photo.png` is created.
 - Fixture file `want/clip.mp4` is created.
 - Fixture file `dl/alice-media1-1.png` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `dl/alice-media1-1.png`:_
@@ -42,7 +42,7 @@ original
 ### Scenario: hidden content does not fetch its pictures until w opens it
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -57,7 +57,7 @@ original
 ### Scenario: a text terminal keeps alt text and the viewer explains its fallback without fetching
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

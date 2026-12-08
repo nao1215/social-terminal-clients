@@ -9,7 +9,7 @@
 Source: `crates/misskey-terminal-client/e2e/compat/znew-posts.atago.yaml`
 ### Scenario: usable: background arrivals preserve the list until R
 #### Given
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

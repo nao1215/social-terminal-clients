@@ -534,8 +534,10 @@ scenarios:
             - expect_screen:
                 contains: ["ファイルを選択", ".config/", "↑/↓ 移動 · enter 選択 / 開く · ← 親へ · ~ ホーム · . 隠し項目 · esc 戻る"]
                 not_contains: *english_form
-            # Hidden entries start visible. Skip atago's .atago-home directory
-            # to enter .config, then nostr, then choose login-key.
+            # Hidden entries start visible. Skip atago's .atago-home and
+            # .atago-runtime (its private XDG_RUNTIME_DIR) directories to
+            # enter .config, then nostr, then choose login-key.
+            - send: { key: down }
             - send: { key: down }
             - send: { key: enter }
             - expect_screen:

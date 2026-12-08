@@ -32,7 +32,7 @@ Secrets declared: `e2e-fake-token-0101`, `e2e-fake-token-0102`, `e2e-fake-token-
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
 - Fixture file `expected/photo.png` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_
@@ -76,7 +76,7 @@ _Fixture `cfg/accounts.json`:_
 #### Given
 - Stub HTTP server `api` serves 2 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/settings.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_
@@ -100,7 +100,7 @@ _Fixture `cfg/settings.json`:_
 ### Scenario: the login form logs in with MiAuth on a server typed, saves it, and reads its home
 #### Given
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -122,7 +122,7 @@ _Fixture `cfg/settings.json`:_
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts/127.0.0.1_${other.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_
@@ -165,7 +165,7 @@ _Fixture `cfg/accounts.json`:_
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
@@ -195,7 +195,7 @@ _Fixture `cfg/accounts.json`:_
 - Stub HTTP server `api` serves 5 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
@@ -228,7 +228,7 @@ _Fixture `cfg/accounts.json`:_
 - Stub HTTP server `api` serves 4 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
@@ -259,7 +259,7 @@ _Fixture `cfg/accounts.json`:_
 - Stub HTTP server `api` serves 6 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
@@ -289,7 +289,7 @@ _Fixture `cfg/accounts.json`:_
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
 - Fixture file `cfg/settings.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
@@ -324,7 +324,7 @@ _Fixture `cfg/settings.json`:_
 #### Given
 - Stub HTTP server `api` serves 4 canned route(s) at `${api.url}` and records every request (#24).
 - The command runs with a cleared environment (passing through: PATH, HOME, USERPROFILE, APPDATA, LOCALAPPDATA).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -340,7 +340,7 @@ _Fixture `cfg/settings.json`:_
 - Stub HTTP server `api` serves 5 canned route(s) at `${api.url}` and records every request (#24).
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/accounts/127.0.0.1_${api.port}.json`:_
@@ -368,7 +368,7 @@ _Fixture `cfg/accounts.json`:_
 ### Scenario: help documents the CLI without an account
 #### Given
 - Environment variables are set: LANG, LC_ALL, MSKY_CACHE_DIR, MSKY_CONFIG_DIR, MSKY_SERVERS_URL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -384,7 +384,7 @@ msky --help
 ### Scenario: version documents the CLI without an account
 #### Given
 - Environment variables are set: LANG, LC_ALL, MSKY_CACHE_DIR, MSKY_CONFIG_DIR, MSKY_SERVERS_URL.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -400,8 +400,8 @@ msky --version
 ### Scenario: -V prints the version line as --version does
 #### Given
 - Environment variables are set: LANG, LC_ALL, MSKY_CACHE_DIR, MSKY_CONFIG_DIR.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 
@@ -427,7 +427,7 @@ msky --version
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
 - Fixture file `cfg/settings.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_
@@ -472,7 +472,7 @@ _Fixture `cfg/settings.json`:_
 - Fixture file `cfg/accounts/127.0.0.1_${api.port}.json` is created.
 - Fixture file `cfg/accounts.json` is created.
 - Fixture file `cfg/settings.json` is created.
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### Inputs
 _Fixture `cfg/settings.json`:_
@@ -513,7 +513,7 @@ _Fixture `cfg/settings.json`:_
 ### Scenario: a in Accounts adds an account through MiAuth
 #### Given
 - Stub HTTP server `api` serves 3 canned route(s) at `${api.url}` and records every request (#24).
-- The command runs with an isolated home under `${workdir}/.atago-home` (HOME/XDG or APPDATA redirected).
+- The command runs with an isolated home under `${workdir}/.atago-home` (HOME and the XDG directories, or APPDATA, redirected; the inherited DBUS_SESSION_BUS_ADDRESS withheld).
 
 #### When
 

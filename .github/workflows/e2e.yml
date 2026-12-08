@@ -64,12 +64,11 @@ jobs:
           key: ${{ matrix.client }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      # A released atago, checked against its checksums and its build
+      # The latest atago release, checked against its checksums and its build
       # provenance before it runs.
       - name: Install atago
         uses: nao1215/setup-atago@e573acee4be10bbfc6089f3319cb406918d566fa # v0.1.6
         with:
-          version: v0.31.0
           verify-attestation: "true"
 
       # atago runs four scenarios per CPU by default. Sixteen ConPTY sessions

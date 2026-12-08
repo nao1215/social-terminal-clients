@@ -66,8 +66,6 @@ jobs:
           version: v0.6.1
       - uses: nao1215/setup-atago@e573acee4be10bbfc6089f3319cb406918d566fa # v0.1.6
         if: matrix.client == 'mstdn'
-        with:
-          version: v0.31.0
       - name: Tell whether the base has the suite
         id: base
         env:
