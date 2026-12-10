@@ -37,7 +37,7 @@ doc = false
 bench = false
 
 [build-dependencies]
-syn = { version = "2", features = ["full", "printing"] }
+syn = { version = "3", features = ["full", "printing"] }
 quote = "1"
 
 [[bin]]
