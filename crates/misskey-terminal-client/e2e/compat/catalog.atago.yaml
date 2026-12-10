@@ -4260,7 +4260,9 @@ scenarios:
       command: msky note ${private} --json
       env:
         MSKY_TOKEN: ${env:MSKY_THIRD_TOKEN}
+  # The server answers a note the account may not see with an API error.
   - assert:
+      exit_code: 4
       stdout:
         not_contains: compat-specified-private
   - run:
