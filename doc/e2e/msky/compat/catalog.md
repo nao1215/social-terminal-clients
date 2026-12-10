@@ -767,6 +767,7 @@ msky post private --to @compat_user --json
   - exit code is `0`
   - stdout at `$.text` equals `compat-specified-private`; at `$.visibility` equals `specified`
 - after `msky note ${private} --json`:
+  - exit code is `4`
   - stdout does not contain `compat-specified-private`
 - after `msky post "compat-specified-reply" --reply ${private} --visibility specified --to @compat_user --json`:
   - exit code is `0`
