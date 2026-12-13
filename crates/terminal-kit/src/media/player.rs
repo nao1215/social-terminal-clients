@@ -477,33 +477,6 @@ impl<'a> Pacer<'a> {
 /// video stayed black but for a strip at its top.
 const VIDEO_IMAGE_IDS: [u32; 2] = [0x00B5_4B59, 0x00B5_4B5A];
 
-/// The cells each video image id's picture was last sent for, in the order
-/// of [`VIDEO_IMAGE_IDS`]. kitty is sent a picture no larger than the video
-/// is and scales it to the cells its placement names; ratatui-image names
-/// none (kitty then takes the picture's own size in cells), so
-/// [`place_video`] adds them where the frame is written.
-static PLACED: Mutex<[Option<(u16, u16)>; 2]> = Mutex::new([None, None]);
-
-/// Name, in each video picture's transmission in `frame`, the cells it is
-/// placed in (`c=` and `r=` on its virtual placement), so kitty fits the
-/// picture sent at the video's own size to the box: a 640 x 360 picture
-/// scaled to a full-screen box by bsky was several megabytes a picture,
-/// fifteen a second. A frame without a video picture is left as it is.
-pub(crate) fn place_video(frame: &mut Vec<u8>) {
-    let placed = *PLACED
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    for (id, cells) in VIDEO_IMAGE_IDS.iter().zip(placed) {
-        let Some((cols, rows)) = cells else { continue };
-        let head = format!("i={id},a=T,U=1,");
-        let Some(at) = memchr::memmem::find(frame, head.as_bytes()) else {
-            continue;
-        };
-        let at = at + head.len();
-        frame.splice(at..at, format!("c={cols},r={rows},").into_bytes());
-    }
-}
-
 /// The protocol for the `nth` picture shown of the video in `area`.
 fn encode_picture(
     picker: &Picker,
@@ -517,17 +490,20 @@ fn encode_picture(
         let compress = picker
             .capabilities()
             .contains(&Capability::KittyCompression);
-        let slot = nth % 2;
-        PLACED
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)[slot] =
-            Some((size.width, size.height));
+        // kitty is sent a picture no larger than the video is and scales it
+        // to the cells ratatui-image names on its placement (`c=` and `r=`):
+        // a 640 x 360 picture scaled to a full-screen box by bsky was several
+        // megabytes a picture, fifteen a second.
+        let smo = picker
+            .capabilities()
+            .contains(&Capability::KittySharedMemory);
         return Kitty::new(
             img,
             size,
-            VIDEO_IMAGE_IDS[slot],
+            VIDEO_IMAGE_IDS[nth % 2],
             picker.tmux_detected(),
             compress,
+            smo,
         )
         .ok()
         .map(Protocol::Kitty);
@@ -627,16 +603,9 @@ mod tests {
         }
         let written = String::from_utf8_lossy(&out);
         let id = VIDEO_IMAGE_IDS[0];
-        assert!(
-            written.contains(&format!("i={id},a=T,U=1,c=100,r=29,")),
-            "the cells are named once"
-        );
+        assert!(written.contains(&format!("i={id},a=T,U=1,")));
+        assert_eq!(written.matches("c=").count(), 1, "the cells are named once");
         assert_eq!(written.matches("c=100,r=29,").count(), 1);
-        // A frame with no video picture is written as it was.
-        let mut plain = b"text \x1b_Gq=2,i=7,a=T,U=1,f=32;".to_vec();
-        let before = plain.clone();
-        place_video(&mut plain);
-        assert_eq!(plain, before);
     }
 
     #[test]

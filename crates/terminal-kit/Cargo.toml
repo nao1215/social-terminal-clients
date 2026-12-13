@@ -20,7 +20,7 @@ test-support = []
 clap = { workspace = true, optional = true, features = ["string"] }
 tempfile.workspace = true
 url = "2"
-tungstenite = { version = "0.26", features = ["rustls-tls-native-roots"] }
+tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
 serde.workspace = true
 serde_json.workspace = true
 dirs.workspace = true
@@ -34,7 +34,6 @@ ureq.workspace = true
 jiff.workspace = true
 # Finds a video picture's transmission in each frame written; already a
 # dependency of serde_json.
-memchr = "2"
 ratatui.workspace = true
 ratatui-image.workspace = true
 unicode-segmentation.workspace = true
@@ -42,11 +41,11 @@ unicode-width.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
-signal-hook = "0.3"
+signal-hook = "0.4"
 
 # Reads the console input before crossterm does; see src/events.rs.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_Threading"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_Threading"] }
 
 [dev-dependencies]
 proptest.workspace = true

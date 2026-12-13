@@ -113,20 +113,21 @@ pub(super) fn detect(forced: Option<ProtocolType>) -> Option<Picker> {
         return None;
     }
     // Without the final status, ratatui-image discards partial capabilities.
-    let font = replies.font.filter(|_| replies.done).or_else(font_size);
-    if let Some(font) = font {
-        #[expect(
-            deprecated,
-            reason = "construct from our synchronous query, without another stdin reader"
-        )]
-        {
-            picker = Picker::from_fontsize(font.into());
-        }
-        if let Some(protocol) = replies.protocol().filter(|_| replies.done) {
-            picker.set_protocol_type(protocol);
-        }
-    } else {
+    // A graphics protocol needs the cell size the terminal answered with;
+    // like ratatui-image 12, the ioctl size is only good enough for
+    // halfblocks (and for a protocol the user forces).
+    let measured = replies.font.filter(|_| replies.done);
+    #[expect(
+        deprecated,
+        reason = "construct from our synchronous query, without another stdin reader"
+    )]
+    if let Some(font) = measured.or_else(font_size) {
+        picker = Picker::from_fontsize(font.into());
+    }
+    if measured.is_none() {
         picker.set_protocol_type(ProtocolType::Halfblocks);
+    } else if let Some(protocol) = replies.protocol().filter(|_| replies.done) {
+        picker.set_protocol_type(protocol);
     }
     if let Some(protocol) = forced {
         picker.set_protocol_type(protocol);
