@@ -2970,7 +2970,6 @@ dependencies = [
  "image",
  "jiff",
  "libc",
- "memchr",
  "openh264",
  "proptest",
  "ratatui",

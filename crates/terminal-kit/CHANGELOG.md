@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+`terminal::detect_graphics_keeping_input` follows ratatui-image 12: a terminal that answers the graphics query but not the cell-size query runs as text, because the pixel size the system reports for the window is too rough to place a picture. Before, that size was used and the picture could be drawn at the wrong scale. A protocol forced by the user still applies. ratatui-image 12 names the cells of a video picture itself, so the frame writer no longer adds them.
+
 ## [0.21.0] - 2026-12-02
 
 `chrome::panel` frames a client's main view between the header and the status bar, titled with the view, announces posts waiting to be shown in a pill on its top edge and returns the cells inside; below 50 x 12 cells it draws `chrome::rule` and returns the body unchanged. On a framed screen `chrome::new_posts` draws nothing and `chrome::status` leaves out the view's name, which the frame shows. `chrome::post` tints the selected post's background from the theme, `Post`'s author row steps the name, handle and time down in color, and `chrome::header` draws the client's badge apart from the pill of the tab shown.
