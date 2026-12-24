@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-24
+
+### Changed
+
+- Updated the fuzz workspace to use the same patched serde_json release as the client.
+
 ## [0.21.0] - 2026-12-02
 
 ### Changed

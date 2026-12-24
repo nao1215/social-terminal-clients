@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-24
+
 ### Fixed
 
 - A numbered list in a post that starts at the largest 64-bit number no longer goes back to 0 on its second item.

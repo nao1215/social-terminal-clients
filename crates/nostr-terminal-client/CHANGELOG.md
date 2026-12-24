@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-24
+
+### Changed
+
+- NIP-44 now uses RustCrypto HKDF for key derivation. NIP-46 obtains each request ID and nonce directly from the system random number generator. The message format is unchanged.
+
+- The NIP-44 and NIP-46 tests and fuzz targets now vary their keys and nonces. The fuzz workspace uses serde_json 1.0.157.
+
 ## [0.21.0] - 2026-12-02
 
 ### Changed
