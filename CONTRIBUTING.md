@@ -85,3 +85,7 @@ The workflow builds all four clients for every target in `.github/release-target
 A version with a prerelease suffix, such as `v0.16.0-rc.1`, creates a GitHub prerelease and skips crates.io and Homebrew. Crates.io uses `CARGO_REGISTRY_TOKEN` when configured, otherwise trusted publishing. The first publication requires the token. Homebrew updates require `HOMEBREW_TAP_GITHUB_TOKEN`.
 
 To check a local atago fix before its release, set `STC_E2E_DOCS_ATAGO_VERSION` to its exact `atago version` output when running `just e2e-docs` or `just rules`. Without this explicit override, documentation generation accepts only a released atago; CI uses the latest release.
+
+## AI assistants
+
+You may use an LLM to write a contribution. Do not add a `Co-authored-by:` trailer or a "Generated with" line for an AI tool. A pull request that has one is closed, because it shows this file was not read.
