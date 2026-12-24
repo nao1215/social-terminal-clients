@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-24
+
 `terminal::detect_graphics_keeping_input` follows ratatui-image 12: a terminal that answers the graphics query but not the cell-size query runs as text, because the pixel size the system reports for the window is too rough to place a picture. Before, that size was used and the picture could be drawn at the wrong scale. A protocol forced by the user still applies. ratatui-image 12 names the cells of a video picture itself, so the frame writer no longer adds them.
 
 ## [0.21.0] - 2026-12-02

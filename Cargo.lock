@@ -225,7 +225,7 @@ dependencies = [
 
 [[package]]
 name = "bluesky-terminal-client"
-version = "0.21.0"
+version = "0.21.1"
 dependencies = [
  "clap",
  "crossterm",
@@ -1056,6 +1056,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
+name = "hkdf"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4aaa26c720c68b866f2c96ef5c1264b3e6f473fe5d4ce61cd44bbe913e553018"
+dependencies = [
+ "hmac",
+]
+
+[[package]]
 name = "hmac"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1502,7 +1511,7 @@ dependencies = [
 
 [[package]]
 name = "mastodon-terminal-client"
-version = "0.21.0"
+version = "0.21.1"
 dependencies = [
  "base64 0.23.1",
  "clap",
@@ -1584,7 +1593,7 @@ dependencies = [
 
 [[package]]
 name = "misskey-terminal-client"
-version = "0.21.0"
+version = "0.21.1"
 dependencies = [
  "clap",
  "crossterm",
@@ -1660,7 +1669,7 @@ dependencies = [
 
 [[package]]
 name = "nostr-terminal-client"
-version = "0.21.0"
+version = "0.21.1"
 dependencies = [
  "base64 0.23.1",
  "bech32",
@@ -1669,6 +1678,7 @@ dependencies = [
  "crossterm",
  "dirs",
  "hex",
+ "hkdf",
  "hmac",
  "jiff",
  "k256",
@@ -2961,7 +2971,7 @@ dependencies = [
 
 [[package]]
 name = "terminal-kit"
-version = "0.21.0"
+version = "0.21.1"
 dependencies = [
  "clap",
  "crossterm",

@@ -4,6 +4,48 @@ Each release includes all four clients and terminal-kit at the same version. A c
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-24
+
+| Client | Crate | Version |
+|---|---|---|
+| bsky | bluesky-terminal-client | 0.21.1 |
+| msky | misskey-terminal-client | 0.21.1 |
+| mstdn | mastodon-terminal-client | 0.21.1 |
+| nstr | nostr-terminal-client | 0.21.1 |
+| Shared library | terminal-kit | 0.21.1 |
+
+This release updates serde_json from 1.0.154 to 1.0.157 in the distributed clients and the fuzz workspaces. It includes fixes for [RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html), [RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html) and [RUSTSEC-2026-0659](https://rustsec.org/advisories/RUSTSEC-2026-0659.html).
+
+### bsky
+
+- Updated the fuzz workspace to use the same patched serde_json release as the client.
+
+See the [bsky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.1/crates/bluesky-terminal-client/CHANGELOG.md) for details.
+
+### msky
+
+- Test failures no longer print entire errors or pending jobs. The fuzz workspace now uses the patched serde_json release.
+
+See the [msky changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.1/crates/misskey-terminal-client/CHANGELOG.md) for details.
+
+### mstdn
+
+- Numbered lists in a post no longer wrap back to zero after the largest 64-bit unsigned integer.
+
+See the [mstdn changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.1/crates/mastodon-terminal-client/CHANGELOG.md) for details.
+
+### nstr
+
+- NIP-44 now uses RustCrypto HKDF for key derivation. NIP-46 obtains each request ID and nonce directly from the system random number generator. The message format is unchanged.
+
+See the [nstr changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.1/crates/nostr-terminal-client/CHANGELOG.md) for details.
+
+### terminal-kit
+
+- Terminals that report graphics support without a usable cell size fall back to text to avoid displaying images at the wrong scale. An explicitly selected protocol still takes precedence.
+
+See the [terminal-kit changelog](https://github.com/nao1215/social-terminal-clients/blob/v0.21.1/crates/terminal-kit/CHANGELOG.md) for details.
+
 ## [0.21.0] - 2026-12-02
 
 | Client | Crate | Version |

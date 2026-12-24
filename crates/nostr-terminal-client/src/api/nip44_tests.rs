@@ -82,19 +82,18 @@ fn official_invalid_vectors_and_length_boundaries() {
     for v in vectors["invalid_public"].as_array().unwrap() {
         assert!(conversation_key(&SigningKey::generate(), &raw(v)).is_err());
     }
+    let key = <[u8; 32]>::generate();
     for len in [0, 65536, 100000] {
-        assert!(encrypt(&[1; 32], &[2; 32], &"x".repeat(len)).is_err());
+        assert!(encrypt(&key, &<[u8; 32]>::generate(), &"x".repeat(len)).is_err());
     }
     for text in ["", "Ag==", "!!!!"] {
-        assert!(decrypt(&[1; 32], text).is_err());
+        assert!(decrypt(&key, text).is_err());
     }
-    assert!(decrypt(&[1; 32], &"A".repeat(MAX_PAYLOAD + 1)).is_err());
+    assert!(decrypt(&key, &"A".repeat(MAX_PAYLOAD + 1)).is_err());
     for len in [1, 31, 32, 33, 255, 256, 257, 65534, 65535] {
         let text = "x".repeat(len);
-        assert_eq!(
-            *decrypt(&[1; 32], &encrypt(&[1; 32], &[2; 32], &text).unwrap()).unwrap(),
-            text
-        );
+        let payload = encrypt(&key, &<[u8; 32]>::generate(), &text).unwrap();
+        assert_eq!(*decrypt(&key, &payload).unwrap(), text);
     }
 }
 
@@ -124,5 +123,7 @@ proptest! {
         prop_assert!(decrypt(&raw(&v["conversation_key"]), &STANDARD.encode(data)).is_err());
     }
     #[test]
-    fn arbitrary_payloads_are_rejected_without_panicking(text in ".{0,1024}") { let _result = decrypt(&[1;32], &text); }
+    fn arbitrary_payloads_are_rejected_without_panicking(key in any::<[u8; 32]>(), text in ".{0,1024}") {
+        let _result = decrypt(&key, &text);
+    }
 }

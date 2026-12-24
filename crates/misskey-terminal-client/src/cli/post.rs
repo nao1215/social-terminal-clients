@@ -831,8 +831,8 @@ mod tests {
         login(dir.path(), &url, crate::miauth::PERMISSIONS);
         let (r, out) = run(&ctx(&url, dir.path(), false), &a);
         let e = r.unwrap_err();
-        assert_eq!(e.kind(), Kind::Usage, "{e:?}");
-        assert!(e.message().contains(said), "{e:?}");
+        assert_eq!(e.kind(), Kind::Usage);
+        assert!(e.message().contains(said));
         assert!(out.is_empty());
         assert!(paths(&calls).is_empty(), "{:?}", paths(&calls));
     }
@@ -868,8 +868,7 @@ mod tests {
             assert_eq!(e.kind(), Kind::Usage);
             assert!(
                 e.message()
-                    .contains(&format!("{n} characters; the limit is")),
-                "{e:?}"
+                    .contains(&format!("{n} characters; the limit is"))
             );
             assert_eq!(paths(&calls), ["/api/meta"]);
         }
@@ -894,7 +893,7 @@ mod tests {
         };
         let e = run(&ctx(&url, dir.path(), false), &a).0.unwrap_err();
         assert_eq!(e.kind().exit_code(), 3);
-        assert!(e.message().contains("gone.png"), "{e:?}");
+        assert!(e.message().contains("gone.png"));
         assert!(paths(&calls).is_empty());
     }
 
@@ -911,13 +910,9 @@ mod tests {
         assert_eq!(e.kind(), Kind::Usage);
         assert!(
             e.message()
-                .contains("does not allow msky to post notes: it lacks write:notes"),
-            "{e:?}"
+                .contains("does not allow msky to post notes: it lacks write:notes")
         );
-        assert!(
-            e.hint().unwrap().contains("run `msky login --host"),
-            "{e:?}"
-        );
+        assert!(e.hint().unwrap().contains("run `msky login --host"));
         assert!(paths(&calls).is_empty());
     }
 
@@ -929,7 +924,7 @@ mod tests {
             .0
             .unwrap_err();
         assert_eq!(e.kind(), Kind::Usage);
-        assert!(e.message().starts_with("not logged in on"), "{e:?}");
+        assert!(e.message().starts_with("not logged in on"));
         assert!(paths(&calls).is_empty());
     }
 
@@ -1058,10 +1053,7 @@ mod tests {
         };
         let e = run(&ctx(&url, dir.path(), false), &a).0.unwrap_err();
         assert_eq!(e.kind(), Kind::Usage);
-        assert!(
-            e.message().contains("takes files up to 1048576 bytes"),
-            "{e:?}"
-        );
+        assert!(e.message().contains("takes files up to 1048576 bytes"));
         assert_eq!(paths(&calls), ["/api/meta", "/api/i"]);
     }
 
@@ -1193,10 +1185,9 @@ mod tests {
         assert_eq!(e.kind().exit_code(), 4);
         assert!(
             e.message()
-                .contains("could not make a preview of https://down.test/"),
-            "{e:?}"
+                .contains("could not make a preview of https://down.test/")
         );
-        assert!(e.hint().unwrap().contains(hint), "{e:?}");
+        assert!(e.hint().unwrap().contains(hint));
         let v: Value = serde_json::from_str(&out).unwrap();
         assert_eq!(v["preview"], Value::Null);
         assert!(v["previewError"].as_str().unwrap().contains("URL_PREVIEW_"));
@@ -1254,7 +1245,7 @@ mod tests {
         };
         let e = run(&c, &args("hello")).0.unwrap_err();
         assert_eq!(e.kind().exit_code(), 4);
-        assert!(e.hint().unwrap().contains("MSKY_TOKEN"), "{e:?}");
+        assert!(e.hint().unwrap().contains("MSKY_TOKEN"));
         assert!(!e.to_string().contains("env-fake-token"));
         assert_eq!(paths(&calls), ["/api/meta", "/api/i", "/api/notes/create"]);
         assert_eq!(body(&calls, "/api/notes/create")["i"], "env-fake-token");
