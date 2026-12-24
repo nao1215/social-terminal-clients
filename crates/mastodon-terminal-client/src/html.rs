@@ -568,7 +568,7 @@ impl Writer {
                 let mark = match self.lists.last_mut() {
                     Some(List::Numbers(n)) => {
                         let m = format!("{n}. ");
-                        *n += 1;
+                        *n = n.saturating_add(1);
                         m
                     }
                     _ => "- ".to_string(),
@@ -804,6 +804,10 @@ mod tests {
 
     // What the rarer tags and layouts do, one by one.
     #[rstest]
+    #[case::list_start_at_the_largest_number(
+        "<ol start=\"18446744073709551615\"><li>a</li><li>b</li></ol>",
+        "18446744073709551615. a\n18446744073709551615. b"
+    )]
     #[case::declarations("<!DOCTYPE html><?xml version=\"1.0\"?><p>a</p>", "a")]
     #[case::template("<template><p>x</p></template><p>y</p>", "y")]
     #[case::table("<table><tr><td>a</td></tr><tr><td>b</td></tr></table>", "a\nb")]
