@@ -42,7 +42,7 @@ fn seq_of(jobs: &Jobs, want: &Job) -> u64 {
     jobs.iter()
         .find(|(_, j)| j == want)
         .map(|(s, _)| *s)
-        .unwrap_or_else(|| panic!("{want:?} not in {jobs:?}"))
+        .expect("expected job was not scheduled")
 }
 
 fn home(until: Option<&str>) -> Job {

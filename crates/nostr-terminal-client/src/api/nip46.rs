@@ -10,10 +10,7 @@ use crate::{
     error::{Error, Result},
 };
 use k256::{
-    elliptic_curve::{
-        Generate,
-        common::{getrandom::SysRng, rand_core::TryRng},
-    },
+    elliptic_curve::{Generate, common::getrandom::SysRng},
     schnorr::{SigningKey, VerifyingKey},
 };
 use serde::Deserialize;
@@ -329,11 +326,8 @@ fn remaining(deadline: Instant) -> Result<Duration> {
 }
 
 fn random_bytes() -> Result<[u8; 32]> {
-    let mut bytes = [0; 32];
-    SysRng
-        .try_fill_bytes(&mut bytes)
-        .map_err(|_failed| Error::file("cannot obtain randomness for remote signing"))?;
-    Ok(bytes)
+    <[u8; 32]>::try_generate_from_rng(&mut SysRng)
+        .map_err(|_failed| Error::file("cannot obtain randomness for remote signing"))
 }
 
 #[derive(Debug, PartialEq)]

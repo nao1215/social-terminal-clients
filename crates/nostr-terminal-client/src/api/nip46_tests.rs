@@ -58,13 +58,18 @@ fn bunker_uri_validates_authority_relays_and_secret() {
     );
 }
 
-fn envelope(signer: &SigningKey, client: &str, payload: serde_json::Value) -> Event {
+fn envelope(
+    signer: &SigningKey,
+    client: &str,
+    conversation: &[u8; 32],
+    payload: serde_json::Value,
+) -> Event {
     Event::sign(
         signer,
         1,
         24133,
         vec![vec!["p".into(), client.into()]],
-        nip44::encrypt(&[1; 32], &[2; 32], &payload.to_string()).unwrap(),
+        nip44::encrypt(conversation, &random_bytes().unwrap(), &payload.to_string()).unwrap(),
     )
     .unwrap()
 }
@@ -73,6 +78,7 @@ fn envelope(signer: &SigningKey, client: &str, payload: serde_json::Value) -> Ev
 fn response_checks_envelope_signature_auth_and_errors() {
     let (key, public) = signer();
     let (_, client) = signer();
+    let conversation = random_bytes().unwrap();
     for (payload, expected) in [
         (
             json!({"id":"request", "result":"ack"}),
@@ -87,30 +93,30 @@ fn response_checks_envelope_signature_auth_and_errors() {
             Reply::Auth("https://example.invalid/auth".into()),
         ),
     ] {
-        let event = envelope(&key, &client, payload);
+        let event = envelope(&key, &client, &conversation, payload);
         assert_eq!(
-            response(&event, &public, &client, &[1; 32], "request").unwrap(),
+            response(&event, &public, &client, &conversation, "request").unwrap(),
             Some(expected)
         );
         assert_eq!(
-            response(&event, &public, &client, &[1; 32], "other").unwrap(),
+            response(&event, &public, &client, &conversation, "other").unwrap(),
             None
         );
         assert_eq!(
-            response(&event, "other", &client, &[1; 32], "request").unwrap(),
+            response(&event, "other", &client, &conversation, "request").unwrap(),
             None
         );
         assert_eq!(
-            response(&event, &public, "other", &[1; 32], "request").unwrap(),
+            response(&event, &public, "other", &conversation, "request").unwrap(),
             None
         );
         let mut changed = event.clone();
         changed.content.push('A');
-        assert!(response(&changed, &public, &client, &[1; 32], "request").is_err());
+        assert!(response(&changed, &public, &client, &conversation, "request").is_err());
         changed = event;
         changed.kind = 1;
         assert_eq!(
-            response(&changed, &public, &client, &[1; 32], "request").unwrap(),
+            response(&changed, &public, &client, &conversation, "request").unwrap(),
             None
         );
     }
@@ -123,10 +129,10 @@ fn response_checks_envelope_signature_auth_and_errors() {
     ] {
         assert!(
             response(
-                &envelope(&key, &client, payload),
+                &envelope(&key, &client, &conversation, payload),
                 &public,
                 &client,
-                &[1; 32],
+                &conversation,
                 "request"
             )
             .is_err()
@@ -136,13 +142,13 @@ fn response_checks_envelope_signature_auth_and_errors() {
 
 proptest! {
     #[test]
-    fn responses_match_only_the_requested_id(id in "[a-z0-9]{1,64}", result in ".{0,128}") {
+    fn responses_match_only_the_requested_id(conversation in any::<[u8; 32]>(), id in "[a-z0-9]{1,64}", result in ".{0,128}") {
         prop_assume!(result != "auth_url");
         let (key, public) = signer();
         let (_, client) = signer();
-        let event = envelope(&key, &client, json!({"id":id,"result":result}));
-        prop_assert_eq!(response(&event, &public, &client, &[1;32], &id).unwrap(), Some(Reply::Value(result)));
-        prop_assert_eq!(response(&event, &public, &client, &[1;32], &format!("{id}-stale")).unwrap(), None);
+        let event = envelope(&key, &client, &conversation, json!({"id":id,"result":result}));
+        prop_assert_eq!(response(&event, &public, &client, &conversation, &id).unwrap(), Some(Reply::Value(result)));
+        prop_assert_eq!(response(&event, &public, &client, &conversation, &format!("{id}-stale")).unwrap(), None);
     }
     #[test]
     fn bunker_query_roundtrips(secret in "[a-zA-Z0-9+ &%=/]{1,64}", ports in prop::collection::vec(1u16..65535, 1..16)) {
@@ -165,13 +171,14 @@ fn memory_session_preserves_subscription_across_auth_and_multiple_requests() {
     use tungstenite::Message;
     let (key, public) = signer();
     let (client_key, client_public) = signer();
+    let conversation = random_bytes().unwrap();
     let (mut session, mut relay) = pair();
     let (send, requests) = mpsc::channel();
     let (responses, incoming) = mpsc::sync_channel(32);
     let connection = Connection {
         signer: &public,
         client: &client_public,
-        conversation: &[1; 32],
+        conversation: &conversation,
         deadline: Instant::now() + Duration::from_secs(5),
     };
     thread::scope(|scope| {
@@ -186,7 +193,7 @@ fn memory_session_preserves_subscription_across_auth_and_multiple_requests() {
                 24133,
                 vec![vec!["p".into(), public.clone()]],
                 nip44::encrypt(
-                    &[1; 32],
+                    &conversation,
                     &random_bytes().unwrap(),
                     &json!({"id":method,"method":method,"params":[]}).to_string(),
                 )
@@ -217,6 +224,7 @@ fn memory_session_preserves_subscription_across_auth_and_multiple_requests() {
                 let event = envelope(
                     &key,
                     &client_public,
+                    &conversation,
                     json!({"id":id,"result":result,"error":error}),
                 );
                 relay

@@ -30,6 +30,7 @@ path = "src/main.rs"
 base64 = "0.23"
 bech32 = "0.12"
 chacha20 = { version = "0.10", features = ["zeroize"] }
+hkdf = "0.13"
 hmac = "0.13"
 clap.workspace = true
 crossterm.workspace = true

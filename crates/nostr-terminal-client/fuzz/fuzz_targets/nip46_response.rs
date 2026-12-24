@@ -1,12 +1,17 @@
 #![no_main]
 
 include!("common.rs");
+mod fixture;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {
-    let key = k256::schnorr::SigningKey::from_slice(&[1; 32]).unwrap();
+    let conversation = fixture::bytes(b"conversation", text);
+    let nonce = fixture::bytes(b"nonce", text);
+    let Ok(key) = k256::schnorr::SigningKey::from_slice(&fixture::bytes(b"signer", text)) else {
+        return;
+    };
     let public = hex::encode(key.verifying_key().to_bytes());
-    let Ok(payload) = nip44::encrypt(&[1; 32], &[2; 32], text) else {
+    let Ok(payload) = nip44::encrypt(&conversation, &nonce, text) else {
         return;
     };
     // Authenticate arbitrary plaintext so it reaches the actual response parser.
@@ -18,9 +23,9 @@ fuzz_target!(|text: &str| {
         payload,
     )
     .unwrap();
-    let _ = api::nip46::response(&event, &public, &public, &[1; 32], "request");
+    let _ = api::nip46::response(&event, &public, &public, &conversation, "request");
     assert_eq!(
-        api::nip46::response(&event, &public, "unrelated", &[1; 32], "request").unwrap(),
+        api::nip46::response(&event, &public, "unrelated", &conversation, "request").unwrap(),
         None
     );
 });

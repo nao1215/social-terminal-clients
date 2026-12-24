@@ -9,18 +9,19 @@ publish = false
 cargo-fuzz = true
 
 # The included client files use these dependencies: config.rs (url,
-# zeroize), event.rs (jiff, serde), nip44.rs (chacha20, hmac, zeroize),
+# zeroize), event.rs (jiff, serde), nip44.rs (chacha20, hkdf, hmac, zeroize),
 # error.rs (terminal-kit), relay.rs/nip11.rs (serde, tungstenite, ureq, url),
 # and the generated NIP-46 parser (serde, url, zeroize). cargo-machete does not
 # follow those source paths.
 [package.metadata.cargo-machete]
-ignored = ["chacha20", "hmac", "jiff", "serde", "terminal-kit", "tungstenite", "ureq", "zeroize"]
+ignored = ["chacha20", "hkdf", "hmac", "jiff", "serde", "terminal-kit", "tungstenite", "ureq", "zeroize"]
 
 [dependencies]
 libfuzzer-sys = "0.4"
 base64 = "0.23"
 bech32 = "0.12"
 chacha20 = { version = "0.10", features = ["zeroize"] }
+hkdf = "0.13"
 hmac = "0.13"
 hex = "0.4"
 jiff = "1"

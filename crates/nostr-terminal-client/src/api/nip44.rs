@@ -6,6 +6,7 @@ use chacha20::{
     ChaCha20,
     cipher::{KeyIvInit, StreamCipher},
 };
+use hkdf::Hkdf;
 use hmac::{Hmac, KeyInit, Mac};
 use k256::{
     elliptic_curve::point::AffineCoordinates,
@@ -34,23 +35,17 @@ pub(crate) fn conversation_key(
     // BIP-340 lifts x to the even point; negating either scalar changes only y.
     let shared = (*public.as_affine() * secret.as_nonzero_scalar().as_ref()).to_affine();
     let shared_x = Zeroizing::new(<[u8; 32]>::from(shared.x()));
-    let mut extract = mac(b"nip44-v2")?;
-    extract.update(shared_x.as_ref());
-    Ok(Zeroizing::new(extract.finalize().into_bytes().into()))
+    // NIP-44 v2 specifies this public HKDF salt for every conversation.
+    let (key, _) = Hkdf::<Sha256>::extract(Some(b"nip44-v2"), shared_x.as_ref());
+    Ok(Zeroizing::new(key.into()))
 }
 
 fn message_keys(key: &[u8; 32], nonce: &[u8; 32]) -> Result<Zeroizing<[u8; 76]>> {
-    // RFC 5869 HKDF-expand, fixed L=76: T(i)=HMAC(PRK,T(i-1)||info||i).
     let mut out = Zeroizing::new([0; 76]);
-    let mut previous = Zeroizing::new(Vec::new());
-    for (i, chunk) in out.chunks_mut(32).enumerate() {
-        let mut expand = mac(key)?;
-        expand.update(&previous);
-        expand.update(nonce);
-        expand.update(&[(i + 1) as u8]);
-        *previous = expand.finalize().into_bytes().to_vec();
-        chunk.copy_from_slice(&previous[..chunk.len()]);
-    }
+    Hkdf::<Sha256>::from_prk(key)
+        .map_err(|_invalid| invalid())?
+        .expand(nonce, out.as_mut())
+        .map_err(|_invalid| invalid())?;
     Ok(out)
 }
 
