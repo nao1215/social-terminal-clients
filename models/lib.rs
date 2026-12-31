@@ -137,7 +137,7 @@ pub enum Kind {
 /// loop makes. Each method returns the jobs it sent, numbered.
 pub trait Client {
     /// A job sent, with its number.
-    type Sent: std::fmt::Debug;
+    type Sent;
     /// Put the selection on the note `target` of the list shown.
     fn select(&mut self, target: &str);
     /// Press `key`, as [`Key::event`] sends it.
@@ -180,7 +180,7 @@ impl<C: Client> Run<C> {
             .filter(|i| C::kind(&jobs[*i]).as_ref() == Some(kind))
             .collect();
         let [i] = mine[..] else {
-            panic!("{at}: {jobs:?}")
+            panic!("{at}: not one such job")
         };
         self.sent.insert(id, jobs.remove(i));
         self.settle(jobs);
@@ -200,7 +200,7 @@ impl<C: Client> Run<C> {
             Action::WriteRefused { target } => {
                 self.client.select(target);
                 let jobs = self.client.press(Key::Write);
-                assert!(jobs.is_empty(), "{at}: sent {jobs:?}");
+                assert!(jobs.is_empty(), "{at}: sent");
             }
             Action::ReadAhead { target, id } => {
                 self.client.select(target);
@@ -214,7 +214,7 @@ impl<C: Client> Run<C> {
             Action::Open { target } => {
                 self.client.select(target);
                 let jobs = self.client.press(Key::Open);
-                assert!(jobs.is_empty(), "{at}: asked again {jobs:?}");
+                assert!(jobs.is_empty(), "{at}: asked again");
                 let jobs = self.client.press(Key::Close);
                 self.settle(jobs);
             }

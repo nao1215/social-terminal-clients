@@ -67,7 +67,7 @@ fn answer(job: Job) -> Event {
             uri,
             result: Err(Error::api("not found")),
         },
-        other => panic!("a job the replay does not answer: {other:?}"),
+        _ => panic!("a job the replay does not answer"),
     }
 }
 
