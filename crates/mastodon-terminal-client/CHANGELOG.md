@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - A favourite, boost or deletion still on its way when the account changed was forgotten, so switching back before its answer came let the same key send it a second time. It now holds its post for the account that sent it until the answer comes, as in bsky, and another account may act on the post meanwhile. The spinner counts any write on its way after a switch, as it does reads only of the account in use.
 - Logging out of the last account left the spinner waiting for a request that was never sent, and forgot the writes still on their way, so logging back in let the same key send one again.
+- When the server was slow enough to answer a favourite, boost, deletion or follow only after the account had been switched to another and back, the answer was not shown. If the timeline was read again before the server took the write, the post looked untouched. It now shows whenever the account that sent it is in use, as in bsky.
 
 ## [0.21.1] - 2026-12-24
 

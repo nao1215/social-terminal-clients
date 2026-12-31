@@ -767,6 +767,11 @@ impl App {
         };
         let reaction_key = reaction.as_deref().map(on_note);
         self.update_notes(id, |n| {
+            // Read again after switching away and back, the note may show
+            // this reaction already.
+            if n.my_reaction == reaction_key {
+                return;
+            }
             if let Some(h) = &had
                 && let Some(c) = n.reactions.get_mut(h)
             {

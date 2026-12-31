@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - A reaction, renote, deletion or follow still on its way when the account changed held its note or account for the account switched to, which got "still waiting for the server" until the answer came. It now holds it only for the account that sent it, as in bsky, and that account, used again before the answer, still waits for it.
 - After an account switch the spinner kept counting what the account left had read, until each of those answers came. Its writes are still counted, since quitting waits for them.
 - A thread read ahead before an account switch, answered after the next account had read the same thread ahead, cancelled that one, so `v` asked for the thread again.
+- When the server was slow enough to answer a reaction, renote, deletion or follow only after the account had been switched to another and back, the answer was not shown, so the note looked untouched and the next `b` renoted it a second time. It now shows whenever the account that sent it is in use, as in bsky. A reaction the note already shows, read again after the switch, is not counted twice.
 
 ## [0.21.1] - 2026-12-24
 

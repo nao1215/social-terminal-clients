@@ -842,11 +842,10 @@ impl App {
 
     /// Take the answer to job `seq`.
     pub(crate) fn handle_answer(&mut self, seq: u64, event: Event) -> Jobs {
-        // A thread read ahead was not counted as pending.
+        // Neither a thread read ahead nor the unread count was counted as pending.
         if let Event::ReadAhead { id, result } = event {
             return self.read_ahead_answer(seq, id, result);
         }
-        // Nor was the unread count.
         if let Event::Unread(result) = event {
             if seq >= self.account_since
                 && let Ok((count, any)) = result
@@ -858,7 +857,9 @@ impl App {
             }
             return Vec::new();
         }
-        if !settle(&mut self.pending, &mut self.writes, seq, self.account_since) {
+        let shown = self.session.as_ref().map(Session::key).unwrap_or_default();
+        let current = seq >= self.account_since || self.writes.targets_as(seq, &shown);
+        if !settle(&mut self.pending, &mut self.writes, seq, current) {
             return Vec::new();
         }
         match event {
@@ -1797,17 +1798,17 @@ fn attached(n: &Note) -> Vec<Attached> {
 }
 
 /// The answer to job `seq` came. It lets go of its write, whichever account
-/// sent it, and is one fewer to wait for when it is a write or the account
-/// in use's, which asked from `account_since` on. Returns whether it is the
-/// account in use's.
+/// sent it, and is one fewer to wait for when it is a write or `current`.
+/// A job is current when the account in use sent it since it was switched
+/// to, or when it is a write to a note that account sent before switching
+/// away and back. Returns `current`.
 fn settle(
     pending: &mut usize,
     writes: &mut terminal_kit::writes::Writes,
     seq: u64,
-    account_since: u64,
+    current: bool,
 ) -> bool {
     let wrote = writes.answered(seq).is_some();
-    let current = seq >= account_since;
     if current || wrote {
         *pending = pending.saturating_sub(1);
     }

@@ -13,14 +13,20 @@
 
 use serde_json::Value;
 
-/// A step of the ledger model and how many answers the spinner counts
-/// after it.
+/// A step of the ledger model, how many answers the spinner counts after
+/// it and the notes the screen shows as written.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Step {
     /// What the step does.
     pub action: Action,
     /// How many answers the spinner counts after it.
     pub pending: usize,
+    /// The notes the screen shows as liked or reacted to by the account
+    /// shown, after it.
+    pub seen: Vec<String>,
+    /// The notes the account shown is writing to, after it. A client may
+    /// show them as written from the press, or only once answered.
+    pub held: Vec<String>,
 }
 
 /// What a step does. A request is named by the number the model gave it,
@@ -112,9 +118,19 @@ fn step(value: &Value) -> Step {
         other => panic!("a step the replay does not know: {other}"),
     };
     let pending = value["pending"].as_u64().expect("pending");
+    let notes = |key: &str| -> Vec<String> {
+        value[key]
+            .as_array()
+            .expect("a list of notes")
+            .iter()
+            .map(|t| t.as_str().expect("a note").to_string())
+            .collect()
+    };
     Step {
         action,
         pending: usize::try_from(pending).expect("a count"),
+        seen: notes("seen"),
+        held: notes("held"),
     }
 }
 
@@ -170,7 +186,9 @@ pub trait Client {
     fn poll(&mut self, now: std::time::Instant) -> Vec<Self::Sent>;
     /// Use the first account, or the second.
     fn switch(&mut self, first: bool) -> Vec<Self::Sent>;
-    /// Answer `sent` as the server takes it.
+    /// Answer `sent` as the server takes it. The server keeps the writes it
+    /// takes, by account, and a read of the list shows the ones of the
+    /// account it was sent for.
     fn answer(&mut self, sent: Self::Sent) -> Vec<Self::Sent>;
     /// Which of the model's requests `sent` is, if it is one.
     fn kind(sent: &Self::Sent) -> Option<Kind>;
@@ -178,7 +196,13 @@ pub trait Client {
     fn pending(&self) -> usize;
     /// Whether the client holds no write on its way.
     fn holds_nothing(&self) -> bool;
+    /// Whether the note `target` of the list shown shows as liked or
+    /// reacted to.
+    fn shows(&self, target: &str) -> bool;
 }
+
+/// The notes the model has.
+const TARGETS: [&str; 2] = ["a", "b"];
 
 /// A client being replayed, with what it sent that the model will answer
 /// and the time the event loop is at.
@@ -287,6 +311,16 @@ pub fn replay<C: Client>(new: impl Fn() -> (C, Vec<C::Sent>)) {
             let at = format!("trace {n}, step {i}: {:?}", step.action);
             run.step(&step.action, &at);
             assert_eq!(run.client.pending(), step.pending, "{at}");
+            for target in TARGETS
+                .into_iter()
+                .filter(|t| !step.held.iter().any(|h| h == t))
+            {
+                assert_eq!(
+                    run.client.shows(target),
+                    step.seen.iter().any(|s| s == target),
+                    "{at}: note {target} shown as written"
+                );
+            }
         }
         let mut left: Vec<u64> = run.sent.keys().copied().collect();
         left.sort_unstable();

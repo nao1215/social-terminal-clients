@@ -1415,8 +1415,12 @@ impl App {
     pub(crate) fn handle_answer(&mut self, seq: u64, ev: Event) -> Jobs {
         // A write is waited for whichever account sent it, and its answer
         // lets its target go. Only what was sent since the account in use
-        // was switched to shows.
-        let other = seq < self.account_since;
+        // was switched to shows, and a write to a status by the account in
+        // use, even one sent before switching away and back.
+        let other = seq < self.account_since
+            && !self
+                .writes
+                .targets_as(seq, &signed_in(self.session.as_ref()));
         if matches!(ev, Event::Retrying(_)) {
             if other || !self.waiting.contains(&seq) {
                 return Vec::new();
@@ -1538,23 +1542,31 @@ impl App {
                     }
                 }
             }
+            // The status was marked when the key was pressed, but read again
+            // after switching away and back it may not be.
             Event::Favourited { id, on, result } => match result {
-                Ok(()) => self.say(if on {
-                    t("favourited")
-                } else {
-                    t("took the favourite back")
-                }),
+                Ok(()) => {
+                    self.mark(&id, Act::Favourite, on);
+                    self.say(if on {
+                        t("favourited")
+                    } else {
+                        t("took the favourite back")
+                    });
+                }
                 Err(e) => {
                     self.mark(&id, Act::Favourite, !on);
                     self.fail(e.message().to_string());
                 }
             },
             Event::Boosted { id, on, result } => match result {
-                Ok(()) => self.say(if on {
-                    t("boosted")
-                } else {
-                    t("took the boost back")
-                }),
+                Ok(()) => {
+                    self.mark(&id, Act::Boost, on);
+                    self.say(if on {
+                        t("boosted")
+                    } else {
+                        t("took the boost back")
+                    });
+                }
                 Err(e) => {
                     self.mark(&id, Act::Boost, !on);
                     self.fail(e.message().to_string());
