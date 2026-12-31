@@ -1,5 +1,7 @@
 //! Only changed profile attributes are sent, in one PATCH including pictures.
-use super::*;
+use super::{
+    Account, Answer, Client, Error, Result, UPLOAD_TIMEOUT, Value, mime_of, multipart, random_hex,
+};
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -77,8 +79,7 @@ fn profile_body(change: &ProfileChange) -> Result<(String, Vec<u8>)> {
                     key.clone(),
                     value
                         .as_str()
-                        .map(str::to_owned)
-                        .unwrap_or_else(|| value.to_string()),
+                        .map_or_else(|| value.to_string(), str::to_owned),
                 ));
             }
         }
@@ -108,6 +109,8 @@ fn profile_body(change: &ProfileChange) -> Result<(String, Vec<u8>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
     #[test]
     fn changed_attributes_only_and_pictures_are_stripped() {
         let mut change = ProfileChange {

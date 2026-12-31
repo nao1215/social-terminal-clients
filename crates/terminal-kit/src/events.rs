@@ -89,8 +89,12 @@ impl Input {
 }
 
 #[cfg(unix)]
+#[expect(
+    unsafe_code,
+    reason = "waiting on stdin with a deadline is a poll(2) call"
+)]
 mod unix {
-    use super::*;
+    use super::{Duration, Event, event, io};
     use std::fs::File;
     use std::io::{IsTerminal, Read};
     use std::os::fd::{AsFd, AsRawFd, OwnedFd};
@@ -324,6 +328,10 @@ impl Surrogates {
 }
 
 #[cfg(windows)]
+#[expect(
+    unsafe_code,
+    reason = "the console input queue is read through the Win32 console API"
+)]
 mod windows {
     use std::collections::VecDeque;
     use std::io;

@@ -1,6 +1,9 @@
 //! The settings: the theme, pictures, the folders, the video service and the browser, and the settings screen.
 
-use super::*;
+use super::{
+    Action, App, Browser, ColorDepth, Job, KeyCode, KeyEvent, Overlay, PathBuf, SettingEdit,
+    SettingRow, Settings, THEMES, TextInput, browse_start, n, tf, theme,
+};
 use crate::i18n::Lang;
 
 impl App {
@@ -500,8 +503,7 @@ impl App {
     pub(super) fn folder_start(&self, now: Option<PathBuf>) -> PathBuf {
         now.as_deref()
             .and_then(|p| p.ancestors().find(|a| a.is_dir()))
-            .map(PathBuf::from)
-            .unwrap_or_else(|| browse_start(self.browse_from.as_ref()))
+            .map_or_else(|| browse_start(self.browse_from.as_ref()), PathBuf::from)
     }
 
     /// `x`: a setting kept in `settings.json` goes back to its default.

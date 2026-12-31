@@ -82,7 +82,7 @@ fn search_plays_its_selection_and_escape_restores_timeline_video_and_read_ahead(
         }))
         .unwrap()
     };
-    #[allow(
+    #[expect(
         deprecated,
         reason = "a deterministic cell size without querying a terminal"
     )]

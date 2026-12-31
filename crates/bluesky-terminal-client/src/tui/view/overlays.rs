@@ -1,6 +1,11 @@
 //! The windows drawn over a tab: the viewer, the actions list, the settings, the account list, the theme picker, the help and the login form.
 
-use super::*;
+use super::{
+    ACTIONS_W, Constraint, Frame, Images, Layout, Line, LoginForm, Media, Paragraph, Rect,
+    SETTINGS_W, SearchMode, SettingRow, Span, Style, THEME_ROWS, THEMES, TextInput, Theme,
+    draw_single_input, first_shown, fit, i18n, keys, n, popup, truncate, truncate_start, wrap,
+    wrapped,
+};
 
 /// A post's pictures (or video) full screen, the one at `index` shown at its
 /// own shape, centered, with its number and alt text under it.

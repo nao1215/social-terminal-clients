@@ -1024,7 +1024,7 @@ impl App {
                 return self.edit_profile_answer(e);
             }
             e @ (Event::ChatHistory(_) | Event::ChatMessages { .. } | Event::ChatSent { .. }) => {
-                self.chat_answer(seq, e)
+                self.chat_answer(seq, e);
             }
             Event::Emojis(Ok(list)) => self.emojis = list.into_iter().collect(),
             // Custom emoji are then shown by name, as before.
@@ -1147,7 +1147,7 @@ impl App {
                     })];
                 }
                 KeyCode::Right | KeyCode::Char('l' | 'j') => {
-                    *index = (*index + 1).min(files.len().saturating_sub(1))
+                    *index = (*index + 1).min(files.len().saturating_sub(1));
                 }
                 KeyCode::Left | KeyCode::Char('h' | 'k') => *index = index.saturating_sub(1),
                 _ => {}
@@ -1184,12 +1184,12 @@ impl App {
                     KeyCode::Char('j') | KeyCode::Down if !entries.is_empty() => {
                         self.overlay = Some(Overlay::Actions {
                             selected: (selected + 1) % entries.len(),
-                        })
+                        });
                     }
                     KeyCode::Char('k') | KeyCode::Up if !entries.is_empty() => {
                         self.overlay = Some(Overlay::Actions {
                             selected: (selected + entries.len() - 1) % entries.len(),
-                        })
+                        });
                     }
                     KeyCode::Enter => {
                         self.overlay = None;
@@ -1231,12 +1231,12 @@ impl App {
             KeyCode::Char('j') | KeyCode::Down if n > 0 => {
                 self.overlay = Some(Overlay::Accounts {
                     selected: (selected + 1) % n,
-                })
+                });
             }
             KeyCode::Char('k') | KeyCode::Up if n > 0 => {
                 self.overlay = Some(Overlay::Accounts {
                     selected: (selected + n - 1) % n,
-                })
+                });
             }
             KeyCode::Enter => {
                 if let Some(a) = self.accounts.get(selected) {

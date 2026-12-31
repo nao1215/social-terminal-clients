@@ -576,7 +576,7 @@ mod tests {
     // kitty scales it there. Before, bsky scaled it to 1000 x 563 pixels.
     #[test]
     fn kitty_is_sent_the_video_at_its_size_and_the_cells_to_fill() {
-        #[allow(
+        #[expect(
             deprecated,
             reason = "a picker of a known cell size, which a test has no terminal to ask for"
         )]
@@ -610,7 +610,7 @@ mod tests {
 
     #[test]
     fn kitty_pictures_of_a_video_take_two_images_in_turn_and_redraw_every_cell() {
-        #[allow(
+        #[expect(
             deprecated,
             reason = "a picker of a known cell size, which a test has no terminal to ask for"
         )]

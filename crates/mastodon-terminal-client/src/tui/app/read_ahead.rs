@@ -1,5 +1,5 @@
 //! Speculative threads and notification counts for the current account.
-use super::*;
+use super::{App, Duration, Event, HashMap, Instant, Job, Jobs, Result, Tab};
 use crate::tui::worker::Thread;
 
 const FRESH: Duration = Duration::from_secs(15);

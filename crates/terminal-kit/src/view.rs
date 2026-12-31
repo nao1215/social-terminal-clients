@@ -304,7 +304,7 @@ mod tests {
                         Some(false),
                         crate::i18n::Lang::Ja,
                         &crate::theme::THEMES[0],
-                    )
+                    );
                 })
                 .unwrap();
                 let cursor = term.get_cursor_position().unwrap();

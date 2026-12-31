@@ -1,6 +1,6 @@
 //! The report form: whom it reports, the reasons, and a comment.
 
-use super::*;
+use super::{Frame, Line, Paragraph, Rect, Span, Style, Theme, compose, drawable, popup, truncate};
 use crate::cli::more::ReportReason;
 use crate::i18n;
 use crate::tui::app::Report;

@@ -320,11 +320,11 @@ impl App {
             KeyCode::Char('I') => {
                 self.extra.dialog = Some(Dialog::Confirm {
                     operation: Operation::DmRelays,
-                })
+                });
             }
             KeyCode::Char('m') => self.input(Purpose::ChatPeer, String::new()),
             KeyCode::Char('i') if self.tab == Tab::Chat => {
-                self.input(Purpose::ChatMessage, String::new())
+                self.input(Purpose::ChatMessage, String::new());
             }
             KeyCode::Char('e')
                 if self.tab == Tab::Profile
@@ -340,7 +340,7 @@ impl App {
                 self.extra.dialog = Some(Dialog::Accounts {
                     names: self.extra.accounts.clone(),
                     selected: 0,
-                })
+                });
             }
             KeyCode::Char('w') => {
                 if let Some(note) = self.selected() {
@@ -530,7 +530,7 @@ impl App {
                     ));
                 }
                 super::profile::Action::Remove(field) => {
-                    self.extra.profile_files.retain(|(f, _)| f != field)
+                    self.extra.profile_files.retain(|(f, _)| f != field);
                 }
             },
             Dialog::Confirm { operation } => {
@@ -571,7 +571,7 @@ impl App {
                             }
                         },
                         Purpose::ChatMessage => {
-                            jobs = self.task(Operation::Chat(self.extra.peer.clone(), Some(value)))
+                            jobs = self.task(Operation::Chat(self.extra.peer.clone(), Some(value)));
                         }
                         Purpose::Reaction => {
                             if let Some(note) = self.selected().cloned() {
@@ -723,32 +723,36 @@ impl App {
                 self.message = v["warnings"]
                     .as_array()
                     .filter(|w| !w.is_empty())
-                    .map(|w| {
-                        w.iter()
-                            .filter_map(Value::as_str)
-                            .collect::<Vec<_>>()
-                            .join("; ")
-                    })
-                    .unwrap_or_else(|| {
-                        if let Some(saved) = v["saved"].as_array() {
-                            let paths: Vec<_> = saved
-                                .iter()
-                                .filter_map(|file| file["path"].as_str())
-                                .map(std::path::Path::new)
-                                .collect();
-                            let names = paths
-                                .iter()
-                                .filter_map(|path| path.file_name())
-                                .map(|name| name.to_string_lossy())
-                                .collect::<Vec<_>>()
-                                .join(", ");
-                            if let Some(folder) = paths.first().and_then(|path| path.parent()) {
-                                return self
-                                    .tf("saved {} in {}", &[&names, &folder.to_string_lossy()]);
+                    .map_or_else(
+                        || {
+                            if let Some(saved) = v["saved"].as_array() {
+                                let paths: Vec<_> = saved
+                                    .iter()
+                                    .filter_map(|file| file["path"].as_str())
+                                    .map(std::path::Path::new)
+                                    .collect();
+                                let names = paths
+                                    .iter()
+                                    .filter_map(|path| path.file_name())
+                                    .map(|name| name.to_string_lossy())
+                                    .collect::<Vec<_>>()
+                                    .join(", ");
+                                if let Some(folder) = paths.first().and_then(|path| path.parent()) {
+                                    return self.tf(
+                                        "saved {} in {}",
+                                        &[&names, &folder.to_string_lossy()],
+                                    );
+                                }
                             }
-                        }
-                        self.t("Completed").into()
-                    });
+                            self.t("Completed").into()
+                        },
+                        |w| {
+                            w.iter()
+                                .filter_map(Value::as_str)
+                                .collect::<Vec<_>>()
+                                .join("; ")
+                        },
+                    );
             }
             Err(e) => {
                 self.extra.operation = None;

@@ -456,7 +456,7 @@ fn check_lists(app: &App, seed: u64, step: usize) {
         match &c.rows {
             crate::tui::columns::Rows::Posts(l) => bounded("column", l.items.len(), l.selected),
             crate::tui::columns::Rows::Notifications(l) => {
-                bounded("column", l.items.len(), l.selected)
+                bounded("column", l.items.len(), l.selected);
             }
         }
     }

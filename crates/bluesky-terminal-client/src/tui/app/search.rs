@@ -1,6 +1,8 @@
 //! Search is a draft over any list, then results in the timeline's area.
 
-use super::*;
+use super::{
+    App, Error, Job, KeyCode, KeyEvent, KeyModifiers, Overlay, SearchMode, Tab, TextInput, n,
+};
 
 impl App {
     /// The result list currently shown, including while its box is open.

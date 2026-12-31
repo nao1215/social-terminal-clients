@@ -99,14 +99,15 @@ fn draw_screen(frame: &mut Frame, app: &App, images: &mut Images) {
     let account = metadata["nip05"]
         .as_str()
         .or_else(|| metadata["name"].as_str())
-        .map(|s| format!("@{s}"))
-        // npub is how people know a key; the hex is what events carry.
-        .unwrap_or_else(|| {
-            crate::output::user(&app.public)
-                .ok()
-                .and_then(|u| u["username"].as_str().map(str::to_owned))
-                .unwrap_or_else(|| app.public.clone())
-        });
+        .map_or_else(
+            || {
+                crate::output::user(&app.public)
+                    .ok()
+                    .and_then(|u| u["username"].as_str().map(str::to_owned))
+                    .unwrap_or_else(|| app.public.clone())
+            },
+            |s| format!("@{s}"),
+        );
     let rest = terminal_kit::chrome::new_posts(
         frame,
         tabs,
@@ -806,7 +807,7 @@ fn draw_dialog(frame: &mut Frame, area: Rect, app: &App, dialog: &super::extras:
     match dialog {
         Dialog::Actions(selected) => terminal_kit::mouse::rows(inner, 0, ACTIONS.len(), *selected),
         Dialog::Accounts { names, selected } => {
-            terminal_kit::mouse::rows(inner, 0, names.len(), *selected)
+            terminal_kit::mouse::rows(inner, 0, names.len(), *selected);
         }
         _ => {}
     }

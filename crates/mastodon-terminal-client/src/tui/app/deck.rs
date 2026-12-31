@@ -1,5 +1,7 @@
 //! Column selection, persistence and independent requests.
-use super::*;
+use super::{
+    App, Job, Jobs, KeyCode, KeyEvent, Notification, Overlay, Result, Tab, TextInput, next_of,
+};
 use crate::tui::columns::{Deck, Source};
 use crate::tui::worker::ColumnPage;
 
@@ -174,7 +176,7 @@ impl App {
                 KeyCode::Esc | KeyCode::Char('q' | '+') => return Vec::new(),
                 KeyCode::Char('j') | KeyCode::Down => selected = (selected + 1) % choices.len(),
                 KeyCode::Char('k') | KeyCode::Up => {
-                    selected = (selected + choices.len() - 1) % choices.len()
+                    selected = (selected + choices.len() - 1) % choices.len();
                 }
                 KeyCode::Enter => {
                     if matches!(&source, Source::Tag(q) | Source::Search(q) if q.is_empty()) {

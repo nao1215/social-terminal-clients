@@ -1,5 +1,5 @@
 //! Account management intents. Disk and OAuth work are handled by the event loop.
-use super::*;
+use super::{App, Jobs, KeyCode, KeyEvent, Overlay, Session, Tab, TextInput};
 
 impl App {
     pub(crate) fn take_login_open(&mut self) -> Option<String> {

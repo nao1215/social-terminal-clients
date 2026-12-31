@@ -1,5 +1,5 @@
 //! Bluesky has no client timeline stream; poll the open feeds independently.
-use super::*;
+use super::{App, Feed, Post, Tab};
 use crate::tui::{
     columns::{Rows, feed_of},
     worker::Worker,
@@ -93,7 +93,7 @@ impl App {
                     || new_posts::catch_up(&scan, &mut fetch, key, order),
                     key,
                     order,
-                )
+                );
             });
         }
         self.new_posts.changed()

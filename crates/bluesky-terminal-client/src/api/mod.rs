@@ -21,7 +21,12 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::config::{Session, SessionStore};
 use crate::error::{Error, Kind, Result};
-use types::*;
+use types::{
+    AuthorFeed, ChatMessage, Convo, Convos, CreatedRecord, FeedGenerators, FeedInfo, Messages,
+    Notifications, Post, PostThread, Posts, Preferences, Profile, Record, ReplyRef, ResolvedHandle,
+    SearchActors, SearchPosts, SessionTokens, StrongRef, ThreadNode, Timeline, UploadedBlob,
+    XrpcError,
+};
 
 /// PDS used when neither `--service` nor `BSKY_SERVICE` is given.
 pub(crate) const DEFAULT_SERVICE: &str = "https://bsky.social";

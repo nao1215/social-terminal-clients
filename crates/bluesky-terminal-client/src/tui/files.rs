@@ -184,7 +184,7 @@ impl Browser {
                 self.error = Some(crate::i18n::tf(
                     "cannot read {}: {}",
                     &[&(self.dir.display()).to_string(), &e.to_string()],
-                ))
+                ));
             }
         }
         items.sort_by(|a, b| {

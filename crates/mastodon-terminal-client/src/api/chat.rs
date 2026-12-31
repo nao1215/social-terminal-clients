@@ -1,5 +1,5 @@
 //! Mastodon conversations are threads containing direct statuses.
-use super::*;
+use super::{Account, Client, Page, Result, Status, json, path_part, types};
 impl Client {
     pub(crate) fn conversations(&self, next: Option<&str>) -> Result<Page<types::Conversation>> {
         let mut query = vec![("limit", "30".into())];

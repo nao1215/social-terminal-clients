@@ -1,5 +1,8 @@
 //! Search, profile, media, accounts and settings transitions.
-use super::*;
+use super::{
+    Account, App, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Limits, List, Overlay, Result,
+    Session, Status, Tab, TextInput, next_of, t,
+};
 use crate::i18n;
 use crate::tui::worker::{ProfilePage, SearchPage};
 
@@ -106,7 +109,7 @@ impl App {
                 return self.run_search(false);
             }
             KeyCode::Char('t') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                self.search.accounts = !self.search.accounts
+                self.search.accounts = !self.search.accounts;
             }
             _ => {
                 self.search.input.handle_key(key);
@@ -337,7 +340,7 @@ impl App {
                 match key.code {
                     KeyCode::Esc | KeyCode::Char('q') => return Vec::new(),
                     KeyCode::Right | KeyCode::Char('l' | 'j') => {
-                        index = (index + 1).min(files.len().saturating_sub(1))
+                        index = (index + 1).min(files.len().saturating_sub(1));
                     }
                     KeyCode::Left | KeyCode::Char('h' | 'k') => index = index.saturating_sub(1),
                     KeyCode::Char('r') => generation = generation.wrapping_add(1),
@@ -411,7 +414,7 @@ impl App {
                     }
                     KeyCode::Esc | KeyCode::Char('q' | 'A') => return Vec::new(),
                     KeyCode::Char('j') | KeyCode::Down => {
-                        selected = (selected + 1).min(self.accounts.len().saturating_sub(1))
+                        selected = (selected + 1).min(self.accounts.len().saturating_sub(1));
                     }
                     KeyCode::Char('k') | KeyCode::Up => selected = selected.saturating_sub(1),
                     KeyCode::Enter => {

@@ -1,5 +1,5 @@
 //! Timeline arrivals are kept outside the lists until R is pressed.
-use super::*;
+use super::{App, Duration, Event, Job, Note, Tab, TimelineKind};
 use crate::tui::{
     columns::{Rows, Source},
     worker::{self, ColumnPage},
@@ -75,7 +75,7 @@ fn run(sink: Sink<Note>, origin: String, token: Option<String>, job: Job) {
                 let mut job = job.clone();
                 match &mut job {
                     Job::Timeline { until, .. } | Job::Column { until, .. } => {
-                        *until = cursor.map(str::to_owned)
+                        *until = cursor.map(str::to_owned);
                     }
                     _ => {}
                 }
@@ -223,7 +223,7 @@ impl App {
             let origin = self.origin.clone();
             let token = self.session.as_ref().map(|s| s.token.clone());
             self.new_posts.ensure(id, shown, key, order, move |sink| {
-                run(sink, origin, token, job)
+                run(sink, origin, token, job);
             });
         }
         self.new_posts.changed()

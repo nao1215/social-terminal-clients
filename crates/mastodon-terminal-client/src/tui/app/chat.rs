@@ -1,5 +1,8 @@
 //! Direct conversations with a dedicated input that cannot change visibility.
-use super::*;
+use super::{
+    Account, App, Draft, Duration, HashMap, Instant, Job, Jobs, KeyCode, KeyEvent, List, Result,
+    Status, Tab, TextInput, Visibility, t,
+};
 use crate::api::types::Conversation;
 use crate::api::{Next, Page};
 use crate::tui::list::Keyed;

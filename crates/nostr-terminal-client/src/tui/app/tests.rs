@@ -584,7 +584,7 @@ fn composer_status_keeps_complete_hints_at_narrow_widths() {
             ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, 24)).unwrap();
         terminal
             .draw(|f| {
-                crate::tui::view::draw(f, &app, &mut terminal_kit::media::images::Images::none())
+                crate::tui::view::draw(f, &app, &mut terminal_kit::media::images::Images::none());
             })
             .unwrap();
         let row: String = (0..width)
@@ -762,7 +762,7 @@ fn mouse_matches_keys_on_drawn_frames() {
             let mut term =
                 ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 40)).unwrap();
             term.draw(|f| {
-                crate::tui::view::draw(f, app, &mut terminal_kit::media::images::Images::none())
+                crate::tui::view::draw(f, app, &mut terminal_kit::media::images::Images::none());
             })
             .unwrap();
             term.backend()

@@ -1,6 +1,8 @@
 //! What the keys act on: the list, post and account shown on the current tab or thread.
 
-use super::*;
+use super::{
+    App, List, Media, NotifItem, Overlay, Post, Profile, Rows, SearchMode, Tab, ThreadRow,
+};
 
 impl App {
     /// Only the selected post and its immediate neighbours are worth

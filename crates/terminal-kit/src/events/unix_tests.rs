@@ -1,4 +1,5 @@
 //! A private PTY and subprocess isolate crossterm's global reader and signals.
+#![expect(unsafe_code, reason = "the tests open a PTY and fork with libc")]
 
 use super::*;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};

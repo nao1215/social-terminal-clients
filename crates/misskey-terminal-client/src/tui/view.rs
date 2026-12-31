@@ -179,7 +179,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
             draw_add_column(frame, area, &titles, *selected, query.as_ref(), &t);
         }
         Some(Overlay::Languages { selected }) => {
-            settings::draw_languages(frame, area, *selected, app.language(), &t)
+            settings::draw_languages(frame, area, *selected, app.language(), &t);
         }
         Some(Overlay::Viewer {
             files,

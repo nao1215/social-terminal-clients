@@ -1,5 +1,8 @@
 //! Home columns and their source picker.
-use super::*;
+use super::{
+    App, Ctx, Frame, Images, Paragraph, Rect, Theme, draw_choices, draw_notifications,
+    draw_statuses, n, popup, t,
+};
 use crate::tui::columns::Source;
 use terminal_kit::input::TextInput;
 pub(super) fn draw(frame: &mut Frame, area: Rect, app: &mut App, images: &mut Images, ctx: &Ctx) {

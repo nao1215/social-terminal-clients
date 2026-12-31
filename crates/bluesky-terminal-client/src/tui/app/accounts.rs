@@ -1,6 +1,6 @@
 //! Several accounts: the account list, switching to one, and logging one out.
 
-use super::*;
+use super::{Account, App, Confirm, Job, KeyCode, KeyEvent, LoginForm, Overlay, Session, n, tf};
 
 impl App {
     /// Where the account in use is in the account list.
@@ -64,8 +64,7 @@ impl App {
                 let service = self
                     .session
                     .as_ref()
-                    .map(|s| s.service.clone())
-                    .unwrap_or_else(|| self.login_service.clone());
+                    .map_or_else(|| self.login_service.clone(), |s| s.service.clone());
                 let mut form = LoginForm::new(&service);
                 form.adding = true;
                 self.login = Some(form);

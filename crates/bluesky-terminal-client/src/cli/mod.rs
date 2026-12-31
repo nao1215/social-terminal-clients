@@ -1550,9 +1550,10 @@ fn profile(ctx: &Ctx, out: &mut dyn Write, actor: Option<&str>) -> Result<()> {
     } else {
         ctx.client()?
     };
-    let actor = actor
-        .map(|a| a.trim().trim_start_matches('@').to_string())
-        .unwrap_or_else(|| client.did().to_string());
+    let actor = actor.map_or_else(
+        || client.did().to_string(),
+        |a| a.trim().trim_start_matches('@').to_string(),
+    );
     let raw = client.get_value("app.bsky.actor.getProfile", &[("actor", &actor)])?;
     if ctx.raw {
         return json_line(out, &raw);
@@ -1574,9 +1575,10 @@ fn graph(
     field: &str,
 ) -> Result<()> {
     let client = ctx.client()?;
-    let actor = actor
-        .map(|a| a.trim().trim_start_matches('@').to_string())
-        .unwrap_or_else(|| client.did().to_string());
+    let actor = actor.map_or_else(
+        || client.did().to_string(),
+        |a| a.trim().trim_start_matches('@').to_string(),
+    );
     let (raw, next) = read_pages(
         |q| client.get_value(nsid, q),
         &[("actor", &actor)],
@@ -2732,8 +2734,7 @@ mod tests {
             let start = q
                 .iter()
                 .find(|(k, _)| *k == "cursor")
-                .map(|(_, v)| v.parse::<usize>().unwrap())
-                .unwrap_or(0);
+                .map_or(0, |(_, v)| v.parse::<usize>().unwrap());
             Ok(json!({"posts": [start], "cursor": (start + 1).to_string()}))
         };
         let (first, next) =
@@ -2837,8 +2838,7 @@ mod tests {
             self.pages
                 .iter()
                 .find(|(c, _)| *c == cursor)
-                .map(|(_, v)| v.clone())
-                .unwrap_or_else(|| json!({"feed": []}))
+                .map_or_else(|| json!({"feed": []}), |(_, v)| v.clone())
         }
     }
 

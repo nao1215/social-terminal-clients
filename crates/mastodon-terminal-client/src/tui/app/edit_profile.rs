@@ -1,5 +1,8 @@
 //! Editing the authenticated account with raw source fields.
-use super::*;
+use super::{
+    Account, App, Error, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Overlay, Result, Tab,
+    TextInput, n, t,
+};
 use crate::api::profile::ProfileChange;
 use crate::api::types::ProfileField;
 use serde_json::json;
@@ -163,7 +166,7 @@ impl App {
                     return vec![job];
                 }
                 KeyCode::Char(' ') | KeyCode::Enter if (2..5).contains(&e.focus) => {
-                    e.toggles[e.focus - 2] = !e.toggles[e.focus - 2]
+                    e.toggles[e.focus - 2] = !e.toggles[e.focus - 2];
                 }
                 _ if e.focus < 13 && !(2..5).contains(&e.focus) => {
                     e.fields[e.focus].handle_key(key);

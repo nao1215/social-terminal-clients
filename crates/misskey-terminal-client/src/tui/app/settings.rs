@@ -4,7 +4,7 @@
 //! list. What is chosen is kept in `settings.json`, beside what this
 //! version does not know.
 
-use super::*;
+use super::{App, Jobs, KeyCode, KeyEvent, Overlay, theme};
 use crate::config::Settings;
 use crate::i18n::{Lang, n, t, tf};
 use crate::tui::input::TextInput;

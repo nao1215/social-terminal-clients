@@ -70,8 +70,10 @@ fn post_indented(p: &Post, pad: &str) -> String {
             let quoted = q
                 .pointer("/author/handle")
                 .and_then(|h| h.as_str())
-                .map(|h| format!("[quotes @{}]", one_line(h)))
-                .unwrap_or_else(|| "[quotes a post]".to_string());
+                .map_or_else(
+                    || "[quotes a post]".to_string(),
+                    |h| format!("[quotes @{}]", one_line(h)),
+                );
             out.push_str(&format!("{pad}{quoted}\n"));
         }
     }
@@ -258,8 +260,7 @@ pub(super) fn message(m: &ChatMessage, me: &str, c: &Convo) -> String {
         c.members
             .iter()
             .find(|p| p.did == m.sender)
-            .map(who)
-            .unwrap_or_else(|| one_line(&m.sender))
+            .map_or_else(|| one_line(&m.sender), who)
     };
     let mut out = format!("{who} · {}\n", time(&m.sent_at));
     if m.deleted {

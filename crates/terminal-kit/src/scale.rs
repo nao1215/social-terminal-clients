@@ -324,7 +324,7 @@ mod tests {
     /// What ratatui-image sends for `img` in `area`: the iTerm2 sequence
     /// holds the PNG of exactly the pixels it would draw, and its size.
     fn sent(img: DynamicImage, area: Size) -> (String, Size) {
-        #[allow(
+        #[expect(
             deprecated,
             reason = "a picker of a known cell size, which a test has no terminal to ask for"
         )]

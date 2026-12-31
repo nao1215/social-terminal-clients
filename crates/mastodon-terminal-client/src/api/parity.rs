@@ -1,5 +1,5 @@
 //! Lists and notification markers shared by the commands and full-screen client.
-use super::*;
+use super::{Account, Client, Deserialize, Error, MAX_PAGE, Page, Result, json};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(crate) struct NotificationMarker {
@@ -70,6 +70,9 @@ impl Client {
 mod tests {
     use super::*;
     use crate::api::stub_tests::{reply, serve};
+    use crate::api::types::Status;
+    use serde_json::Value;
+    use std::sync::Arc;
     #[test]
     fn notification_api_reads_marker_and_count_and_writes_the_exact_nested_body() {
         let (origin, calls) = serve(Arc::new(|c, _| match (c.method.as_str(), c.path()) {

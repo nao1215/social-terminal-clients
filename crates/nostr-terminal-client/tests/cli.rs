@@ -800,7 +800,7 @@ mod tests {
         let relay = Relay::start(
             [3, 6, 7]
                 .into_iter()
-                .map(|kind| event(&author, kind, kind as u64, "+", json!([["p", public]])))
+                .map(|kind| event(&author, kind, u64::from(kind), "+", json!([["p", public]])))
                 .collect(),
             Behavior::default(),
         );

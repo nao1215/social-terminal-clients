@@ -1,7 +1,7 @@
 //! The profile editor, drawn as bsky's: each field under its label, the
 //! description over several lines, the picture browser over it.
 
-use super::*;
+use super::{Frame, Images, Paragraph, Rect, Theme, compose, popup, truncate};
 use crate::i18n;
 use crate::tui::app::EditProfile;
 

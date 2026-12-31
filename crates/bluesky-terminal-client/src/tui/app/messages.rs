@@ -1,6 +1,8 @@
 //! The Chat tab: the conversations, the one open, writing, and reading again while it is shown.
 
-use super::*;
+use super::{
+    App, ChatMessage, Convo, Instant, Job, KeyCode, KeyEvent, OpenConvo, Page, Tab, chat, n, tf,
+};
 
 impl App {
     /// A key on the Chat tab, when it is the tab's to take: in an open

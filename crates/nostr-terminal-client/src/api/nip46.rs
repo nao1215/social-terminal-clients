@@ -63,7 +63,7 @@ impl Bunker {
             match key.as_ref() {
                 "relay" => relays.push(value.into_owned()),
                 "secret" if secret.is_none() && !value.is_empty() => {
-                    secret = Some(Zeroizing::new(value.into_owned()))
+                    secret = Some(Zeroizing::new(value.into_owned()));
                 }
                 _ => return Err(invalid()),
             }

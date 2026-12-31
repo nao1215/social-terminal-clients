@@ -1116,10 +1116,10 @@ impl App {
             // Not while the post is on its way or the profile loads or is
             // saved: the answer would drop what was pasted.
             Some(Overlay::Compose(c)) if c.browser.is_none() && !c.sending => {
-                c.field().insert_str(text)
+                c.field().insert_str(text);
             }
             Some(Overlay::EditProfile(e)) if e.browser.is_none() && !e.loading && !e.saving => {
-                e.fields[e.focus].insert_str(text)
+                e.fields[e.focus].insert_str(text);
             }
             Some(Overlay::Compose(_) | Overlay::EditProfile(_)) => {}
             Some(Overlay::Settings {
@@ -1240,7 +1240,7 @@ impl App {
         match &self.overlay {
             Some(Overlay::Compose(c)) if c.sending => out.push("post sending".into()),
             Some(Overlay::EditProfile(e)) if e.loading || e.saving => {
-                out.push("profile editor waiting".into())
+                out.push("profile editor waiting".into());
             }
             _ => {}
         }

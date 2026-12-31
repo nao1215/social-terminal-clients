@@ -1,5 +1,5 @@
 //! Synchronous graphics queries: a single deadline and no surviving stdin reader.
-use super::*;
+use super::{Picker, ProtocolType};
 use ratatui_image::picker::cap_parser::{Parser, QueryStdioOptions, Response};
 use std::io::{self, Write};
 use std::time::{Duration, Instant};
@@ -159,6 +159,7 @@ fn collect(replies: &mut Replies, query: String) -> io::Result<()> {
     Ok(())
 }
 
+#[expect(unsafe_code, reason = "the window size comes from an ioctl on stdout")]
 fn font_size() -> Option<(u16, u16)> {
     // Match ratatui-image's stdout ioctl fallback (not /dev/tty).
     // SAFETY: winsize is plain data and zero initializes all its fields.
@@ -184,6 +185,10 @@ impl Reader {
             stdin: io::stdin().as_fd().try_clone_to_owned()?.into(),
         })
     }
+    #[expect(
+        unsafe_code,
+        reason = "waiting on stdin with a deadline is a poll(2) call"
+    )]
     fn read(&mut self, wait: Duration) -> io::Result<Option<Vec<u8>>> {
         use std::io::Read;
         use std::os::fd::AsRawFd;

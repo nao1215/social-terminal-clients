@@ -1,5 +1,5 @@
 //! Account lists and followed hashtags offered as columns.
-use super::*;
+use super::{Client, Deserialize, Next, Result, types};
 #[derive(Debug, Deserialize)]
 pub(crate) struct AccountList {
     pub id: String,

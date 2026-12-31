@@ -2,7 +2,12 @@
 //! its last message, and one conversation, its newest messages at the
 //! bottom over the line a message is written on.
 
-use super::*;
+use super::{
+    AVATAR, Constraint, Ctx, Frame, Images, Layout, Line, MARK_W, Paragraph, Rect, Span, Style,
+    User, acct, cells, compose, content_rect, draw_emoji_cells, draw_marker, drawable,
+    empty_message, format_time, i18n, n, name_cells, scroll_offset, truncate, truncate_line,
+    user_emoji, with_emoji_cells, wrap,
+};
 use crate::api::types::ChatMessage;
 use crate::tui::app::{ChatPane, partner, partner_user};
 
@@ -18,7 +23,7 @@ fn chat_emoji(m: &ChatMessage, name: &str, ctx: &Ctx) -> Option<String> {
 
 /// A message's text, MFM drawn as plain text, or what it carries; with
 /// `pictures`, the custom emoji it has pictures for laid out as
-/// [`EMOJI_CELLS`], their addresses pushed to `urls` in order.
+/// [`EMOJI_CELLS`](terminal_kit::emoji::EMOJI_CELLS), their addresses pushed to `urls` in order.
 fn message_text(m: &ChatMessage, pictures: bool, ctx: &Ctx, urls: &mut Vec<String>) -> String {
     match (&m.text, &m.file) {
         (Some(t), _) if !t.trim().is_empty() => {

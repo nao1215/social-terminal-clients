@@ -192,8 +192,7 @@ impl App {
         }
         self.threads
             .last()
-            .map(|(_, list)| list)
-            .unwrap_or(&self.lists[self.tab.index()])
+            .map_or(&self.lists[self.tab.index()], |(_, list)| list)
     }
     fn list_mut(&mut self) -> &mut List {
         if self.searching() && self.threads.is_empty() {
@@ -263,7 +262,7 @@ impl App {
                 super::extras::Dialog::Login(form) => form.paste(text),
                 super::extras::Dialog::Input { text: input, .. } => input.insert_str(text),
                 super::extras::Dialog::Profile(editor) => {
-                    editor.fields[editor.selected].insert_str(text)
+                    editor.fields[editor.selected].insert_str(text);
                 }
                 _ => (),
             }
@@ -607,7 +606,7 @@ impl App {
                 }
                 KeyCode::Char('h') | KeyCode::Left => *selected = selected.saturating_sub(1),
                 KeyCode::Char('l') | KeyCode::Right => {
-                    *selected = (*selected + 1).min(urls.len().saturating_sub(1))
+                    *selected = (*selected + 1).min(urls.len().saturating_sub(1));
                 }
                 _ => (),
             },
@@ -734,7 +733,7 @@ impl App {
                 }
             }
             Answer::Authorize(url) => {
-                self.message = format!("{}: {url}", self.t("Remote signer authorization"))
+                self.message = format!("{}: {url}", self.t("Remote signer authorization"));
             }
             Answer::Loaded(seq, result) => {
                 let reset_selection = self.search.list.loading == Some(seq)

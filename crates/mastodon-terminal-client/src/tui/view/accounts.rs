@@ -1,5 +1,5 @@
 //! Browser OAuth progress, with the URL visible when the opener is unavailable.
-use super::*;
+use super::{Frame, Rect, Theme, cells, popup, t, wrapped};
 pub(super) fn login(
     frame: &mut Frame,
     area: Rect,

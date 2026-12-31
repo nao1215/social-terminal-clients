@@ -1323,7 +1323,7 @@ impl App {
                 }
             }
             terminal_kit::composer::Action::Visibility => {
-                c.visibility = next_visibility(c.visibility)
+                c.visibility = next_visibility(c.visibility);
             }
             terminal_kit::composer::Action::QuotePolicy => {
                 c.quote_policy = match c.quote_policy.as_deref() {

@@ -1668,7 +1668,7 @@ fn mouse_matches_keys_on_drawn_frames() {
             app.overlay = Some(Overlay::Settings {
                 selected: 0,
                 edit: None,
-            })
+            });
         },
         mouse_row: 6,
         enabled: App::mouse_enabled,
