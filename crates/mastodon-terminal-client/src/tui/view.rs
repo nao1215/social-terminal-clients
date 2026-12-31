@@ -363,8 +363,8 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
         .map(|from| (t(from.title()), t("Profile")));
     let child = (!app.threads.is_empty()).then(|| t("Thread"));
     for (i, &tab) in Tab::ALL.iter().enumerate() {
-        let count = if tab == Tab::Notifications && app.unread > 0 {
-            format!(" ({})", app.unread)
+        let count = if tab == Tab::Notifications && app.unread.count() > 0 {
+            format!(" ({})", app.unread.count())
         } else {
             String::new()
         };

@@ -48,58 +48,19 @@ const RECORDS: [&str; 2] = ["*/src/api/types.rs", "*/src/config.rs"];
 /// The structs larger than the limits today, with the most fields and methods
 /// each may have. A number goes down when the struct shrinks, and the line
 /// goes when it is within the limits.
+#[rustfmt::skip]
 const CEILINGS: [(&str, &str, usize, usize); 11] = [
-    (
-        "crates/bluesky-terminal-client/src/tui/app/mod.rs",
-        "App",
-        52,
-        154,
-    ),
-    (
-        "crates/misskey-terminal-client/src/tui/app.rs",
-        "App",
-        55,
-        150,
-    ),
-    (
-        "crates/mastodon-terminal-client/src/tui/app.rs",
-        "App",
-        42,
-        124,
-    ),
-    ("crates/nostr-terminal-client/src/tui/app.rs", "App", 27, 48),
-    (
-        "crates/nostr-terminal-client/src/tui/extras.rs",
-        "Extra",
-        33,
-        0,
-    ),
-    (
-        "crates/bluesky-terminal-client/src/api/mod.rs",
-        "Client",
-        10,
-        55,
-    ),
-    (
-        "crates/mastodon-terminal-client/src/api/mod.rs",
-        "Client",
-        4,
-        52,
-    ),
-    (
-        "crates/misskey-terminal-client/src/api/mod.rs",
-        "Client",
-        4,
-        48,
-    ),
-    (
-        "crates/nostr-terminal-client/src/api/mod.rs",
-        "Client",
-        2,
-        30,
-    ),
-    ("crates/terminal-kit/src/media/images.rs", "Images", 22, 31),
-    ("crates/terminal-kit/src/post.rs", "Post", 14, 7),
+    ("crates/bluesky-terminal-client/src/tui/app/mod.rs", "App",    52,  154),
+    ("crates/misskey-terminal-client/src/tui/app.rs",     "App",    55,  150),
+    ("crates/mastodon-terminal-client/src/tui/app.rs",    "App",    42,  123),
+    ("crates/nostr-terminal-client/src/tui/app.rs",       "App",    27,  48),
+    ("crates/nostr-terminal-client/src/tui/extras.rs",    "Extra",  33,  0),
+    ("crates/bluesky-terminal-client/src/api/mod.rs",     "Client", 10,  55),
+    ("crates/mastodon-terminal-client/src/api/mod.rs",    "Client", 4,   52),
+    ("crates/misskey-terminal-client/src/api/mod.rs",     "Client", 4,   48),
+    ("crates/nostr-terminal-client/src/api/mod.rs",       "Client", 2,   30),
+    ("crates/terminal-kit/src/media/images.rs",           "Images", 22,  31),
+    ("crates/terminal-kit/src/post.rs",                   "Post",   14,  7),
 ];
 
 /// The four clients, by the folder name before `-terminal-client`.

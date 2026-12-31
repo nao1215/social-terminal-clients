@@ -1,5 +1,6 @@
-//! Speculative threads and notification counts for the current account.
-use super::{App, Duration, Event, HashMap, Instant, Job, Jobs, Result, Tab};
+//! Speculative threads for the current account.
+use super::unread::newest;
+use super::{App, Duration, Event, HashMap, Instant, Job, Jobs, Tab};
 use crate::tui::worker::Thread;
 
 const FRESH: Duration = Duration::from_secs(15);
@@ -9,94 +10,28 @@ pub(super) struct ReadAhead {
     dwell: terminal_kit::dwell::Dwell,
     reading: HashMap<u64, String>,
     kept: Vec<(String, Instant, Thread)>,
-    notifications_at: Option<Instant>,
-    seen: Option<String>,
-    server_count: Option<usize>,
-    marker_ready: bool,
-    syncing: Option<u64>,
-    marking: Option<(u64, String)>,
-    failed_mark: Option<String>,
 }
 
 impl App {
-    pub(super) fn notification_state(
-        &mut self,
-        seq: u64,
-        result: Result<(Option<String>, Option<usize>)>,
-    ) {
-        if self.read_ahead.syncing != Some(seq) {
-            return;
-        }
-        self.read_ahead.syncing = None;
-        if let Ok((marker, count)) = result {
-            self.read_ahead.marker_ready = true;
-            self.read_ahead.seen = marker;
-            self.read_ahead.server_count = count;
-        }
-        self.count_notifications();
-    }
-
-    pub(super) fn notifications_marked(&mut self, seq: u64, id: String, result: Result<()>) {
-        if self.read_ahead.marking.as_ref().map(|(s, _)| *s) != Some(seq) {
-            return;
-        }
-        self.read_ahead.marking = None;
-        match result {
-            Ok(()) => {
-                self.read_ahead.seen = Some(id);
-                self.read_ahead.server_count = None;
-            }
-            Err(e) => {
-                self.read_ahead.failed_mark = Some(id);
-                self.fail(e.message().to_string());
-            }
-        }
-        self.count_notifications();
-    }
-
     /// Background reads do not put a spinner on the selected timeline.
     pub(crate) fn poll_read_ahead(&mut self, now: Instant) -> Jobs {
         self.count_notifications();
         let mut jobs = Vec::new();
-        if self.session.is_some()
-            && self.notifications.waiting.is_none()
-            && self
-                .read_ahead
-                .notifications_at
-                .is_none_or(|at| now.saturating_duration_since(at) >= Duration::from_secs(60))
-        {
-            self.read_ahead.notifications_at = Some(now);
+        if self.session.is_some() && self.notifications.waiting.is_none() && self.unread.poll(now) {
             jobs.extend(self.load_tab(Tab::Notifications, false));
-            if self.read_ahead.syncing.is_none() && self.read_ahead.marking.is_none() {
+            if self.unread.may_sync() {
                 let job = self.job(Job::NotificationState);
-                self.read_ahead.syncing = Some(job.0);
-                self.read_ahead.failed_mark = None;
+                self.unread.syncing(job.0);
                 jobs.push(job);
             }
         }
-        if self.read_ahead.marker_ready
-            && self.read_ahead.syncing.is_none()
-            && self.read_ahead.marking.is_none()
-            && self.tab == Tab::Notifications
-            && self.overlay.is_none()
-            && self.threads.is_empty()
-            && let Some(id) = self
-                .notifications
-                .items
-                .iter()
-                .map(|n| &n.id)
-                .max_by(|a, b| id_order(a, b))
-                .cloned()
-            && self
-                .read_ahead
-                .seen
-                .as_ref()
-                .is_none_or(|s| id_order(&id, s).is_gt())
-            && self.read_ahead.failed_mark.as_ref() != Some(&id)
+        if self.notifications_shown()
+            && let Some(id) = self.unread.to_mark(newest(
+                self.notifications.items.iter().map(|n| n.id.as_str()),
+            ))
         {
             let job = self.job(Job::MarkNotifications { id: id.clone() });
-            self.read_ahead.marking = Some((job.0, id));
-            self.unread = 0;
+            self.unread.marking(job.0, id);
             jobs.push(job);
         }
         let selected = (self.overlay.is_none()
@@ -176,50 +111,15 @@ impl App {
             .find_map(|(seq, s)| (s == id).then_some(*seq))
     }
 
-    /// Only IDs newer than the newest notification viewed this run count.
+    /// Count the unread notifications again from those loaded.
     pub(super) fn count_notifications(&mut self) {
-        let newest = self
-            .notifications
-            .items
-            .iter()
-            .map(|n| &n.id)
-            .max_by(|a, b| id_order(a, b))
-            .cloned();
-        if !self.read_ahead.marker_ready
-            && self.tab == Tab::Notifications
-            && self.overlay.is_none()
-            && self.threads.is_empty()
-            && let Some(newest) = newest
-            && self
-                .read_ahead
-                .seen
-                .as_ref()
-                .is_none_or(|seen| id_order(&newest, seen).is_gt())
-        {
-            self.read_ahead.seen = Some(newest);
-        }
-        if self.read_ahead.marking.is_some() {
-            self.unread = 0;
-            return;
-        }
-        if let Some(count) = self.read_ahead.server_count {
-            self.unread = count;
-            return;
-        }
-        self.unread = self
-            .notifications
-            .items
-            .iter()
-            .filter(|n| {
-                self.read_ahead
-                    .seen
-                    .as_ref()
-                    .is_none_or(|seen| id_order(&n.id, seen).is_gt())
-            })
-            .count();
+        let shown = self.notifications_shown();
+        let ids = self.notifications.items.iter().map(|n| n.id.as_str());
+        self.unread.recount(ids, shown);
     }
-}
 
-fn id_order(a: &str, b: &str) -> std::cmp::Ordering {
-    a.len().cmp(&b.len()).then_with(|| a.cmp(b))
+    /// Whether the Notifications tab is what is on the screen.
+    fn notifications_shown(&self) -> bool {
+        self.tab == Tab::Notifications && self.overlay.is_none() && self.threads.is_empty()
+    }
 }

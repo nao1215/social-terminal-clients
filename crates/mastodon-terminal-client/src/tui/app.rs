@@ -22,6 +22,7 @@ mod deck;
 mod edit_profile;
 mod read_ahead;
 mod settings;
+mod unread;
 mod write;
 use crate::api::types::Relationship;
 use crate::cli::{TimelineKind, Visibility};
@@ -284,7 +285,7 @@ pub(crate) struct App {
     pub chat: chat::Chat,
     pub deck: crate::tui::columns::Deck,
     read_ahead: read_ahead::ReadAhead,
-    pub unread: usize,
+    pub unread: unread::Unread,
     pub relationships: HashMap<String, Relationship>,
     relation_pending: HashMap<String, RelationAction>,
     relation_before: HashMap<String, Relationship>,
@@ -369,7 +370,7 @@ impl App {
             chat: Default::default(),
             deck: Default::default(),
             read_ahead: Default::default(),
-            unread: 0,
+            unread: Default::default(),
             relationships: HashMap::new(),
             relation_pending: HashMap::new(),
             relation_before: HashMap::new(),
@@ -1432,8 +1433,16 @@ impl App {
         );
         match ev {
             Event::Retrying(message) => self.say(message),
-            Event::NotificationState(result) => self.notification_state(seq, result),
-            Event::NotificationsMarked { id, result } => self.notifications_marked(seq, id, result),
+            Event::NotificationState(result) => {
+                self.unread.synced(seq, result);
+                self.count_notifications();
+            }
+            Event::NotificationsMarked { id, result } => {
+                if let Some(e) = self.unread.marked(seq, id, result) {
+                    self.fail(e);
+                }
+                self.count_notifications();
+            }
             Event::Conversations { first, result } => self.conversations_answer(seq, first, result),
             Event::ChatThread(result) => return self.chat_thread_answer(seq, result),
             Event::ConversationRead(result) => self.chat_read_answer(seq, result),
