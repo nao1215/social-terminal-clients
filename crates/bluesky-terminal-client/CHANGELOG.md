@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+- After an account switch the spinner kept counting what the account left had read, until each of those answers came. Its writes are still counted, since quitting waits for them.
+- A thread read ahead before an account switch, answered after the next account had read the same thread ahead, cancelled that one, so `v` asked for the thread again.
+
 ## [0.21.1] - 2026-12-24
 
 ### Changed
