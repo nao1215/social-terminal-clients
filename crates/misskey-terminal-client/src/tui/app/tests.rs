@@ -561,8 +561,8 @@ fn without_pictures_space_opens_the_note_in_the_browser() {
         }
     );
     app.handle_key(key('c'));
-    assert_eq!(app.take_copy(), Some(url));
-    assert_eq!(app.take_copy(), None);
+    assert_eq!(app.outbox.take_copy(), Some(url));
+    assert_eq!(app.outbox.take_copy(), None);
 }
 
 // . lists what the keys do to the note, and Enter does the one chosen.
@@ -653,10 +653,10 @@ fn logging_out_from_the_account_list_takes_a_y() {
             .starts_with("press y to log @me@misskey.test out")
     );
     app.handle_key(key('n'));
-    assert_eq!(app.take_account_logout(), None);
+    assert_eq!(app.outbox.take_account_logout(), None);
     app.handle_key(key('x'));
     app.handle_key(key('y'));
-    assert_eq!(app.take_account_logout(), Some(session().key()));
+    assert_eq!(app.outbox.take_account_logout(), Some(session().key()));
     // Logging out the one in use reads the server as a visitor.
     app.logged_out(&session().key(), None);
     assert!(app.session.is_none());
@@ -1169,7 +1169,7 @@ fn a_login_opens_the_page_waits_and_hands_the_login_over() {
             result: Ok(session_ok()),
         },
     );
-    assert_eq!(app.take_logged_in(), None);
+    assert_eq!(app.outbox.take_logged_in(), None);
     app.handle_answer(
         jobs[1].0,
         Event::LoggedIn {
@@ -1197,7 +1197,7 @@ fn a_login_opens_the_page_waits_and_hands_the_login_over() {
         },
     );
     assert_eq!(app.overlay, None);
-    assert_eq!(app.take_logged_in().unwrap().username, "new");
+    assert_eq!(app.outbox.take_logged_in().unwrap().username, "new");
 }
 
 // esc while waiting calls the login off; a host that is not one stays in
@@ -2145,11 +2145,11 @@ fn the_settings_screen_changes_and_keeps_theme_and_language() {
         app.overlay,
         Some(Overlay::Settings { selected: 0, .. })
     ));
-    assert!(app.take_settings_save().is_none());
+    assert!(app.outbox.take_settings().is_none());
     app.handle_key(code(KeyCode::Enter));
     app.handle_key(key('j'));
     app.handle_key(code(KeyCode::Enter));
-    let saved = app.take_settings_save().expect("kept");
+    let saved = app.outbox.take_settings().expect("kept");
     assert_eq!(
         saved.theme.as_deref(),
         Some(THEMES[(start + 1) % THEMES.len()].name)
@@ -2163,14 +2163,14 @@ fn the_settings_screen_changes_and_keeps_theme_and_language() {
     app.handle_key(key('j'));
     app.handle_key(code(KeyCode::Enter));
     assert_eq!(
-        app.take_settings_save().unwrap().language.as_deref(),
+        app.outbox.take_settings().unwrap().language.as_deref(),
         Some("ja")
     );
     assert_eq!(crate::i18n::t(Tab::Profile.title()), "プロフィール");
     assert_eq!(app.settings_rows()[1].value, "日本語");
     // x: back to the language the environment asks for.
     app.handle_key(key('x'));
-    assert_eq!(app.take_settings_save().unwrap().language, None);
+    assert_eq!(app.outbox.take_settings().unwrap().language, None);
     assert_eq!(crate::i18n::current(), crate::i18n::Lang::En);
     // No row for the tabs, which are always the same: the last row is
     // Mouse, and j from it comes back to the theme.
@@ -2268,7 +2268,7 @@ fn a_variable_decides_its_setting_and_the_settings_reach_the_jobs() {
     );
     app.handle_key(key('T'));
     app.handle_key(code(KeyCode::Enter));
-    assert!(app.take_settings_save().is_none());
+    assert!(app.outbox.take_settings().is_none());
     assert!(app.status.as_ref().unwrap().text.contains("not kept"));
 }
 
@@ -2459,7 +2459,7 @@ fn plus_adds_a_column_beside_the_home_timeline_kept_and_loaded() {
         asked.iter().map(|j| j.2.clone()).collect::<Vec<_>>(),
         [Source::Home, antenna("a1", "ニュース 📰")]
     );
-    let saved = app.take_settings_save().expect("kept");
+    let saved = app.outbox.take_settings().expect("kept");
     assert_eq!(
         saved.columns["me@misskey.test"],
         [Source::Home, antenna("a1", "ニュース 📰")]
@@ -2582,12 +2582,12 @@ fn the_keys_act_on_the_focused_column_and_x_removes_it() {
     );
     assert_eq!(app.selected_note().unwrap().id, "c2", "R keeps the place");
     // > moves the column right and keeps it so.
-    app.take_settings_save();
+    app.outbox.take_settings();
     app.handle_key(key('>'));
     assert_eq!(titles(&app), ["Notifications", "Home"]);
     assert_eq!(app.columns.focus, 1);
     assert_eq!(
-        app.take_settings_save().unwrap().columns["me@misskey.test"],
+        app.outbox.take_settings().unwrap().columns["me@misskey.test"],
         [Source::Notifications, Source::Home]
     );
     app.handle_key(key('<'));
@@ -2627,7 +2627,8 @@ fn the_keys_act_on_the_focused_column_and_x_removes_it() {
     assert_eq!(app.tab, Tab::Timeline(TimelineKind::Home));
     assert_eq!(timeline(&app).items[0].id, "h1", "the home timeline alone");
     assert!(
-        !app.take_settings_save()
+        !app.outbox
+            .take_settings()
             .unwrap()
             .columns
             .contains_key("me@misskey.test"),
@@ -3480,11 +3481,14 @@ fn inline_setting_is_saved_and_environment_override_is_read_only() {
     let (mut app, _) = App::new(Some(session()), ORIGIN);
     app.kitty_graphics = true;
     app.settings_key(KeyEvent::from(KeyCode::Enter), settings::ROW_INLINE, None);
-    assert_eq!(app.take_settings_save().unwrap().inline_video, Some(false));
+    assert_eq!(
+        app.outbox.take_settings().unwrap().inline_video,
+        Some(false)
+    );
     app.env.inline_video = Some("1".into());
     assert!(app.inline_video());
     app.settings_key(KeyEvent::from(KeyCode::Enter), settings::ROW_INLINE, None);
-    assert!(app.take_settings_save().is_none());
+    assert!(app.outbox.take_settings().is_none());
     assert!(!app.settings_rows()[settings::ROW_INLINE].editable);
 }
 
