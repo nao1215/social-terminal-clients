@@ -90,7 +90,7 @@ fn stopping_inline_video_restores_thumbnails_in_the_next_frame(
             .save(path)
             .unwrap();
     }
-    #[allow(
+    #[expect(
         deprecated,
         reason = "a deterministic cell size without querying a terminal"
     )]

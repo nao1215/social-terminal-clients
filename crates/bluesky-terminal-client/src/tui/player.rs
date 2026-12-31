@@ -265,7 +265,7 @@ fn play_ready(
         if let Some(kind) = demux.unsupported {
             return Err(crate::i18n::tf(
                 "this video is not H.264 (stream type 0x{}), which bsky cannot decode",
-                &[&format!("{:02x}", kind)],
+                &[&format!("{kind:02x}")],
             ));
         }
         for unit in units {
@@ -620,7 +620,7 @@ mod tests {
             ProtocolType::Sixel,
             ProtocolType::Iterm2,
         ] {
-            #[allow(
+            #[expect(
                 deprecated,
                 reason = "a picker of a known cell size, which a test has no terminal to ask for"
             )]
@@ -674,7 +674,7 @@ mod latency {
         let Ok(list) = std::env::var("BSKY_VIDEOS") else {
             return;
         };
-        #[allow(
+        #[expect(
             deprecated,
             reason = "a picker of a known cell size, which a test has no terminal to ask for"
         )]

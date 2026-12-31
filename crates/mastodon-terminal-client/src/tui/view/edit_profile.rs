@@ -1,5 +1,5 @@
 //! The profile form scrolls to keep the focused field visible.
-use super::*;
+use super::{Frame, Images, Line, Paragraph, Rect, Theme, popup, t};
 use crate::tui::app::EditProfile;
 
 pub(super) fn draw(

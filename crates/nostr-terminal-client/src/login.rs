@@ -49,6 +49,13 @@ pub(crate) fn refuse_secret(value: &str) -> Result<()> {
 }
 
 /// Repair permissions through an open descriptor, never through a symlink.
+#[cfg_attr(
+    unix,
+    expect(
+        unsafe_code,
+        reason = "the owner of the key file is compared with geteuid(2)"
+    )
+)]
 fn make_private(path: &Path) -> Result<bool> {
     #[cfg(unix)]
     {

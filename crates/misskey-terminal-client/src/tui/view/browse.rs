@@ -1,6 +1,11 @@
 //! Search results, the search overlay, and profile headers and notes.
 
-use super::*;
+use super::{
+    AVATAR, BIG_AVATAR, Constraint, Ctx, EMOJI_CELLS, Frame, Images, Layout, Line, List, MARK_W,
+    Paragraph, Rect, Span, Style, Theme, User, acct, content_rect, draw_emoji_cells, draw_marker,
+    draw_notes, drawable, empty_message, i18n, mfm_lines_urls, n, name_cells, scroll_offset,
+    truncate, truncate_line, user_emoji, with_emoji_cells, wrapped,
+};
 use crate::tui::app::{Profile, Search, SearchMode};
 
 /// Rows an account takes in a list of accounts.

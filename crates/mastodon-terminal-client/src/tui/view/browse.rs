@@ -1,5 +1,9 @@
 //! Search results, profiles and the full-screen media viewer.
-use super::*;
+use super::{
+    App, Constraint, Ctx, Frame, Images, Layout, Line, Media, Paragraph, Rect, Status, Theme, acct,
+    content_rect, display_name, draw_marker, draw_needs_login, draw_statuses, emoji_text,
+    empty_message, n, scroll_offset, t, tf, wrap, wrapped,
+};
 
 /// A single input line over the current list, near its top edge.
 pub(super) fn search_box(frame: &mut Frame, area: Rect, app: &App, th: &Theme) {

@@ -3,7 +3,7 @@
 //! account, to the server's moderators. A reason is chosen, a comment may
 //! be written, and nothing is sent until `y` confirms.
 
-use super::*;
+use super::{App, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Overlay, Tab, said};
 use crate::cli::more::{ReportReason, report_comment};
 use crate::i18n::{n, tf};
 use crate::tui::input::TextInput;

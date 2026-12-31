@@ -28,7 +28,7 @@ fn closed_warnings_cannot_expose_body_or_reserve_thumbnail_rows() {
                 true,
                 &mut Images::none(),
                 &crate::theme::THEMES[0],
-            )
+            );
         })
         .unwrap();
         let rendered: String = term
@@ -68,7 +68,7 @@ fn author_and_count_labels_are_sanitized_at_the_shared_boundary() {
             true,
             &mut Images::none(),
             &crate::theme::THEMES[0],
-        )
+        );
     })
     .unwrap();
     assert!(
@@ -126,7 +126,7 @@ fn clipped_posts_draw_fitting_avatars_and_only_pictures_with_two_rows() {
                 true,
                 &mut images,
                 &crate::theme::THEMES[0],
-            )
+            );
         })
         .unwrap();
         let buf = term.backend().buffer();

@@ -54,7 +54,7 @@ impl Client<'_> {
         }
         if let Some(bunker) = &self.config.bunker {
             bunker.sign_event(&self.config.public, &draft, self.config.timeout, &|url| {
-                self.authorization(url)
+                self.authorization(url);
             })
         } else {
             Event::sign(

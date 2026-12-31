@@ -216,8 +216,7 @@ fn draft(a: &PostArgs, stdin: &mut dyn Read, origin: &str) -> Result<Draft> {
             .map_err(|e| Error::io(format!("cannot read {}: {e}", path.display())))?;
         let name = path
             .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "file".into());
+            .map_or_else(|| "file".into(), |n| n.to_string_lossy().into_owned());
         files.push(Local {
             path,
             name,

@@ -540,7 +540,7 @@ mod tests {
             &sink,
             |cursor| {
                 requests += 1;
-                let top = cursor.map(|c| c.parse::<usize>().unwrap()).unwrap_or(205);
+                let top = cursor.map_or(205, |c| c.parse::<usize>().unwrap());
                 let bottom = top.saturating_sub(30).max(1);
                 Ok((
                     (bottom..=top).rev().collect(),

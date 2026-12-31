@@ -1,4 +1,5 @@
 use super::*;
+use crate::tui::view::posts::{image_box_width, image_rows, quote_line};
 
 /// A terminal that draws no pictures says what a quote carries, the
 /// same way it does for a post's own pictures.

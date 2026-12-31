@@ -1,6 +1,11 @@
 //! The composer, its attachments, the file browser, and the profile editor.
 
-use super::*;
+use super::{
+    Block, Browser, Clear, Compose, Constraint, EditProfile, EntryKind, Frame, Images, Layout,
+    Line, MAX_POST_BYTES, MAX_POST_GRAPHEMES, Paragraph, Rect, Span, Style, THUMB, Theme,
+    draw_multi_input, draw_single_input, format_seconds, grapheme_len, human_bytes, i18n, media, n,
+    popup, post_length_problem, scroll_offset, truncate, truncate_line, truncate_start, wrapped,
+};
 
 pub(super) fn draw_compose(
     frame: &mut Frame,

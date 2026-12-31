@@ -2,7 +2,7 @@
 //! Probe features first; only an unambiguous Mastodon release can explain an
 //! optional route missing on an older server.
 
-use super::*;
+use super::{Answer, Client, Error, Result, Value};
 
 /// A 404 on a resource can mean absent, private or deleted. Only collection
 /// routes with no resource lookup are unambiguous enough to classify here.

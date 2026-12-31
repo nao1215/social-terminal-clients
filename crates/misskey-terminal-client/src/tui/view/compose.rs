@@ -4,7 +4,10 @@
 pub(super) use terminal_kit::view::draw_multi_input;
 pub(super) use terminal_kit::view::draw_single_input;
 
-use super::*;
+use super::{
+    Constraint, Frame, Images, Layout, Line, Paragraph, Rect, Span, Theme, first_shown, i18n, n,
+    popup, truncate, truncate_line,
+};
 use crate::tui::app::Compose;
 
 /// Size of a picture's thumbnail in the composer, in cells, as bsky's.

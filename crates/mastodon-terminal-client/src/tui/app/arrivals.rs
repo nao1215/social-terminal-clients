@@ -1,5 +1,5 @@
 //! Streaming updates and polling fallback share the held-arrival buffer.
-use super::*;
+use super::{App, Duration, Event, Job, Status, Tab, TimelineKind, timeline_index};
 use crate::tui::{
     columns::Source,
     worker::{self, ColumnPage},
@@ -76,7 +76,7 @@ fn run(sink: Sink<Status>, origin: String, token: Option<String>, job: Job) {
                 let mut job = job.clone();
                 match &mut job {
                     Job::Timeline { max_id, .. } | Job::Profile { max_id, .. } => {
-                        *max_id = cursor.map(str::to_owned)
+                        *max_id = cursor.map(str::to_owned);
                     }
                     Job::Column { next, .. } => *next = cursor.map(str::to_owned),
                     _ => {}
@@ -207,7 +207,7 @@ impl App {
             let origin = self.origin.clone();
             let token = self.session.as_ref().map(|s| s.token.clone());
             self.new_posts.ensure(id, shown, key, order, move |sink| {
-                run(sink, origin, token, job)
+                run(sink, origin, token, job);
             });
         }
         self.new_posts.changed()

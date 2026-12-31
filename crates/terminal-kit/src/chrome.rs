@@ -660,7 +660,7 @@ mod tests {
                         Some(Span::raw(message)),
                         right,
                         &THEMES[0],
-                    )
+                    );
                 })
                 .unwrap();
             let row: String = terminal
@@ -904,7 +904,7 @@ mod hint_tests {
                             message.clone(),
                             "relays 1/1",
                             &crate::theme::THEMES[0],
-                        )
+                        );
                     })
                     .unwrap();
                 let row: String = terminal

@@ -1,7 +1,10 @@
 //! The settings screen, the theme list and the language list, drawn as
 //! bsky's.
 
-use super::*;
+use super::{
+    Constraint, Frame, Layout, Line, Paragraph, Rect, Span, Theme, cells, compose, first_shown,
+    popup, truncate, wrap,
+};
 use crate::i18n::{self, Lang};
 use crate::tui::app::SettingRow;
 use crate::tui::input::TextInput;

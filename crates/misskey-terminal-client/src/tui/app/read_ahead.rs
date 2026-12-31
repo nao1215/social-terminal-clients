@@ -4,7 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::*;
+use super::{App, Job, Jobs, ThreadView, said};
 use crate::tui::worker::Thread;
 
 /// How long the selection rests on a note before its thread is read:

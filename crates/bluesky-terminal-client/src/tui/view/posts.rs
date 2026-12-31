@@ -2,7 +2,11 @@
 
 pub(super) use terminal_kit::view::truncate_line;
 
-use super::*;
+use super::{
+    Embed, Frame, Images, Line, List, MAX_INDENT, Media, Post, Profile, Rect, RefPost,
+    ReplyContext, RowKind, Span, Style, Theme, ThreadRow, format_time, i18n, n, small_avatar,
+    truncate,
+};
 
 use terminal_kit::post::{self as shared, File, Post as RenderPost};
 #[cfg(test)]
@@ -25,7 +29,7 @@ pub(super) fn post_model(
                 Span::styled(format!(" {}", i18n::t("✓ following")), t.accent())
             } else {
                 Span::styled(format!(" {}", i18n::t("not following")), t.dim())
-            })
+            });
         }
         _ => {}
     }

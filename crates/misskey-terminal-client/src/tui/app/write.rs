@@ -5,7 +5,9 @@
 
 use std::path::PathBuf;
 
-use super::*;
+use super::{
+    App, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Note, Overlay, Tab, TimelineKind, said,
+};
 use crate::cli::Visibility;
 use crate::tui::files::{Action, Browser, is_video_name};
 use crate::tui::input::TextInput;
@@ -320,10 +322,10 @@ impl App {
         match terminal_kit::composer::action(key) {
             terminal_kit::composer::Action::Cancel => self.overlay = None,
             terminal_kit::composer::Action::Next => {
-                c.focus = terminal_kit::composer::next_field(c.focus, fields, false)
+                c.focus = terminal_kit::composer::next_field(c.focus, fields, false);
             }
             terminal_kit::composer::Action::Previous => {
-                c.focus = terminal_kit::composer::next_field(c.focus, fields, true)
+                c.focus = terminal_kit::composer::next_field(c.focus, fields, true);
             }
             terminal_kit::composer::Action::Warning => {
                 if c.cw.take().is_none() {
@@ -444,13 +446,13 @@ impl App {
             // Not while the note is on its way or the profile loads or is
             // saved: the answer would drop what was pasted.
             Some(Overlay::Compose(c)) if c.browser.is_none() && !c.sending => {
-                c.field().insert_str(text)
+                c.field().insert_str(text);
             }
             Some(Overlay::EditProfile(e)) if e.browser.is_none() && !e.loading && !e.saving => {
-                e.fields[e.focus].insert_str(text)
+                e.fields[e.focus].insert_str(text);
             }
             Some(Overlay::Report(r)) if r.writing && !r.confirming && !r.sending => {
-                r.comment.insert_str(text)
+                r.comment.insert_str(text);
             }
             Some(Overlay::Login(f)) => {
                 if let Some(t) = &mut f.typed {

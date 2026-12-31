@@ -776,8 +776,7 @@ fn upload(client: &Client, path: &Path, alt: Option<&str>) -> Result<String> {
         .map_err(|e| Error::io(format!("cannot read {}: {e}", path.display())))?;
     let name = path
         .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "file".into());
+        .map_or_else(|| "file".into(), |n| n.to_string_lossy().into_owned());
     Ok(client.upload(&name, &data, alt)?.id)
 }
 

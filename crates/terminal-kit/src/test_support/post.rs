@@ -144,7 +144,7 @@ fn edges(convert: &mut impl FnMut(u16, Option<(u16, u16)>) -> post::Post) -> Res
                         true,
                         &mut images,
                         &theme,
-                    )
+                    );
                 })
                 .map_err(|never| -> String { match never {} })?;
                 let buf = term.backend().buffer();

@@ -1,6 +1,10 @@
 //! What each key does: the login form, the overlays, the search box, the tabs and their lists.
 
-use super::*;
+use super::{
+    Action, App, Attached, Attachment, Browser, Compose, Confirm, Feed, Instant, Job, KeyCode,
+    KeyEvent, KeyModifiers, MAX_POST_IMAGES, Overlay, PathBuf, ProfilePane, SearchMode, THEMES,
+    Tab, TextInput, browse_start, media_problem, n, post_length_problem, tf,
+};
 
 impl App {
     pub(super) fn key(&mut self, key: KeyEvent) -> Vec<Job> {
@@ -135,7 +139,7 @@ impl App {
                     return self.download_post(Some(index));
                 }
                 KeyCode::Right | KeyCode::Char('l' | 'j') => {
-                    *index = (*index + 1).min(media.len().saturating_sub(1))
+                    *index = (*index + 1).min(media.len().saturating_sub(1));
                 }
                 KeyCode::Left | KeyCode::Char('h' | 'k') => *index = index.saturating_sub(1),
                 _ => {}
@@ -201,10 +205,10 @@ impl App {
                 match terminal_kit::composer::action(key) {
                     terminal_kit::composer::Action::Cancel => self.overlay = None,
                     terminal_kit::composer::Action::Next => {
-                        c.focus = terminal_kit::composer::next_field(c.focus, fields, false)
+                        c.focus = terminal_kit::composer::next_field(c.focus, fields, false);
                     }
                     terminal_kit::composer::Action::Previous => {
-                        c.focus = terminal_kit::composer::next_field(c.focus, fields, true)
+                        c.focus = terminal_kit::composer::next_field(c.focus, fields, true);
                     }
                     terminal_kit::composer::Action::Attach => {
                         let room = MAX_POST_IMAGES.saturating_sub(c.media.len());

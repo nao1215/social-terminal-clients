@@ -1,5 +1,8 @@
 //! Account actions, confirmations, reports and local composer attachments.
-use super::*;
+use super::{
+    Account, App, Compose, Field, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Overlay, Result,
+    Status, Tab, TextInput, n, t,
+};
 use crate::api::types::Relationship;
 use crate::tui::worker::RelationAction;
 
@@ -287,7 +290,7 @@ impl App {
                     KeyCode::Enter
                         if !r.writing || key.modifiers.contains(KeyModifiers::CONTROL) =>
                     {
-                        r.confirming = true
+                        r.confirming = true;
                     }
                     _ if r.writing => {
                         r.comment.handle_key(key);

@@ -1,5 +1,5 @@
 //! Relay subscriptions continue after EOSE and reconnect from the newest event.
-use super::*;
+use super::{App, Event, Tab};
 use crate::tui::worker::{Target, Worker};
 use crate::{
     api::{
@@ -227,7 +227,7 @@ impl App {
             let since = shown.iter().map(|e| e.created_at).max().unwrap_or(0);
             let config = worker.config();
             self.new_posts.ensure(id, shown, key, order, move |sink| {
-                run(sink, config, target, since)
+                run(sink, config, target, since);
             });
         }
         self.new_posts.changed()

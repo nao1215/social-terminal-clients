@@ -1254,7 +1254,7 @@ mod tests {
         ] {
             let mut samples = Vec::new();
             for _ in 0..5 {
-                #[allow(
+                #[expect(
                     deprecated,
                     reason = "a picker of a known cell size, which a test has no terminal to ask for"
                 )]
@@ -1316,7 +1316,7 @@ mod tests {
 
     #[test]
     fn closing_the_viewer_sends_kittys_pictures_again() {
-        #[allow(
+        #[expect(
             deprecated,
             reason = "a picker of a known cell size, which a test has no terminal to ask for"
         )]
@@ -1337,7 +1337,7 @@ mod tests {
 
     #[test]
     fn other_protocols_keep_their_pictures_when_the_viewer_closes() {
-        #[allow(
+        #[expect(
             deprecated,
             reason = "a picker of a known cell size, which a test has no terminal to ask for"
         )]
@@ -1771,7 +1771,7 @@ mod latency {
         let Ok(list) = std::env::var("BSKY_PICTURES") else {
             return;
         };
-        #[allow(
+        #[expect(
             deprecated,
             reason = "a picker of a known cell size, which a test has no terminal to ask for"
         )]

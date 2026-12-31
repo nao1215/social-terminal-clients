@@ -1,6 +1,9 @@
 //! Search results in the timeline area, the search box, and profiles.
 
-use super::*;
+use super::{
+    App, Event, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Keyed, List, Note, Tab, TimelineKind,
+    said,
+};
 use crate::api::types::User;
 use crate::tui::input::TextInput;
 use crate::tui::worker::Who;

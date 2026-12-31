@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 
 use super::write::browse_start;
-use super::*;
+use super::{App, Event, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Overlay, said};
 use crate::i18n::n;
 use crate::tui::files::{Action, Browser};
 use crate::tui::input::TextInput;

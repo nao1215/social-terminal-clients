@@ -5,7 +5,10 @@
 //! bsky's name and arguments; `--json` prints the shapes the other commands
 //! print.
 
-use super::*;
+use super::{
+    Client, Ctx, Error, Paged, Result, Value, Write, account_offset, api, json, json_line,
+    next_cursor, pages, parse_note, parse_user, print_notes, text,
+};
 use crate::api::types::User;
 use crate::cli::format;
 

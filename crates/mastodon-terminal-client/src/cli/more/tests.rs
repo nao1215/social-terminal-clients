@@ -1,5 +1,7 @@
+use super::super::notifications;
 use super::*;
 use crate::api::stub_tests::{Call, reply, serve};
+use crate::config::AccountStore;
 use std::sync::Arc;
 
 fn ctx(origin: &str) -> (tempfile::TempDir, Ctx) {

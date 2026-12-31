@@ -109,7 +109,7 @@ pub(crate) fn load(path: &Path) -> Result<(DynamicImage, ImageFormat)> {
             &[&shown.to_string(), &e.to_string()],
         ))
     })?;
-    let len = file.metadata().map(|m| m.len()).unwrap_or(0);
+    let len = file.metadata().map_or(0, |m| m.len());
     if len > MAX_FILE_BYTES {
         return Err(Error::io(crate::i18n::tf(
             "{} is {} MB; pictures must be at most {} MB",

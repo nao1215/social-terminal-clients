@@ -1,5 +1,5 @@
 //! Local settings edits. Environment overrides remain visible and read-only.
-use super::*;
+use super::{App, KeyCode, KeyEvent, Overlay, THEMES, TextInput, n, t};
 
 impl App {
     pub(crate) fn inline_video(&self) -> bool {

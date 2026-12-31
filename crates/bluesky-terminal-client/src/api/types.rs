@@ -762,8 +762,7 @@ impl Post {
         let root = self
             .record()
             .reply
-            .map(|r| r.root)
-            .unwrap_or_else(|| parent.clone());
+            .map_or_else(|| parent.clone(), |r| r.root);
         ReplyRef { root, parent }
     }
 }

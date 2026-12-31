@@ -4,7 +4,10 @@
 //! (`chat/history`, `chat/messages/*`). A server without chat, or a role
 //! that may not chat, takes the tab away and says why.
 
-use super::*;
+use super::{
+    App, Duration, Event, HashSet, Instant, Job, Jobs, KeyCode, KeyEvent, Keyed, List, TABS, Tab,
+    said,
+};
 use crate::api::types::{ChatMessage, User};
 use crate::tui::input::TextInput;
 use crate::tui::worker::ChatWith;

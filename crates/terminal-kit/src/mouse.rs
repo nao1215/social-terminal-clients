@@ -113,10 +113,10 @@ impl HitMap {
             (MouseEventKind::ScrollUp, Target::Pictures) => codes.push(KeyCode::Left),
             (MouseEventKind::ScrollDown, Target::Pictures) => codes.push(KeyCode::Right),
             (MouseEventKind::ScrollUp, Target::List | Target::Item { .. } | Target::Column) => {
-                codes.push(KeyCode::Char('k'))
+                codes.push(KeyCode::Char('k'));
             }
             (MouseEventKind::ScrollDown, Target::List | Target::Item { .. } | Target::Column) => {
-                codes.push(KeyCode::Char('j'))
+                codes.push(KeyCode::Char('j'));
             }
             (MouseEventKind::Down(MouseButton::Left), Target::Item { index, selected }) => {
                 let key = if index > selected {
@@ -138,7 +138,7 @@ impl HitMap {
                 }
             }
             (MouseEventKind::Down(MouseButton::Left), Target::NewPosts) => {
-                codes.push(KeyCode::Char('R'))
+                codes.push(KeyCode::Char('R'));
             }
             (MouseEventKind::Down(MouseButton::Left), Target::Column | Target::List) => {}
             _ => return Action::default(),
@@ -311,7 +311,7 @@ mod tests {
                         ],
                         "",
                         &crate::theme::THEMES[0],
-                    )
+                    );
                 });
             })
             .unwrap();

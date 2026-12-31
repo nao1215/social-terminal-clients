@@ -1,6 +1,9 @@
 //! The keys of a post and an account: view, open, reply, like, repost, quote, copy, delete, follow, and the actions list.
 
-use super::*;
+use super::{
+    App, Compose, Confirm, EditProfile, Job, KeyCode, KeyEvent, Overlay, Tab, TextInput,
+    ThreadView, keys, n, tf,
+};
 
 impl App {
     /// Open the selected post's pictures (or video) full screen; a post

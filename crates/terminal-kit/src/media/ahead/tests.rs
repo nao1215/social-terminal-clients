@@ -79,7 +79,7 @@ fn playback_reuses_both_playlists_and_first_segment_even_while_reading_and_on_re
         scope.spawn(|| {
             ready_tx
                 .send(cache.get(&url, &AtomicBool::new(false)).unwrap())
-                .unwrap()
+                .unwrap();
         });
         assert!(ready_rx.recv_timeout(Duration::from_millis(30)).is_err());
         reply(master, MASTER);

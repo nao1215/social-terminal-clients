@@ -1,8 +1,10 @@
 use super::*;
 use crate::api::stub_tests::{reply, serve};
 use crate::api::types::Limits;
+use crate::error::Kind;
 use rstest::rstest;
 use serde_json::json;
+use std::sync::Arc;
 
 #[rstest]
 #[case("v1/bookmarks", "3.0.6", "3.1.0")]
@@ -459,8 +461,7 @@ fn live_extension_shapes(#[case] source: &str) {
         assert_eq!(error.kind().exit_code(), 4);
         let expected = fixture[key]["body"]["error"]
             .as_str()
-            .map(str::to_string)
-            .unwrap_or_else(|| format!("HTTP {code}"));
+            .map_or_else(|| format!("HTTP {code}"), str::to_string);
         assert!(error.message().contains(&expected));
     }
 }

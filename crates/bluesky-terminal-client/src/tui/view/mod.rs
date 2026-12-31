@@ -42,10 +42,16 @@ mod tabs;
 #[cfg(test)]
 mod tests;
 
-use compose::*;
-use overlays::*;
-use posts::*;
-use tabs::*;
+use compose::{draw_browser, draw_compose, draw_edit_profile};
+use overlays::{
+    draw_account_list, draw_actions, draw_add_column, draw_help, draw_languages, draw_login,
+    draw_search_box, draw_settings, draw_themes, draw_viewer,
+};
+use posts::{PostContext, draw_accounts, draw_posts, draw_two_line_rows, truncate_line};
+use tabs::{
+    draw_chat, draw_columns, draw_notifications, draw_profile, draw_search_results, draw_thread,
+    draw_timeline,
+};
 
 /// Width of the selection marker column.
 const MARK_W: u16 = 2;
@@ -199,14 +205,14 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
         }
         Some(Overlay::Help { scroll }) => draw_help(frame, area, scroll, images, &t),
         Some(Overlay::Actions { selected, .. }) => {
-            draw_actions(frame, area, &actions, *selected, &t)
+            draw_actions(frame, area, &actions, *selected, &t);
         }
         Some(Overlay::AddColumn { selected, query }) => {
             draw_add_column(frame, area, &column_titles, *selected, query.as_ref(), &t);
         }
         Some(Overlay::Accounts { selected }) => {
             let me = app.session.as_ref().map(|s| s.did.clone());
-            draw_account_list(frame, area, &app.accounts, *selected, me.as_deref(), &t)
+            draw_account_list(frame, area, &app.accounts, *selected, me.as_deref(), &t);
         }
         Some(Overlay::Languages { selected }) => {
             draw_languages(frame, area, *selected, i18n::current(), &t);
@@ -324,7 +330,7 @@ fn draw_tab(frame: &mut Frame, body: Rect, app: &mut App, images: &mut Images, t
     let t = *t;
     match app.tab {
         Tab::Timeline if app.search.active.is_some() => {
-            draw_search_results(frame, body, app, images)
+            draw_search_results(frame, body, app, images);
         }
         Tab::Timeline => draw_timeline(frame, body, app, images, &t),
         Tab::Profile => draw_profile(frame, body, app, images),
@@ -362,11 +368,10 @@ fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {
         let active = *tab == app.tab.shown_as();
         spans.push(terminal_kit::chrome::tab(label, active, child, route));
     }
-    let account = app
-        .session
-        .as_ref()
-        .map(|s| format!("@{}", s.handle))
-        .unwrap_or_else(|| i18n::t("visitor").to_string());
+    let account = app.session.as_ref().map_or_else(
+        || i18n::t("visitor").to_string(),
+        |s| format!("@{}", s.handle),
+    );
     let rest =
         terminal_kit::chrome::new_posts(frame, area, app.new_posts_count(), i18n::t("{} new"), t);
     terminal_kit::chrome::header(frame, rest, "bsky", spans, &account, t);

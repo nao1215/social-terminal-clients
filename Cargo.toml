@@ -40,6 +40,10 @@ ureq = "3.5.2"
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
 unreachable_pub = "warn"
 unused_crate_dependencies = "warn"
+unused_lifetimes = "warn"
+unused_macro_rules = "warn"
+# Where a system call needs it, the place says so with `expect` and a reason.
+unsafe_code = "warn"
 
 # An error is returned, shown, or kept with the reason it can be ignored: a
 # panic on the UI thread leaves the terminal in raw mode, and a swallowed
@@ -72,6 +76,18 @@ clone_on_ref_ptr = "warn"
 undocumented_unsafe_blocks = "warn"
 multiple_unsafe_ops_per_block = "warn"
 trivially_copy_pass_by_ref = "warn"
+# A silenced lint says why with `expect`, which fails once the reason is gone.
+allow_attributes = "warn"
+ignore_without_reason = "warn"
+unnecessary_safety_comment = "warn"
+# A cast with `as` is then one that can lose something.
+cast_lossless = "warn"
+manual_midpoint = "warn"
+# One way to write a thing.
+semicolon_if_nothing_returned = "warn"
+uninlined_format_args = "warn"
+map_unwrap_or = "warn"
+wildcard_imports = "warn"
 
 [profile.release]
 lto = "thin"

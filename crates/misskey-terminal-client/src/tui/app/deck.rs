@@ -1,7 +1,7 @@
 //! The columns of the Home tab, as bsky's of its Timeline tab: adding,
 //! loading, paging, and keeping them.
 
-use super::*;
+use super::{App, Job, Jobs, KeyCode, KeyEvent, Note, Overlay, Tab, TimelineKind, n, said};
 use crate::i18n::tf;
 use crate::tui::columns::{Columns, Rows, Source, each_list};
 use crate::tui::input::TextInput;

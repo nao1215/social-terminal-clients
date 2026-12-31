@@ -378,7 +378,7 @@ fn view_has_bordered_box_bilingual_hints_result_title_and_empty_message() {
         assert!(!results.contains(hint));
         let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 25)).unwrap();
         term.draw(|f| {
-            crate::tui::view::draw(f, &app, &mut terminal_kit::media::images::Images::none())
+            crate::tui::view::draw(f, &app, &mut terminal_kit::media::images::Images::none());
         })
         .unwrap();
         // The tab shown is the header's pill, right of the client's badge.
@@ -397,7 +397,7 @@ fn search_box_clears_the_selected_row_at_both_edges() {
     ch(&mut app, '/');
     let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 25)).unwrap();
     term.draw(|f| {
-        crate::tui::view::draw(f, &app, &mut terminal_kit::media::images::Images::none())
+        crate::tui::view::draw(f, &app, &mut terminal_kit::media::images::Images::none());
     })
     .unwrap();
     let buf = term.backend().buffer();
