@@ -23,6 +23,7 @@ use crate::tui::keys;
 use crate::tui::theme::{self, ColorDepth, THEMES, Theme};
 use crate::tui::thread::{self as thread_rows, RowKind, ThreadRow};
 use crate::tui::worker::{Attachment, Event, Feed, Job, MorePage, NotifItem, Page};
+use outbox::Outbox;
 
 mod accounts;
 mod actions;
@@ -30,6 +31,7 @@ mod answers;
 mod deck;
 mod key_map;
 mod messages;
+mod outbox;
 mod read_ahead;
 mod search;
 mod selection;
@@ -716,9 +718,9 @@ pub(crate) struct App {
     /// When the question waiting for its y was asked: it lasts as long as
     /// its prompt is on screen.
     question_at: Option<Instant>,
-    /// Text `c` has put up for the terminal's clipboard, which the event
-    /// loop writes: the state machine has no terminal of its own.
-    to_copy: Option<String>,
+    /// What is left for the event loop to do: the clipboard, the settings
+    /// file, a switch of account, pictures on or off.
+    pub outbox: Outbox,
     /// The colors everything is drawn with: the chosen theme, adapted to what
     /// the terminal can show.
     pub theme: Theme,
@@ -729,8 +731,6 @@ pub(crate) struct App {
     pub settings: Settings,
     /// The folder the picture browser last showed, where it opens next.
     pub browse_from: Option<PathBuf>,
-    /// Settings waiting to be written by the event loop.
-    pub settings_to_save: Option<Settings>,
     /// Whether the settings file may be written: not when it was there but
     /// could not be read, since writing would lose what it holds.
     pub settings_writable: bool,
@@ -745,24 +745,13 @@ pub(crate) struct App {
     pub env: Environment,
     /// Every logged-in account, by handle.
     pub accounts: Vec<Account>,
-    /// The account the list asked to switch to, for the event loop, which
-    /// reads its session and gives it to the worker before anything is
-    /// loaded for it.
-    account_switch: Option<String>,
-    /// The account the list asked to log out, for the event loop.
-    account_logout: Option<String>,
     /// The columns of the Timeline tab, of the account in use.
     pub columns: Columns,
     /// The Chat tab of the account in use.
     pub chat: ChatPane,
-    /// Pictures turned on (`true`) or off on the settings screen, for the
-    /// event loop, which owns the terminal and the pictures, to act on.
-    pictures_change: Option<bool>,
     /// The row of the settings screen the theme picker was opened from,
     /// to go back to when it closes.
     settings_return: Option<usize>,
-    /// What to say once the settings are written.
-    save_note: Option<String>,
     /// Jobs numbered so far by [`App::stamp`].
     sent: u64,
     /// The numbers of the reads sent and not yet answered.
@@ -971,26 +960,21 @@ impl App {
             sent_as: HashMap::new(),
             confirm: None,
             question_at: None,
-            to_copy: None,
+            outbox: Outbox::default(),
             theme: THEMES[0],
             theme_index: 0,
             color_depth: ColorDepth::TrueColor,
             settings: Settings::default(),
             browse_from: None,
-            settings_to_save: None,
             settings_writable: true,
             quit: false,
             pictures: true,
             kitty_graphics: false,
             env: Environment::default(),
             accounts: Vec::new(),
-            account_switch: None,
-            account_logout: None,
             columns: Columns::default(),
             chat: ChatPane::default(),
-            pictures_change: None,
             settings_return: None,
-            save_note: None,
             sent: 0,
             reads_out: BTreeSet::new(),
             written: Vec::new(),

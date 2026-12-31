@@ -279,7 +279,7 @@ fn an_unreadable_settings_file_is_never_overwritten() {
     app.handle_key(key('T'));
     app.handle_key(key('j'));
     app.handle_key(code(KeyCode::Enter));
-    assert!(app.take_settings_save().is_none());
+    assert!(app.outbox.take_settings().is_none());
     assert_eq!(app.theme_index, 1, "used for this session");
     let status = app.status.as_ref().unwrap();
     assert!(

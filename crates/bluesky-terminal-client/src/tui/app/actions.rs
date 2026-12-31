@@ -268,16 +268,10 @@ impl App {
         match post.web_url() {
             Some(url) => {
                 self.info(tf("copied {}", &[&url]));
-                self.to_copy = Some(url);
+                self.outbox.copy(url);
             }
             None => self.info(n!("this post has no address to copy")),
         }
-    }
-
-    /// Text waiting to go to the terminal's clipboard, taken by the event
-    /// loop that owns the terminal.
-    pub(crate) fn take_copy(&mut self) -> Option<String> {
-        self.to_copy.take()
     }
 
     /// `D`: ask before deleting the selected post. Only your own, and only
