@@ -23,7 +23,7 @@ TOOLCHAIN = 'quint 0.35.0'
 TRACES = 128
 STEPS = 16
 SEED = '0x1'
-# Apalache checks every state this many steps deep; 8 takes about 5 minutes.
+# Apalache checks every state this many steps deep; 8 takes about 8 minutes.
 VERIFY_STEPS = 8
 
 
@@ -43,9 +43,11 @@ def plain(value):
 
 
 def steps(states):
-    """What a replay needs of each state, which is the step taken into it
-    and how many answers the spinner counts after it."""
-    return [{'name': s['last']['name'], 'target': s['last']['target'], 'id': s['last']['id'], 'pending': len(s['waited'])} for s in states]
+    """What a replay needs of each state, which is the step taken into it,
+    how many answers the spinner counts after it, the targets the screen
+    shows as written and those the account shown is writing to, which a
+    client may show as written from the press."""
+    return [{'name': s['last']['name'], 'target': s['last']['target'], 'id': s['last']['id'], 'pending': len(s['waited']), 'seen': s['seen'], 'held': sorted(t for a, t in s['claims'] if a == s['account'])} for s in states]
 
 
 def situations(states):
@@ -64,6 +66,8 @@ def situations(states):
             r = next(r for r in before['out'] if r['id'] == rid)
             if r['epoch'] < before['epoch']:
                 seen.add('answer to an account no longer shown')
+                if r['kind']['tag'] == 'Write' and r['account'] == before['account']:
+                    seen.add('write answered after switching away and back')
             if r['id'] in before['adopted']:
                 seen.add('answer to a thread opened while read ahead')
             if r['kind']['tag'] == 'Ahead' and r['epoch'] < before['epoch'] and any(o['kind']['tag'] == 'Ahead' and o['target'] == r['target'] and o['epoch'] == before['epoch'] for o in before['out']):
@@ -76,7 +80,7 @@ def situations(states):
 WANTED = {'reload', 'write', 'writeRefused', 'readAhead', 'open', 'switch', 'answer',
           'write while another account writes there', 'write refused for an account used again',
           'answer to an account no longer shown', 'answer to a thread opened while read ahead',
-          'switch with a write on its way', 'old read-ahead answered while the account shown reads the same thread',
+          'switch with a write on its way', 'write answered after switching away and back', 'old read-ahead answered while the account shown reads the same thread',
           'old read-ahead answered while the account shown waits for the same thread'}
 
 

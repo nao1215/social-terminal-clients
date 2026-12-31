@@ -883,7 +883,9 @@ pub fn terminal_kit::test_support::ledger::Kind::fmt(&self, &mut core::fmt::Form
 impl core::marker::StructuralPartialEq for terminal_kit::test_support::ledger::Kind
 pub struct terminal_kit::test_support::ledger::Step
 pub terminal_kit::test_support::ledger::Step::action: terminal_kit::test_support::ledger::Action
+pub terminal_kit::test_support::ledger::Step::held: alloc::vec::Vec<alloc::string::String>
 pub terminal_kit::test_support::ledger::Step::pending: usize
+pub terminal_kit::test_support::ledger::Step::seen: alloc::vec::Vec<alloc::string::String>
 impl core::clone::Clone for terminal_kit::test_support::ledger::Step
 pub fn terminal_kit::test_support::ledger::Step::clone(&self) -> Self
 impl core::cmp::Eq for terminal_kit::test_support::ledger::Step
@@ -901,6 +903,7 @@ pub fn terminal_kit::test_support::ledger::Client::pending(&self) -> usize
 pub fn terminal_kit::test_support::ledger::Client::poll(&mut self, std::time::Instant) -> alloc::vec::Vec<Self::Sent>
 pub fn terminal_kit::test_support::ledger::Client::press(&mut self, terminal_kit::test_support::ledger::Key) -> alloc::vec::Vec<Self::Sent>
 pub fn terminal_kit::test_support::ledger::Client::select(&mut self, &str)
+pub fn terminal_kit::test_support::ledger::Client::shows(&self, &str) -> bool
 pub fn terminal_kit::test_support::ledger::Client::switch(&mut self, bool) -> alloc::vec::Vec<Self::Sent>
 pub fn terminal_kit::test_support::ledger::ledger() -> alloc::vec::Vec<alloc::vec::Vec<terminal_kit::test_support::ledger::Step>>
 pub fn terminal_kit::test_support::ledger::replay<C: terminal_kit::test_support::ledger::Client>(impl core::ops::function::Fn() -> (C, alloc::vec::Vec<<C as terminal_kit::test_support::ledger::Client>::Sent>))
@@ -1015,6 +1018,7 @@ pub fn terminal_kit::writes::Writes::is_empty(&self) -> bool
 pub fn terminal_kit::writes::Writes::len(&self) -> usize
 pub fn terminal_kit::writes::Writes::renamed(&mut self, &str, &str)
 pub fn terminal_kit::writes::Writes::sent(&mut self, u64, &str, core::option::Option<alloc::string::String>)
+pub fn terminal_kit::writes::Writes::targets_as(&self, u64, &str) -> bool
 impl core::clone::Clone for terminal_kit::writes::Writes
 pub fn terminal_kit::writes::Writes::clone(&self) -> Self
 impl core::default::Default for terminal_kit::writes::Writes

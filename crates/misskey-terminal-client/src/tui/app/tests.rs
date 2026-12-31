@@ -1416,6 +1416,48 @@ fn a_reaction_on_its_way_holds_its_note_for_its_account_only() {
     assert_eq!(app.handle_key(key('l')).len(), 1);
 }
 
+// A renote answered after switching away and back, when the timeline read
+// again does not show it yet, is shown, so the next b takes it back instead
+// of renoting the note a second time.
+#[test]
+fn a_renote_answered_after_switching_back_is_not_sent_twice() {
+    let a = || note(json!({"id": "a", "reactions": {}}));
+    let mut app = writer(vec![a()]);
+    let me = app.session.clone().unwrap();
+    let sent = app.handle_key(key('b'));
+    assert_eq!(
+        sent[0].1,
+        Job::Renote {
+            id: "a".into(),
+            on: true
+        }
+    );
+    let you = Session {
+        username: "you".into(),
+        user_id: "u-you".into(),
+        ..me.clone()
+    };
+    app.switched_to(Some(you), ORIGIN);
+    app.switched_to(Some(me), ORIGIN);
+    app.timelines[0].set(vec![a()]);
+    app.handle_answer(
+        sent[0].0,
+        Event::Renoted {
+            id: "a".into(),
+            on: true,
+            result: Ok(()),
+        },
+    );
+    let jobs = app.handle_key(key('b'));
+    assert_eq!(
+        jobs[0].1,
+        Job::Renote {
+            id: "a".into(),
+            on: false
+        }
+    );
+}
+
 // l reacts ❤ and takes it back; e chooses another, which replaces the one
 // given; the counts follow what the server took. A second press while
 // one is out is refused.
