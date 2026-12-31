@@ -20,6 +20,7 @@
 //!   and the terminal put back.
 //! - [`clock`]: timestamps as local time.
 //! - [`inflight`]: the jobs on their way, waited for before quitting.
+//! - [`writes`]: the writes on their way, waited for and not sent twice.
 
 // Every item another crate can reach says what it is for: the clients read
 // it from rustdoc, and an undocumented addition is the first sign of API
@@ -49,6 +50,7 @@ pub mod terminal;
 pub mod text;
 pub mod theme;
 pub mod viewer;
+pub mod writes;
 
 pub mod media;
 
