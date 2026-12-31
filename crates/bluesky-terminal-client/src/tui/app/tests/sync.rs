@@ -111,7 +111,7 @@ fn a_download_started_before_a_switch_still_says_where_it_went() {
     app.handle_key(key('A'));
     app.handle_key(key('j'));
     app.handle_key(code(KeyCode::Enter));
-    app.take_account_switch();
+    app.outbox.take_account_switch();
     app.switched_to(work());
     app.handle_answer(
         dl,

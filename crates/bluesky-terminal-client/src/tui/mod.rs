@@ -254,16 +254,16 @@ fn event_loop(
         dirty |= handled > 0;
         // The clipboard belongs to the terminal, which the loop owns: the
         // state machine only says what to put in it.
-        if let Some(text) = app.take_copy() {
+        if let Some(text) = app.outbox.take_copy() {
             write_now(&clipboard::osc52(&text)).map_err(io_err)?;
         }
         // Saved here rather than on the worker, whose jobs wait for the
         // network: a theme applied just before q must not wait behind one.
-        if let Some(s) = app.take_settings_save() {
+        if let Some(s) = app.outbox.take_settings() {
             app.settings_saved(settings.save(&s));
             dirty = true;
         }
-        if let Some(on) = app.take_pictures_change() {
+        if let Some(on) = app.outbox.take_pictures() {
             // The pictures on screen go with the Images that drew them:
             // kitty's copies are deleted, and every cell is drawn again.
             if let Some(delete) = images.delete_all() {
@@ -329,7 +329,7 @@ fn event_loop(
 /// for the account's lists, which are returned for the loop to send.
 fn account_changes(app: &mut App, worker: &Worker, accounts: &AccountStore) -> Vec<worker::Job> {
     let mut jobs = Vec::new();
-    if let Some(did) = app.take_account_switch() {
+    if let Some(did) = app.outbox.take_account_switch() {
         match accounts.find(&did) {
             Ok(Some(session)) => {
                 // Used for this run even when the next cannot be told: the
@@ -345,7 +345,7 @@ fn account_changes(app: &mut App, worker: &Worker, accounts: &AccountStore) -> V
             Err(e) => app.account_error(e.message().to_string()),
         }
     }
-    if let Some(did) = app.take_account_logout() {
+    if let Some(did) = app.outbox.take_account_logout() {
         let result = accounts.remove(&did).and_then(|_| accounts.current());
         match result {
             Ok(next) => {

@@ -64,7 +64,7 @@ fn the_actions_list_runs_the_key_it_names() {
     app.handle_key(key('c'));
     assert!(app.overlay.is_none());
     assert_eq!(
-        app.take_copy().as_deref(),
+        app.outbox.take_copy().as_deref(),
         Some("https://bsky.app/profile/did:plc:bob/post/p9")
     );
     app.handle_key(key('.'));
@@ -95,11 +95,11 @@ fn c_copies_the_post_s_address() {
     .into())));
     assert!(app.handle_key(key('c')).is_empty());
     assert_eq!(
-        app.take_copy().as_deref(),
+        app.outbox.take_copy().as_deref(),
         Some("https://bsky.app/profile/did:plc:bob/post/theirs")
     );
     // Taken once: the loop does not write it again on the next frame.
-    assert!(app.take_copy().is_none());
+    assert!(app.outbox.take_copy().is_none());
     assert!(
         app.status
             .as_ref()

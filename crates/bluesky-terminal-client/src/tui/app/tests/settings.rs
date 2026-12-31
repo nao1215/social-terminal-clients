@@ -8,10 +8,13 @@ fn timeline_playback_changes_immediately_and_requires_pictures() {
     settings_on(&mut app, "Play videos in the timeline");
     app.handle_key(code(KeyCode::Enter));
     assert!(!app.inline_video());
-    assert_eq!(app.take_settings_save().unwrap().inline_video, Some(false));
+    assert_eq!(
+        app.outbox.take_settings().unwrap().inline_video,
+        Some(false)
+    );
     app.handle_key(code(KeyCode::Enter));
     assert!(app.inline_video());
-    assert_eq!(app.take_settings_save().unwrap().inline_video, Some(true));
+    assert_eq!(app.outbox.take_settings().unwrap().inline_video, Some(true));
     app.pictures = false;
     assert!(!app.inline_video());
     app.env.inline_video = Some("1".into());
@@ -40,7 +43,7 @@ fn the_environment_fixes_timeline_playback_without_overwriting_the_setting() {
         app.handle_key(code(KeyCode::Enter));
         assert_eq!(app.inline_video(), on);
         assert_eq!(app.settings.inline_video, Some(!on));
-        assert!(app.take_settings_save().is_none());
+        assert!(app.outbox.take_settings().is_none());
     }
 }
 
@@ -53,7 +56,7 @@ fn enter_in_the_picker_saves_the_theme_and_keeps_other_settings() {
     app.handle_key(key('T'));
     app.handle_key(key('k')); // wraps to the last theme
     app.handle_key(code(KeyCode::Enter));
-    let saved = app.take_settings_save().expect("settings to save");
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(saved.theme.as_deref(), Some(THEMES[THEMES.len() - 1].name));
     assert_eq!(saved.other.get("future"), Some(&json!(1)));
     app.settings_saved(Ok(()));
@@ -160,9 +163,9 @@ fn pictures_off_is_kept_and_asked_of_the_event_loop() {
     settings_on(&mut app, "Pictures");
     app.handle_key(code(KeyCode::Enter));
     assert!(!app.pictures, "the lists are text at once");
-    assert_eq!(app.take_pictures_change(), Some(false));
-    assert_eq!(app.take_pictures_change(), None);
-    let saved = app.take_settings_save().expect("settings to save");
+    assert_eq!(app.outbox.take_pictures(), Some(false));
+    assert_eq!(app.outbox.take_pictures(), None);
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(saved.pictures.as_deref(), Some("off"));
     assert_eq!(saved.other.get("future"), Some(&json!(1)));
     app.settings_saved(Ok(()));
@@ -177,8 +180,8 @@ fn pictures_off_is_kept_and_asked_of_the_event_loop() {
     // Back to auto: the event loop finds out whether the terminal
     // draws them, and says.
     app.handle_key(key(' '));
-    assert_eq!(app.take_pictures_change(), Some(true));
-    let saved = app.take_settings_save().expect("settings to save");
+    assert_eq!(app.outbox.take_pictures(), Some(true));
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(saved.pictures.as_deref(), Some("auto"));
     app.pictures_back(true);
     assert!(app.pictures);
@@ -209,8 +212,8 @@ fn a_setting_the_environment_fixes_is_shown_and_not_changed() {
     settings_on(&mut app, "Pictures");
     app.handle_key(code(KeyCode::Enter));
     assert!(app.pictures);
-    assert_eq!(app.take_pictures_change(), None);
-    assert!(app.take_settings_save().is_none());
+    assert_eq!(app.outbox.take_pictures(), None);
+    assert!(app.outbox.take_settings().is_none());
     assert!(app.status.as_ref().unwrap().text.contains("BSKY_GRAPHICS"));
 }
 
@@ -226,7 +229,7 @@ fn the_theme_row_opens_the_picker_and_comes_back_to_the_settings() {
         app.overlay,
         Some(Overlay::Settings { selected: 0, .. })
     ));
-    let saved = app.take_settings_save().expect("settings to save");
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(saved.theme.as_deref(), Some(THEMES[1].name));
     assert_eq!(app.settings_rows()[0].value, THEMES[1].name);
     // Esc in the picker comes back too, with the theme as it was.
@@ -288,7 +291,7 @@ fn a_folder_chosen_on_the_screen_is_kept_and_d_saves_there() {
         app.overlay
     );
     let want = std::path::absolute(&chosen).unwrap();
-    let saved = app.take_settings_save().expect("settings to save");
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(saved.download_dir, Some(want.display().to_string()));
     assert_eq!(saved.other.get("future"), Some(&json!(1)));
     app.settings_saved(Ok(()));
@@ -321,7 +324,7 @@ fn a_folder_chosen_on_the_screen_is_kept_and_d_saves_there() {
     app.handle_key(code(KeyCode::Esc));
     settings_on(&mut app, "Download folder");
     app.handle_key(key('x'));
-    let saved = app.take_settings_save().expect("settings to save");
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(saved.download_dir, None);
     assert!(!app.settings_rows()[2].resettable);
 }
@@ -351,7 +354,7 @@ fn a_folder_that_cannot_be_written_is_refused_and_the_browser_stays() {
             ..
         })
     ));
-    assert!(app.take_settings_save().is_none());
+    assert!(app.outbox.take_settings().is_none());
     assert!(
         app.status
             .as_ref()
@@ -386,11 +389,11 @@ fn a_new_picture_cache_rebuilds_the_pictures() {
     b.dir = dir.path().to_path_buf();
     app.handle_key(key(' '));
     assert_eq!(app.cache_dir(), Some(dir.path().to_path_buf()));
-    assert_eq!(app.take_pictures_change(), Some(true));
+    assert_eq!(app.outbox.take_pictures(), Some(true));
     // Without pictures there is nothing to rebuild.
     app.pictures = false;
     app.handle_key(key('x'));
-    assert_eq!(app.take_pictures_change(), None);
+    assert_eq!(app.outbox.take_pictures(), None);
 }
 
 #[test]
@@ -411,11 +414,11 @@ fn the_video_service_and_the_browser_are_typed_and_go_with_their_jobs() {
     type_str(&mut app, "ftp://nope");
     app.handle_key(code(KeyCode::Enter));
     assert!(app.status.as_ref().is_some_and(|s| s.error), "refused");
-    assert!(app.take_settings_save().is_none());
+    assert!(app.outbox.take_settings().is_none());
     app.handle_key(ctrl('u'));
     app.handle_paste("https://video.example/");
     app.handle_key(code(KeyCode::Enter));
-    let saved = app.take_settings_save().expect("settings to save");
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(
         saved.video_service.as_deref(),
         Some("https://video.example/")
@@ -428,7 +431,7 @@ fn the_video_service_and_the_browser_are_typed_and_go_with_their_jobs() {
     app.handle_key(code(KeyCode::Enter));
     type_str(&mut app, "my browser 🦊");
     app.handle_key(code(KeyCode::Enter));
-    let saved = app.take_settings_save().expect("settings to save");
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(saved.browser.as_deref(), Some("my browser 🦊"));
     app.handle_key(code(KeyCode::Esc));
 
@@ -464,12 +467,12 @@ fn the_video_service_and_the_browser_are_typed_and_go_with_their_jobs() {
     app.handle_key(code(KeyCode::Enter));
     app.handle_key(ctrl('u'));
     app.handle_key(code(KeyCode::Esc));
-    assert!(app.take_settings_save().is_none());
+    assert!(app.outbox.take_settings().is_none());
     assert_eq!(app.settings_rows()[6].value, "my browser 🦊");
     app.handle_key(code(KeyCode::Enter));
     app.handle_key(ctrl('u'));
     app.handle_key(code(KeyCode::Enter));
-    let saved = app.take_settings_save().expect("settings to save");
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(saved.browser, None);
     assert_eq!(
         app.settings_rows()[6].value,
@@ -486,7 +489,7 @@ fn link_cards_are_turned_off_and_on_and_go_with_the_post() {
     let row = &app.settings_rows()[5];
     assert_eq!((row.value.as_str(), row.editable), ("on", true));
     app.handle_key(code(KeyCode::Enter));
-    let saved = app.take_settings_save().expect("settings to save");
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(saved.link_cards.as_deref(), Some("off"));
     assert_eq!(app.settings_rows()[5].value, "off");
     app.handle_key(code(KeyCode::Esc));
@@ -513,7 +516,8 @@ fn link_cards_are_turned_off_and_on_and_go_with_the_post() {
     settings_on(&mut app, "Link cards");
     app.handle_key(code(KeyCode::Enter));
     assert_eq!(
-        app.take_settings_save()
+        app.outbox
+            .take_settings()
             .expect("settings to save")
             .link_cards,
         None
@@ -555,7 +559,7 @@ fn a_setting_a_variable_fixes_cannot_be_changed_or_reset() {
         app.overlay,
         Some(Overlay::Settings { edit: None, .. })
     ));
-    assert!(app.take_settings_save().is_none());
+    assert!(app.outbox.take_settings().is_none());
     assert_eq!(app.browser().as_deref(), Some("firefox"));
 }
 
@@ -571,8 +575,8 @@ fn pictures_are_not_saved_over_an_unreadable_settings_file() {
     app.handle_key(code(KeyCode::Enter));
     // Off for this run, and the file is left as it is.
     assert!(!app.pictures);
-    assert_eq!(app.take_pictures_change(), Some(false));
-    assert!(app.take_settings_save().is_none());
+    assert_eq!(app.outbox.take_pictures(), Some(false));
+    assert!(app.outbox.take_settings().is_none());
     assert!(
         app.status
             .as_ref()
@@ -633,7 +637,7 @@ fn the_language_is_chosen_on_the_settings_screen_and_kept() {
         app.overlay,
         Some(Overlay::Settings { selected: 7, .. })
     ));
-    let saved = app.take_settings_save().expect("the language kept");
+    let saved = app.outbox.take_settings().expect("the language kept");
     assert_eq!(saved.language.as_deref(), Some("ja"));
     assert_eq!(app.settings_rows()[7].value, "日本語");
     // Started again with it, the file wins over the environment.
@@ -649,7 +653,7 @@ fn the_language_is_chosen_on_the_settings_screen_and_kept() {
     }
     again.handle_key(key('x'));
     assert_eq!(i18n::current(), Lang::Ru);
-    assert_eq!(again.take_settings_save().unwrap().language, None);
+    assert_eq!(again.outbox.take_settings().unwrap().language, None);
     i18n::set(Lang::En);
 }
 

@@ -50,14 +50,9 @@ impl App {
         self.theme = THEMES[index].for_depth(self.color_depth);
     }
 
-    /// Settings the user asked to save, for the event loop to write.
-    pub(crate) fn take_settings_save(&mut self) -> Option<Settings> {
-        self.settings_to_save.take()
-    }
-
     /// The outcome of writing the settings.
     pub(crate) fn settings_saved(&mut self, result: crate::error::Result<()>) {
-        let note = self.save_note.take();
+        let note = self.outbox.take_save_note();
         match result {
             Ok(()) => self.info(note.unwrap_or_default()),
             Err(e) => self.error(e.message().to_string()),
@@ -141,11 +136,6 @@ impl App {
                 "this terminal cannot show pictures; bsky runs without them"
             ));
         }
-    }
-
-    /// Pictures turned on or off on the settings screen, for the event loop.
-    pub(crate) fn take_pictures_change(&mut self) -> Option<bool> {
-        self.pictures_change.take()
     }
 
     /// Where `d` saves, as the environment and the settings decide.
@@ -458,7 +448,7 @@ impl App {
                 let off = !self.settings.pictures_off();
                 let value = if off { n!("off") } else { n!("auto") };
                 self.settings.pictures = Some(value.into());
-                self.pictures_change = Some(!off);
+                self.outbox.pictures(!off);
                 if off {
                     self.pictures = false;
                 }
@@ -550,7 +540,7 @@ impl App {
                 self.settings.cache_dir = kept;
                 // The pictures are kept in the new folder from now on.
                 if self.pictures {
-                    self.pictures_change = Some(true);
+                    self.outbox.pictures(true);
                 }
             }
             "Video service" => self.settings.video_service = kept,
@@ -581,8 +571,7 @@ impl App {
     /// holds for this run, and the reason is shown.
     pub(super) fn save_settings(&mut self, note: String) {
         if self.settings_writable {
-            self.settings_to_save = Some(self.settings.clone());
-            self.save_note = Some(note);
+            self.outbox.save(self.settings.clone(), note);
         } else {
             self.error(tf(
                 "{} for this session only; settings.json could not be read, so it is not overwritten (fix or remove it to save)",

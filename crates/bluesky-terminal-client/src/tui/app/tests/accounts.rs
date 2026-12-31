@@ -11,11 +11,14 @@ fn the_account_list_switches_to_another_account_and_drops_the_first_ones_lists()
     ));
     // Enter on the one in use changes nothing.
     app.handle_key(code(KeyCode::Enter));
-    assert_eq!(app.take_account_switch(), None);
+    assert_eq!(app.outbox.take_account_switch(), None);
     app.handle_key(key('A'));
     app.handle_key(key('j'));
     app.handle_key(code(KeyCode::Enter));
-    assert_eq!(app.take_account_switch().as_deref(), Some("did:plc:work"));
+    assert_eq!(
+        app.outbox.take_account_switch().as_deref(),
+        Some("did:plc:work")
+    );
     // The event loop gives the worker the session, then:
     let jobs = app.switched_to(work());
     assert!(
@@ -42,7 +45,7 @@ fn x_logs_an_account_out_only_after_a_y() {
     app.handle_key(key('j'));
     app.handle_key(key('x'));
     app.handle_key(key('n'));
-    assert_eq!(app.take_account_logout(), None);
+    assert_eq!(app.outbox.take_account_logout(), None);
     assert!(
         app.status
             .as_ref()
@@ -52,7 +55,10 @@ fn x_logs_an_account_out_only_after_a_y() {
     );
     app.handle_key(key('x'));
     app.handle_key(key('y'));
-    assert_eq!(app.take_account_logout().as_deref(), Some("did:plc:work"));
+    assert_eq!(
+        app.outbox.take_account_logout().as_deref(),
+        Some("did:plc:work")
+    );
     assert!(app.overlay.is_none());
     // Not the one in use: nothing else changes.
     let jobs = app.logged_out("did:plc:work", Some(session()));
@@ -222,7 +228,10 @@ fn a_write_the_first_account_made_changes_nothing_of_the_second_ones() {
     app.handle_key(key('A'));
     app.handle_key(key('j'));
     app.handle_key(code(KeyCode::Enter));
-    assert_eq!(app.take_account_switch().as_deref(), Some("did:plc:work"));
+    assert_eq!(
+        app.outbox.take_account_switch().as_deref(),
+        Some("did:plc:work")
+    );
     let jobs = app.switched_to(work());
     let seqs: Vec<u64> = jobs.iter().map(|j| app.stamp(j)).collect();
     app.handle_answer(
@@ -276,7 +285,10 @@ fn the_settings_screen_switches_accounts_as_a_does() {
     app.handle_key(key('j'));
     app.handle_key(code(KeyCode::Enter));
     assert!(app.overlay.is_none());
-    assert_eq!(app.take_account_switch().as_deref(), Some("did:plc:work"));
+    assert_eq!(
+        app.outbox.take_account_switch().as_deref(),
+        Some("did:plc:work")
+    );
     // Opened with A, esc closes it and nothing else comes back.
     app.handle_key(key('A'));
     app.handle_key(code(KeyCode::Esc));

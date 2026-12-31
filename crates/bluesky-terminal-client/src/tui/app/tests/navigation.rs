@@ -387,7 +387,7 @@ fn the_theme_picker_previews_and_esc_goes_back() {
     assert!(app.overlay.is_none());
     assert_eq!(app.theme_index, 0);
     assert!(
-        app.take_settings_save().is_none(),
+        app.outbox.take_settings().is_none(),
         "cancelling saves nothing"
     );
 }

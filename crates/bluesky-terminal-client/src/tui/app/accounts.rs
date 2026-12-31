@@ -33,7 +33,7 @@ impl App {
                 self.overlay = None;
                 self.settings_return = None;
                 self.info(n!("logging out…"));
-                self.account_logout = Some(did);
+                self.outbox.log_out(did);
             } else {
                 self.info(n!("still logged in"));
             }
@@ -55,7 +55,7 @@ impl App {
                     && Some(selected) != self.current_account_index()
                 {
                     self.info(tf("switching to @{}…", &[&a.handle]));
-                    self.account_switch = Some(a.did);
+                    self.outbox.switch_account(a.did);
                 }
             }
             KeyCode::Char('a') => {
@@ -86,16 +86,6 @@ impl App {
     /// Why an account could not be switched to or logged out.
     pub(crate) fn account_error(&mut self, why: String) {
         self.error(why);
-    }
-
-    /// The account the list asked to switch to, for the event loop.
-    pub(crate) fn take_account_switch(&mut self) -> Option<String> {
-        self.account_switch.take()
-    }
-
-    /// The account the list asked to log out, for the event loop.
-    pub(crate) fn take_account_logout(&mut self) -> Option<String> {
-        self.account_logout.take()
     }
 
     /// Use `session`'s account from now on: what was loaded for the one

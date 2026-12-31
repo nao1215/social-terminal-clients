@@ -37,7 +37,7 @@ fn a_column_is_added_from_the_list_kept_and_loaded() {
     );
     assert_eq!(app.tab, Tab::Columns);
     assert_eq!(app.tab.title(), "Timeline");
-    let saved = app.take_settings_save().expect("settings to save");
+    let saved = app.outbox.take_settings().expect("settings to save");
     assert_eq!(
         saved.columns["did:plc:me"],
         [columns::Source::Following, columns::Source::Notifications]
