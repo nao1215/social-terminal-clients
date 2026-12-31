@@ -338,6 +338,7 @@ items = [
   "terminal_kit::theme::ColorDepth::fmt",
   "terminal_kit::theme::Theme::eq",
   "terminal_kit::theme::Theme::fmt",
+  "terminal_kit::writes::Writes::fmt",
 ]
 
 [[exception]]

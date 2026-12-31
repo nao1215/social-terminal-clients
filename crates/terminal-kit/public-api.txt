@@ -929,4 +929,19 @@ pub mod terminal_kit::viewer
 pub fn terminal_kit::viewer::caption(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, core::option::Option<terminal_kit::media::player::State>, &terminal_kit::theme::Theme, fn(&str) -> &str)
 pub fn terminal_kit::viewer::fit(ratatui_core::layout::rect::Rect, (u32, u32), (u16, u16)) -> ratatui_core::layout::rect::Rect
 pub fn terminal_kit::viewer::panel(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, usize, usize, bool, &str, &terminal_kit::theme::Theme) -> [ratatui_core::layout::rect::Rect; 2]
+pub mod terminal_kit::writes
+pub struct terminal_kit::writes::Writes
+impl terminal_kit::writes::Writes
+pub fn terminal_kit::writes::Writes::account(&self, u64) -> core::option::Option<&str>
+pub fn terminal_kit::writes::Writes::answered(&mut self, u64) -> core::option::Option<alloc::string::String>
+pub fn terminal_kit::writes::Writes::holds(&self, &str, &str) -> bool
+pub fn terminal_kit::writes::Writes::is_empty(&self) -> bool
+pub fn terminal_kit::writes::Writes::len(&self) -> usize
+pub fn terminal_kit::writes::Writes::sent(&mut self, u64, &str, core::option::Option<alloc::string::String>)
+impl core::clone::Clone for terminal_kit::writes::Writes
+pub fn terminal_kit::writes::Writes::clone(&self) -> Self
+impl core::default::Default for terminal_kit::writes::Writes
+pub fn terminal_kit::writes::Writes::default() -> Self
+impl core::fmt::Debug for terminal_kit::writes::Writes
+pub fn terminal_kit::writes::Writes::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub macro terminal_kit::n!
