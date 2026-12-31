@@ -1379,11 +1379,7 @@ fn a_reaction_sent_before_switching_accounts_does_not_block_the_next() {
     );
     app.timelines[0].set(vec![a()]);
     let jobs = app.handle_key(key('l'));
-    assert!(
-        matches!(&jobs[..], [(_, Job::React { id, .. })] if id == "a"),
-        "expected one reaction to a, got {} jobs",
-        jobs.len()
-    );
+    assert!(matches!(&jobs[..], [(_, Job::React { id, .. })] if id == "a"));
 }
 
 // l reacts ❤ and takes it back; e chooses another, which replaces the one
