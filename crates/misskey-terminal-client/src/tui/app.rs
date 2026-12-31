@@ -501,10 +501,9 @@ pub(crate) struct App {
     pub settings_return: Option<usize>,
     /// Every account logged in, by host.
     pub accounts: Vec<Account>,
-    /// Writes waiting for the server, keyed `react:<id>`, `renote:<id>`,
-    /// `delete:<id>`: a second press is refused until the first is
-    /// answered, or two presses would make two.
-    pub in_flight: HashSet<String>,
+    /// Writes waiting for the server, by the account that sent them, each
+    /// holding what [`Job::claim`] names.
+    pub writes: terminal_kit::writes::Writes,
     /// The notes renoted from here, which `b` takes back.
     pub renoted: HashSet<String>,
     /// The notifications that were unread when the tab read them, marked
@@ -607,7 +606,7 @@ impl App {
             save_note: None,
             settings_return: None,
             accounts: Vec::new(),
-            in_flight: HashSet::new(),
+            writes: terminal_kit::writes::Writes::default(),
             renoted: HashSet::new(),
             fresh: HashSet::new(),
             confirm_delete: None,
@@ -685,6 +684,10 @@ impl App {
     fn stamp(&mut self, job: Job) -> (u64, Job) {
         self.sent += 1;
         self.pending += 1;
+        if job.changes_server() {
+            let me = self.session.as_ref().map(Session::key).unwrap_or_default();
+            self.writes.sent(self.sent, &me, job.claim());
+        }
         if job.writes() {
             self.read_ahead.wrote(self.sent);
         }
@@ -769,6 +772,10 @@ impl App {
         self.session = session;
         self.origin = origin.to_string();
         self.account_since = self.sent + 1;
+        // What the account before read is not waited for, and its answers
+        // are dropped. Its writes are, and hold what they write to, for it.
+        self.pending = self.writes.len();
+        self.read_ahead = read_ahead::ReadAhead::default();
         self.overlay = None;
         self.tab = TABS[0];
         let jobs = self.start();
@@ -851,8 +858,7 @@ impl App {
             }
             return Vec::new();
         }
-        settle(&mut self.pending, &mut self.in_flight, &event);
-        if seq < self.account_since {
+        if !settle(&mut self.pending, &mut self.writes, seq, self.account_since) {
             return Vec::new();
         }
         match event {
@@ -1790,25 +1796,28 @@ fn attached(n: &Note) -> Vec<Attached> {
         .collect()
 }
 
+/// The answer to job `seq` came. It lets go of its write, whichever account
+/// sent it, and is one fewer to wait for when it is a write or the account
+/// in use's, which asked from `account_since` on. Returns whether it is the
+/// account in use's.
+fn settle(
+    pending: &mut usize,
+    writes: &mut terminal_kit::writes::Writes,
+    seq: u64,
+    account_since: u64,
+) -> bool {
+    let wrote = writes.answered(seq).is_some();
+    let current = seq >= account_since;
+    if current || wrote {
+        *pending = pending.saturating_sub(1);
+    }
+    current
+}
+
 /// An error as the status shows it: the message and, after it, the hint.
 fn said(e: &Error) -> String {
     match e.hint() {
         Some(h) => format!("{}: {h}", e.message()),
         None => e.message().to_string(),
     }
-}
-
-/// An answer came: one job fewer is pending, and the claim of the write it
-/// answers, as `claim` named it, is let go. That holds for an answer of the
-/// account used before too, which is dropped after this.
-fn settle(pending: &mut usize, claims: &mut HashSet<String>, event: &Event) {
-    *pending = pending.saturating_sub(1);
-    let claim = match event {
-        Event::Reacted { id, .. } => format!("react:{id}"),
-        Event::Renoted { id, .. } => format!("renote:{id}"),
-        Event::Deleted { id, .. } => format!("delete:{id}"),
-        Event::Followed { user_id, .. } => format!("follow:{user_id}"),
-        _ => return,
-    };
-    claims.remove(&claim);
 }

@@ -1054,9 +1054,9 @@ fn random_keys_and_answers_leave_the_state_consistent() {
             assert_eq!(app.pending, waited, "run {run} step {step}");
             if out.is_empty() {
                 assert!(
-                    app.in_flight.is_empty(),
+                    app.writes.is_empty(),
                     "run {run} step {step}: {:?}",
-                    app.in_flight
+                    app.writes
                 );
             }
             if app.quit {
@@ -1382,6 +1382,40 @@ fn a_reaction_sent_before_switching_accounts_does_not_block_the_next() {
     assert!(matches!(&jobs[..], [(_, Job::React { id, .. })] if id == "a"));
 }
 
+// A reaction on its way holds its note for the account that sent it only:
+// another account may react to it at once, and the first, used again,
+// waits for its answer, which the spinner counts until it comes.
+#[test]
+fn a_reaction_on_its_way_holds_its_note_for_its_account_only() {
+    let a = || note(json!({"id": "a", "reactions": {}}));
+    let mut app = writer(vec![a()]);
+    let me = app.session.clone().unwrap();
+    let sent = app.handle_key(key('l'));
+    let you = Session {
+        username: "you".into(),
+        user_id: "u-you".into(),
+        ..me.clone()
+    };
+    app.switched_to(Some(you), ORIGIN);
+    app.timelines[0].set(vec![a()]);
+    assert_eq!(app.handle_key(key('l')).len(), 1);
+    app.switched_to(Some(me), ORIGIN);
+    app.timelines[0].set(vec![a()]);
+    assert!(app.handle_key(key('l')).is_empty());
+    let waited = app.pending;
+    app.handle_answer(
+        sent[0].0,
+        Event::Reacted {
+            id: "a".into(),
+            reaction: Some("❤".into()),
+            had: None,
+            result: Ok(()),
+        },
+    );
+    assert_eq!(app.pending, waited - 1);
+    assert_eq!(app.handle_key(key('l')).len(), 1);
+}
+
 // l reacts ❤ and takes it back; e chooses another, which replaces the one
 // given; the counts follow what the server took. A second press while
 // one is out is refused.
@@ -1455,7 +1489,7 @@ fn l_reacts_and_e_chooses_a_reaction() {
         Some("👍"),
         "a refusal changes nothing"
     );
-    assert!(app.in_flight.is_empty());
+    assert!(app.writes.is_empty());
 }
 
 // b renotes the note shown and takes it back; your own renote selected
@@ -1867,7 +1901,7 @@ fn m_mutes_and_b_blocks_after_y() {
             on: false
         }
     );
-    app.in_flight.clear();
+    app.writes = Default::default();
     assert!(app.handle_key(key('B')).is_empty());
     assert!(app.handle_key(key('n')).is_empty());
     assert_eq!(app.status.as_ref().unwrap().text, "not blocked");
@@ -2965,6 +2999,37 @@ fn opening_a_thread_twice_while_it_is_read_ahead_counts_it_once() {
     );
     assert_eq!(app.pending, pending);
     assert!(app.threads.last().unwrap().list.loaded);
+}
+
+// A thread read ahead as the account before a switch, answered after the
+// next account read the same one ahead, leaves that one alone, so v still
+// waits for it instead of asking again.
+#[test]
+fn a_thread_read_ahead_before_a_switch_leaves_the_next_one_alone() {
+    let mut app = logged_in(&["a"]);
+    let t0 = Instant::now();
+    app.poll_read_ahead(t0);
+    let old = app.poll_read_ahead(t0 + Duration::from_millis(450));
+    let jobs = app.switched_to(Some(session()), ORIGIN);
+    app.handle_answer(
+        seq_of(&jobs, &home(None)),
+        Event::Timeline {
+            kind: TimelineKind::Home,
+            until: None,
+            result: Ok(notes(&["a"])),
+        },
+    );
+    app.poll_read_ahead(t0 + Duration::from_secs(1));
+    let new = app.poll_read_ahead(t0 + Duration::from_secs(2));
+    assert_eq!(new.len(), 1);
+    app.handle_answer(
+        old[0].0,
+        Event::ReadAhead {
+            id: "a".into(),
+            result: Ok(thread_of("a")),
+        },
+    );
+    assert!(app.handle_key(key('v')).is_empty());
 }
 
 // The Notifications tab counts what is unread, as bsky's does: the

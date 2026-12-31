@@ -228,7 +228,7 @@ impl App {
             !(u.is_following || u.has_pending_follow_request_from_you),
             u.has_pending_follow_request_from_you,
         );
-        if !self.may("write:following", "follow accounts") || !self.claim(format!("follow:{id}")) {
+        if !self.may("write:following", "follow accounts") || !self.claim(&format!("follow:{id}")) {
             return Vec::new();
         }
         self.info(if on { "following…" } else { "unfollowing…" });
@@ -248,7 +248,7 @@ impl App {
             return Vec::new();
         }
         let (id, on) = (u.id.clone(), !u.is_muted);
-        if !self.may("write:mutes", "mute accounts") || !self.claim(format!("follow:{id}")) {
+        if !self.may("write:mutes", "mute accounts") || !self.claim(&format!("follow:{id}")) {
             return Vec::new();
         }
         vec![self.stamp(Job::Guard {
@@ -268,7 +268,7 @@ impl App {
         }
         let id = u.id.clone();
         if u.is_blocking {
-            if !self.may("write:blocks", "block accounts") || !self.claim(format!("follow:{id}")) {
+            if !self.may("write:blocks", "block accounts") || !self.claim(&format!("follow:{id}")) {
                 return Vec::new();
             }
             return vec![self.stamp(Job::Guard {
@@ -288,7 +288,7 @@ impl App {
             self.info("not blocked");
             return Vec::new();
         }
-        if !self.may("write:blocks", "block accounts") || !self.claim(format!("follow:{id}")) {
+        if !self.may("write:blocks", "block accounts") || !self.claim(&format!("follow:{id}")) {
             return Vec::new();
         }
         vec![self.stamp(Job::Guard {

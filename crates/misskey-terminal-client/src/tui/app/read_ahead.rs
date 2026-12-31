@@ -34,11 +34,11 @@ pub(crate) struct ReadAhead {
     threads: Vec<ReadThread>,
     /// A thread read before this job may not show a write sent since.
     wrote_at: u64,
-    /// Threads being read ahead now.
-    reading: Vec<String>,
+    /// Threads being read ahead now, by the job that reads each.
+    reading: Vec<(u64, String)>,
     /// Threads being read ahead that `v` opened meanwhile: the view waits
     /// for that answer, counted as pending, instead of asking again.
-    adopted: Vec<String>,
+    adopted: Vec<u64>,
 }
 
 impl ReadAhead {
@@ -80,11 +80,11 @@ impl App {
             .threads
             .iter()
             .any(|t| t.id == id && t.at.elapsed() < FRESH);
-        if fresh || self.read_ahead.reading.contains(&id) {
+        if fresh || self.read_ahead.reading.iter().any(|(_, r)| *r == id) {
             return Vec::new();
         }
-        self.read_ahead.reading.push(id.clone());
         self.sent += 1;
+        self.read_ahead.reading.push((self.sent, id.clone()));
         vec![(self.sent, Job::ReadAhead { id })]
     }
 
@@ -97,9 +97,9 @@ impl App {
         id: String,
         result: crate::error::Result<Box<Thread>>,
     ) -> Jobs {
-        self.read_ahead.reading.retain(|r| *r != id);
-        let adopted = self.read_ahead.adopted.contains(&id);
-        self.read_ahead.adopted.retain(|a| *a != id);
+        self.read_ahead.reading.retain(|(s, _)| *s != seq);
+        let adopted = self.read_ahead.adopted.contains(&seq);
+        self.read_ahead.adopted.retain(|a| *a != seq);
         if adopted {
             self.pending = self.pending.saturating_sub(1);
         }
@@ -151,9 +151,9 @@ impl App {
         else {
             // Being read ahead now: that one answer is waited for, and
             // counted once however often v opens the thread before it comes.
-            if self.read_ahead.reading.contains(&view.id) {
-                if !self.read_ahead.adopted.contains(&view.id) {
-                    self.read_ahead.adopted.push(view.id.clone());
+            if let Some(&(seq, _)) = self.read_ahead.reading.iter().find(|(_, r)| *r == view.id) {
+                if !self.read_ahead.adopted.contains(&seq) {
+                    self.read_ahead.adopted.push(seq);
                     self.pending += 1;
                 }
                 view.list.begin();

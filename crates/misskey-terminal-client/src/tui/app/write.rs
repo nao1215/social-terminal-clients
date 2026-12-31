@@ -213,9 +213,16 @@ impl App {
         false
     }
 
-    /// Mark `key` as on its way; `false` when it is already.
-    pub(super) fn claim(&mut self, key: String) -> bool {
-        if self.in_flight.insert(key) {
+    /// Whether a write to `key` may be sent. It is `false`, and said, when
+    /// the account in use has one on its way; the job, once numbered, holds
+    /// it.
+    pub(super) fn claim(&mut self, key: &str) -> bool {
+        let me = self
+            .session
+            .as_ref()
+            .map(crate::config::Session::key)
+            .unwrap_or_default();
+        if !self.writes.holds(&me, key) {
             true
         } else {
             self.info("still waiting for the server");
@@ -595,7 +602,7 @@ impl App {
     }
 
     fn react(&mut self, id: String, reaction: Option<String>, had: Option<String>) -> Jobs {
-        if !self.may("write:reactions", "react to notes") || !self.claim(format!("react:{id}")) {
+        if !self.may("write:reactions", "react to notes") || !self.claim(&format!("react:{id}")) {
             return Vec::new();
         }
         vec![self.stamp(Job::React { id, reaction, had })]
@@ -610,7 +617,7 @@ impl App {
         let mine = selected.is_pure_renote() && Some(selected.author_id()) == self.my_id();
         let id = selected.shown().id.clone();
         let on = !(mine || self.renoted.contains(&id));
-        if !self.may("write:notes", "renote") || !self.claim(format!("renote:{id}")) {
+        if !self.may("write:notes", "renote") || !self.claim(&format!("renote:{id}")) {
             return Vec::new();
         }
         self.info(if on {
@@ -641,7 +648,7 @@ impl App {
             self.info("not deleted");
             return Vec::new();
         }
-        if !self.may("write:notes", "delete notes") || !self.claim(format!("delete:{id}")) {
+        if !self.may("write:notes", "delete notes") || !self.claim(&format!("delete:{id}")) {
             return Vec::new();
         }
         self.info("deleting…");
