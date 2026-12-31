@@ -1,0 +1,22 @@
+# The rules of the workspace's architecture, which `cargo test` checks. They
+# say which files of a client may depend on which and how large a struct may
+# grow. The package ships nothing.
+[package]
+name = "architecture"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+test = false
+doctest = false
+
+[dev-dependencies]
+archunit = "1.0"
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
+syn = { version = "2", default-features = false, features = ["full", "parsing", "printing"] }
+
+[lints]
+workspace = true
