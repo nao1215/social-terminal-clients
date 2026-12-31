@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a thread with `v`, closing it and opening it again before its read-ahead answer arrived left one request counted as pending, so the full screen kept waking every 5 ms instead of every 50 ms until it quit. The answer is now counted once, as in bsky.
+
 ## [0.21.1] - 2026-12-24
 
 ### Changed

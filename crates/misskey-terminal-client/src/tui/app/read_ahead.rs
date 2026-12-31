@@ -149,9 +149,13 @@ impl App {
             .iter()
             .position(|t| t.id == view.id && t.seq >= since && t.seq >= wrote)
         else {
+            // Being read ahead now: that one answer is waited for, and
+            // counted once however often v opens the thread before it comes.
             if self.read_ahead.reading.contains(&view.id) {
-                self.read_ahead.adopted.push(view.id.clone());
-                self.pending += 1;
+                if !self.read_ahead.adopted.contains(&view.id) {
+                    self.read_ahead.adopted.push(view.id.clone());
+                    self.pending += 1;
+                }
                 view.list.begin();
                 return false;
             }
