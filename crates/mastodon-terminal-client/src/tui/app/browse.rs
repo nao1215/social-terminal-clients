@@ -288,7 +288,7 @@ impl App {
         self.restore_deck();
         self.notifications = List::default();
         self.read_ahead = Default::default();
-        self.unread = 0;
+        self.unread = Default::default();
         self.chat = Default::default();
         self.search = Search::default();
         self.profile = Profile::default();

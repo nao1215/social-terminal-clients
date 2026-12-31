@@ -1499,15 +1499,15 @@ fn notifications_count_new_ids_and_clear_when_viewed() {
         }),
     };
     app.handle_answer(jobs[0].0, answer(&["10", "9", "8"]));
-    assert_eq!(app.unread, 3);
+    assert_eq!(app.unread.count(), 3);
     assert!(press(&mut app, KeyCode::Char('4')).is_empty());
-    assert_eq!(app.unread, 0);
+    assert_eq!(app.unread.count(), 0);
     press(&mut app, KeyCode::Char('1'));
     let jobs = app.poll_read_ahead(Instant::now() + Duration::from_secs(61));
     app.handle_answer(jobs[0].0, answer(&["11", "10"]));
-    assert_eq!(app.unread, 1);
+    assert_eq!(app.unread.count(), 1);
     app.switched(me());
-    assert_eq!(app.unread, 0);
+    assert_eq!(app.unread.count(), 0);
 }
 
 fn profile_editor(app: &mut App) {
@@ -1982,7 +1982,7 @@ fn server_markers_survive_restart_and_failed_read_writes_restore_unread_count() 
         read,
         Event::NotificationState(Ok((Some("8".into()), Some(42)))),
     );
-    assert_eq!(app.unread, 42);
+    assert_eq!(app.unread.count(), 42);
     let page = jobs
         .iter()
         .find(|(_, j)| matches!(j, Job::Notifications { .. }))
@@ -2001,7 +2001,7 @@ fn server_markers_survive_restart_and_failed_read_writes_restore_unread_count() 
             }),
         },
     );
-    assert_eq!(app.unread, 42);
+    assert_eq!(app.unread.count(), 42);
     press(&mut app, KeyCode::Char('4'));
     let jobs = app.poll_read_ahead(now);
     let mark = jobs
@@ -2009,7 +2009,7 @@ fn server_markers_survive_restart_and_failed_read_writes_restore_unread_count() 
         .find(|(_, j)| matches!(j, Job::MarkNotifications { .. }))
         .unwrap()
         .0;
-    assert_eq!(app.unread, 0);
+    assert_eq!(app.unread.count(), 0);
     app.handle_answer(
         mark,
         Event::NotificationsMarked {
@@ -2017,7 +2017,7 @@ fn server_markers_survive_restart_and_failed_read_writes_restore_unread_count() 
             result: Err(Error::api("refused")),
         },
     );
-    assert_eq!(app.unread, 42);
+    assert_eq!(app.unread.count(), 42);
     assert!(
         !app.poll_read_ahead(now)
             .iter()
@@ -2031,7 +2031,7 @@ fn server_markers_survive_restart_and_failed_read_writes_restore_unread_count() 
             result: Ok(()),
         },
     );
-    assert_eq!(app.unread, 0);
+    assert_eq!(app.unread.count(), 0);
 }
 
 #[test]
@@ -2077,9 +2077,9 @@ fn successful_marker_save_clears_unread_and_old_sync_cannot_restore_it() {
             result: Ok(()),
         },
     );
-    assert_eq!(app.unread, 0);
+    assert_eq!(app.unread.count(), 0);
     app.handle_answer(read, Event::NotificationState(Ok((None, Some(1)))));
-    assert_eq!(app.unread, 0);
+    assert_eq!(app.unread.count(), 0);
 }
 
 #[test]
