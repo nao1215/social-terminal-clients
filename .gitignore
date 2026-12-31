@@ -15,3 +15,7 @@ mutants.diff
 /website/public/
 /website/resources/
 /website/.hugo_build.lock
+
+# Quint, installed by `npm ci --prefix models`
+/models/node_modules/
+/_apalache-out/

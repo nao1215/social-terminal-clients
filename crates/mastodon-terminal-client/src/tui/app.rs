@@ -1596,4 +1596,6 @@ impl App {
 }
 
 #[cfg(test)]
+mod ledger_replay;
+#[cfg(test)]
 mod tests;

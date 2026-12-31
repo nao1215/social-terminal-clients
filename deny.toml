@@ -45,6 +45,10 @@ allow = [
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# The traces the clients' tests replay come from models/, which is not
+# published. Its crate is a dev-dependency by path alone, which cargo
+# publish leaves out.
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"

@@ -52,7 +52,7 @@ const RECORDS: [&str; 2] = ["*/src/api/types.rs", "*/src/config.rs"];
 const CEILINGS: [(&str, &str, usize, usize); 11] = [
     ("crates/bluesky-terminal-client/src/tui/app/mod.rs", "App",    47,  149),
     ("crates/misskey-terminal-client/src/tui/app.rs",     "App",    51,  145),
-    ("crates/mastodon-terminal-client/src/tui/app.rs",    "App",    37,  118),
+    ("crates/mastodon-terminal-client/src/tui/app.rs",    "App",    36,  118),
     ("crates/nostr-terminal-client/src/tui/app.rs",       "App",    27,  48),
     ("crates/nostr-terminal-client/src/tui/extras.rs",    "Extra",  33,  0),
     ("crates/bluesky-terminal-client/src/api/mod.rs",     "Client", 10,  55),
@@ -87,6 +87,9 @@ static SHIPPED: LazyLock<PathBuf> = LazyLock::new(|| {
         "Cargo.lock",
         "architecture/Cargo.toml",
         "architecture/lib.rs",
+        "models/Cargo.toml",
+        "models/lib.rs",
+        "models/ledger.json",
     ] {
         copy(&from, &to, Path::new(file), |text| text);
     }
@@ -317,6 +320,7 @@ fn every_crate_takes_the_lints_of_the_workspace() {
         .map(|m| m.join("Cargo.toml"))
         .collect();
     manifests.push(root.join("architecture/Cargo.toml"));
+    manifests.push(root.join("models/Cargo.toml"));
     for manifest in manifests {
         let text = std::fs::read_to_string(&manifest).unwrap();
         assert!(
