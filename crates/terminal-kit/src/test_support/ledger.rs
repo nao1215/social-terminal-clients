@@ -1,8 +1,8 @@
-//! The traces of the Quint models in this folder, for the clients' tests to
-//! replay into their App.
+//! The traces of the Quint model `models/ledger.qnt`, for the clients'
+//! tests to replay into their App.
 //!
-//! `ledger.qnt` says how the requests a full-screen client sends should be
-//! counted and held back; `ledger.json` keeps the traces
+//! The model says how the requests a full-screen client sends should be
+//! counted and held back. `ledger.json`, beside this file, keeps the traces
 //! `scripts/quint_models.py` took from it, so `cargo test` needs no Quint.
 
 #![expect(
@@ -17,7 +17,9 @@ use serde_json::Value;
 /// after it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Step {
+    /// What the step does.
     pub action: Action,
+    /// How many answers the spinner counts after it.
     pub pending: usize,
 }
 
@@ -26,20 +28,42 @@ pub struct Step {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     /// The list is read again.
-    Reload { id: u64 },
-    /// A like or reaction is sent to the note `target`.
-    Write { target: String, id: u64 },
+    Reload {
+        /// The model's number for the request.
+        id: u64,
+    },
+    /// A like or reaction is sent to a note.
+    Write {
+        /// The note, `a` or `b`.
+        target: String,
+        /// The model's number for the request.
+        id: u64,
+    },
     /// The same write is pressed while the account's first is out, and
     /// nothing is sent.
-    WriteRefused { target: String },
-    /// The thread of `target` is read ahead.
-    ReadAhead { target: String, id: u64 },
-    /// The thread of `target` is opened while it is read ahead.
-    Open { target: String },
+    WriteRefused {
+        /// The note, `a` or `b`.
+        target: String,
+    },
+    /// The thread of a note is read ahead.
+    ReadAhead {
+        /// The note, `a` or `b`.
+        target: String,
+        /// The model's number for the request.
+        id: u64,
+    },
+    /// The thread of a note is opened while it is read ahead.
+    Open {
+        /// The note, `a` or `b`.
+        target: String,
+    },
     /// The other account is used.
     Switch,
-    /// Request `id` is answered.
-    Answer { id: u64 },
+    /// A request is answered.
+    Answer {
+        /// The model's number for the request.
+        id: u64,
+    },
 }
 
 /// The ledger's traces. Each starts where the model starts, with the first
@@ -152,6 +176,8 @@ pub trait Client {
     fn kind(sent: &Self::Sent) -> Option<Kind>;
     /// How many answers the spinner counts.
     fn pending(&self) -> usize;
+    /// Whether the client holds no write on its way.
+    fn holds_nothing(&self) -> bool;
 }
 
 /// A client being replayed, with what it sent that the model will answer
@@ -183,6 +209,10 @@ impl<C: Client> Run<C> {
             panic!("{at}: not one such job")
         };
         self.sent.insert(id, jobs.remove(i));
+        assert!(
+            jobs.iter().all(|j| C::kind(j).is_none()),
+            "{at}: another of the model's requests sent with it"
+        );
         self.settle(jobs);
     }
 
@@ -269,6 +299,10 @@ pub fn replay<C: Client>(new: impl Fn() -> (C, Vec<C::Sent>)) {
             run.client.pending(),
             0,
             "trace {n}: waited for after every answer"
+        );
+        assert!(
+            run.client.holds_nothing(),
+            "trace {n}: a write still held after every answer"
         );
     }
 }

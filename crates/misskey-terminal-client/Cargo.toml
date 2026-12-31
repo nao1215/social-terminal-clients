@@ -54,7 +54,6 @@ terminal-kit = { path = "../terminal-kit", version = "0.21.1", features = ["test
 proptest.workspace = true
 rstest.workspace = true
 tempfile.workspace = true
-models = { path = "../../models" }
 
 [lints]
 workspace = true

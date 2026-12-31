@@ -87,9 +87,6 @@ static SHIPPED: LazyLock<PathBuf> = LazyLock::new(|| {
         "Cargo.lock",
         "architecture/Cargo.toml",
         "architecture/lib.rs",
-        "models/Cargo.toml",
-        "models/lib.rs",
-        "models/ledger.json",
     ] {
         copy(&from, &to, Path::new(file), |text| text);
     }
@@ -320,7 +317,6 @@ fn every_crate_takes_the_lints_of_the_workspace() {
         .map(|m| m.join("Cargo.toml"))
         .collect();
     manifests.push(root.join("architecture/Cargo.toml"));
-    manifests.push(root.join("models/Cargo.toml"));
     for manifest in manifests {
         let text = std::fs::read_to_string(&manifest).unwrap();
         assert!(
