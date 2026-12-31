@@ -1038,6 +1038,87 @@ fn account_switch_drops_old_answers_including_writes_and_keeps_settings() {
     assert_eq!(app.host(), "127.0.0.1:8");
 }
 
+// A follow sent before switching away and back belongs to the lists left:
+// its late answer does not cancel a mute asked for since.
+#[test]
+fn a_follow_answered_after_switching_back_leaves_a_newer_mute_alone() {
+    let mut app = with_home(&["one"]);
+    let relationship = |following| Event::Relationship {
+        id: "id-alice".into(),
+        result: Ok(Relationship {
+            id: "id-alice".into(),
+            following,
+            ..Default::default()
+        }),
+    };
+    let lookup = press(&mut app, KeyCode::Char('f')).remove(0);
+    let follow = app.handle_answer(lookup.0, relationship(false)).remove(0);
+    assert!(matches!(follow.1, Job::Relate { .. }));
+    for session in [
+        Session {
+            user_id: "8".into(),
+            ..me()
+        },
+        me(),
+    ] {
+        let jobs = app.switched(session);
+        app.handle_answer(jobs[0].0, page(vec![status("one")], Next::End));
+    }
+    press(&mut app, KeyCode::Char('M'));
+    let lookup = press(&mut app, KeyCode::Char('y')).remove(0);
+    app.handle_answer(
+        follow.0,
+        Event::Related {
+            id: "id-alice".into(),
+            result: Ok(Relationship {
+                id: "id-alice".into(),
+                following: true,
+                ..Default::default()
+            }),
+        },
+    );
+    let jobs = app.handle_answer(lookup.0, relationship(true));
+    assert!(
+        matches!(
+            &jobs[..],
+            [(
+                _,
+                Job::Relate {
+                    action: RelationAction::Mute,
+                    ..
+                }
+            )]
+        ),
+        "{jobs:?}"
+    );
+}
+
+// A login from MSTDN_TOKEN learns who it is after it starts. A favourite
+// sent before that still holds its status, and its answer is the account's.
+#[test]
+fn a_favourite_sent_before_the_account_is_known_stays_its_own() {
+    let mut anonymous = me();
+    anonymous.user_id = String::new();
+    anonymous.username = String::new();
+    let (mut app, jobs) = App::new(Some(anonymous), "http://127.0.0.1:9");
+    let home = jobs[0].0;
+    app.handle_answer(home, page(vec![status("1")], Next::End));
+    let sent = press(&mut app, KeyCode::Char('l')).remove(0);
+    let identity = jobs.iter().find(|(_, j)| *j == Job::Identity).unwrap().0;
+    app.handle_answer(identity, Event::Identity(Ok(account("me"))));
+    assert!(press(&mut app, KeyCode::Char('l')).is_empty());
+    app.handle_answer(
+        sent.0,
+        Event::Favourited {
+            id: "1".into(),
+            on: true,
+            result: Err(Error::api("refused")),
+        },
+    );
+    assert!(app.message.as_ref().unwrap().error);
+    assert!(app.writes.is_empty());
+}
+
 // A favourite on its way holds its status for the account that sent it,
 // across switches. Another account may favourite it at once, and the
 // first, used again, waits for its answer, or two would be sent.
@@ -1907,6 +1988,42 @@ fn retry_notice_keeps_the_job_pending_and_ignores_completed_jobs() {
     app.message = None;
     app.handle_answer(seq, Event::Retrying("stale notice".into()));
     assert!(app.message.is_none());
+}
+
+#[test]
+fn logging_out_of_the_last_account_waits_for_its_writes_and_nothing_else() {
+    let mut app = with_home(&["1"]);
+    let host = me().key();
+    app.accounts = vec![me()];
+    let favourite = press(&mut app, KeyCode::Char('l')).remove(0);
+    let jobs = app.logged_out(&host);
+    assert_eq!(app.pending(), jobs.len() + 1);
+    for (seq, job) in jobs {
+        let Job::Timeline { kind, .. } = job else {
+            panic!("{job:?}")
+        };
+        app.handle_answer(
+            seq,
+            Event::Timeline {
+                kind,
+                max_id: None,
+                result: Ok(Page {
+                    items: Vec::new(),
+                    next: Next::End,
+                }),
+            },
+        );
+    }
+    assert_eq!(app.pending(), 1);
+    app.handle_answer(
+        favourite.0,
+        Event::Favourited {
+            id: "1".into(),
+            on: true,
+            result: Ok(()),
+        },
+    );
+    assert_eq!(app.pending(), 0);
 }
 
 #[test]
