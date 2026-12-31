@@ -451,6 +451,30 @@ impl Limits {
     }
 }
 
+/// The current account's relationship with another account.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
+pub(crate) struct Relationship {
+    pub id: String,
+    #[serde(default)]
+    pub following: bool,
+    #[serde(default)]
+    pub requested: bool,
+    #[serde(default)]
+    pub muting: bool,
+    #[serde(default)]
+    pub blocking: bool,
+}
+
+/// A conversation and its latest direct status.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub(crate) struct Conversation {
+    pub id: String,
+    pub unread: bool,
+    pub accounts: Vec<Account>,
+    pub last_status: Option<Status>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -513,28 +537,4 @@ mod tests {
         );
         assert_eq!(Limits::from_instance(&json!(null)), Limits::default());
     }
-}
-
-/// The current account's relationship with another account.
-#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Deserialize)]
-pub(crate) struct Relationship {
-    pub id: String,
-    #[serde(default)]
-    pub following: bool,
-    #[serde(default)]
-    pub requested: bool,
-    #[serde(default)]
-    pub muting: bool,
-    #[serde(default)]
-    pub blocking: bool,
-}
-
-/// A conversation and its latest direct status.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(default)]
-pub(crate) struct Conversation {
-    pub id: String,
-    pub unread: bool,
-    pub accounts: Vec<Account>,
-    pub last_status: Option<Status>,
 }
