@@ -116,8 +116,8 @@ impl models::Client for Replay {
                 kind: TimelineKind::Home,
                 max_id: None,
             } => Some(Kind::Read),
-            Job::Favourite { .. } => Some(Kind::Write),
-            Job::Thread { .. } => Some(Kind::Ahead),
+            Job::Favourite { id, .. } => Some(Kind::Write(id.clone())),
+            Job::Thread { id } => Some(Kind::Ahead(id.clone())),
             _ => None,
         }
     }

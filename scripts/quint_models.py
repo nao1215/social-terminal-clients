@@ -63,13 +63,15 @@ def situations(states):
                 seen.add('answer to an account no longer shown')
             if r['id'] in before['adopted']:
                 seen.add('answer to a thread opened while read ahead')
+            if r['kind']['tag'] == 'Ahead' and r['epoch'] < before['epoch'] and any(o['kind']['tag'] == 'Ahead' and o['target'] == r['target'] and o['epoch'] == before['epoch'] for o in before['out']):
+                seen.add('old read-ahead answered while the account shown reads the same thread')
     return seen
 
 
 WANTED = {'reload', 'write', 'writeRefused', 'readAhead', 'open', 'switch', 'answer',
           'write while another account writes there', 'write refused for an account used again',
           'answer to an account no longer shown', 'answer to a thread opened while read ahead',
-          'switch with a write on its way'}
+          'switch with a write on its way', 'old read-ahead answered while the account shown reads the same thread'}
 
 
 def main():

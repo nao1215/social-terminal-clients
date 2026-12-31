@@ -7,7 +7,7 @@ use std::time::Instant;
 use models::{Key, Kind};
 use serde_json::json;
 
-use super::{App, Event, Job, Page, Post, Session};
+use super::{App, Event, Job, Page, Post, Session, StrongRef};
 use crate::error::Error;
 
 const SERVICE: &str = "https://pds.test";
@@ -40,6 +40,11 @@ fn targets() -> Vec<Post> {
 
 fn uri(target: &str) -> String {
     format!("at://did:plc:alice/app.bsky.feed.post/{target}")
+}
+
+/// The target `uri` is the post of.
+fn target_of(uri: &str) -> String {
+    uri.rsplit('/').next().unwrap_or_default().to_string()
 }
 
 /// The answer the server gives to `job`, taken.
@@ -113,8 +118,11 @@ impl models::Client for Replay {
     fn kind((_, job): &Self::Sent) -> Option<Kind> {
         match job {
             Job::Timeline => Some(Kind::Read),
-            Job::Like { .. } | Job::Unlike { .. } => Some(Kind::Write),
-            Job::ReadAhead(_) => Some(Kind::Ahead),
+            Job::Like {
+                subject: StrongRef { uri, .. },
+            }
+            | Job::Unlike { post_uri: uri, .. } => Some(Kind::Write(target_of(uri))),
+            Job::ReadAhead(uri) => Some(Kind::Ahead(target_of(uri))),
             _ => None,
         }
     }

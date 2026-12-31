@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-`writes::Writes` keeps the writes a client has on their way, by the account that sent each. A write that names a target holds it for that account, so a second press waits for the first answer instead of sending the same write twice, and an answer lets it go whichever account is in use by then.
+`writes::Writes` keeps the writes a client has on their way, by the account that sent each. A write that names a target holds it for that account, so a second press waits for the first answer instead of sending the same write twice, and an answer lets it go whichever account is in use by then. `Writes::renamed` moves the writes of a login that learns its name after it starts.
 
 ## [0.21.1] - 2026-12-24
 
