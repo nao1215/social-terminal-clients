@@ -462,6 +462,27 @@ fn quotes_use_q_tags_and_stale_extra_answers_are_discarded() {
     assert_eq!(app.extra.task, Some(99));
 }
 
+// A message typed while the Chat tab reads the conversation again keeps
+// every key: only sending waits for that read to end.
+#[test]
+fn typing_a_message_while_the_chat_is_read_keeps_every_key() {
+    let (mut app, _) = fixture();
+    app.tab = Tab::Chat;
+    app.extra.peer =
+        Some("27f97c0733efea6a7afd71aafa9ca10982982274ced13edcdac65e5b632bb589".into());
+    app.extra.task = Some(99);
+    ch(&mut app, 'i');
+    for c in "hi".chars() {
+        ch(&mut app, c);
+    }
+    assert!(
+        matches!(&app.extra.dialog, Some(crate::tui::extras::Dialog::Input { text, .. }) if text.text() == "hi"),
+        "the keys typed during the read are kept"
+    );
+    assert!(send(&mut app).is_empty(), "sending waits for the read");
+    assert!(app.extra.dialog.is_some());
+}
+
 proptest::proptest! {
     #![proptest_config(proptest::test_runner::Config::with_cases(64))]
     #[test]
