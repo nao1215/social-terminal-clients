@@ -39,10 +39,14 @@ impl App {
     /// the likes, reposts, and follows confirmed since it was asked for are
     /// put back on what it brought.
     pub(super) fn answer(&mut self, seq: Option<u64>, event: Event) -> Vec<Job> {
-        // A thread read ahead is not waited for, unless v opened it meanwhile.
+        // What the account in use asked is waited for, and a write of any
+        // account. What the one before read was let go when it was left. A
+        // thread read ahead is not waited for, unless v opened it meanwhile.
+        let current = seq.is_none_or(|s| s >= self.account_since);
+        let wrote = seq.is_some_and(|s| !self.reads_out.contains(&s));
         let counted = match &event {
-            Event::ReadAhead { uri, .. } => self.read_ahead.answered(uri),
-            _ => true,
+            Event::ReadAhead { uri, .. } => current && self.read_ahead.answered(uri),
+            _ => current || wrote,
         };
         if counted {
             self.pending = self.pending.saturating_sub(1);
@@ -538,6 +542,14 @@ impl App {
         self.settings_return = None;
         // What is on its way stays claimed, per account: switching back
         // before it is answered must not let the same key send it again.
+        // Of what is on its way only the writes are still waited for, and
+        // the threads read ahead were the other account's.
+        self.pending = self
+            .sent_as
+            .keys()
+            .filter(|seq| !self.reads_out.contains(seq))
+            .count();
+        self.read_ahead = super::read_ahead::ReadAhead::default();
         self.tab = Tab::Timeline;
     }
 
