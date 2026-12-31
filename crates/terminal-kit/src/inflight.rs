@@ -39,6 +39,38 @@ impl InFlight {
             .wait_timeout_while(left, limit, |n| *n > 0)
             .unwrap_or_else(PoisonError::into_inner);
     }
+
+    /// Whether a job started is not done yet.
+    #[must_use]
+    pub fn busy(&self) -> bool {
+        *self.0.0.lock().unwrap_or_else(PoisonError::into_inner) > 0
+    }
+}
+
+/// Holds back the first quit while a write is on its way. Quitting waits
+/// a few seconds only, and an upload can take minutes, so without it a post
+/// sent just before `q` was dropped without a word. The next quit goes, and
+/// the guard is armed again once every write is done.
+#[derive(Debug, Default)]
+pub struct QuitGuard {
+    warned: bool,
+}
+
+impl QuitGuard {
+    /// Whether to stay open although the user asked to quit, given whether
+    /// a write is on its way. Called on every turn of the loop; when it says
+    /// yes, the client tells the user that the next quit drops the write.
+    pub fn holds(&mut self, quitting: bool, busy: bool) -> bool {
+        if !busy {
+            self.warned = false;
+            return false;
+        }
+        if !quitting || self.warned {
+            return false;
+        }
+        self.warned = true;
+        true
+    }
 }
 
 #[cfg(test)]
@@ -81,6 +113,38 @@ mod tests {
             took >= Duration::from_millis(200) && took < Duration::from_secs(2),
             "{took:?}"
         );
+    }
+
+    #[test]
+    fn busy_while_a_job_is_on_its_way() {
+        let jobs = InFlight::default();
+        assert!(!jobs.busy());
+        jobs.start();
+        assert!(jobs.busy());
+        jobs.done();
+        assert!(!jobs.busy());
+    }
+
+    #[test]
+    fn the_first_quit_during_a_write_is_held_and_the_next_goes() {
+        let mut guard = QuitGuard::default();
+        assert!(!guard.holds(false, true));
+        assert!(guard.holds(true, true));
+        assert!(!guard.holds(false, true));
+        assert!(!guard.holds(true, true));
+    }
+
+    #[test]
+    fn a_quit_with_nothing_on_its_way_goes_at_once() {
+        assert!(!QuitGuard::default().holds(true, false));
+    }
+
+    #[test]
+    fn the_guard_is_armed_again_once_the_writes_are_done() {
+        let mut guard = QuitGuard::default();
+        assert!(guard.holds(true, true));
+        assert!(!guard.holds(false, false));
+        assert!(guard.holds(true, true));
     }
 
     #[test]

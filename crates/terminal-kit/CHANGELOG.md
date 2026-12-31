@@ -4,6 +4,8 @@
 
 `writes::Writes` keeps the writes a client has on their way, by the account that sent each. A write that names a target holds it for that account, so a second press waits for the first answer instead of sending the same write twice, and an answer lets it go whichever account is in use by then. `Writes::renamed` moves the writes of a login that learns its name after it starts. `Writes::targets_as` tells whether a write to a target was sent as the account given, so its answer can be shown after switching away and back.
 
+`inflight::QuitGuard` holds back the first quit while a write is on its way, so a slow upload is not dropped, and `InFlight::busy` tells whether one is.
+
 ## [0.21.1] - 2026-12-24
 
 `terminal::detect_graphics_keeping_input` follows ratatui-image 12: a terminal that answers the graphics query but not the cell-size query runs as text, because the pixel size the system reports for the window is too rough to place a picture. Before, that size was used and the picture could be drawn at the wrong scale. A protocol forced by the user still applies. ratatui-image 12 names the cells of a video picture itself, so the frame writer no longer adds them.

@@ -327,6 +327,7 @@ pub type terminal_kit::i18n::Table = &'static [(&'static str, &'static str)]
 pub mod terminal_kit::inflight
 pub struct terminal_kit::inflight::InFlight(_)
 impl terminal_kit::inflight::InFlight
+pub fn terminal_kit::inflight::InFlight::busy(&self) -> bool
 pub fn terminal_kit::inflight::InFlight::done(&self)
 pub fn terminal_kit::inflight::InFlight::start(&self)
 pub fn terminal_kit::inflight::InFlight::wait(&self, core::time::Duration)
@@ -336,6 +337,13 @@ impl core::default::Default for terminal_kit::inflight::InFlight
 pub fn terminal_kit::inflight::InFlight::default() -> Self
 impl core::fmt::Debug for terminal_kit::inflight::InFlight
 pub fn terminal_kit::inflight::InFlight::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct terminal_kit::inflight::QuitGuard
+impl terminal_kit::inflight::QuitGuard
+pub fn terminal_kit::inflight::QuitGuard::holds(&mut self, bool, bool) -> bool
+impl core::default::Default for terminal_kit::inflight::QuitGuard
+pub fn terminal_kit::inflight::QuitGuard::default() -> Self
+impl core::fmt::Debug for terminal_kit::inflight::QuitGuard
+pub fn terminal_kit::inflight::QuitGuard::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub mod terminal_kit::input
 pub struct terminal_kit::input::Layout
 pub terminal_kit::input::Layout::cursor: (usize, usize)
