@@ -95,18 +95,18 @@ impl App {
                 } else if selected == 6 {
                     if let Some(s) = &mut self.settings {
                         s.mouse = Some(s.mouse == Some(false));
-                        self.settings_save = true;
+                        self.outbox.save_settings();
                     }
                 } else if selected == 5 {
                     if let Some(s) = &mut self.settings {
                         s.check_new_posts = Some(s.check_new_posts == Some(false));
-                        self.settings_save = true;
+                        self.outbox.save_settings();
                     }
                 } else if selected == 4 {
                     let on = !self.inline_video();
                     if let Some(s) = &mut self.settings {
                         s.inline_video = Some(on);
-                        self.settings_save = true;
+                        self.outbox.save_settings();
                     } else {
                         self.say(t("settings cannot be saved this run"));
                     }
@@ -154,7 +154,7 @@ impl App {
                         _ => s.inline_video = None,
                     }
                     self.apply_settings(self.settings.clone(), self.depth);
-                    self.settings_save = true;
+                    self.outbox.save_settings();
                 }
             }
             _ => {}
@@ -174,7 +174,7 @@ impl App {
                     } else {
                         s.browser = value;
                     }
-                    self.settings_save = true;
+                    self.outbox.save_settings();
                 } else {
                     self.say(t("settings cannot be saved this run"));
                 }
