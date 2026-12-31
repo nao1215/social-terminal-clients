@@ -530,8 +530,8 @@ scenarios:
       - send: {key: esc}
       - expect_screen: {contains: Selected post, not_contains: New post, stable_for: 150ms}
       - {send: q}
-      - expect_screen: {contains: q again to quit without waiting, stable_for: 150ms}
-      - expect_screen: {contains: posted, not_contains: q again}
+      - expect_screen: {contains: ctrl+c again to quit without waiting, stable_for: 150ms}
+      - expect_screen: {contains: posted, not_contains: ctrl+c again}
       - {send: q}
       cwd: ${workdir}/media
   - assert: {exit_code: 0}

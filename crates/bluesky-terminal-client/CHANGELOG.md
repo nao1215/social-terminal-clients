@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Changed
 
-- When `q` is pressed while a write is still on its way to the server, the full screen now stays open and says "still sending, q again to quit without waiting". A second `q` quits, waiting at most 3 seconds as before.
+- When `q` is pressed while a write is still on its way to the server, the full screen now stays open and says "still sending, ctrl+c again to quit without waiting". Quitting again with `q` or `ctrl+c` quits, waiting at most 3 seconds as before. Only `ctrl+c` works while the composer is still sending.
 
 ## [0.21.1] - 2026-12-24
 

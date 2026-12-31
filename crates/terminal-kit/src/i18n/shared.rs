@@ -59,8 +59,8 @@ const JA: Table = &[
     ("playing (no sound)", "再生中 (音声なし)"),
     ("ended  r plays it again", "終了  r でもう一度再生"),
     (
-        "still sending, q again to quit without waiting",
-        "送信中です。もう一度 q で待たずに終了",
+        "still sending, ctrl+c again to quit without waiting",
+        "送信中です。もう一度 ctrl+c で待たずに終了",
     ),
     ("the player stopped", "プレーヤーが停止しました"),
     (
@@ -135,8 +135,8 @@ const ZH: Table = &[
     ("playing (no sound)", "播放中（无声音）"),
     ("ended  r plays it again", "已结束  r 重新播放"),
     (
-        "still sending, q again to quit without waiting",
-        "正在发送，再按 q 不等待直接退出",
+        "still sending, ctrl+c again to quit without waiting",
+        "正在发送，再按 ctrl+c 不等待直接退出",
     ),
     ("the player stopped", "播放器已停止"),
     ("this terminal cannot show video", "此终端无法显示视频"),
@@ -208,8 +208,8 @@ const KO: Table = &[
     ("playing (no sound)", "재생 중 (소리 없음)"),
     ("ended  r plays it again", "끝남  r 다시 재생"),
     (
-        "still sending, q again to quit without waiting",
-        "전송 중입니다. q를 한 번 더 누르면 기다리지 않고 종료",
+        "still sending, ctrl+c again to quit without waiting",
+        "전송 중입니다. ctrl+c를 한 번 더 누르면 기다리지 않고 종료",
     ),
     ("the player stopped", "플레이어가 멈췄습니다"),
     (
@@ -290,8 +290,8 @@ const RU: Table = &[
     ("playing (no sound)", "воспроизведение (без звука)"),
     ("ended  r plays it again", "конец  r — ещё раз"),
     (
-        "still sending, q again to quit without waiting",
-        "идёт отправка, q ещё раз — выйти не дожидаясь",
+        "still sending, ctrl+c again to quit without waiting",
+        "идёт отправка, ctrl+c ещё раз — выйти не дожидаясь",
     ),
     ("the player stopped", "плеер остановился"),
     (
@@ -375,8 +375,8 @@ const ES: Table = &[
         "terminado  r lo reproduce de nuevo",
     ),
     (
-        "still sending, q again to quit without waiting",
-        "enviando, q otra vez para salir sin esperar",
+        "still sending, ctrl+c again to quit without waiting",
+        "enviando, ctrl+c otra vez para salir sin esperar",
     ),
     ("the player stopped", "el reproductor se detuvo"),
     (
@@ -457,8 +457,8 @@ const FR: Table = &[
     ("playing (no sound)", "lecture (sans son)"),
     ("ended  r plays it again", "terminé  r pour rejouer"),
     (
-        "still sending, q again to quit without waiting",
-        "envoi en cours, q à nouveau pour quitter sans attendre",
+        "still sending, ctrl+c again to quit without waiting",
+        "envoi en cours, ctrl+c à nouveau pour quitter sans attendre",
     ),
     ("the player stopped", "le lecteur s’est arrêté"),
     (
@@ -536,8 +536,8 @@ const DE: Table = &[
     ("playing (no sound)", "läuft (ohne Ton)"),
     ("ended  r plays it again", "beendet  r spielt erneut"),
     (
-        "still sending, q again to quit without waiting",
-        "wird gesendet, erneut q beendet ohne zu warten",
+        "still sending, ctrl+c again to quit without waiting",
+        "wird gesendet, erneut ctrl+c beendet ohne zu warten",
     ),
     ("the player stopped", "der Player wurde beendet"),
     (
@@ -618,8 +618,8 @@ const PT: Table = &[
     ("playing (no sound)", "reproduzindo (sem som)"),
     ("ended  r plays it again", "terminado  r reproduz de novo"),
     (
-        "still sending, q again to quit without waiting",
-        "enviando, q de novo para sair sem esperar",
+        "still sending, ctrl+c again to quit without waiting",
+        "enviando, ctrl+c de novo para sair sem esperar",
     ),
     ("the player stopped", "o player parou"),
     (

@@ -270,15 +270,6 @@ fn event_loop(
             })
             .map_err(io_err)?;
         dirty |= handled > 0;
-        // An upload can take longer than quitting waits, so the first q
-        // while a write is on its way says so, and the next one quits.
-        if quit_guard.holds(app.quit, worker.writing()) {
-            app.quit = false;
-            app.info(crate::i18n::n!(
-                "still sending, q again to quit without waiting"
-            ));
-            dirty = true;
-        }
         if let Some(text) = app.outbox.take_copy() {
             write_now(&clipboard::osc52(&text)).map_err(io_err)?;
         }
@@ -325,6 +316,18 @@ fn event_loop(
         // The Chat tab reads the server again now and then while shown.
         for (seq, job) in app.poll_chat(std::time::Instant::now()) {
             worker.send(seq, job);
+            dirty = true;
+        }
+        // An upload can take longer than quitting waits, so the first quit
+        // while a write is on its way says so, and the next one quits. It is
+        // said last in the turn so that no answer replaces it before it is
+        // drawn, and it names ctrl+c, which quits from the sending composer
+        // too, where q is ignored.
+        if quit_guard.holds(app.quit, worker.writing()) {
+            app.quit = false;
+            app.info(crate::i18n::n!(
+                "still sending, ctrl+c again to quit without waiting"
+            ));
             dirty = true;
         }
     }

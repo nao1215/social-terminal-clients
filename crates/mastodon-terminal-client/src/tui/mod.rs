@@ -228,15 +228,6 @@ fn event_loop(
             })
             .map_err(io_err)?;
         dirty |= handled > 0;
-        // An upload can take longer than quitting waits, so the first q
-        // while a write is on its way says so, and the next one quits.
-        if quit_guard.holds(app.quit, worker.writing()) {
-            app.quit = false;
-            app.say(crate::i18n::t(
-                "still sending, q again to quit without waiting",
-            ));
-            dirty = true;
-        }
         if !app.login_active() {
             login = None;
         }
@@ -351,6 +342,18 @@ fn event_loop(
             dirty = true;
         }
         if app.expire_message(Instant::now()) {
+            dirty = true;
+        }
+        // An upload can take longer than quitting waits, so the first quit
+        // while a write is on its way says so, and the next one quits. It is
+        // said last in the turn so that no answer replaces it before it is
+        // drawn, and it names ctrl+c, which quits from the sending composer
+        // too, where q is ignored.
+        if quit_guard.holds(app.quit, worker.writing()) {
+            app.quit = false;
+            app.say(crate::i18n::t(
+                "still sending, ctrl+c again to quit without waiting",
+            ));
             dirty = true;
         }
     }
