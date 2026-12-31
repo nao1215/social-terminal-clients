@@ -1381,8 +1381,8 @@ fn a_reaction_sent_before_switching_accounts_does_not_block_the_next() {
     let jobs = app.handle_key(key('l'));
     assert!(
         matches!(&jobs[..], [(_, Job::React { id, .. })] if id == "a"),
-        "{jobs:?} {:?}",
-        app.status
+        "expected one reaction to a, got {} jobs",
+        jobs.len()
     );
 }
 
