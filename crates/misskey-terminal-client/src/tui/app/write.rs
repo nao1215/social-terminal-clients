@@ -747,7 +747,6 @@ impl App {
         had: Option<String>,
         result: crate::error::Result<()>,
     ) {
-        self.in_flight.remove(&format!("react:{id}"));
         if let Err(e) = result {
             self.error(said(&e));
             return;
@@ -788,7 +787,6 @@ impl App {
 
     /// A renote made or taken back.
     pub(super) fn renoted(&mut self, id: &str, on: bool, result: crate::error::Result<()>) {
-        self.in_flight.remove(&format!("renote:{id}"));
         if let Err(e) = result {
             self.error(said(&e));
             return;
@@ -821,7 +819,6 @@ impl App {
 
     /// A note deleted: it goes from every list.
     pub(super) fn deleted(&mut self, id: &str, result: crate::error::Result<()>) {
-        self.in_flight.remove(&format!("delete:{id}"));
         if let Err(e) = result {
             self.error(said(&e));
             return;

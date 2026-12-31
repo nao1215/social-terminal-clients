@@ -882,7 +882,7 @@ impl App {
             }
             return Vec::new();
         }
-        self.pending = self.pending.saturating_sub(1);
+        settle(&mut self.pending, &mut self.in_flight, &event);
         if seq < self.account_since {
             return Vec::new();
         }
@@ -1827,4 +1827,19 @@ fn said(e: &Error) -> String {
         Some(h) => format!("{}: {h}", e.message()),
         None => e.message().to_string(),
     }
+}
+
+/// An answer came: one job fewer is pending, and the claim of the write it
+/// answers, as `claim` named it, is let go. That holds for an answer of the
+/// account used before too, which is dropped after this.
+fn settle(pending: &mut usize, claims: &mut HashSet<String>, event: &Event) {
+    *pending = pending.saturating_sub(1);
+    let claim = match event {
+        Event::Reacted { id, .. } => format!("react:{id}"),
+        Event::Renoted { id, .. } => format!("renote:{id}"),
+        Event::Deleted { id, .. } => format!("delete:{id}"),
+        Event::Followed { user_id, .. } => format!("follow:{user_id}"),
+        _ => return,
+    };
+    claims.remove(&claim);
 }
