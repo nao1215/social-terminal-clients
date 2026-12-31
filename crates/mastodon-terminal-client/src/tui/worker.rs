@@ -173,6 +173,18 @@ impl Job {
                 | Job::Report { .. }
         )
     }
+
+    /// The target it holds while it is on its way, as
+    /// [`terminal_kit::writes::Writes`] keeps it. A second key on it waits
+    /// for the answer, or two keys would send two.
+    pub(crate) fn claim(&self) -> Option<String> {
+        match self {
+            Job::Favourite { id, .. } => Some(format!("favourite:{id}")),
+            Job::Boost { id, .. } => Some(format!("boost:{id}")),
+            Job::Delete { id } => Some(format!("delete:{id}")),
+            _ => None,
+        }
+    }
 }
 
 /// A status's thread.

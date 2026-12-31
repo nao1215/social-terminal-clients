@@ -101,6 +101,12 @@ impl Tab {
     }
 }
 
+/// The account in use, as [`terminal_kit::writes::Writes`] keeps writes
+/// per account; empty for a visitor, who writes nothing.
+pub(super) fn signed_in(session: Option<&Session>) -> String {
+    session.map(Session::key).unwrap_or_default()
+}
+
 /// Where a timeline's list is kept.
 fn timeline_index(kind: TimelineKind) -> usize {
     match kind {
@@ -290,7 +296,6 @@ pub(crate) struct App {
     pub relationships: HashMap<String, Relationship>,
     relation_pending: HashMap<String, RelationAction>,
     relation_before: HashMap<String, Relationship>,
-    deleting: HashSet<String>,
     deleted: HashSet<String>,
     browse_from: Option<std::path::PathBuf>,
     /// The account it reads as; a visitor without one.
@@ -323,8 +328,9 @@ pub(crate) struct App {
     settings: Option<Settings>,
     /// The limits of a post on this server.
     pub limits: Limits,
-    /// The writes on their way, by status, so a second key on it waits.
-    acting: HashSet<(String, Act)>,
+    /// The writes on their way, by the account that sent them, each
+    /// holding what [`Job::claim`] names so a second key on it waits.
+    writes: terminal_kit::writes::Writes,
     /// The jobs sent whose answers the screen waits for.
     waiting: HashSet<u64>,
     seq: u64,
@@ -370,7 +376,6 @@ impl App {
             relationships: HashMap::new(),
             relation_pending: HashMap::new(),
             relation_before: HashMap::new(),
-            deleting: HashSet::new(),
             deleted: HashSet::new(),
             browse_from: None,
             session,
@@ -394,7 +399,7 @@ impl App {
             depth: ColorDepth::TrueColor,
             settings: None,
             limits: Limits::default(),
-            acting: HashSet::new(),
+            writes: terminal_kit::writes::Writes::default(),
             waiting: HashSet::new(),
             seq: 0,
             quit: false,
@@ -484,6 +489,10 @@ impl App {
         }
         self.seq += 1;
         self.waiting.insert(self.seq);
+        if job.changes_server() {
+            let me = signed_in(self.session.as_ref());
+            self.writes.sent(self.seq, &me, job.claim());
+        }
         (self.seq, job)
     }
 
@@ -755,7 +764,14 @@ impl App {
             ));
             return Vec::new();
         }
-        if !self.acting.insert((id.clone(), act)) {
+        let target = match act {
+            Act::Favourite => format!("favourite:{id}"),
+            Act::Boost => format!("boost:{id}"),
+        };
+        if self
+            .writes
+            .holds(&signed_in(self.session.as_ref()), &target)
+        {
             return Vec::new();
         }
         // Shown at once; taken back if the server says no.
@@ -1393,11 +1409,20 @@ impl App {
 
     /// Handle the answer to job `seq`; the jobs it starts.
     pub(crate) fn handle_answer(&mut self, seq: u64, ev: Event) -> Jobs {
+        // A write is waited for whichever account sent it, and its answer
+        // lets its target go; only the account in use's shows.
+        let me = signed_in(self.session.as_ref());
+        let other = self.writes.account(seq).is_some_and(|a| a != me);
         if matches!(ev, Event::Retrying(_)) {
-            if !self.waiting.contains(&seq) {
+            if other || !self.waiting.contains(&seq) {
                 return Vec::new();
             }
         } else {
+            self.writes.answered(seq);
+            if other {
+                self.waiting.remove(&seq);
+                return Vec::new();
+            }
             if self.read_ahead_answer(seq, &ev) {
                 return Vec::new();
             }
@@ -1506,34 +1531,28 @@ impl App {
                     }
                 }
             }
-            Event::Favourited { id, on, result } => {
-                self.acting.remove(&(id.clone(), Act::Favourite));
-                match result {
-                    Ok(()) => self.say(if on {
-                        t("favourited")
-                    } else {
-                        t("took the favourite back")
-                    }),
-                    Err(e) => {
-                        self.mark(&id, Act::Favourite, !on);
-                        self.fail(e.message().to_string());
-                    }
+            Event::Favourited { id, on, result } => match result {
+                Ok(()) => self.say(if on {
+                    t("favourited")
+                } else {
+                    t("took the favourite back")
+                }),
+                Err(e) => {
+                    self.mark(&id, Act::Favourite, !on);
+                    self.fail(e.message().to_string());
                 }
-            }
-            Event::Boosted { id, on, result } => {
-                self.acting.remove(&(id.clone(), Act::Boost));
-                match result {
-                    Ok(()) => self.say(if on {
-                        t("boosted")
-                    } else {
-                        t("took the boost back")
-                    }),
-                    Err(e) => {
-                        self.mark(&id, Act::Boost, !on);
-                        self.fail(e.message().to_string());
-                    }
+            },
+            Event::Boosted { id, on, result } => match result {
+                Ok(()) => self.say(if on {
+                    t("boosted")
+                } else {
+                    t("took the boost back")
+                }),
+                Err(e) => {
+                    self.mark(&id, Act::Boost, !on);
+                    self.fail(e.message().to_string());
                 }
-            }
+            },
             Event::Posted(result) => {
                 let open = matches!(
                     &self.overlay,

@@ -178,7 +178,10 @@ impl App {
                 self.say(t("only your own posts can be deleted"));
                 return;
             }
-            if !self.deleting.contains(&s.id) {
+            if !self.writes.holds(
+                &super::signed_in(self.session.as_ref()),
+                &format!("delete:{}", s.id),
+            ) {
                 self.overlay = Some(Overlay::Confirm(Confirmation::Delete(s.id.clone())));
             }
         }
@@ -192,7 +195,10 @@ impl App {
         match c {
             Confirmation::Relation { id, action } => self.start_relation(id, action),
             Confirmation::Delete(id) => {
-                if !self.deleting.insert(id.clone()) {
+                if self.writes.holds(
+                    &super::signed_in(self.session.as_ref()),
+                    &format!("delete:{id}"),
+                ) {
                     return Vec::new();
                 }
                 vec![self.job(Job::Delete { id })]
@@ -201,7 +207,6 @@ impl App {
     }
 
     pub(super) fn deleted(&mut self, id: String, result: Result<()>) {
-        self.deleting.remove(&id);
         match result {
             Ok(()) => {
                 self.deleted.insert(id);

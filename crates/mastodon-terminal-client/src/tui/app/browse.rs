@@ -291,13 +291,13 @@ impl App {
         self.profile = Profile::default();
         self.threads.clear();
         self.opened.clear();
-        self.acting.clear();
         self.relationships.clear();
         self.relation_pending.clear();
         self.relation_before.clear();
         self.deleted.clear();
-        self.deleting.clear();
-        self.waiting.clear();
+        // What the account left read is not waited for; its writes are.
+        let writes = &self.writes;
+        self.waiting.retain(|seq| writes.account(*seq).is_some());
         self.overlay = None;
         self.message = None;
         self.outbox.drop_copy();
