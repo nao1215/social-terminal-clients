@@ -4,11 +4,11 @@
 
 use std::time::Instant;
 
-use models::{Key, Kind};
 use serde_json::json;
+use terminal_kit::test_support::ledger::{self, Key, Kind};
 
-use super::{App, Event, Job, Page, Post, Session, StrongRef};
 use crate::error::Error;
+use crate::tui::app::{App, Event, Job, Page, Post, Session, StrongRef};
 
 const SERVICE: &str = "https://pds.test";
 
@@ -71,7 +71,7 @@ fn answer(job: Job) -> Event {
     }
 }
 
-/// The App as [`models::replay`] drives it, numbering the jobs it sends as
+/// The App as [`ledger::replay`] drives it, numbering the jobs it sends as
 /// the event loop does.
 struct Replay(App);
 
@@ -81,7 +81,7 @@ impl Replay {
     }
 }
 
-impl models::Client for Replay {
+impl ledger::Client for Replay {
     type Sent = (u64, Job);
 
     fn select(&mut self, target: &str) {
@@ -130,11 +130,15 @@ impl models::Client for Replay {
     fn pending(&self) -> usize {
         self.0.pending
     }
+
+    fn holds_nothing(&self) -> bool {
+        self.0.in_flight.is_empty()
+    }
 }
 
 #[test]
 fn the_ledger_model_replays() {
-    models::replay(|| {
+    ledger::replay(|| {
         let (app, jobs) = App::new(Some(account("me")), "https://bsky.social");
         let mut replay = Replay(app);
         let jobs = replay.stamp(jobs);

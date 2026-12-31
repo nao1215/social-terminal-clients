@@ -828,6 +828,82 @@ pub fn terminal_kit::test_support::keys::Client::screen(&self) -> terminal_kit::
 pub fn terminal_kit::test_support::keys::Client::text(&self) -> core::option::Option<alloc::string::String>
 pub fn terminal_kit::test_support::keys::Client::theme(&self) -> alloc::string::String
 pub fn terminal_kit::test_support::keys::common_keys_contract<C: terminal_kit::test_support::keys::Client>()
+pub mod terminal_kit::test_support::ledger
+pub enum terminal_kit::test_support::ledger::Action
+pub terminal_kit::test_support::ledger::Action::Answer
+pub terminal_kit::test_support::ledger::Action::Answer::id: u64
+pub terminal_kit::test_support::ledger::Action::Open
+pub terminal_kit::test_support::ledger::Action::Open::target: alloc::string::String
+pub terminal_kit::test_support::ledger::Action::ReadAhead
+pub terminal_kit::test_support::ledger::Action::ReadAhead::id: u64
+pub terminal_kit::test_support::ledger::Action::ReadAhead::target: alloc::string::String
+pub terminal_kit::test_support::ledger::Action::Reload
+pub terminal_kit::test_support::ledger::Action::Reload::id: u64
+pub terminal_kit::test_support::ledger::Action::Switch
+pub terminal_kit::test_support::ledger::Action::Write
+pub terminal_kit::test_support::ledger::Action::Write::id: u64
+pub terminal_kit::test_support::ledger::Action::Write::target: alloc::string::String
+pub terminal_kit::test_support::ledger::Action::WriteRefused
+pub terminal_kit::test_support::ledger::Action::WriteRefused::target: alloc::string::String
+impl core::clone::Clone for terminal_kit::test_support::ledger::Action
+pub fn terminal_kit::test_support::ledger::Action::clone(&self) -> Self
+impl core::cmp::Eq for terminal_kit::test_support::ledger::Action
+impl core::cmp::PartialEq for terminal_kit::test_support::ledger::Action
+pub fn terminal_kit::test_support::ledger::Action::eq(&self, &Self) -> bool
+impl core::fmt::Debug for terminal_kit::test_support::ledger::Action
+pub fn terminal_kit::test_support::ledger::Action::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for terminal_kit::test_support::ledger::Action
+pub enum terminal_kit::test_support::ledger::Key
+pub terminal_kit::test_support::ledger::Key::Close
+pub terminal_kit::test_support::ledger::Key::Open
+pub terminal_kit::test_support::ledger::Key::Reload
+pub terminal_kit::test_support::ledger::Key::Write
+impl terminal_kit::test_support::ledger::Key
+pub fn terminal_kit::test_support::ledger::Key::event(self) -> crossterm::event::KeyEvent
+impl core::clone::Clone for terminal_kit::test_support::ledger::Key
+pub fn terminal_kit::test_support::ledger::Key::clone(&self) -> Self
+impl core::cmp::Eq for terminal_kit::test_support::ledger::Key
+impl core::cmp::PartialEq for terminal_kit::test_support::ledger::Key
+pub fn terminal_kit::test_support::ledger::Key::eq(&self, &Self) -> bool
+impl core::fmt::Debug for terminal_kit::test_support::ledger::Key
+pub fn terminal_kit::test_support::ledger::Key::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for terminal_kit::test_support::ledger::Key
+impl core::marker::StructuralPartialEq for terminal_kit::test_support::ledger::Key
+pub enum terminal_kit::test_support::ledger::Kind
+pub terminal_kit::test_support::ledger::Kind::Ahead(alloc::string::String)
+pub terminal_kit::test_support::ledger::Kind::Read
+pub terminal_kit::test_support::ledger::Kind::Write(alloc::string::String)
+impl core::clone::Clone for terminal_kit::test_support::ledger::Kind
+pub fn terminal_kit::test_support::ledger::Kind::clone(&self) -> Self
+impl core::cmp::Eq for terminal_kit::test_support::ledger::Kind
+impl core::cmp::PartialEq for terminal_kit::test_support::ledger::Kind
+pub fn terminal_kit::test_support::ledger::Kind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for terminal_kit::test_support::ledger::Kind
+pub fn terminal_kit::test_support::ledger::Kind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for terminal_kit::test_support::ledger::Kind
+pub struct terminal_kit::test_support::ledger::Step
+pub terminal_kit::test_support::ledger::Step::action: terminal_kit::test_support::ledger::Action
+pub terminal_kit::test_support::ledger::Step::pending: usize
+impl core::clone::Clone for terminal_kit::test_support::ledger::Step
+pub fn terminal_kit::test_support::ledger::Step::clone(&self) -> Self
+impl core::cmp::Eq for terminal_kit::test_support::ledger::Step
+impl core::cmp::PartialEq for terminal_kit::test_support::ledger::Step
+pub fn terminal_kit::test_support::ledger::Step::eq(&self, &Self) -> bool
+impl core::fmt::Debug for terminal_kit::test_support::ledger::Step
+pub fn terminal_kit::test_support::ledger::Step::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for terminal_kit::test_support::ledger::Step
+pub trait terminal_kit::test_support::ledger::Client
+pub type terminal_kit::test_support::ledger::Client::Sent
+pub fn terminal_kit::test_support::ledger::Client::answer(&mut self, Self::Sent) -> alloc::vec::Vec<Self::Sent>
+pub fn terminal_kit::test_support::ledger::Client::holds_nothing(&self) -> bool
+pub fn terminal_kit::test_support::ledger::Client::kind(&Self::Sent) -> core::option::Option<terminal_kit::test_support::ledger::Kind>
+pub fn terminal_kit::test_support::ledger::Client::pending(&self) -> usize
+pub fn terminal_kit::test_support::ledger::Client::poll(&mut self, std::time::Instant) -> alloc::vec::Vec<Self::Sent>
+pub fn terminal_kit::test_support::ledger::Client::press(&mut self, terminal_kit::test_support::ledger::Key) -> alloc::vec::Vec<Self::Sent>
+pub fn terminal_kit::test_support::ledger::Client::select(&mut self, &str)
+pub fn terminal_kit::test_support::ledger::Client::switch(&mut self, bool) -> alloc::vec::Vec<Self::Sent>
+pub fn terminal_kit::test_support::ledger::ledger() -> alloc::vec::Vec<alloc::vec::Vec<terminal_kit::test_support::ledger::Step>>
+pub fn terminal_kit::test_support::ledger::replay<C: terminal_kit::test_support::ledger::Client>(impl core::ops::function::Fn() -> (C, alloc::vec::Vec<<C as terminal_kit::test_support::ledger::Client>::Sent>))
 pub mod terminal_kit::test_support::mouse
 pub struct terminal_kit::test_support::mouse::Client<A>
 pub terminal_kit::test_support::mouse::Client::draw: fn(&mut A) -> alloc::string::String

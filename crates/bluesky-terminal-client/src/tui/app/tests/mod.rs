@@ -6,6 +6,7 @@ mod accounts;
 mod compose;
 mod deck;
 mod feeds_and_actions;
+mod ledger_replay;
 mod lists;
 mod login_and_writes;
 mod messages;

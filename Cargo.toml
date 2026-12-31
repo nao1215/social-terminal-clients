@@ -2,7 +2,7 @@
 # drawing helpers (terminal-kit) are a package in crates/, and the root holds
 # no package of its own. A bare cargo command at the root acts on every member.
 [workspace]
-members = ["crates/*", "architecture", "models"]
+members = ["crates/*", "architecture"]
 resolver = "3"
 
 [workspace.package]
