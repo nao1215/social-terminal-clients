@@ -228,12 +228,12 @@ impl App {
             c.posts.step(0);
             c.notifications
                 .items
-                .retain(|n| n.status.as_ref().is_none_or(&keep));
+                .retain(|n| n.status.as_ref().is_none_or(keep));
             c.notifications.step(0);
         }
         self.notifications
             .items
-            .retain(|n| n.status.as_ref().is_none_or(&keep));
+            .retain(|n| n.status.as_ref().is_none_or(keep));
         self.notifications.step(0);
         for th in &mut self.threads {
             th.rows.items.retain(|r| keep(&r.status));
