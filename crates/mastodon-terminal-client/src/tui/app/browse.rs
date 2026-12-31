@@ -296,6 +296,7 @@ impl App {
         self.relation_before.clear();
         self.deleted.clear();
         // What the account left read is not waited for; its writes are.
+        self.account_since = self.seq + 1;
         let writes = &self.writes;
         self.waiting.retain(|seq| writes.account(*seq).is_some());
         self.overlay = None;

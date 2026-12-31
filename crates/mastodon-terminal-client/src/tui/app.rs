@@ -334,6 +334,9 @@ pub(crate) struct App {
     /// The jobs sent whose answers the screen waits for.
     waiting: HashSet<u64>,
     seq: u64,
+    /// The first job sent since the account in use was switched to; an
+    /// answer to one before belongs to lists that are gone.
+    account_since: u64,
     pub quit: bool,
 }
 
@@ -402,6 +405,7 @@ impl App {
             writes: terminal_kit::writes::Writes::default(),
             waiting: HashSet::new(),
             seq: 0,
+            account_since: 0,
             quit: false,
         };
         let mut jobs = app.load_tab(tab, false);
@@ -1410,9 +1414,9 @@ impl App {
     /// Handle the answer to job `seq`; the jobs it starts.
     pub(crate) fn handle_answer(&mut self, seq: u64, ev: Event) -> Jobs {
         // A write is waited for whichever account sent it, and its answer
-        // lets its target go; only the account in use's shows.
-        let me = signed_in(self.session.as_ref());
-        let other = self.writes.account(seq).is_some_and(|a| a != me);
+        // lets its target go. Only what was sent since the account in use
+        // was switched to shows.
+        let other = seq < self.account_since;
         if matches!(ev, Event::Retrying(_)) {
             if other || !self.waiting.contains(&seq) {
                 return Vec::new();
@@ -1474,10 +1478,13 @@ impl App {
             Event::ProfileSaved(result) => self.profile_editor_answer(seq, result, true),
             Event::Identity(result) => match result {
                 Ok(a) => {
+                    let before = signed_in(self.session.as_ref());
                     if let Some(session) = &mut self.session {
                         session.user_id = a.id;
                         session.username = a.username;
                     }
+                    self.writes
+                        .renamed(&before, &signed_in(self.session.as_ref()));
                     if self.deck.columns.is_empty() {
                         self.restore_deck();
                         return self.load_deck();

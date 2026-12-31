@@ -81,6 +81,13 @@ impl App {
         let origin = self.origin.clone();
         let (mut fresh, _) = Self::new(None, &origin);
         fresh.seq = seq;
+        fresh.account_since = seq + 1;
+        // The jobs `new` asked for are not sent. The writes on their way
+        // still are, and are waited for.
+        fresh.waiting = std::mem::take(&mut self.waiting);
+        fresh.writes = std::mem::take(&mut self.writes);
+        let writes = &fresh.writes;
+        fresh.waiting.retain(|seq| writes.account(*seq).is_some());
         fresh.apply_settings(settings, self.depth);
         fresh.overlay = Some(Overlay::Accounts { selected: 0 });
         *self = fresh;
