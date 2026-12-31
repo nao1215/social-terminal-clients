@@ -20,6 +20,7 @@ mod browse;
 mod chat;
 mod deck;
 mod edit_profile;
+mod outbox;
 mod read_ahead;
 mod settings;
 mod unread;
@@ -303,10 +304,9 @@ pub(crate) struct App {
     pub search: Search,
     pub profile: Profile,
     pub accounts: Vec<Session>,
-    switch_to: Option<Session>,
-    login_host: Option<String>,
-    login_open: Option<String>,
-    logout_host: Option<String>,
+    /// What is left for the event loop to do: the clipboard, the settings
+    /// file, the browser, a login or a switch of account.
+    pub outbox: outbox::Outbox,
     locale: crate::i18n::Lang,
     settings_return: bool,
     /// The threads opened, the last on top.
@@ -321,10 +321,6 @@ pub(crate) struct App {
     depth: ColorDepth,
     /// The settings kept for the next run, when they can be.
     settings: Option<Settings>,
-    /// Settings changed and not saved yet.
-    settings_save: bool,
-    /// The address `c` copied, for the loop to put on the clipboard.
-    copy: Option<String>,
     /// The limits of a post on this server.
     pub limits: Limits,
     /// The writes on their way, by status, so a second key on it waits.
@@ -385,10 +381,7 @@ impl App {
             search: Search::default(),
             profile: Profile::default(),
             accounts: Vec::new(),
-            switch_to: None,
-            login_host: None,
-            login_open: None,
-            logout_host: None,
+            outbox: Default::default(),
             locale: crate::i18n::current(),
             settings_return: false,
             threads: Vec::new(),
@@ -400,8 +393,6 @@ impl App {
             kitty_graphics: false,
             depth: ColorDepth::TrueColor,
             settings: None,
-            settings_save: false,
-            copy: None,
             limits: Limits::default(),
             acting: HashSet::new(),
             waiting: HashSet::new(),
@@ -440,15 +431,10 @@ impl App {
 
     /// The settings to save, once, when they changed.
     pub(crate) fn take_settings_save(&mut self) -> Option<Settings> {
-        if !std::mem::take(&mut self.settings_save) {
+        if !self.outbox.take_settings() {
             return None;
         }
         self.settings.clone()
-    }
-
-    /// The address to put on the clipboard, once.
-    pub(crate) fn take_copy(&mut self) -> Option<String> {
-        self.copy.take()
     }
 
     /// The server's host.
@@ -1153,7 +1139,7 @@ impl App {
             },
             KeyCode::Char('c') => {
                 if let Some(url) = self.address() {
-                    self.copy = Some(url);
+                    self.outbox.copy(url);
                     self.say(t("copied the address"));
                 }
                 Vec::new()
@@ -1284,7 +1270,7 @@ impl App {
         match &mut self.settings {
             Some(s) => {
                 s.theme = Some(name.to_string());
-                self.settings_save = true;
+                self.outbox.save_settings();
             }
             None => self.say(t(
                 "the theme is used until mstdn ends: there is no config directory to keep it in",

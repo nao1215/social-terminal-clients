@@ -24,7 +24,7 @@ impl App {
                 key,
                 self.deck.columns.iter().map(|c| c.source.clone()).collect(),
             );
-            self.settings_save = true;
+            self.outbox.save_settings();
         }
     }
     pub(super) fn restore_deck(&mut self) {

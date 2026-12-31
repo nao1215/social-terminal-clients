@@ -278,9 +278,6 @@ impl App {
         vec![self.job(job)]
     }
 
-    pub(crate) fn take_switch(&mut self) -> Option<Session> {
-        self.switch_to.take()
-    }
     pub(crate) fn switched(&mut self, session: Session) -> Jobs {
         self.origin = session.service.clone();
         self.session = Some(session);
@@ -303,7 +300,7 @@ impl App {
         self.waiting.clear();
         self.overlay = None;
         self.message = None;
-        self.copy = None;
+        self.outbox.drop_copy();
         self.limits = Limits::default();
         self.tab = Tab::Home;
         let mut jobs = self.load_tab(self.tab, false);
@@ -329,7 +326,7 @@ impl App {
             } => self.login_key(key, input, url, waiting),
             Overlay::Logout { host } => {
                 if key.code == KeyCode::Char('y') {
-                    self.logout_host = Some(host);
+                    self.outbox.log_out(host);
                 }
             }
             Overlay::Viewer {
@@ -385,7 +382,7 @@ impl App {
                         i18n::set(lang);
                         if let Some(s) = &mut self.settings {
                             s.language = Some(lang.code().into());
-                            self.settings_save = true;
+                            self.outbox.save_settings();
                         } else {
                             self.say(t("settings cannot be saved this run"));
                         }
@@ -418,7 +415,7 @@ impl App {
                     }
                     KeyCode::Char('k') | KeyCode::Up => selected = selected.saturating_sub(1),
                     KeyCode::Enter => {
-                        self.switch_to = self.accounts.get(selected).cloned();
+                        self.outbox.switch_to(self.accounts.get(selected).cloned());
                         return Vec::new();
                     }
                     _ => {}

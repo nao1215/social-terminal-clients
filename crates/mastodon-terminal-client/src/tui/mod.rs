@@ -230,10 +230,10 @@ fn event_loop(
         if !app.login_active() {
             login = None;
         }
-        if let Some(url) = app.take_login_open() {
+        if let Some(url) = app.outbox.take_login_open() {
             crate::browser::open_with(&url, app.browser_setting().as_deref());
         }
-        if let Some(origin) = app.take_login() {
+        if let Some(origin) = app.outbox.take_login() {
             let started = accounts
                 .ok_or_else(|| Error::io("no config directory to keep the account in"))
                 .and_then(|store| auth::Login::start(store.clone(), origin, app.browser_setting()));
@@ -268,7 +268,7 @@ fn event_loop(
             }
             dirty = true;
         }
-        if let Some(host) = app.take_logout() {
+        if let Some(host) = app.outbox.take_logout() {
             let result = accounts
                 .ok_or_else(|| Error::io("no config directory to keep the account in"))
                 .and_then(|store| store.remove(&host));
@@ -292,7 +292,7 @@ fn event_loop(
             }
             dirty = true;
         }
-        if let Some(session) = app.take_switch() {
+        if let Some(session) = app.outbox.take_switch() {
             dirty = true;
             let result = accounts
                 .ok_or_else(|| Error::io("no config directory to keep the account in"))
@@ -314,7 +314,7 @@ fn event_loop(
                 Err(e) => app.fail(e.message().to_string()),
             }
         }
-        if let Some(text) = app.take_copy() {
+        if let Some(text) = app.outbox.take_copy() {
             write_now(&terminal_kit::clipboard::osc52(&text)).map_err(io_err)?;
         }
         if let Some(settings) = app.take_settings_save() {

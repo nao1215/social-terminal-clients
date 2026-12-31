@@ -2,19 +2,10 @@
 use super::{App, Jobs, KeyCode, KeyEvent, Overlay, Session, Tab, TextInput};
 
 impl App {
-    pub(crate) fn take_login_open(&mut self) -> Option<String> {
-        self.login_open.take()
-    }
     pub(crate) fn logged_in(&mut self, session: Session) {
         self.accounts.retain(|s| s.key() != session.key());
         self.accounts.push(session.clone());
-        self.switch_to = Some(session);
-    }
-    pub(crate) fn take_login(&mut self) -> Option<String> {
-        self.login_host.take()
-    }
-    pub(crate) fn take_logout(&mut self) -> Option<String> {
-        self.logout_host.take()
+        self.outbox.switch_to(Some(session));
     }
     pub(crate) fn login_active(&self) -> bool {
         matches!(self.overlay, Some(Overlay::Login { waiting: true, .. }))
@@ -41,7 +32,7 @@ impl App {
         waiting: bool,
     ) {
         if key.code == KeyCode::Esc {
-            self.login_host = None;
+            self.outbox.log_in(None);
             self.overlay = Some(Overlay::Accounts { selected: 0 });
             return;
         }
@@ -50,12 +41,12 @@ impl App {
                 && let Some(url) = &url
             {
                 // Opening is a local effect requested through the loop, not network state.
-                self.login_open = Some(url.clone());
+                self.outbox.open_login(url.clone());
             }
         } else if key.code == KeyCode::Enter {
             match crate::api::normalize_host(&input.text()) {
                 Ok(origin) => {
-                    self.login_host = Some(origin);
+                    self.outbox.log_in(Some(origin));
                     self.overlay = Some(Overlay::Login {
                         input,
                         url: None,

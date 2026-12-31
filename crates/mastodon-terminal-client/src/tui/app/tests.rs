@@ -709,7 +709,10 @@ fn c_copies_and_o_opens_the_posts_page() {
     let mut app = with_home(&["1"]);
     app.timelines[0].items[0].url = Some("https://m.test/@alice/1".into());
     press(&mut app, KeyCode::Char('c'));
-    assert_eq!(app.take_copy().as_deref(), Some("https://m.test/@alice/1"));
+    assert_eq!(
+        app.outbox.take_copy().as_deref(),
+        Some("https://m.test/@alice/1")
+    );
     assert_eq!(
         press(&mut app, KeyCode::Char('o'))[0].1,
         Job::OpenLink {
@@ -1018,7 +1021,7 @@ fn account_switch_drops_old_answers_including_writes_and_keeps_settings() {
     press(&mut app, KeyCode::Char('A'));
     press(&mut app, KeyCode::Char('j'));
     press(&mut app, KeyCode::Enter);
-    assert_eq!(app.take_switch(), Some(other.clone()));
+    assert_eq!(app.outbox.take_switch(), Some(other.clone()));
     let jobs = app.switched(other);
     assert!(jobs.iter().all(|(n, _)| *n > old.0));
     app.handle_answer(
@@ -1888,7 +1891,10 @@ fn login_cancel_logout_decline_and_account_removal_are_isolated() {
     app.handle_key(ctrl('u'));
     app.handle_paste("http://127.0.0.1:9");
     assert!(press(&mut app, KeyCode::Enter).is_empty());
-    assert_eq!(app.take_login().as_deref(), Some("http://127.0.0.1:9"));
+    assert_eq!(
+        app.outbox.take_login().as_deref(),
+        Some("http://127.0.0.1:9")
+    );
     assert!(app.login_active());
     app.login_url("http://127.0.0.1:9/oauth/authorize".into());
     press(&mut app, KeyCode::Esc);
@@ -1896,12 +1902,12 @@ fn login_cancel_logout_decline_and_account_removal_are_isolated() {
     assert!(app.session.is_some());
     press(&mut app, KeyCode::Char('x'));
     press(&mut app, KeyCode::Char('n'));
-    assert!(app.take_logout().is_none());
+    assert!(app.outbox.take_logout().is_none());
     assert_eq!(app.accounts.len(), 1);
     press(&mut app, KeyCode::Char('A'));
     press(&mut app, KeyCode::Char('x'));
     press(&mut app, KeyCode::Char('y'));
-    let host = app.take_logout().unwrap();
+    let host = app.outbox.take_logout().unwrap();
     let old = app.job(Job::Identity).0;
     let jobs = app.logged_out(&host);
     assert!(app.session.is_none());
@@ -1936,7 +1942,7 @@ fn login_refusal_keeps_server_for_retry_and_success_selects_new_account() {
     press(&mut app, KeyCode::Enter);
     assert!(app.login_active());
     app.logged_in(me());
-    assert_eq!(app.take_switch(), Some(me()));
+    assert_eq!(app.outbox.take_switch(), Some(me()));
 }
 
 #[test]
@@ -2418,13 +2424,19 @@ fn login_prefills_origin_and_accepts_edits() {
     };
     assert_eq!(input.text(), "http://127.0.0.1:12345");
     press(&mut app, KeyCode::Enter);
-    assert_eq!(app.take_login().as_deref(), Some("http://127.0.0.1:12345"));
+    assert_eq!(
+        app.outbox.take_login().as_deref(),
+        Some("http://127.0.0.1:12345")
+    );
     press(&mut app, KeyCode::Esc);
     press(&mut app, KeyCode::Char('a'));
     app.handle_key(ctrl('u'));
     app.handle_paste("http://localhost:54321");
     press(&mut app, KeyCode::Enter);
-    assert_eq!(app.take_login().as_deref(), Some("http://localhost:54321"));
+    assert_eq!(
+        app.outbox.take_login().as_deref(),
+        Some("http://localhost:54321")
+    );
 }
 
 #[test]
