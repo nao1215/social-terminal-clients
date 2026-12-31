@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 - After an account switch the spinner kept counting what the account left had read, until each of those answers came. Its writes are still counted, since quitting waits for them.
 - A thread read ahead before an account switch, answered after the next account had read the same thread ahead, cancelled that one, so `v` asked for the thread again.
+- A download that finished after switching accounts put the likes the first account made while it ran on the second account's timeline, with the first account's like record, so `l` there failed to take the like back. A download now changes no list.
+
+### Changed
+
+- When `q` is pressed while a write is still on its way to the server, the full screen now stays open and says "still sending, q again to quit without waiting". A second `q` quits, waiting at most 3 seconds as before.
 
 ## [0.21.1] - 2026-12-24
 

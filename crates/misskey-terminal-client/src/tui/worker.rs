@@ -1009,6 +1009,11 @@ impl Worker {
         self.writes.wait(limit);
     }
 
+    /// Whether a job that changes the server is on its way.
+    pub(crate) fn writing(&self) -> bool {
+        self.writes.busy()
+    }
+
     /// Act as `client` from the next job on.
     pub(crate) fn use_client(&self, client: Client) {
         *self.client.lock().unwrap_or_else(PoisonError::into_inner) = client;

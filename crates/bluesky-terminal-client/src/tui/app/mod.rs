@@ -1002,7 +1002,7 @@ impl App {
         vec![Job::Timeline, Job::Notifications]
     }
 
-    fn info(&mut self, text: impl Into<String>) {
+    pub(crate) fn info(&mut self, text: impl Into<String>) {
         self.status = Some(Status {
             text: text.into(),
             error: false,

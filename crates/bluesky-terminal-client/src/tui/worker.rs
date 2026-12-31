@@ -646,6 +646,11 @@ impl Worker {
         self.writing.wait(limit);
     }
 
+    /// Whether a job sent to the write lane is on its way.
+    pub(crate) fn writing(&self) -> bool {
+        self.writing.busy()
+    }
+
     /// A finished job and the `seq` it was sent with, if any.
     pub(crate) fn try_recv(&self) -> Option<(u64, Event)> {
         if let Some(unsent) = self.unsent.borrow_mut().pop_front() {

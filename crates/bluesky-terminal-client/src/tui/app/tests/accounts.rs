@@ -254,6 +254,38 @@ fn a_write_the_first_account_made_changes_nothing_of_the_second_ones() {
     assert!(matches!(app.handle_key(key('l'))[..], [Job::Like { .. }]));
 }
 
+// A download reads no list. One the first account started and that is done
+// after the switch puts none of its likes on the second account's posts.
+#[test]
+fn a_download_done_after_a_switch_puts_no_like_on_the_other_accounts_posts() {
+    let mut app = two_accounts();
+    let download = app.stamp(&Job::Download {
+        post: Box::new(post("at://a/p/1", "did:plc:alice", true)),
+        index: None,
+        dir: None,
+    });
+    let like = press(&mut app, key('l'))[0];
+    app.handle_answer(
+        like,
+        Event::Liked {
+            post_uri: "at://a/p/1".into(),
+            result: Ok("at://did:plc:me/app.bsky.feed.like/l1".into()),
+        },
+    );
+    let jobs = app.switched_to(work());
+    let seqs: Vec<u64> = jobs.iter().map(|j| app.stamp(j)).collect();
+    app.handle_answer(
+        seqs[0],
+        Event::Timeline(Ok(vec![post("at://a/p/1", "did:plc:alice", true)].into())),
+    );
+    app.handle_answer(
+        download,
+        Event::Downloaded(Ok((std::path::PathBuf::from("/tmp/x.jpg"), None))),
+    );
+    let p = &app.timeline.items[0];
+    assert!(p.like_uri().is_none(), "the first account's like is shown");
+}
+
 // The settings screen has the accounts too: its Account row opens the list A
 // opens, esc goes back to the settings, and a switch closes both.
 #[test]

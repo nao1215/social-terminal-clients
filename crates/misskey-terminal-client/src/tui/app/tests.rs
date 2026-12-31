@@ -1674,6 +1674,46 @@ fn the_notifications_are_marked_read_once_shown() {
     );
 }
 
+// A mark that failed (the network was down) is sent again on the next
+// visit to the tab, without a reload.
+#[test]
+fn notifications_not_marked_read_are_marked_on_the_next_visit() {
+    let (mut app, jobs) = App::new(
+        Some(Session {
+            permissions: crate::miauth::PERMISSIONS
+                .iter()
+                .map(|p| p.to_string())
+                .collect(),
+            ..session()
+        }),
+        ORIGIN,
+    );
+    let seq = seq_of(&jobs, &Job::Notifications { until: None });
+    let items: Vec<Notification> =
+        serde_json::from_value(json!([{"id": "n1", "type": "follow"}])).unwrap();
+    app.handle_answer(
+        seq,
+        Event::Notifications {
+            until: None,
+            result: Ok(items),
+        },
+    );
+    let jobs = app.handle_key(key('4'));
+    assert_eq!(jobs[0].1, Job::MarkRead);
+    app.handle_answer(
+        jobs[0].0,
+        Event::MarkedRead(Err(crate::error::Error::new(
+            crate::error::Kind::Api,
+            "offline",
+        ))),
+    );
+    // The error is read and put away.
+    app.status = None;
+    app.handle_key(key('1'));
+    let again = app.handle_key(key('4'));
+    assert_eq!(again.first().map(|(_, j)| j), Some(&Job::MarkRead));
+}
+
 // ctrl+o opens the browser; files chosen are attached with an alt text
 // each, and go with the post.
 #[test]

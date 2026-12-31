@@ -105,8 +105,10 @@ impl App {
         }
         // A write is kept with the last job sent when its answer came: a
         // read sent up to then, that one included, may have been read
-        // before the write was made.
-        if let Some(seq) = read {
+        // before the write was made. A download or a link read no list.
+        if let Some(seq) = read
+            && !anyone
+        {
             let since: Vec<Written> = self
                 .written
                 .iter()

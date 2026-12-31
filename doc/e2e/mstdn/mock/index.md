@@ -1,5 +1,5 @@
 # atago Behavior Specs: Index
-32 suites · 156 scenarios
+32 suites · 157 scenarios
 ## Documents
 - [mstdn narrow screen chrome](chrome.md): 1 scenario
 - [mstdn CLI parity](cli-parity.md): 1 scenario
@@ -20,7 +20,7 @@
 - [mstdn search box](search-box.md): 1 scenario
 - [mstdn startup keys](startup-keys.md): 1 scenario
 - [tui-actions](tui-actions.md): 12 scenarios
-- [tui-attachments](tui-attachments.md): 6 scenarios
+- [tui-attachments](tui-attachments.md): 7 scenarios
 - [mstdn search and profiles](tui-browse.md): 5 scenarios
 - [mstdn direct conversations](tui-chat.md): 3 scenarios
 - [mstdn columns](tui-columns.md): 2 scenarios
