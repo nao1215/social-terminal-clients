@@ -2915,6 +2915,30 @@ fn v_waits_for_a_thread_being_read_ahead() {
     assert_eq!(app.threads[0].list.items.len(), 3);
 }
 
+// v, Esc and v again before the thread read ahead comes wait for that one
+// answer, so it is counted once and nothing stays pending, as in bsky.
+#[test]
+fn opening_a_thread_twice_while_it_is_read_ahead_counts_it_once() {
+    let mut app = logged_in(&["a"]);
+    let t0 = Instant::now();
+    app.poll_read_ahead(t0);
+    let jobs = app.poll_read_ahead(t0 + Duration::from_millis(450));
+    let pending = app.pending;
+    assert!(app.handle_key(key('v')).is_empty());
+    app.handle_key(code(KeyCode::Esc));
+    assert!(app.handle_key(key('v')).is_empty());
+    assert_eq!(app.pending, pending + 1);
+    app.handle_answer(
+        jobs[0].0,
+        Event::ReadAhead {
+            id: "a".into(),
+            result: Ok(thread_of("a")),
+        },
+    );
+    assert_eq!(app.pending, pending);
+    assert!(app.threads.last().unwrap().list.loaded);
+}
+
 // The Notifications tab counts what is unread, as bsky's does: the
 // server's count, (•) for a server that only says there are some, and
 // nothing once they are marked read. It is asked at most once a minute.
