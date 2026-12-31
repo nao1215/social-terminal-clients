@@ -694,7 +694,7 @@ impl App {
         (self.sent, job)
     }
 
-    fn info(&mut self, text: impl Into<String>) {
+    pub(crate) fn info(&mut self, text: impl Into<String>) {
         self.status = Some(Status {
             // A string marked for translation shows in the language in use.
             text: crate::i18n::t(&text.into()).to_string(),
@@ -952,30 +952,7 @@ impl App {
                     Err(e) => th.list.failed(said(&e)),
                 }
             }
-            Event::Downloaded(Ok(paths)) => match &paths[..] {
-                [one] => {
-                    let name = one.file_name().map_or_else(
-                        || one.display().to_string(),
-                        |n| n.to_string_lossy().into_owned(),
-                    );
-                    let folder = one
-                        .parent()
-                        .map(|d| d.display().to_string())
-                        .unwrap_or_default();
-                    self.info(crate::i18n::tf("saved {} in {}", &[&name, &folder]));
-                }
-                many => {
-                    let dir = many
-                        .first()
-                        .and_then(|p| p.parent())
-                        .map(|d| d.display().to_string())
-                        .unwrap_or_default();
-                    self.info(crate::i18n::tf(
-                        "saved {} files in {}",
-                        &[&many.len().to_string(), &dir],
-                    ));
-                }
-            },
+            Event::Downloaded(Ok(paths)) => self.info(saved(&paths)),
             Event::Downloaded(Err(e)) => self.error(said(&e)),
             Event::Posted(result) => self.posted(result),
             Event::Reacted {
@@ -1012,7 +989,11 @@ impl App {
             // Taken before the rest, above; a failure is not worth a
             // message.
             Event::Unread(_) => {}
-            Event::MarkedRead(Err(e)) => self.error(said(&e)),
+            // Not marked: the next visit to the tab tries again.
+            Event::MarkedRead(Err(e)) => {
+                self.read_sent = false;
+                self.error(said(&e));
+            }
             Event::Opened(Ok(())) => {}
             // The address of a login is on screen to open by hand.
             Event::Opened(Err(_)) if matches!(&self.overlay, Some(Overlay::Login(f)) if f.waiting.is_some()) =>
@@ -1795,6 +1776,31 @@ fn attached(n: &Note) -> Vec<Attached> {
             )
         })
         .collect()
+}
+
+/// Where the files downloaded were saved, to say on the status row.
+fn saved(paths: &[std::path::PathBuf]) -> String {
+    match paths {
+        [one] => {
+            let name = one.file_name().map_or_else(
+                || one.display().to_string(),
+                |n| n.to_string_lossy().into_owned(),
+            );
+            let folder = one
+                .parent()
+                .map(|d| d.display().to_string())
+                .unwrap_or_default();
+            crate::i18n::tf("saved {} in {}", &[&name, &folder])
+        }
+        many => {
+            let dir = many
+                .first()
+                .and_then(|p| p.parent())
+                .map(|d| d.display().to_string())
+                .unwrap_or_default();
+            crate::i18n::tf("saved {} files in {}", &[&many.len().to_string(), &dir])
+        }
+    }
 }
 
 /// The answer to job `seq` came. It lets go of its write, whichever account

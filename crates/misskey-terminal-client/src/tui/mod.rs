@@ -219,6 +219,7 @@ fn event_loop(
     let mut input = events::Input::new().map_err(io_err)?;
     let mut dirty = true;
     let mut mouse_capture = terminal_kit::mouse::Capture::default();
+    let mut quit_guard = terminal_kit::inflight::QuitGuard::default();
     while !app.quit {
         mouse_capture.update(app.mouse_enabled()).map_err(io_err)?;
         dirty |= app.check_new_posts();
@@ -269,6 +270,15 @@ fn event_loop(
             })
             .map_err(io_err)?;
         dirty |= handled > 0;
+        // An upload can take longer than quitting waits, so the first q
+        // while a write is on its way says so, and the next one quits.
+        if quit_guard.holds(app.quit, worker.writing()) {
+            app.quit = false;
+            app.info(crate::i18n::n!(
+                "still sending, q again to quit without waiting"
+            ));
+            dirty = true;
+        }
         if let Some(text) = app.outbox.take_copy() {
             write_now(&clipboard::osc52(&text)).map_err(io_err)?;
         }

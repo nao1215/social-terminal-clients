@@ -606,6 +606,11 @@ impl Worker {
         self.writes.wait(limit);
     }
 
+    /// Whether a job that changes the server is on its way.
+    pub(crate) fn writing(&self) -> bool {
+        self.writes.busy()
+    }
+
     /// An answer, if one has come.
     pub(crate) fn try_recv(&self) -> Option<(u64, Event)> {
         self.answers.try_recv().ok()

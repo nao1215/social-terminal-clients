@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 - After an account switch the spinner kept counting what the account left had read, until each of those answers came. Its writes are still counted, since quitting waits for them.
 - A thread read ahead before an account switch, answered after the next account had read the same thread ahead, cancelled that one, so `v` asked for the thread again.
 - When the server was slow enough to answer a reaction, renote, deletion or follow only after the account had been switched to another and back, the answer was not shown, so the note looked untouched and the next `b` renoted it a second time. It now shows whenever the account that sent it is in use, as in bsky. A reaction the note already shows, read again after the switch, is not counted twice.
+- When marking the notifications read failed, for example while offline, the next visit to the tab did not try again. Only a reload with `r` did.
+
+### Changed
+
+- When `q` is pressed while a write is still on its way to the server, the full screen now stays open and says "still sending, q again to quit without waiting". A second `q` quits, waiting at most 3 seconds as before.
 
 ## [0.21.1] - 2026-12-24
 
