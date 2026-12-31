@@ -1355,6 +1355,37 @@ fn r_replies_and_q_quotes_the_note_shown() {
     assert_eq!((renote.as_deref(), reply.as_deref()), (Some("orig"), None));
 }
 
+// A reaction still on its way when the account changes is the other
+// account's: its answer is dropped, and the new account may react to the
+// same note.
+#[test]
+fn a_reaction_sent_before_switching_accounts_does_not_block_the_next() {
+    let a = || note(json!({"id": "a", "reactions": {}}));
+    let mut app = writer(vec![a()]);
+    let sent = app.handle_key(key('l'));
+    let other = Session {
+        username: "you".into(),
+        ..app.session.clone().unwrap()
+    };
+    app.switched_to(Some(other), ORIGIN);
+    app.handle_answer(
+        sent[0].0,
+        Event::Reacted {
+            id: "a".into(),
+            reaction: Some("❤".into()),
+            had: None,
+            result: Ok(()),
+        },
+    );
+    app.timelines[0].set(vec![a()]);
+    let jobs = app.handle_key(key('l'));
+    assert!(
+        matches!(&jobs[..], [(_, Job::React { id, .. })] if id == "a"),
+        "{jobs:?} {:?}",
+        app.status
+    );
+}
+
 // l reacts ❤ and takes it back; e chooses another, which replaces the one
 // given; the counts follow what the server took. A second press while
 // one is out is refused.

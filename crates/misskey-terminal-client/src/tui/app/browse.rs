@@ -300,7 +300,6 @@ impl App {
 
     /// The account as the server has it after a follow.
     pub(super) fn followed(&mut self, id: &str, result: crate::error::Result<Box<User>>) {
-        self.in_flight.remove(&format!("follow:{id}"));
         let u = match result {
             Ok(u) => *u,
             Err(e) => {
