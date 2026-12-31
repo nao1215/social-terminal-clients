@@ -2,7 +2,7 @@
 # Do not raise limits or add fingerprints to approve new copies.
 [limits]
 clones = 83
-duplicated_lines = 1788
+duplicated_lines = 1787
 
 [[clone]]
 fingerprint = "05c33b34fde41cfc"
@@ -40,7 +40,7 @@ remove_when = "Move the matching contract into shared test support when client-s
 locations = ["crates/bluesky-terminal-client/src/terminal.rs:56-85", "crates/misskey-terminal-client/src/terminal.rs:54-83"]
 
 [[clone]]
-fingerprint = "246757e55f26b33c"
+fingerprint = "c3d5ae6037c8cec8"
 owner = "Timeline arrivals"
 reason = "Each client adapts subscriptions and identity to its own App and timeline model."
 remove_when = "Move subscription setup into service workers and share the scheduling contract."
@@ -180,11 +180,11 @@ remove_when = "Extract the directory enumeration and selection core while preser
 locations = ["crates/bluesky-terminal-client/src/tui/view/compose.rs:260-274", "crates/terminal-kit/src/files/view.rs:121-135"]
 
 [[clone]]
-fingerprint = "5f9221acb38376db"
+fingerprint = "0c08536b9977f025"
 owner = "CLI adapters"
 reason = "Protocol commands retain their own account selection, output shapes and error classification."
 remove_when = "Extract command operations with protocol adapters and shared output contracts."
-locations = ["crates/mastodon-terminal-client/src/cli/post.rs:240-251", "crates/misskey-terminal-client/src/cli/post.rs:214-225"]
+locations = ["crates/mastodon-terminal-client/src/cli/post.rs:272-282", "crates/misskey-terminal-client/src/cli/post.rs:214-224"]
 
 [[clone]]
 fingerprint = "603e9bfafd611172"
