@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+- Keys typed in a box while a task was running, such as the Chat tab reading the conversation again every 15 seconds, were dropped, so a private message could lose its first letters. Typing now goes on, and only sending waits for the task to end.
+
 ## [0.21.1] - 2026-12-24
 
 ### Changed

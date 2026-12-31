@@ -473,7 +473,9 @@ impl App {
         if key.code == KeyCode::Esc {
             return vec![];
         }
-        if self.extra.task.is_some() {
+        // While a task runs, nothing starts another; typing in a box goes on.
+        let edits = matches!(&dialog, Dialog::Input { purpose, .. } if !submits(*purpose, key));
+        if self.extra.task.is_some() && !edits {
             self.extra.dialog = Some(dialog);
             return vec![];
         }
@@ -542,13 +544,7 @@ impl App {
                 }
             }
             Dialog::Input { purpose, text } => {
-                if (key.code == KeyCode::Enter
-                    && (!matches!(purpose, Purpose::ChatMessage)
-                        || key.modifiers.contains(KeyModifiers::CONTROL)))
-                    || (matches!(purpose, Purpose::ChatMessage)
-                        && key.code == KeyCode::Char('s')
-                        && key.modifiers.contains(KeyModifiers::CONTROL))
-                {
+                if submits(*purpose, key) {
                     let value = text.text();
                     keep = false;
                     match purpose {
@@ -887,5 +883,15 @@ impl App {
             return Target::Author(author.clone());
         }
         Target::Tab(self.tab)
+    }
+}
+
+/// Whether `key` sends what a box for `purpose` holds: Enter, or for a
+/// private message, which may run over several lines, Ctrl+Enter or Ctrl+S.
+fn submits(purpose: Purpose, key: KeyEvent) -> bool {
+    let control = key.modifiers.contains(KeyModifiers::CONTROL);
+    match purpose {
+        Purpose::ChatMessage => control && matches!(key.code, KeyCode::Enter | KeyCode::Char('s')),
+        _ => key.code == KeyCode::Enter,
     }
 }
