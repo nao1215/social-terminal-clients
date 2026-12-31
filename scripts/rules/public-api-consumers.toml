@@ -349,6 +349,7 @@ items = [
   "terminal_kit::i18n::Lang::eq",
   "terminal_kit::i18n::Lang::fmt",
   "terminal_kit::inflight::InFlight::fmt",
+  "terminal_kit::inflight::QuitGuard::fmt",
   "terminal_kit::input::Layout::clone",
   "terminal_kit::input::Layout::eq",
   "terminal_kit::input::Layout::fmt",

@@ -58,6 +58,10 @@ const JA: Table = &[
     ("loading the video…", "動画を読み込み中…"),
     ("playing (no sound)", "再生中 (音声なし)"),
     ("ended  r plays it again", "終了  r でもう一度再生"),
+    (
+        "still sending, q again to quit without waiting",
+        "送信中です。もう一度 q で待たずに終了",
+    ),
     ("the player stopped", "プレーヤーが停止しました"),
     (
         "this terminal cannot show video",
@@ -130,6 +134,10 @@ const ZH: Table = &[
     ("loading the video…", "正在加载视频…"),
     ("playing (no sound)", "播放中（无声音）"),
     ("ended  r plays it again", "已结束  r 重新播放"),
+    (
+        "still sending, q again to quit without waiting",
+        "正在发送，再按 q 不等待直接退出",
+    ),
     ("the player stopped", "播放器已停止"),
     ("this terminal cannot show video", "此终端无法显示视频"),
     ("refresh", "刷新"),
@@ -199,6 +207,10 @@ const KO: Table = &[
     ("loading the video…", "동영상을 불러오는 중…"),
     ("playing (no sound)", "재생 중 (소리 없음)"),
     ("ended  r plays it again", "끝남  r 다시 재생"),
+    (
+        "still sending, q again to quit without waiting",
+        "전송 중입니다. q를 한 번 더 누르면 기다리지 않고 종료",
+    ),
     ("the player stopped", "플레이어가 멈췄습니다"),
     (
         "this terminal cannot show video",
@@ -277,6 +289,10 @@ const RU: Table = &[
     ("loading the video…", "загрузка видео…"),
     ("playing (no sound)", "воспроизведение (без звука)"),
     ("ended  r plays it again", "конец  r — ещё раз"),
+    (
+        "still sending, q again to quit without waiting",
+        "идёт отправка, q ещё раз — выйти не дожидаясь",
+    ),
     ("the player stopped", "плеер остановился"),
     (
         "this terminal cannot show video",
@@ -358,6 +374,10 @@ const ES: Table = &[
         "ended  r plays it again",
         "terminado  r lo reproduce de nuevo",
     ),
+    (
+        "still sending, q again to quit without waiting",
+        "enviando, q otra vez para salir sin esperar",
+    ),
     ("the player stopped", "el reproductor se detuvo"),
     (
         "this terminal cannot show video",
@@ -436,6 +456,10 @@ const FR: Table = &[
     ("loading the video…", "chargement de la vidéo…"),
     ("playing (no sound)", "lecture (sans son)"),
     ("ended  r plays it again", "terminé  r pour rejouer"),
+    (
+        "still sending, q again to quit without waiting",
+        "envoi en cours, q à nouveau pour quitter sans attendre",
+    ),
     ("the player stopped", "le lecteur s’est arrêté"),
     (
         "this terminal cannot show video",
@@ -511,6 +535,10 @@ const DE: Table = &[
     ("loading the video…", "Video wird geladen…"),
     ("playing (no sound)", "läuft (ohne Ton)"),
     ("ended  r plays it again", "beendet  r spielt erneut"),
+    (
+        "still sending, q again to quit without waiting",
+        "wird gesendet, erneut q beendet ohne zu warten",
+    ),
     ("the player stopped", "der Player wurde beendet"),
     (
         "this terminal cannot show video",
@@ -589,6 +617,10 @@ const PT: Table = &[
     ("loading the video…", "carregando o vídeo…"),
     ("playing (no sound)", "reproduzindo (sem som)"),
     ("ended  r plays it again", "terminado  r reproduz de novo"),
+    (
+        "still sending, q again to quit without waiting",
+        "enviando, q de novo para sair sem esperar",
+    ),
     ("the player stopped", "o player parou"),
     (
         "this terminal cannot show video",
