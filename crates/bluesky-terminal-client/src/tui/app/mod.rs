@@ -37,6 +37,8 @@ mod search;
 mod selection;
 mod settings;
 #[cfg(test)]
+mod ledger_replay;
+#[cfg(test)]
 mod tests;
 
 /// The top-level views. `Columns` is the Timeline tab showing columns side

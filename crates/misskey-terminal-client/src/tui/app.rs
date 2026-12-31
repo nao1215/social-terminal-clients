@@ -29,6 +29,8 @@ mod settings;
 mod write;
 
 #[cfg(test)]
+mod ledger_replay;
+#[cfg(test)]
 mod tests;
 
 pub(crate) use browse::{Profile, Search, SearchMode};

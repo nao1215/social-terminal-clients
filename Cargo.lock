@@ -255,6 +255,7 @@ dependencies = [
  "dirs",
  "image",
  "jiff",
+ "models",
  "openh264",
  "proptest",
  "ratatui",
@@ -1603,6 +1604,7 @@ dependencies = [
  "getrandom 0.4.4",
  "image",
  "jiff",
+ "models",
  "proptest",
  "ratatui",
  "rstest",
@@ -1683,6 +1685,7 @@ dependencies = [
  "dirs",
  "getrandom 0.4.4",
  "image",
+ "models",
  "proptest",
  "ratatui",
  "ratatui-image",
@@ -1694,6 +1697,14 @@ dependencies = [
  "unicode-segmentation",
  "unicode-width",
  "ureq",
+]
+
+[[package]]
+name = "models"
+version = "0.0.0"
+dependencies = [
+ "crossterm",
+ "serde_json",
 ]
 
 [[package]]

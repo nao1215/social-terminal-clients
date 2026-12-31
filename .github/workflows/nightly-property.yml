@@ -84,3 +84,29 @@ jobs:
             crates/mastodon-terminal-client/proptest-regressions
             crates/nostr-terminal-client/proptest-regressions
           if-no-files-found: ignore
+
+  # The state models in models/, checked by Apalache to a bounded depth:
+  # every state reachable in that many steps, where the pull request's
+  # check only simulates. A violation prints the steps that reach it; add
+  # them to the model's saved traces' situations and fix the client.
+  model-checker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Quint and Apalache
+        run: |
+          npm ci --prefix models --ignore-scripts
+          python3 scripts/install_apalache.py
+
+      # Apalache 0.62 runs on Java 21, which the runner has beside its default.
+      - name: Bounded model checking
+        env:
+          JAVA_TOOL_OPTIONS: "-Xmx4g"
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64}"
+          export PATH="${JAVA_HOME}/bin:${PATH}"
+          python3 scripts/quint_models.py --check --verify

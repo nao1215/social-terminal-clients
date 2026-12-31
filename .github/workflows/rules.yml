@@ -128,6 +128,22 @@ jobs:
       - name: Website feature coverage from built clients
         run: python3 scripts/rules/docs_features.py --require-built
 
+  # The state models in models/: the traces the clients' tests replay are
+  # what each model gives now, every step checked against its invariant.
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Quint
+        run: npm ci --prefix models --ignore-scripts
+
+      - name: Saved traces match the models
+        run: python3 scripts/quint_models.py --check
+
   # A dependency no code uses.
   unused-dependencies:
     runs-on: ubuntu-latest
