@@ -937,6 +937,7 @@ pub fn terminal_kit::writes::Writes::answered(&mut self, u64) -> core::option::O
 pub fn terminal_kit::writes::Writes::holds(&self, &str, &str) -> bool
 pub fn terminal_kit::writes::Writes::is_empty(&self) -> bool
 pub fn terminal_kit::writes::Writes::len(&self) -> usize
+pub fn terminal_kit::writes::Writes::renamed(&mut self, &str, &str)
 pub fn terminal_kit::writes::Writes::sent(&mut self, u64, &str, core::option::Option<alloc::string::String>)
 impl core::clone::Clone for terminal_kit::writes::Writes
 pub fn terminal_kit::writes::Writes::clone(&self) -> Self

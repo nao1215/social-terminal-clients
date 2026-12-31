@@ -43,6 +43,16 @@ impl Writes {
         self.sent.remove(&seq).map(|(a, _)| a)
     }
 
+    /// The account `from` turned out to be `to`, as a login from a token
+    /// learns its name after it starts. Its writes are `to`'s.
+    pub fn renamed(&mut self, from: &str, to: &str) {
+        for (account, _) in self.sent.values_mut() {
+            if account == from {
+                *account = to.to_string();
+            }
+        }
+    }
+
     /// How many writes are on their way.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -73,6 +83,8 @@ mod tests {
         assert!(!writes.holds("me", "like:a"));
         assert!(writes.holds("you", "like:a"));
         assert_eq!(writes.answered(4), None);
+        writes.renamed("you", "them");
+        assert!(writes.holds("them", "like:a"));
         writes.answered(2);
         writes.answered(3);
         assert!(writes.is_empty());
