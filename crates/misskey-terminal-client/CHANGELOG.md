@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ### Fixed
 
 - Opening a thread with `v`, closing it and opening it again before its read-ahead answer arrived left one request counted as pending, so the full screen kept waking every 5 ms instead of every 50 ms until it quit. The answer is now counted once, as in bsky.
+- A reaction, renote, deletion or follow still on its way when the account changed held its note or account for the account switched to, which got "still waiting for the server" until the answer came. It now holds it only for the account that sent it, as in bsky, and that account, used again before the answer, still waits for it.
+- After an account switch the spinner kept counting what the account left had read, until each of those answers came. Its writes are still counted, since quitting waits for them.
+- A thread read ahead before an account switch, answered after the next account had read the same thread ahead, cancelled that one, so `v` asked for the thread again.
 
 ## [0.21.1] - 2026-12-24
 

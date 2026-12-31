@@ -172,6 +172,21 @@ impl Job {
             Job::Post { .. } | Job::React { .. } | Job::Renote { .. } | Job::Delete { .. }
         )
     }
+
+    /// The target it holds while it is on its way, as
+    /// [`terminal_kit::writes::Writes`] keeps it. A second press on it is
+    /// refused until it is answered, or two presses would make two.
+    pub(crate) fn claim(&self) -> Option<String> {
+        match self {
+            Job::React { id, .. } => Some(format!("react:{id}")),
+            Job::Renote { id, .. } => Some(format!("renote:{id}")),
+            Job::Delete { id } => Some(format!("delete:{id}")),
+            Job::Follow { user_id, .. } | Job::Guard { user_id, .. } => {
+                Some(format!("follow:{user_id}"))
+            }
+            _ => None,
+        }
+    }
 }
 
 impl Job {
