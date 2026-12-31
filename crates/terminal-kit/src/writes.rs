@@ -37,6 +37,17 @@ impl Writes {
         self.sent.get(&seq).map(|(a, _)| a.as_str())
     }
 
+    /// Whether job `seq` writes to a target as `account`. Its answer then
+    /// belongs on `account`'s screen whenever that account is shown, even
+    /// after switching away and back, so the target shows as written and
+    /// is not written twice.
+    #[must_use]
+    pub fn targets_as(&self, seq: u64, account: &str) -> bool {
+        self.sent
+            .get(&seq)
+            .is_some_and(|(a, t)| a == account && t.is_some())
+    }
+
     /// Job `seq` was answered, taken or not, so its target is free again.
     /// Returns the account it wrote as, or `None` when it was no write.
     pub fn answered(&mut self, seq: u64) -> Option<String> {
@@ -79,6 +90,8 @@ mod tests {
         assert!(writes.holds("me", "like:a"));
         assert!(!writes.holds("me", "like:b"));
         assert_eq!((writes.len(), writes.account(3)), (3, Some("me")));
+        assert!(writes.targets_as(1, "me") && !writes.targets_as(1, "you"));
+        assert!(!writes.targets_as(3, "me"));
         assert_eq!(writes.answered(1).as_deref(), Some("me"));
         assert!(!writes.holds("me", "like:a"));
         assert!(writes.holds("you", "like:a"));
