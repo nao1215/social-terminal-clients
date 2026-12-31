@@ -404,7 +404,7 @@ fn unsupported_actions_restore_state_and_deliver_the_error_once() {
             }
         };
         app.handle_answer(jobs[0].0, event());
-        assert!(app.acting.is_empty());
+        assert!(app.writes.is_empty());
         let s = app.selected().unwrap();
         assert_eq!((s.favourites_count, s.reblogs_count), (0, 0));
         assert!(!s.favourited.unwrap_or(false));
@@ -1038,6 +1038,33 @@ fn account_switch_drops_old_answers_including_writes_and_keeps_settings() {
     assert_eq!(app.host(), "127.0.0.1:8");
 }
 
+// A favourite on its way holds its status for the account that sent it,
+// across switches. Another account may favourite it at once, and the
+// first, used again, waits for its answer, or two would be sent.
+#[test]
+fn a_favourite_on_its_way_holds_its_status_for_its_account_only() {
+    let mut app = with_home(&["1"]);
+    let sent = press(&mut app, KeyCode::Char('l')).remove(0);
+    let mut other = me();
+    other.user_id = "8".into();
+    other.username = "other".into();
+    for (session, sends) in [(other, true), (me(), false)] {
+        let jobs = app.switched(session);
+        let (seq, _) = jobs[0].clone();
+        app.handle_answer(seq, page(vec![status("1")], Next::End));
+        assert_eq!(!press(&mut app, KeyCode::Char('l')).is_empty(), sends);
+    }
+    app.handle_answer(
+        sent.0,
+        Event::Favourited {
+            id: "1".into(),
+            on: true,
+            result: Ok(()),
+        },
+    );
+    assert_eq!(press(&mut app, KeyCode::Char('l')).len(), 1);
+}
+
 #[test]
 fn settings_language_overrides_locale_persists_and_reset_restores_locale() {
     use crate::i18n::{self, Lang};
@@ -1190,7 +1217,7 @@ fn only_y_confirms_account_actions_and_deletion() {
             assert!(app.overlay.is_none());
             assert!(!app.quit);
             assert!(app.relation_pending.is_empty());
-            assert!(app.deleting.is_empty());
+            assert!(app.writes.is_empty());
         }
     }
 }

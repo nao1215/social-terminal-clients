@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+- A favourite, boost or deletion still on its way when the account changed was forgotten, so switching back before its answer came let the same key send it a second time. It now holds its post for the account that sent it until the answer comes, as in bsky, and another account may act on the post meanwhile. The spinner counts any write on its way after a switch, as it does reads only of the account in use.
+
 ## [0.21.1] - 2026-12-24
 
 ### Fixed
