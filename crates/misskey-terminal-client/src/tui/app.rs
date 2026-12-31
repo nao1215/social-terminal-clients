@@ -22,6 +22,7 @@ mod browse;
 mod chat;
 mod deck;
 mod edit_profile;
+mod outbox;
 mod read_ahead;
 mod report;
 mod settings;
@@ -495,20 +496,11 @@ pub(crate) struct App {
     pub settings_writable: bool,
     /// The variables that decide settings for the run.
     pub env: Environment,
-    /// Settings to write, for the event loop, and what to say then.
-    pub settings_to_save: Option<crate::config::Settings>,
     pub save_note: Option<String>,
     /// The settings row a list opened from, to come back to.
     pub settings_return: Option<usize>,
     /// Every account logged in, by host.
     pub accounts: Vec<Account>,
-    /// The account the list asked to switch to, by host, for the event
-    /// loop, which reads its file and gives the worker its token.
-    account_switch: Option<String>,
-    /// The account the list asked to log out, by host.
-    account_logout: Option<String>,
-    /// The login just made, for the event loop to save and use.
-    logged_in: Option<Session>,
     /// Writes waiting for the server, keyed `react:<id>`, `renote:<id>`,
     /// `delete:<id>`: a second press is refused until the first is
     /// answered, or two presses would make two.
@@ -532,8 +524,9 @@ pub(crate) struct App {
     pub browse_from: Option<std::path::PathBuf>,
     /// The account `x` asked about, waiting for its `y`.
     pub confirm_logout: Option<String>,
-    /// Text `c` put up for the terminal's clipboard, for the event loop.
-    to_copy: Option<String>,
+    /// What is left for the event loop to do: the clipboard, the settings
+    /// file, a login, a switch of account.
+    pub outbox: outbox::Outbox,
     /// Jobs numbered so far.
     sent: u64,
     /// Answers to jobs numbered before this are of the account before a
@@ -611,13 +604,9 @@ impl App {
             settings: crate::config::Settings::default(),
             settings_writable: true,
             env: Environment::default(),
-            settings_to_save: None,
             save_note: None,
             settings_return: None,
             accounts: Vec::new(),
-            account_switch: None,
-            account_logout: None,
-            logged_in: None,
             in_flight: HashSet::new(),
             renoted: HashSet::new(),
             fresh: HashSet::new(),
@@ -628,7 +617,7 @@ impl App {
             emojis: HashMap::new(),
             recent_reactions: Vec::new(),
             confirm_logout: None,
-            to_copy: None,
+            outbox: Default::default(),
             sent: 0,
             account_since: 0,
             no_chat: false,
@@ -751,26 +740,6 @@ impl App {
     /// Whether files are shown full screen.
     pub(crate) fn viewer_open(&self) -> bool {
         matches!(self.overlay, Some(Overlay::Viewer { .. }))
-    }
-
-    /// The text `c` put up for the clipboard, once.
-    pub(crate) fn take_copy(&mut self) -> Option<String> {
-        self.to_copy.take()
-    }
-
-    /// The account the list asked to switch to, by host, once.
-    pub(crate) fn take_account_switch(&mut self) -> Option<String> {
-        self.account_switch.take()
-    }
-
-    /// The account the list asked to log out, by host, once.
-    pub(crate) fn take_account_logout(&mut self) -> Option<String> {
-        self.account_logout.take()
-    }
-
-    /// The login just made, once.
-    pub(crate) fn take_logged_in(&mut self) -> Option<Session> {
-        self.logged_in.take()
     }
 
     /// Open the login form, and ask for the servers to offer in it.
@@ -1069,7 +1038,7 @@ impl App {
                 match result {
                     Ok(s) => {
                         self.overlay = None;
-                        self.logged_in = Some(s);
+                        self.outbox.logged_in(s);
                     }
                     Err(e) => f.error = Some(said(&e)),
                 }
@@ -1218,7 +1187,7 @@ impl App {
         // out, anything else calls it off.
         if let Some(host) = self.confirm_logout.take() {
             if key.code == KeyCode::Char('y') {
-                self.account_logout = Some(host);
+                self.outbox.log_out(host);
                 self.overlay = None;
             } else {
                 self.info("not logged out");
@@ -1245,7 +1214,7 @@ impl App {
                     if self.session.as_ref().is_some_and(|s| s.key() == host) {
                         self.info(format!("already using @{}@{}", a.username, a.host));
                     } else {
-                        self.account_switch = Some(host);
+                        self.outbox.switch_account(host);
                     }
                 }
             }
@@ -1765,7 +1734,7 @@ impl App {
         };
         let url = self.note_url(n);
         self.info(format!("copied {url}"));
-        self.to_copy = Some(url);
+        self.outbox.copy(url);
     }
 
     /// d: every file of the note, saved as `msky download` saves them.

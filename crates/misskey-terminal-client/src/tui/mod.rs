@@ -269,10 +269,10 @@ fn event_loop(
             })
             .map_err(io_err)?;
         dirty |= handled > 0;
-        if let Some(text) = app.take_copy() {
+        if let Some(text) = app.outbox.take_copy() {
             write_now(&clipboard::osc52(&text)).map_err(io_err)?;
         }
-        if let Some(settings) = app.take_settings_save() {
+        if let Some(settings) = app.outbox.take_settings() {
             match accounts {
                 Some(store) => {
                     let saved = crate::config::save_settings(store.dir(), &settings);
@@ -287,7 +287,7 @@ fn event_loop(
                 worker.send(seq, job);
             }
             // A reaction given is kept with the settings.
-            if let (Some(settings), Some(store)) = (app.take_settings_save(), accounts) {
+            if let (Some(settings), Some(store)) = (app.outbox.take_settings(), accounts) {
                 let saved = crate::config::save_settings(store.dir(), &settings);
                 app.settings_saved(saved);
             }
@@ -326,7 +326,7 @@ fn event_loop(
 
 /// Save the login the form just made, and use it.
 fn logged_in(app: &mut App, worker: &Worker, accounts: &AccountStore) -> app::Jobs {
-    let Some(session) = app.take_logged_in() else {
+    let Some(session) = app.outbox.take_logged_in() else {
         return Vec::new();
     };
     // Used for this run even when it cannot be saved: the user allowed it,
@@ -352,7 +352,7 @@ fn logged_in(app: &mut App, worker: &Worker, accounts: &AccountStore) -> app::Jo
 /// asks for its lists, which are returned for the loop to send.
 fn account_changes(app: &mut App, worker: &Worker, accounts: &AccountStore) -> app::Jobs {
     let mut jobs = Vec::new();
-    if let Some(host) = app.take_account_switch() {
+    if let Some(host) = app.outbox.take_account_switch() {
         match accounts.find(&host) {
             Ok(Some(session)) => {
                 let kept = accounts.set_current(&host);
@@ -367,7 +367,7 @@ fn account_changes(app: &mut App, worker: &Worker, accounts: &AccountStore) -> a
             Err(e) => app.account_error(e.message().to_string()),
         }
     }
-    if let Some(host) = app.take_account_logout() {
+    if let Some(host) = app.outbox.take_account_logout() {
         match accounts.remove(&host).and_then(|_| accounts.current()) {
             Ok(next) => {
                 let was_current = app.session.as_ref().is_some_and(|s| s.key() == host);

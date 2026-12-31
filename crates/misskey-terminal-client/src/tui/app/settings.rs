@@ -119,11 +119,6 @@ impl App {
         self.theme = THEMES[index].for_depth(self.color_depth);
     }
 
-    /// Settings to write, for the event loop.
-    pub(crate) fn take_settings_save(&mut self) -> Option<Settings> {
-        self.settings_to_save.take()
-    }
-
     /// The outcome of writing the settings.
     pub(crate) fn settings_saved(&mut self, result: crate::error::Result<()>) {
         let note = self.save_note.take();
@@ -152,7 +147,7 @@ impl App {
         }
         self.settings.recent_reactions =
             (!self.recent_reactions.is_empty()).then(|| self.recent_reactions.clone());
-        self.settings_to_save = Some(self.settings.clone());
+        self.outbox.save(self.settings.clone());
         self.save_note = Some(note);
     }
 
@@ -160,7 +155,7 @@ impl App {
     pub(super) fn keep_recent_reactions(&mut self) {
         if self.settings_writable {
             self.settings.recent_reactions = Some(self.recent_reactions.clone());
-            self.settings_to_save = Some(self.settings.clone());
+            self.outbox.save(self.settings.clone());
         }
     }
 
