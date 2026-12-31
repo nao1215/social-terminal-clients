@@ -30,14 +30,14 @@ mod actions;
 mod answers;
 mod deck;
 mod key_map;
+#[cfg(test)]
+mod ledger_replay;
 mod messages;
 mod outbox;
 mod read_ahead;
 mod search;
 mod selection;
 mod settings;
-#[cfg(test)]
-mod ledger_replay;
 #[cfg(test)]
 mod tests;
 

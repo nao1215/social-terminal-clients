@@ -122,15 +122,15 @@ impl Key {
     }
 }
 
-/// Which of the model's requests a job is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Which of the model's requests a job is, and the note it is on.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Kind {
     /// A read of the list.
     Read,
-    /// A write to a note.
-    Write,
-    /// A thread read ahead.
-    Ahead,
+    /// A write to the note named.
+    Write(String),
+    /// The thread of the note named, read ahead.
+    Ahead(String),
 }
 
 /// A client driven by [`replay`], through its keys and the calls its event
@@ -175,9 +175,9 @@ impl<C: Client> Run<C> {
 
     /// Keep the one job of `jobs` that is a `kind` as the model's request
     /// `id`; the rest are answered.
-    fn keep(&mut self, id: u64, mut jobs: Vec<C::Sent>, kind: Kind, at: &str) {
+    fn keep(&mut self, id: u64, mut jobs: Vec<C::Sent>, kind: &Kind, at: &str) {
         let mine: Vec<usize> = (0..jobs.len())
-            .filter(|i| C::kind(&jobs[*i]) == Some(kind))
+            .filter(|i| C::kind(&jobs[*i]).as_ref() == Some(kind))
             .collect();
         let [i] = mine[..] else {
             panic!("{at}: {jobs:?}")
@@ -190,12 +190,12 @@ impl<C: Client> Run<C> {
         match action {
             Action::Reload { id } => {
                 let jobs = self.client.press(Key::Reload);
-                self.keep(*id, jobs, Kind::Read, at);
+                self.keep(*id, jobs, &Kind::Read, at);
             }
             Action::Write { target, id } => {
                 self.client.select(target);
                 let jobs = self.client.press(Key::Write);
-                self.keep(*id, jobs, Kind::Write, at);
+                self.keep(*id, jobs, &Kind::Write(target.clone()), at);
             }
             Action::WriteRefused { target } => {
                 self.client.select(target);
@@ -209,7 +209,7 @@ impl<C: Client> Run<C> {
                     self.now += std::time::Duration::from_secs(1);
                     jobs.extend(self.client.poll(self.now));
                 }
-                self.keep(*id, jobs, Kind::Ahead, at);
+                self.keep(*id, jobs, &Kind::Ahead(target.clone()), at);
             }
             Action::Open { target } => {
                 self.client.select(target);
@@ -237,7 +237,8 @@ impl<C: Client> Run<C> {
 
 /// Replay every trace of the ledger into a client `new` makes, with the
 /// jobs it sends at the start, checking after each step that it sends,
-/// refuses and counts as the model does.
+/// refuses and counts as the model does. At the end of a trace everything
+/// still on its way is answered, and nothing may be left waited for.
 ///
 /// # Panics
 ///
@@ -257,6 +258,18 @@ pub fn replay<C: Client>(new: impl Fn() -> (C, Vec<C::Sent>)) {
             run.step(&step.action, &at);
             assert_eq!(run.client.pending(), step.pending, "{at}");
         }
+        let mut left: Vec<u64> = run.sent.keys().copied().collect();
+        left.sort_unstable();
+        for id in left {
+            let job = run.sent.remove(&id).expect("kept");
+            let jobs = run.client.answer(job);
+            run.settle(jobs);
+        }
+        assert_eq!(
+            run.client.pending(),
+            0,
+            "trace {n}: waited for after every answer"
+        );
     }
 }
 

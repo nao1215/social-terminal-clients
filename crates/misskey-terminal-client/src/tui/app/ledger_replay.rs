@@ -107,8 +107,8 @@ impl models::Client for Replay {
                 kind: TimelineKind::Home,
                 until: None,
             } => Some(Kind::Read),
-            Job::React { .. } => Some(Kind::Write),
-            Job::ReadAhead { .. } => Some(Kind::Ahead),
+            Job::React { id, .. } => Some(Kind::Write(id.clone())),
+            Job::ReadAhead { id } => Some(Kind::Ahead(id.clone())),
             _ => None,
         }
     }
