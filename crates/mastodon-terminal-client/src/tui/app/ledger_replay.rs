@@ -75,7 +75,7 @@ fn answer(job: Job) -> Event {
             on,
             result: Ok(()),
         },
-        other => panic!("a job the replay does not answer: {other:?}"),
+        _ => panic!("a job the replay does not answer"),
     }
 }
 

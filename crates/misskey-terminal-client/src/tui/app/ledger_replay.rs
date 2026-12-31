@@ -65,7 +65,7 @@ fn answer(job: Job) -> Event {
             id,
             result: Ok(Box::default()),
         },
-        other => panic!("a job the replay does not answer: {other:?}"),
+        _ => panic!("a job the replay does not answer"),
     }
 }
 
