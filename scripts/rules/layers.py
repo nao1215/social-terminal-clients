@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Guard three dependency directions with exact, reasoned exceptions.
+"""Keep the full screen from opening network connections itself, with exact,
+reasoned exceptions. Which files may depend on which is checked by
+architecture/tests/architecture.rs.
 
 Lexical check: understands use trees, aliases and qualified references, not
 Rust type inference or macros. Types and worker messages remain permitted.
@@ -28,14 +30,6 @@ def violations(files):
                 code = re.sub(r'(?<![\w:])' + re.escape(alias) + r'(?=\s*::)', lambda _: target, code)
         rules = []
         parts = Path(path).parts
-        if 'cli' in parts or Path(path).stem in {'cli', 'commands'}:
-            rules.append(('cli-tui', r'\bcrate\s*::\s*tui\b'))
-            if any(re.match(r'crate::tui(?:$|::)', target) for _, target in refs):
-                found.append({'path': path, 'rule': 'cli-tui', 'reference': 'crate::tui'})
-        if 'api' in parts or Path(path).stem == 'api':
-            rules.append(('api-cli', r'\bcrate\s*::\s*cli\b'))
-            if any(re.match(r'crate::cli(?:$|::)', target) for _, target in refs):
-                found.append({'path': path, 'rule': 'api-cli', 'reference': 'crate::cli'})
         if 'tui' in parts and (any(p in {'app', 'view'} or p.startswith(('app.', 'view.')) for p in parts)
                                or re.search(r'\bimpl\s+App\b', code)):
             rules.append(('ui-transport', r'\b(?:[\w]+\s*::\s*)*(?:Client|Agent|ClientBuilder|AgentBuilder)\s*::\s*(?:new\w*|builder|config_builder|default|connect)\s*\('))

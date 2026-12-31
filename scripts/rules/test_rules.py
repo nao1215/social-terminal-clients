@@ -583,12 +583,8 @@ class LayerRules(unittest.TestCase):
         import layers
         return layers.check({name: text}, list(exceptions))
 
-    def test_forbidden_import_and_qualified_reference(self):
-        for text in ["use crate::tui::text;", "fn f() { crate::tui::text::drawable(s); }", "use crate::{tui::text as t, api};"]:
-            self.assertTrue(self.check(text), text)
-
     def test_allowed_import_and_tests(self):
-        self.assertEqual(self.check('use terminal_kit::text; // crate::tui::text\n#[cfg(test)] mod tests { use crate::tui::text; }'), [])
+        self.assertEqual(self.check('use terminal_kit::text; // ureq::Agent::new_with_defaults()\n#[cfg(test)] mod tests { fn f() { ureq::Agent::new_with_defaults(); } }', name="crates/demo/src/tui/app.rs"), [])
 
     def test_listed_and_stale_exception(self):
         import layers
@@ -601,12 +597,10 @@ class LayerRules(unittest.TestCase):
 
     def test_http_constructor_alias_and_api_output(self):
         self.assertTrue(self.check('use ureq::Agent as Http; fn f() { Http::new_with_defaults(); }', name="crates/demo/src/tui/view.rs"))
-        self.assertTrue(self.check('use crate::cli::output;', name="crates/demo/src/api/mod.rs"))
         self.assertEqual(self.check('use crate::api::Client; fn f(c: &Client) {}', name="crates/demo/src/tui/app.rs"), [])
 
-    def test_app_impl_outside_app_file_and_relative_tui_import(self):
+    def test_app_impl_outside_app_file(self):
         self.assertTrue(self.check('impl App { fn f() { ureq::Agent::new_with_defaults(); } }', name="crates/demo/src/tui/extras.rs"))
-        self.assertTrue(self.check('use super::tui::text;', name="crates/demo/src/cli.rs"))
 
 
 
