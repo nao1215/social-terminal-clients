@@ -8,6 +8,8 @@
 
 `notice` tells when a notice has been up long enough (`expired`, 5 seconds or 10 for an error) and holds a question until the next key answers it (`Question`, `Answer`). A question the screen cannot show, such as on a terminal too small, is not answered. `view::draw_question`, `view::draw_error` and `view::draw_too_small` draw the question box, the error box and the screen for a terminal smaller than `view::MIN_W` x `view::MIN_H`, which the clients drew each with their own copy.
 
+`view::fits` tells whether a client draws its screen in an area, and `mouse::HitMap::area` gives the size of the frame a hit map was taken from.
+
 ## [0.21.1] - 2026-12-24
 
 `terminal::detect_graphics_keeping_input` follows ratatui-image 12: a terminal that answers the graphics query but not the cell-size query runs as text, because the pixel size the system reports for the window is too rough to place a picture. Before, that size was used and the picture could be drawn at the wrong scale. A protocol forced by the user still applies. ratatui-image 12 names the cells of a video picture itself, so the frame writer no longer adds them.

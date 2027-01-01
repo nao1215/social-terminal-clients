@@ -47,7 +47,8 @@ const IMAGES_SHOWN: usize = 4;
 const LIST_W: u16 = 52;
 const HELP_W: u16 = 64;
 
-pub(crate) use terminal_kit::view::{MIN_H, MIN_W};
+#[cfg(test)]
+use terminal_kit::view::MIN_W;
 /// Reactions listed beside a note's counts, the most given first.
 const REACTIONS_SHOWN: usize = 3;
 
@@ -77,7 +78,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     // A question is answered only while the screen can show it; the paths
     // that return early, such as a terminal too small, cannot.
     app.question.shown(false);
-    if area.width < MIN_W || area.height < MIN_H {
+    if !terminal_kit::view::fits(area) {
         terminal_kit::view::draw_too_small(frame, area, i18n::t, &t);
         return;
     }

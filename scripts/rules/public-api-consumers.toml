@@ -461,3 +461,10 @@ items = [
   "terminal_kit::notice::Question::asking",
   "terminal_kit::notice::Question::prompt",
 ]
+
+[[exception]]
+reason = "The clients draw through view::fits and view::draw_too_small; their view tests size the terminal at exactly MIN_W x MIN_H to check the smallest screen each client draws, so the limits stay public rather than copied into every client."
+items = [
+  "terminal_kit::view::MIN_H",
+  "terminal_kit::view::MIN_W",
+]

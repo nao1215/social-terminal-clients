@@ -151,6 +151,12 @@ pub const MIN_W: u16 = 24;
 /// hints, the status line, and one whole post under them.
 pub const MIN_H: u16 = 8;
 
+/// Whether a client draws its screen in `area`, rather than
+/// [`draw_too_small`].
+pub fn fits(area: Rect) -> bool {
+    area.width >= MIN_W && area.height >= MIN_H
+}
+
 /// The screen for a terminal smaller than [`MIN_W`] x [`MIN_H`]: what is
 /// wrong, and the size to reach. The numbers are there so the window can
 /// be dragged until they meet, rather than guessed at. `t` translates into

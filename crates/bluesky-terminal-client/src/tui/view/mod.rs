@@ -87,7 +87,8 @@ const HELP_W: u16 = 64;
 const HELP_KEYS: usize = terminal_kit::view::HELP_KEYS;
 /// Size of a picture's thumbnail in the composer, in cells.
 const THUMB: (u16, u16) = (14, 5);
-pub(crate) use terminal_kit::view::{MIN_H, MIN_W};
+#[cfg(test)]
+use terminal_kit::view::{MIN_H, MIN_W};
 
 /// Draw the whole UI.
 pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
@@ -120,7 +121,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     // A question is answered only while the screen can show it; the paths
     // that return early, such as a terminal too small, cannot.
     app.question.shown(false);
-    if area.width < MIN_W || area.height < MIN_H {
+    if !terminal_kit::view::fits(area) {
         // Nothing of the client is drawn, so a video would decode pictures
         // that never reach the screen.
         images.stop_video();
