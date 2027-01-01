@@ -228,9 +228,6 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
             Some(Overlay::Login { waiting: false, .. }) => {
                 return vec![("enter", n!("log in")), ("esc", n!("cancel"))];
             }
-            Some(Overlay::Logout { .. }) => {
-                return vec![("y", n!("log out")), ("esc", n!("cancel"))];
-            }
             Some(Overlay::SettingText { .. }) => {
                 return vec![("enter", n!("save")), ("esc", n!("cancel"))];
             }
@@ -242,9 +239,6 @@ pub(crate) fn hints(app: &App) -> Vec<Hint> {
                     ("x", n!("log out")),
                     ("esc", n!("close")),
                 ];
-            }
-            Some(Overlay::CloseColumn(_)) => {
-                return vec![("y", n!("confirm")), (t("any other key"), n!("cancel"))];
             }
             Some(Overlay::AddColumn { .. }) => {
                 return terminal_kit::hints::menu(n!("choose"), n!("cancel"));
