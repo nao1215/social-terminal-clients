@@ -64,6 +64,11 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     let th = app.theme;
     images.begin_frame(area.as_size(), th.dim());
     frame.render_widget(Block::new().style(th.base()), area);
+    // A question is answered only while the screen can show it; a
+    // terminal too small cannot.
+    if let Some(Overlay::Confirm(q)) = &app.overlay {
+        q.shown(false);
+    }
     if area.width < MIN_W || area.height < MIN_H {
         terminal_kit::view::draw_too_small(frame, area, t, &th);
         return;
@@ -148,46 +153,13 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
             url,
             waiting,
         }) => accounts::login(frame, body, input, url.as_deref(), *waiting, &th),
-        Some(Overlay::Logout { host }) => {
-            let host = app
-                .accounts
-                .iter()
-                .find(|s| s.key() == *host)
-                .map_or_else(|| host.clone(), |s| format!("@{}@{}", s.username, s.host()));
-            let inner = popup(frame, body, 64, 6, t("Log out"), &th);
-            frame.render_widget(
-                wrapped(
-                    &tf("Remove the saved login for {}? y confirms", &[&host]),
-                    inner.width,
-                ),
-                inner,
-            );
-        }
         Some(Overlay::AddColumn { selected, query }) => {
             deck::picker(frame, area, *selected, query.as_ref(), &column_choices, &th);
         }
-        Some(Overlay::CloseColumn(_)) => {
-            let inner = popup(frame, area, 64, 5, t("Close column?"), &th);
-            frame.render_widget(
-                Paragraph::new(t("y confirms; any other key cancels")),
-                inner,
-            );
-        }
         Some(Overlay::EditProfile(e)) => edit_profile::draw(frame, area, e, images, &th),
-        Some(Overlay::Confirm(c)) => {
-            let title = match c {
-                crate::tui::app::Confirmation::Delete(_) => t("Delete this post?"),
-                crate::tui::app::Confirmation::Relation {
-                    action: crate::tui::worker::RelationAction::Mute,
-                    ..
-                } => t("Toggle mute for this account?"),
-                _ => t("Toggle block for this account?"),
-            };
-            let inner = popup(frame, area, 64, 5, title, &th);
-            frame.render_widget(
-                wrapped(t("y confirms; any other key cancels"), inner.width),
-                inner,
-            );
+        Some(Overlay::Confirm(q)) => {
+            // The prompt is in the language in use already.
+            terminal_kit::view::draw_question(frame, area, q, |s| s, &th);
         }
         Some(Overlay::Report(r)) => draw_report(frame, area, r, &th),
         Some(Overlay::Help { scroll }) => draw_help(frame, area, scroll, images, &th),

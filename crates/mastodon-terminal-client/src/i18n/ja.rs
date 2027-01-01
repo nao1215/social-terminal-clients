@@ -20,7 +20,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "ブラウザーで mstdn のアクセスを許可してください。",
     ),
     ("Log in", "ログイン"),
-    ("Log out", "ログアウト"),
     ("Preparing login…", "ログインを準備しています…"),
     (
         "Remove the saved login for {}? y confirms",

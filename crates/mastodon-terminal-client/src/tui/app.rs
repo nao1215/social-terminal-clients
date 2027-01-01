@@ -219,16 +219,13 @@ pub(crate) enum Overlay {
         url: Option<String>,
         waiting: bool,
     },
-    Logout {
-        host: String,
-    },
     AddColumn {
         selected: usize,
         query: Option<TextInput>,
     },
-    CloseColumn(u64),
     EditProfile(Box<edit_profile::EditProfile>),
-    Confirm(Confirmation),
+    /// A question, which stays until the next key answers it.
+    Confirm(terminal_kit::notice::Question<Confirmation>),
     Report(Box<Report>),
     /// The `?` help, scrolled this far.
     Help {
@@ -1009,7 +1006,8 @@ impl App {
                 self.open_columns()
             }
             KeyCode::Char('x') if self.in_deck() => {
-                self.overlay = Some(Overlay::CloseColumn(self.deck.columns[self.deck.focus].id));
+                self.overlay =
+                    Some(Confirmation::CloseColumn(self.deck.columns[self.deck.focus].id).ask());
                 Vec::new()
             }
             KeyCode::Left | KeyCode::Char('H') if self.in_deck() => {
@@ -1183,17 +1181,6 @@ impl App {
     fn overlay_key(&mut self, overlay: Overlay, key: KeyEvent) -> Jobs {
         match overlay {
             Overlay::AddColumn { selected, query } => self.column_key(selected, query, key),
-            Overlay::CloseColumn(id) => {
-                if key.code == KeyCode::Char('y') {
-                    self.deck.columns.retain(|c| c.id != id);
-                    self.deck.focus = self
-                        .deck
-                        .focus
-                        .min(self.deck.columns.len().saturating_sub(1));
-                    self.save_deck();
-                }
-                Vec::new()
-            }
 
             Overlay::EditProfile(e) => self.edit_profile_key(e, key),
             Overlay::Confirm(c) => self.confirm_key(c, key),

@@ -558,7 +558,8 @@ fn confirmation_and_report_draw_their_target_and_keys_in_both_languages() {
         crate::i18n::set(lang);
         let mut app = app_with(vec![status("s1", "post")]);
         app.handle_key(KeyEvent::from(KeyCode::Char('M')));
-        assert!(screen(&mut app, 100, 30).contains(confirm));
+        let s = screen(&mut app, 100, 30);
+        assert!(s.contains(confirm), "{s}");
         app.handle_key(KeyEvent::from(KeyCode::Char('n')));
         app.handle_key(KeyEvent::from(KeyCode::Char('!')));
         let drawn = screen(&mut app, 100, 30);
@@ -992,4 +993,25 @@ fn mouse_matches_keys_on_drawn_frames() {
         }
         app.deck.focus = 0;
     });
+}
+
+/// A terminal too small to draw a question leaves it waiting: a y pressed
+/// then does not do what the question the user cannot see asked about.
+#[test]
+fn a_question_the_screen_cannot_show_waits_for_it() {
+    use crossterm::event::{KeyCode, KeyEvent};
+    let mut app = app_with(vec![status("s1", "post")]);
+    let y = KeyEvent::from(KeyCode::Char('y'));
+    app.handle_key(KeyEvent::from(KeyCode::Char('M')));
+    let small = screen(&mut app, 23, 8);
+    assert!(!small.contains("y confirms"), "{small}");
+    assert!(app.handle_key(y).is_empty());
+    assert!(matches!(app.overlay, Some(Overlay::Confirm(_))));
+    let shown = screen(&mut app, 100, 30);
+    assert!(
+        shown.contains("y confirms; any other key cancels"),
+        "{shown}"
+    );
+    assert!(!app.handle_key(y).is_empty(), "y sent nothing");
+    assert!(app.overlay.is_none());
 }

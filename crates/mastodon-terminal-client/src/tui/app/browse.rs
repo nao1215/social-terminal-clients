@@ -1,7 +1,7 @@
 //! Search, profile, media, accounts and settings transitions.
 use super::{
-    Account, App, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Limits, List, Overlay, Result,
-    Session, Status, Tab, TextInput, next_of, t,
+    Account, App, Confirmation, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Limits, List, Overlay,
+    Result, Session, Status, Tab, TextInput, next_of, t,
 };
 use crate::i18n;
 use crate::tui::worker::{ProfilePage, SearchPage};
@@ -325,11 +325,6 @@ impl App {
                 url,
                 waiting,
             } => self.login_key(key, input, url, waiting),
-            Overlay::Logout { host } => {
-                if key.code == KeyCode::Char('y') {
-                    self.outbox.log_out(host);
-                }
-            }
             Overlay::Viewer {
                 files,
                 mut index,
@@ -406,7 +401,14 @@ impl App {
                     }
                     KeyCode::Char('x') => {
                         if let Some(s) = self.accounts.get(selected) {
-                            self.overlay = Some(Overlay::Logout { host: s.key() });
+                            let shown = format!("@{}@{}", s.username, s.host());
+                            self.overlay = Some(
+                                Confirmation::Logout {
+                                    host: s.key(),
+                                    shown,
+                                }
+                                .ask(),
+                            );
                         }
                         return Vec::new();
                     }

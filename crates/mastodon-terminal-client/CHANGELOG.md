@@ -9,9 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ### Changed
 
 - A message stays on the status row for 5 seconds and an error for 10, as in bsky and msky, instead of 4 and 8.
+- The questions that take a `y` (`D`, `M`, `B`, `x` on a column, `x` in the account list) show in the same box as in bsky and msky, the question over the keys that answer it.
 
 ### Fixed
 
+- On a terminal smaller than 24x8 a question was not drawn but a `y` still answered it, so the post was deleted, the account muted or blocked, the column closed or the login removed with nothing on the screen. The key now leaves the question waiting until the screen can show it.
 - A favourite, boost or deletion still on its way when the account changed was forgotten, so switching back before its answer came let the same key send it a second time. It now holds its post for the account that sent it until the answer comes, as in bsky, and another account may act on the post meanwhile. The spinner counts any write on its way after a switch, as it does reads only of the account in use.
 - Logging out of the last account left the spinner waiting for a request that was never sent, and forgot the writes still on their way, so logging back in let the same key send one again.
 - When the server was slow enough to answer a favourite, boost, deletion or follow only after the account had been switched to another and back, the answer was not shown. If the timeline was read again before the server took the write, the post looked untouched. It now shows whenever the account that sent it is in use, as in bsky.

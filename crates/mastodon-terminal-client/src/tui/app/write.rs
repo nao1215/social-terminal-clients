@@ -5,11 +5,52 @@ use super::{
 };
 use crate::api::types::Relationship;
 use crate::tui::worker::RelationAction;
+use terminal_kit::notice::{Answer, Question};
 
+/// A question that takes a `y`, and what it is about.
 #[derive(Debug, Clone)]
 pub(crate) enum Confirmation {
-    Relation { id: String, action: RelationAction },
+    Relation {
+        id: String,
+        action: RelationAction,
+    },
     Delete(String),
+    /// `x` on the columns: the column to close.
+    CloseColumn(u64),
+    /// `x` in the account list: the login to remove, and the account it is
+    /// for as the question names it.
+    Logout {
+        host: String,
+        shown: String,
+    },
+}
+
+impl Confirmation {
+    /// The screen that asks it, in the language in use. It stays until
+    /// the next key answers it.
+    pub(super) fn ask(self) -> Overlay {
+        let prompt = match &self {
+            Self::Logout { shown, .. } => {
+                crate::i18n::tf("Remove the saved login for {}? y confirms", &[shown])
+            }
+            _ => {
+                let title = match &self {
+                    Self::Delete(_) => t("Delete this post?"),
+                    Self::Relation {
+                        action: RelationAction::Mute,
+                        ..
+                    } => t("Toggle mute for this account?"),
+                    Self::Relation { .. } => t("Toggle block for this account?"),
+                    Self::CloseColumn(_) | Self::Logout { .. } => t("Close column?"),
+                };
+                // The keys on a line of their own, as the screen showed them.
+                format!("{title}\n{}", t("y confirms; any other key cancels"))
+            }
+        };
+        let mut question = Question::default();
+        question.ask(self, prompt);
+        Overlay::Confirm(question)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -70,7 +111,7 @@ impl App {
             return Vec::new();
         }
         if action != RelationAction::Follow {
-            self.overlay = Some(Overlay::Confirm(Confirmation::Relation { id, action }));
+            self.overlay = Some(Confirmation::Relation { id, action }.ask());
             return Vec::new();
         }
         self.start_relation(id, action)
@@ -182,17 +223,48 @@ impl App {
                 &super::signed_in(self.session.as_ref()),
                 &format!("delete:{}", s.id),
             ) {
-                self.overlay = Some(Overlay::Confirm(Confirmation::Delete(s.id.clone())));
+                self.overlay = Some(Confirmation::Delete(s.id.clone()).ask());
             }
         }
     }
 
-    pub(super) fn confirm_key(&mut self, c: Confirmation, key: KeyEvent) -> Jobs {
-        if key.code != KeyCode::Char('y') {
-            self.say(t("cancelled"));
-            return Vec::new();
-        }
+    /// The key after a question: `y` does what it asked, and any other key
+    /// calls it off. A question the screen cannot show, on a terminal too
+    /// small, is not answered and stays.
+    pub(super) fn confirm_key(
+        &mut self,
+        mut question: Question<Confirmation>,
+        key: KeyEvent,
+    ) -> Jobs {
+        let c = match question.answer(key.code == KeyCode::Char('y')) {
+            Answer::Unseen => {
+                self.overlay = Some(Overlay::Confirm(question));
+                return Vec::new();
+            }
+            Answer::None
+            | Answer::No(Confirmation::CloseColumn(_) | Confirmation::Logout { .. }) => {
+                return Vec::new();
+            }
+            Answer::No(_) => {
+                self.say(t("cancelled"));
+                return Vec::new();
+            }
+            Answer::Yes(c) => c,
+        };
         match c {
+            Confirmation::CloseColumn(id) => {
+                self.deck.columns.retain(|c| c.id != id);
+                self.deck.focus = self
+                    .deck
+                    .focus
+                    .min(self.deck.columns.len().saturating_sub(1));
+                self.save_deck();
+                Vec::new()
+            }
+            Confirmation::Logout { host, .. } => {
+                self.outbox.log_out(host);
+                Vec::new()
+            }
             Confirmation::Relation { id, action } => self.start_relation(id, action),
             Confirmation::Delete(id) => {
                 if self.writes.holds(
