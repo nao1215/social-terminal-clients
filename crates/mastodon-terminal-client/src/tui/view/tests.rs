@@ -1015,3 +1015,26 @@ fn a_question_the_screen_cannot_show_waits_for_it() {
     assert!(!app.handle_key(y).is_empty(), "y sent nothing");
     assert!(app.overlay.is_none());
 }
+
+/// On a terminal too small, a y typed right after the key that asks, with
+/// no frame between them, does not answer the question either.
+#[test]
+fn a_y_typed_with_the_question_on_a_small_screen_waits() {
+    use crossterm::event::{KeyCode, KeyEvent};
+    let mut app = app_with(vec![status("s1", "post")]);
+    screen(&mut app, 23, 8);
+    app.handle_key(KeyEvent::from(KeyCode::Char('M')));
+    assert!(
+        app.handle_key(KeyEvent::from(KeyCode::Char('y')))
+            .is_empty()
+    );
+    assert!(matches!(app.overlay, Some(Overlay::Confirm(_))));
+    // On a screen that fits, the same two keys answer it.
+    let mut app = app_with(vec![status("s1", "post")]);
+    screen(&mut app, 100, 30);
+    app.handle_key(KeyEvent::from(KeyCode::Char('M')));
+    assert!(
+        !app.handle_key(KeyEvent::from(KeyCode::Char('y')))
+            .is_empty()
+    );
+}

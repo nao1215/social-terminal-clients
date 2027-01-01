@@ -35,7 +35,8 @@ const MARK_W: u16 = 2;
 const INDENT: u16 = 2;
 /// Widest a list over the screen gets, in cells.
 const LIST_W: u16 = 52;
-pub(crate) use terminal_kit::view::{MIN_H, MIN_W};
+#[cfg(test)]
+use terminal_kit::view::MIN_W;
 
 #[cfg(test)]
 pub(crate) fn draw(frame: &mut Frame, app: &mut App) {
@@ -69,7 +70,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     if let Some(Overlay::Confirm(q)) = &app.overlay {
         q.shown(false);
     }
-    if area.width < MIN_W || area.height < MIN_H {
+    if !terminal_kit::view::fits(area) {
         terminal_kit::view::draw_too_small(frame, area, t, &th);
         return;
     }

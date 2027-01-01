@@ -27,8 +27,10 @@ pub(crate) enum Confirmation {
 
 impl Confirmation {
     /// The screen that asks it, in the language in use. It stays until
-    /// the next key answers it.
-    pub(super) fn ask(self) -> Overlay {
+    /// the next key answers it. `last` is the frame drawn before: on one too
+    /// small to show the question, a key typed before the next frame does
+    /// not answer it. Before any frame nothing says so.
+    pub(super) fn ask(self, last: ratatui::layout::Rect) -> Overlay {
         let prompt = match &self {
             Self::Logout { shown, .. } => {
                 crate::i18n::tf("Remove the saved login for {}? y confirms", &[shown])
@@ -49,6 +51,7 @@ impl Confirmation {
         };
         let mut question = Question::default();
         question.ask(self, prompt);
+        question.shown(last.is_empty() || terminal_kit::view::fits(last));
         Overlay::Confirm(question)
     }
 }
@@ -111,7 +114,8 @@ impl App {
             return Vec::new();
         }
         if action != RelationAction::Follow {
-            self.overlay = Some(Confirmation::Relation { id, action }.ask());
+            self.overlay =
+                Some(Confirmation::Relation { id, action }.ask(self.mouse_hits.borrow().area()));
             return Vec::new();
         }
         self.start_relation(id, action)
@@ -223,7 +227,8 @@ impl App {
                 &super::signed_in(self.session.as_ref()),
                 &format!("delete:{}", s.id),
             ) {
-                self.overlay = Some(Confirmation::Delete(s.id.clone()).ask());
+                self.overlay =
+                    Some(Confirmation::Delete(s.id.clone()).ask(self.mouse_hits.borrow().area()));
             }
         }
     }

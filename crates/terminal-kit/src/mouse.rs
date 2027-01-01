@@ -79,6 +79,12 @@ impl HitMap {
         RECORDING.with(|r| r.borrow_mut().take().unwrap_or_default())
     }
 
+    /// The size of the frame the map was taken from; empty before the
+    /// first frame.
+    pub fn area(&self) -> Rect {
+        self.area
+    }
+
     /// Forget the previous frame immediately when the terminal is resized.
     pub fn clear(&mut self) {
         self.hits.clear();

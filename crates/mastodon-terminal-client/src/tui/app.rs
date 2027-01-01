@@ -1006,8 +1006,10 @@ impl App {
                 self.open_columns()
             }
             KeyCode::Char('x') if self.in_deck() => {
-                self.overlay =
-                    Some(Confirmation::CloseColumn(self.deck.columns[self.deck.focus].id).ask());
+                self.overlay = Some(
+                    Confirmation::CloseColumn(self.deck.columns[self.deck.focus].id)
+                        .ask(self.mouse_hits.borrow().area()),
+                );
                 Vec::new()
             }
             KeyCode::Left | KeyCode::Char('H') if self.in_deck() => {

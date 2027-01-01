@@ -407,7 +407,7 @@ impl App {
                                     host: s.key(),
                                     shown,
                                 }
-                                .ask(),
+                                .ask(self.mouse_hits.borrow().area()),
                             );
                         }
                         return Vec::new();
