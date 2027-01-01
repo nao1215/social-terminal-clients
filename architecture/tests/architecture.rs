@@ -50,8 +50,8 @@ const RECORDS: [&str; 2] = ["*/src/api/types.rs", "*/src/config.rs"];
 /// goes when it is within the limits.
 #[rustfmt::skip]
 const CEILINGS: [(&str, &str, usize, usize); 11] = [
-    ("crates/bluesky-terminal-client/src/tui/app/mod.rs", "App",    47,  149),
-    ("crates/misskey-terminal-client/src/tui/app.rs",     "App",    51,  145),
+    ("crates/bluesky-terminal-client/src/tui/app/mod.rs", "App",    46,  148),
+    ("crates/misskey-terminal-client/src/tui/app.rs",     "App",    48,  145),
     ("crates/mastodon-terminal-client/src/tui/app.rs",    "App",    37,  118),
     ("crates/nostr-terminal-client/src/tui/app.rs",       "App",    27,  48),
     ("crates/nostr-terminal-client/src/tui/extras.rs",    "Extra",  33,  0),

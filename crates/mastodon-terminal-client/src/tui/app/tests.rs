@@ -675,9 +675,10 @@ fn a_message_goes_by_itself() {
     app.say("hi");
     let now = Instant::now();
     assert!(!app.expire_message(now));
-    assert!(app.expire_message(now + MESSAGE_FOR + Duration::from_secs(1)));
+    assert!(app.expire_message(now + Duration::from_secs(5) + Duration::from_secs(1)));
     app.fail("bad");
-    assert!(!app.expire_message(Instant::now() + MESSAGE_FOR + Duration::from_secs(1)));
+    assert!(!app.expire_message(Instant::now() + Duration::from_secs(5) + Duration::from_secs(1)));
+    assert!(app.expire_message(Instant::now() + Duration::from_secs(10)));
 }
 
 // `.` lists what the keys do now, and enter does the one chosen.

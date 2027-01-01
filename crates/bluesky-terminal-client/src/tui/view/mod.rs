@@ -76,8 +76,6 @@ const BIG_AVATAR: (u16, u16) = (12, 6);
 /// `esc` or `q` off its end.
 /// Themes the picker shows at once; the rest scroll.
 const THEME_ROWS: usize = 10;
-/// Widest the error box gets, in cells.
-const ERROR_W: u16 = 76;
 /// Widest the actions list gets, in cells.
 const ACTIONS_W: u16 = 44;
 /// Widest the settings screen gets, in cells: room for a long path.
@@ -236,7 +234,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
         None => {}
     }
     if let Some(s) = app.status.as_ref().filter(|s| s.error && s.popup) {
-        draw_error(frame, area, &s.text, &t);
+        draw_error(frame, area, i18n::t(&s.text), &t);
     }
     if matches!(
         app.overlay,
@@ -250,7 +248,10 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     ) {
         terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
     }
-    if app.confirm.is_some() {
+    // A question goes over everything, since the next key answers it.
+    if let Some(prompt) = app.question.prompt() {
+        let prompt = terminal_kit::view::NoticeBox::Question(i18n::t(prompt));
+        terminal_kit::view::draw_notice_box(frame, area, prompt, &t);
         terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
     }
 }
@@ -281,36 +282,6 @@ fn draw_too_small(frame: &mut Frame, area: Rect, t: &Theme) {
             y: area.y + area.height.saturating_sub(h) / 2,
             height: h.min(area.height),
             ..area
-        },
-    );
-}
-
-/// An error in a box in the middle of the screen, over everything, where it
-/// is seen. It goes with the next key, or by itself after a while.
-fn draw_error(frame: &mut Frame, area: Rect, text: &str, t: &Theme) {
-    terminal_kit::mouse::record(area, terminal_kit::mouse::Target::Block);
-    let w = ERROR_W.min(area.width.saturating_sub(4)).max(10);
-    let inner_w = usize::from(w.saturating_sub(4)).max(1);
-    let mut lines: Vec<Line> = wrap(i18n::t(text), inner_w)
-        .into_iter()
-        .map(|l| Line::styled(l, t.error()))
-        .collect();
-    lines.push(Line::default());
-    lines.push(Line::styled(i18n::t("any key closes this"), t.dim()));
-    let h = lines.len() as u16 + 2;
-    let r = terminal_kit::view::centered_rect(area, w, h);
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .title(format!(" {} ", i18n::t("Error")))
-        .border_style(t.error())
-        .style(t.base());
-    let inner = terminal_kit::view::draw_panel(frame, r, block, None);
-    frame.render_widget(
-        Paragraph::new(lines),
-        Rect {
-            x: inner.x + 1,
-            width: inner.width.saturating_sub(2),
-            ..inner
         },
     );
 }
@@ -442,6 +413,17 @@ fn popup(frame: &mut Frame, area: Rect, w: u16, h: u16, title: &str, t: &Theme) 
         .border_style(t.accent())
         .title(format!(" {} ", i18n::t(title)));
     terminal_kit::view::draw_panel(frame, r, block, Some(area.x))
+}
+
+/// An error in a box in the middle of the screen, over everything, where it
+/// is seen. It goes with the next key, or by itself after a while.
+fn draw_error(frame: &mut Frame, area: Rect, text: &str, t: &Theme) {
+    let error = terminal_kit::view::NoticeBox::Error {
+        text,
+        title: i18n::t("Error"),
+        closes: i18n::t("any key closes this"),
+    };
+    terminal_kit::view::draw_notice_box(frame, area, error, t);
 }
 
 /// A byte count the way a person reads it.

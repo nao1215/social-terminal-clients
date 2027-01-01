@@ -4,7 +4,7 @@
 mod arrivals;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
@@ -657,9 +657,9 @@ pub(crate) enum SettingEdit {
     Text(TextInput),
 }
 
-/// A one-line message in the status row. It is transient: it clears after
-/// [`STATUS_TTL`] ([`ERROR_TTL`] for an error), and the key hints have a row
-/// of their own, so a message never hides them.
+/// A one-line message in the status row. It is transient and clears after
+/// 5 seconds (10 for an error). The key hints have a row of their own, so a
+/// message never hides them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Status {
     pub text: String,
@@ -668,11 +668,7 @@ pub(crate) struct Status {
     pub at: Instant,
 }
 
-/// How long a status message stays on screen.
-pub(crate) const STATUS_TTL: Duration = Duration::from_secs(5);
-/// How long an error stays on screen; longer, since it may explain a failure
-/// the user did not see happen.
-pub(crate) const ERROR_TTL: Duration = Duration::from_secs(10);
+use terminal_kit::notice::{Answer, Question};
 
 /// All UI state.
 #[derive(Debug, Clone)]
@@ -714,10 +710,8 @@ pub(crate) struct App {
     /// The account each job still unanswered was sent as, by its number.
     sent_as: HashMap<u64, String>,
     /// The question waiting for its `y`: what `D`, `B` or `x` asked about.
-    pub confirm: Option<Confirm>,
-    /// When the question waiting for its y was asked: it lasts as long as
-    /// its prompt is on screen.
-    question_at: Option<Instant>,
+    /// It stays on the screen until the next key answers it.
+    pub question: Question<Confirm>,
     /// What is left for the event loop to do: the clipboard, the settings
     /// file, a switch of account, pictures on or off.
     pub outbox: Outbox,
@@ -786,6 +780,18 @@ pub(crate) enum Confirm {
     Logout(String),
     /// `x` on the columns: the column to remove.
     RemoveColumn(u64),
+}
+
+impl Confirm {
+    /// What the status row says when another key than `y` called it off.
+    fn declined(&self) -> &'static str {
+        match self {
+            Self::Delete(_) => n!("not deleted"),
+            Self::Block(_) => n!("not blocked"),
+            Self::Logout(_) => n!("still logged in"),
+            Self::RemoveColumn(_) => n!("the column stays"),
+        }
+    }
 }
 
 /// A write the server confirmed, as it shows on a post or an account.
@@ -958,8 +964,7 @@ impl App {
             pending: 0,
             in_flight: HashSet::new(),
             sent_as: HashMap::new(),
-            confirm: None,
-            question_at: None,
+            question: Question::default(),
             outbox: Outbox::default(),
             theme: THEMES[0],
             theme_index: 0,
@@ -1025,36 +1030,59 @@ impl App {
         matches!(self.overlay, Some(Overlay::Viewer { .. }))
     }
 
-    /// Clear a status message older than [`STATUS_TTL`]. Returns whether the
-    /// screen changed.
+    /// Clear a status message that has been up long enough. Returns whether the
+    /// screen changed. A question is not a message, so it stays until answered.
     pub(crate) fn expire_status(&mut self, now: Instant) -> bool {
-        let changed = self.expire_message(now);
-        // A question lasts while its prompt is on screen: gone (its time up,
-        // or another message in its place), a y pressed later answers
-        // nothing.
-        if self.confirm.is_some() && self.status.as_ref().map(|s| s.at) != self.question_at {
-            self.confirm = None;
-            self.question_at = None;
-        }
-        changed
-    }
-
-    /// Note that the prompt just shown asks a question.
-    pub(super) fn asked(&mut self) {
-        self.question_at = self.status.as_ref().map(|s| s.at);
-    }
-
-    fn expire_message(&mut self, now: Instant) -> bool {
         match &self.status {
-            Some(s)
-                if now.saturating_duration_since(s.at)
-                    >= if s.error { ERROR_TTL } else { STATUS_TTL } =>
-            {
+            Some(s) if terminal_kit::notice::expired(s.at, s.error, now) => {
                 self.status = None;
                 true
             }
             _ => false,
         }
+    }
+
+    /// The next key after a question answers it, whatever it is and
+    /// wherever the screen went meanwhile: `y` does what it asked, and any
+    /// other key calls it off rather than doing what that key usually does.
+    /// `None` when no question was on the screen.
+    fn answer_question(&mut self, key: KeyEvent) -> Option<Vec<Job>> {
+        let about = match self.question.answer(key.code == KeyCode::Char('y')) {
+            Answer::None => return None,
+            Answer::No(about) => {
+                self.info(about.declined());
+                return Some(Vec::new());
+            }
+            Answer::Yes(about) => about,
+        };
+        Some(match about {
+            Confirm::Delete(uri) if self.claim(format!("delete:{uri}")) => {
+                self.info(n!("deleting…"));
+                vec![Job::DeletePost { uri }]
+            }
+            Confirm::Block(did) if self.claim(format!("block:{did}")) => {
+                self.info(n!("blocking…"));
+                vec![Job::Block { did }]
+            }
+            Confirm::Delete(_) | Confirm::Block(_) => Vec::new(),
+            Confirm::Logout(did) => {
+                self.overlay = None;
+                self.settings_return = None;
+                self.info(n!("logging out…"));
+                self.outbox.log_out(did);
+                Vec::new()
+            }
+            Confirm::RemoveColumn(id) if self.columns.focused().is_some_and(|c| c.id == id) => {
+                self.columns.remove_focused();
+                self.save_columns();
+                // The last one gone, the timeline is shown alone again.
+                self.settle_timeline()
+            }
+            Confirm::RemoveColumn(_) => {
+                self.info(n!("the column stays"));
+                Vec::new()
+            }
+        })
     }
 
     /// Whether the selected tab has no public content to show.

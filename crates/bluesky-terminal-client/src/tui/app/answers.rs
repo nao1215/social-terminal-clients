@@ -496,7 +496,7 @@ impl App {
             // A question asked before is not answered by the first key after
             // logging in again, and a theme being previewed was not chosen.
             // A list the settings opened is gone with them.
-            self.confirm = None;
+            self.question.forget();
             self.settings_return = None;
             if let Some(Overlay::Themes { previous, .. }) = self.overlay {
                 self.set_theme(previous);
@@ -526,7 +526,7 @@ impl App {
     pub(super) fn forget_account(&mut self) {
         // Whatever was being typed belonged to the account left behind.
         self.overlay = None;
-        self.confirm = None;
+        self.question.forget();
         self.columns = Columns::default();
         self.chat = ChatPane::default();
         self.timeline = List::default();

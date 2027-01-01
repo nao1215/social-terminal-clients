@@ -42,10 +42,6 @@ pub(crate) use write::{Attached, Confirmation, Report};
 /// The jobs a key or an answer starts, each with its number.
 pub(crate) type Jobs = Vec<(u64, Job)>;
 
-/// How long a message stays on the status row.
-const MESSAGE_FOR: Duration = Duration::from_secs(4);
-/// How long an error stays over the screen when no key closes it.
-const ERROR_FOR: Duration = Duration::from_secs(8);
 /// How far pgdn and pgup move.
 const PAGE_STEP: usize = 5;
 
@@ -477,9 +473,8 @@ impl App {
     /// Take the message away once it has been up long enough. Returns
     /// whether it went.
     pub(crate) fn expire_message(&mut self, now: Instant) -> bool {
-        let gone = self.message.as_ref().is_some_and(|m| {
-            now.duration_since(m.at) > if m.error { ERROR_FOR } else { MESSAGE_FOR }
-        });
+        let gone = (self.message.as_ref())
+            .is_some_and(|m| terminal_kit::notice::expired(m.at, m.error, now));
         if gone {
             self.message = None;
         }

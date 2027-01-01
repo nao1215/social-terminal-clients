@@ -1683,3 +1683,21 @@ fn mouse_matches_keys_on_drawn_frames() {
         app.tab = Tab::Columns;
     });
 }
+
+/// A question shows in a box over the screen, and another message in the
+/// status row leaves it there.
+#[test]
+fn a_question_shows_in_a_box_over_the_screen() {
+    let mut app = with_notes(vec![
+        json!({"id": "m", "userId": "u-me", "user": {"id": "u-me", "username": "me"}, "text": "mine"}),
+    ]);
+    app.handle_key(key('D'));
+    app.info("posted");
+    let screen = render(&mut app, 100, 24);
+    let line = screen
+        .lines()
+        .find(|l| l.contains("press y to delete the note"))
+        .unwrap_or_else(|| panic!("{screen}"));
+    assert!(line.contains('│'), "{screen}");
+    assert!(screen.contains("posted"), "{screen}");
+}

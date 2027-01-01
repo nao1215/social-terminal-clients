@@ -516,3 +516,22 @@ fn k_at_the_top_of_a_long_conversation_loads_older_messages() {
         a.chat.open.as_ref().unwrap().scroll
     );
 }
+
+/// A question shows in a box over the screen, and another message in the
+/// status row leaves it there.
+#[test]
+fn a_question_shows_in_a_box_over_the_screen() {
+    let (mut app, _) = App::new(Some(session()), "x");
+    app.handle_event(Event::Timeline(Ok(posts(3).into())));
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Char('B'),
+    ));
+    app.info("posted");
+    let screen = render(&mut app, 100, 24);
+    let line = screen
+        .lines()
+        .find(|l| l.contains("press y to block"))
+        .unwrap_or_else(|| panic!("{screen}"));
+    assert!(line.contains('│'), "{screen}");
+    assert!(screen.contains("posted"), "{screen}");
+}

@@ -20,6 +20,8 @@
 //!   and the terminal put back.
 //! - [`clock`]: timestamps as local time.
 //! - [`inflight`]: the jobs on their way, waited for before quitting.
+//! - [`notice`]: how long a notice stays up, and a question that waits for
+//!   its answer.
 //! - [`writes`]: the writes on their way, waited for and not sent twice.
 
 // Every item another crate can reach says what it is for: the clients read
@@ -41,6 +43,7 @@ pub mod help;
 pub mod hints;
 pub mod inflight;
 pub mod input;
+pub mod notice;
 pub mod paging;
 pub mod post;
 pub mod retry;

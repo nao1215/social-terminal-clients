@@ -142,6 +142,62 @@ pub fn draw_panel(
     inner
 }
 
+/// The widest a box over the screen for an error or a question gets.
+const NOTICE_BOX_W: u16 = 76;
+
+/// What a box over the screen says, either an error that any key closes or
+/// a question that the next key answers. The text comes translated.
+#[derive(Debug, Clone, Copy)]
+pub enum NoticeBox<'a> {
+    /// An error, titled `title`, with `closes` under it saying that any
+    /// key closes it.
+    Error {
+        /// The error.
+        text: &'a str,
+        /// The box's title, such as "Error".
+        title: &'a str,
+        /// The line under the error, such as "any key closes this".
+        closes: &'a str,
+    },
+    /// A question, which says itself which key answers it.
+    Question(&'a str),
+}
+
+/// Draw `notice` in a box centered over `area`. Clicks on the screen
+/// behind it are not taken while it is up.
+pub fn draw_notice_box(frame: &mut Frame, area: Rect, notice: NoticeBox<'_>, t: &Theme) {
+    crate::mouse::record(area, crate::mouse::Target::Block);
+    let w = NOTICE_BOX_W.min(area.width.saturating_sub(4)).max(10);
+    let inner_w = usize::from(w.saturating_sub(4)).max(1);
+    let (text, style) = match notice {
+        NoticeBox::Error { text, .. } => (text, t.error()),
+        NoticeBox::Question(text) => (text, t.accent()),
+    };
+    let mut lines: Vec<Line> = wrap(text, inner_w)
+        .into_iter()
+        .map(|l| Line::styled(l, style))
+        .collect();
+    let mut block = Block::bordered().border_style(style).style(t.base());
+    if let NoticeBox::Error { title, closes, .. } = notice {
+        lines.push(Line::default());
+        lines.push(Line::styled(closes.to_string(), t.dim()));
+        block = block.title(format!(" {title} "));
+    }
+    let h = u16::try_from(lines.len())
+        .unwrap_or(u16::MAX)
+        .saturating_add(2);
+    let r = centered_rect(area, w, h);
+    let inner = draw_panel(frame, r, block, None);
+    frame.render_widget(
+        Paragraph::new(lines),
+        Rect {
+            x: inner.x + 1,
+            width: inner.width.saturating_sub(2),
+            ..inner
+        },
+    );
+}
+
 /// Search editing hints, shared by every client and translated from one catalog.
 pub fn search_edit_hints(
     accounts: bool,

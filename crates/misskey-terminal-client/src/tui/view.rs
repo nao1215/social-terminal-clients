@@ -43,8 +43,7 @@ const BIG_AVATAR: (u16, u16) = (12, 6);
 /// Pictures of a note shown in the list; the viewer shows them all.
 const IMAGES_SHOWN: usize = 4;
 /// The key hints take a second row rather than lose a key off their end.
-/// Widest the error box, the lists over the screen, and the help get.
-const ERROR_W: u16 = 76;
+/// Widest the lists over the screen and the help get.
 const LIST_W: u16 = 52;
 const HELP_W: u16 = 64;
 
@@ -218,11 +217,10 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     {
         terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
     }
-    if app.confirm_delete.is_some()
-        || app.confirm_block.is_some()
-        || app.confirm_logout.is_some()
-        || app.confirm_remove_column.is_some()
-    {
+    // A question goes over everything, since the next key answers it.
+    if let Some(prompt) = app.question.prompt() {
+        let prompt = terminal_kit::view::NoticeBox::Question(i18n::t(prompt));
+        terminal_kit::view::draw_notice_box(frame, area, prompt, &t);
         terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
     }
 }
@@ -278,31 +276,12 @@ fn draw_too_small(frame: &mut Frame, area: Rect, t: &Theme) {
 /// An error in a box in the middle of the screen, over everything. It goes
 /// with the next key, or by itself after a while.
 fn draw_error(frame: &mut Frame, area: Rect, text: &str, t: &Theme) {
-    terminal_kit::mouse::record(area, terminal_kit::mouse::Target::Block);
-    let w = ERROR_W.min(area.width.saturating_sub(4)).max(10);
-    let inner_w = usize::from(w.saturating_sub(4)).max(1);
-    let mut lines: Vec<Line> = wrap(text, inner_w)
-        .into_iter()
-        .map(|l| Line::styled(l, t.error()))
-        .collect();
-    lines.push(Line::default());
-    lines.push(Line::styled(i18n::t("any key closes this"), t.dim()));
-    let h = lines.len() as u16 + 2;
-    let r = terminal_kit::view::centered_rect(area, w, h);
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .title(format!(" {} ", i18n::t("Error")))
-        .border_style(t.error())
-        .style(t.base());
-    let inner = terminal_kit::view::draw_panel(frame, r, block, None);
-    frame.render_widget(
-        Paragraph::new(lines),
-        Rect {
-            x: inner.x + 1,
-            width: inner.width.saturating_sub(2),
-            ..inner
-        },
-    );
+    let error = terminal_kit::view::NoticeBox::Error {
+        text,
+        title: i18n::t("Error"),
+        closes: i18n::t("any key closes this"),
+    };
+    terminal_kit::view::draw_notice_box(frame, area, error, t);
 }
 
 fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {

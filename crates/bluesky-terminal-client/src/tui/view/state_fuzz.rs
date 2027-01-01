@@ -549,11 +549,11 @@ fn random_keys_and_late_answers_keep_the_client_sound() {
                     .then(|| app.shown_account().map(|a| a.did.clone()))
                     .flatten();
                 let asked = delete_asked.take();
-                let asked_block = |app: &App| match &app.confirm {
+                let asked_block = |app: &App| match app.question.asking() {
                     Some(crate::tui::app::Confirm::Block(did)) => Some(did.clone()),
                     _ => None,
                 };
-                let asked_delete = |app: &App| match &app.confirm {
+                let asked_delete = |app: &App| match app.question.asking() {
                     Some(crate::tui::app::Confirm::Delete(uri)) => Some(uri.clone()),
                     _ => None,
                 };

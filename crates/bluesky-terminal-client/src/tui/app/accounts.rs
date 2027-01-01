@@ -1,6 +1,6 @@
 //! Several accounts: the account list, switching to one, and logging one out.
 
-use super::{Account, App, Confirm, Job, KeyCode, KeyEvent, LoginForm, Overlay, Session, n, tf};
+use super::{Account, App, Confirm, Job, KeyCode, KeyEvent, LoginForm, Overlay, Session, tf};
 
 impl App {
     /// Where the account in use is in the account list.
@@ -25,20 +25,6 @@ impl App {
     pub(super) fn accounts_key(&mut self, key: KeyEvent, selected: usize) {
         let n = self.accounts.len().max(1);
         let selected = selected.min(n - 1);
-        // The question x asked takes the next key, as D's does.
-        if let Some(Confirm::Logout(did)) =
-            self.confirm.take_if(|c| matches!(c, Confirm::Logout(_)))
-        {
-            if key.code == KeyCode::Char('y') {
-                self.overlay = None;
-                self.settings_return = None;
-                self.info(n!("logging out…"));
-                self.outbox.log_out(did);
-            } else {
-                self.info(n!("still logged in"));
-            }
-            return;
-        }
         let at = |selected| Some(Overlay::Accounts { selected });
         match key.code {
             KeyCode::Char('j') | KeyCode::Down => self.overlay = at((selected + 1) % n),
@@ -71,12 +57,13 @@ impl App {
             }
             KeyCode::Char('x') => {
                 if let Some(a) = self.accounts.get(selected).cloned() {
-                    self.info(tf(
-                        "press y to log out @{}, any other key to stay logged in",
-                        &[&a.handle],
-                    ));
-                    self.confirm = Some(Confirm::Logout(a.did));
-                    self.asked();
+                    self.question.ask(
+                        Confirm::Logout(a.did),
+                        tf(
+                            "press y to log out @{}, any other key to stay logged in",
+                            &[&a.handle],
+                        ),
+                    );
                 }
             }
             _ => {}

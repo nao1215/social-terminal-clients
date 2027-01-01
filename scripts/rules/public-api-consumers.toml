@@ -373,6 +373,7 @@ items = [
   "terminal_kit::mouse::Action::fmt",
   "terminal_kit::mouse::HitMap::default",
   "terminal_kit::mouse::HitMap::fmt",
+  "terminal_kit::notice::Question::fmt",
   "terminal_kit::new_posts::Buffer::clone",
   "terminal_kit::new_posts::Buffer::eq",
   "terminal_kit::new_posts::Buffer::fmt",
@@ -397,6 +398,7 @@ items = [
   "terminal_kit::theme::Theme::eq",
   "terminal_kit::theme::Theme::fmt",
   "terminal_kit::writes::Writes::fmt",
+  "terminal_kit::view::NoticeBox::fmt",
 ]
 
 [[exception]]
@@ -452,4 +454,11 @@ items = [
   "terminal_kit::cli::OutputArgs::group_id",
   "terminal_kit::cli::OutputArgs::update_from_arg_matches",
   "terminal_kit::cli::OutputArgs::update_from_arg_matches_mut",
+]
+
+[[exception]]
+reason = "Clients keep the question on the screen in a field of their App and read it through that field (app.question.asking(), app.question.prompt()); the lexical check cannot infer the receiver type."
+items = [
+  "terminal_kit::notice::Question::asking",
+  "terminal_kit::notice::Question::prompt",
 ]
