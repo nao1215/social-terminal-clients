@@ -270,7 +270,6 @@ fn a_question_stays_until_the_next_key_answers_it() {
     let jobs = app.handle_key(key('y'));
     assert!(
         matches!(jobs.as_slice(), [Job::Block { .. }]),
-        "y sent {} jobs, not the one block",
-        jobs.len()
+        "y did not send the one block"
     );
 }

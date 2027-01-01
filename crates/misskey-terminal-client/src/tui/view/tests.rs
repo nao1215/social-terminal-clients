@@ -1722,7 +1722,6 @@ fn a_question_the_screen_cannot_show_waits_for_it() {
             jobs.as_slice(),
             [(_, crate::tui::worker::Job::Delete { .. })]
         ),
-        "y sent {} jobs, not the one delete",
-        jobs.len()
+        "y did not send the one delete"
     );
 }
