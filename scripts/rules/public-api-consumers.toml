@@ -398,7 +398,6 @@ items = [
   "terminal_kit::theme::Theme::eq",
   "terminal_kit::theme::Theme::fmt",
   "terminal_kit::writes::Writes::fmt",
-  "terminal_kit::view::NoticeBox::fmt",
 ]
 
 [[exception]]
@@ -457,8 +456,9 @@ items = [
 ]
 
 [[exception]]
-reason = "Clients keep the question on the screen in a field of their App and read it through that field (app.question.asking(), app.question.prompt()); the lexical check cannot infer the receiver type."
+reason = "Clients keep the question on the screen in a field of their App and reach it through that field (app.question.asking(), app.question.prompt(), app.question.shown(false)); the lexical check cannot infer the receiver type."
 items = [
   "terminal_kit::notice::Question::asking",
   "terminal_kit::notice::Question::prompt",
+  "terminal_kit::notice::Question::shown",
 ]

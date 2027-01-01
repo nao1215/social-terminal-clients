@@ -8,6 +8,7 @@
 //! a `y` pressed later for something else cannot answer a question the
 //! user no longer sees.
 
+use std::cell::Cell;
 use std::time::{Duration, Instant};
 
 /// How long a notice stays on the screen.
@@ -22,12 +23,22 @@ pub fn expired(at: Instant, error: bool, now: Instant) -> bool {
 
 /// A question waiting for its answer. It holds what the question is about
 /// and the words it asks with, which the screen shows until the next key.
+///
+/// A question can only be answered while the screen shows it. On a
+/// terminal too small to draw it, a key leaves it waiting, so a `y` cannot
+/// do what a question the user does not see asked about.
 #[derive(Debug, Clone)]
-pub struct Question<T>(Option<(T, String)>);
+pub struct Question<T> {
+    asked: Option<(T, String)>,
+    hidden: Cell<bool>,
+}
 
 impl<T> Default for Question<T> {
     fn default() -> Self {
-        Self(None)
+        Self {
+            asked: None,
+            hidden: Cell::new(false),
+        }
     }
 }
 
@@ -35,23 +46,36 @@ impl<T> Question<T> {
     /// Ask about `about` with `prompt`, in place of a question asked
     /// before.
     pub fn ask(&mut self, about: T, prompt: impl Into<String>) {
-        self.0 = Some((about, prompt.into()));
+        self.asked = Some((about, prompt.into()));
     }
 
-    /// What the question on the screen is about, if one is.
+    /// What the question waiting for its answer is about, if one is.
     pub fn asking(&self) -> Option<&T> {
-        self.0.as_ref().map(|(about, _)| about)
+        self.asked.as_ref().map(|(about, _)| about)
     }
 
-    /// The words of the question on the screen, if one is.
+    /// The words of the question waiting for its answer, if one is.
     pub fn prompt(&self) -> Option<&str> {
-        self.0.as_ref().map(|(_, prompt)| prompt.as_str())
+        self.asked.as_ref().map(|(_, prompt)| prompt.as_str())
+    }
+
+    /// Note whether the frame just drawn could show a question. The screen
+    /// says so on every frame: `false` first, then
+    /// [`crate::view::draw_question`] says `true` on a screen that reaches
+    /// it. One that returns before, such as the one for a terminal too
+    /// small, leaves it `false`.
+    pub fn shown(&self, shown: bool) {
+        self.hidden.set(!shown);
     }
 
     /// Answer the question with the key pressed, yes when the key is `y`.
-    /// Either way it is gone.
+    /// It is gone, unless the screen does not show it: then the key leaves
+    /// it waiting.
     pub fn answer(&mut self, yes: bool) -> Answer<T> {
-        match self.0.take() {
+        if self.asked.is_some() && self.hidden.get() {
+            return Answer::Unseen;
+        }
+        match self.asked.take() {
             None => Answer::None,
             Some((about, _)) if yes => Answer::Yes(about),
             Some((about, _)) => Answer::No(about),
@@ -61,18 +85,21 @@ impl<T> Question<T> {
     /// Drop the question without an answer, such as when the account it
     /// was asked for is no longer in use.
     pub fn forget(&mut self) {
-        self.0 = None;
+        self.asked = None;
     }
 }
 
 /// How a key answered a [`Question`].
 pub enum Answer<T> {
-    /// No question was on the screen: the key does what it usually does.
+    /// No question waits: the key does what it usually does.
     None,
     /// `y`: do what the question was about.
     Yes(T),
     /// Any other key: leave it be.
     No(T),
+    /// The screen does not show the question, so the key does nothing and
+    /// the question still waits.
+    Unseen,
 }
 
 #[cfg(test)]
@@ -115,5 +142,17 @@ mod tests {
         q.ask(3, "three?");
         q.forget();
         assert!(matches!(q.answer(true), Answer::None));
+    }
+
+    #[test]
+    fn a_question_the_screen_does_not_show_is_not_answered() {
+        let mut q = Question::default();
+        q.ask("post", "delete it?");
+        q.shown(false);
+        assert!(matches!(q.answer(true), Answer::Unseen));
+        assert!(matches!(q.answer(false), Answer::Unseen));
+        assert_eq!(q.asking(), Some(&"post"));
+        q.shown(true);
+        assert!(matches!(q.answer(true), Answer::Yes("post")));
     }
 }

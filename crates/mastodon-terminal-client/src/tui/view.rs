@@ -33,12 +33,9 @@ use crate::tui::theme::{self, THEMES, Theme};
 const MARK_W: u16 = 2;
 /// How far in a reply is drawn per level of its thread.
 const INDENT: u16 = 2;
-/// The most rows the hints take.
-const ERROR_W: u16 = 76;
+/// Widest a list over the screen gets, in cells.
 const LIST_W: u16 = 52;
-/// The smallest terminal the client draws in.
-pub(crate) const MIN_W: u16 = 24;
-pub(crate) const MIN_H: u16 = 8;
+pub(crate) use terminal_kit::view::{MIN_H, MIN_W};
 
 #[cfg(test)]
 pub(crate) fn draw(frame: &mut Frame, app: &mut App) {
@@ -68,7 +65,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     images.begin_frame(area.as_size(), th.dim());
     frame.render_widget(Block::new().style(th.base()), area);
     if area.width < MIN_W || area.height < MIN_H {
-        draw_too_small(frame, area, &th);
+        terminal_kit::view::draw_too_small(frame, area, t, &th);
         return;
     }
     let [top, rule, body, status_row] = Layout::vertical([
@@ -274,7 +271,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
         browse::search_box(frame, body, app, &th);
     }
     if let Some(m) = app.message.as_ref().filter(|m| m.error) {
-        draw_error(frame, area, &m.text, &th);
+        terminal_kit::view::draw_error(frame, area, &m.text, t, &th);
     }
     if app.search.editing
         || matches!(
@@ -296,62 +293,6 @@ struct Ctx<'a> {
     /// The statuses whose warning `w` opened.
     opened: &'a std::collections::HashSet<String>,
     t: Theme,
-}
-
-/// The screen for a terminal too small for the client, as bsky's says.
-fn draw_too_small(frame: &mut Frame, area: Rect, th: &Theme) {
-    let w = usize::from(area.width).max(1);
-    let mut lines: Vec<Line> = wrap(t("Terminal too small"), w)
-        .into_iter()
-        .map(|l| Line::styled(l, th.accent().bold()).centered())
-        .collect();
-    let size = tf(
-        "{} needed, now {}",
-        &[
-            &format!("{MIN_W}x{MIN_H}"),
-            &format!("{}x{}", area.width, area.height),
-        ],
-    );
-    lines.extend(wrap(&size, w).into_iter().map(|l| Line::raw(l).centered()));
-    let h = lines.len() as u16;
-    frame.render_widget(
-        Paragraph::new(lines),
-        Rect {
-            y: area.y + area.height.saturating_sub(h) / 2,
-            height: h.min(area.height),
-            ..area
-        },
-    );
-}
-
-/// An error in a box in the middle of the screen, over everything. It goes
-/// with the next key, or by itself after a while.
-fn draw_error(frame: &mut Frame, area: Rect, text: &str, th: &Theme) {
-    terminal_kit::mouse::record(area, terminal_kit::mouse::Target::Block);
-    let w = ERROR_W.min(area.width.saturating_sub(4)).max(10);
-    let inner_w = usize::from(w.saturating_sub(4)).max(1);
-    let mut lines: Vec<Line> = wrap(text, inner_w)
-        .into_iter()
-        .map(|l| Line::styled(l, th.error()))
-        .collect();
-    lines.push(Line::default());
-    lines.push(Line::styled(t("any key closes this"), th.dim()));
-    let h = lines.len() as u16 + 2;
-    let r = terminal_kit::view::centered_rect(area, w, h);
-    let block = Block::bordered()
-        .border_type(BorderType::Rounded)
-        .title(format!(" {} ", t("Error")))
-        .border_style(th.error())
-        .style(th.base());
-    let inner = terminal_kit::view::draw_panel(frame, r, block, None);
-    frame.render_widget(
-        Paragraph::new(lines),
-        Rect {
-            x: inner.x + 1,
-            width: inner.width.saturating_sub(2),
-            ..inner
-        },
-    );
 }
 
 fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {

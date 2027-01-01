@@ -6,7 +6,7 @@
 
 `inflight::QuitGuard` holds back the first quit while a write is on its way, so a slow upload is not dropped, and `InFlight::busy` tells whether one is.
 
-`notice` sets how long a notice stays up (`NOTICE_FOR`, `ERROR_FOR`, `expired`) and holds a question until the next key answers it (`Question`, `Answer`). `view::draw_notice_box` draws an error or a question in a box over the screen.
+`notice` tells when a notice has been up long enough (`expired`, 5 seconds or 10 for an error) and holds a question until the next key answers it (`Question`, `Answer`). A question the screen cannot show, such as on a terminal too small, is not answered. `view::draw_question`, `view::draw_error` and `view::draw_too_small` draw the question box, the error box and the screen for a terminal smaller than `view::MIN_W` x `view::MIN_H`, which the clients drew each with their own copy.
 
 ## [0.21.1] - 2026-12-24
 

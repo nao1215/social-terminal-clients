@@ -535,3 +535,26 @@ fn a_question_shows_in_a_box_over_the_screen() {
     assert!(line.contains('│'), "{screen}");
     assert!(screen.contains("posted"), "{screen}");
 }
+
+/// A terminal too small to draw a question leaves it waiting: a y pressed
+/// then does not do what the question the user cannot see asked about.
+#[test]
+fn a_question_the_screen_cannot_show_waits_for_it() {
+    let (mut app, _) = App::new(Some(session()), "x");
+    app.handle_event(Event::Timeline(Ok(posts(3).into())));
+    let y = crossterm::event::KeyEvent::from(crossterm::event::KeyCode::Char('y'));
+    app.handle_key(crossterm::event::KeyEvent::from(
+        crossterm::event::KeyCode::Char('B'),
+    ));
+    let screen = render(&mut app, 23, 8);
+    assert!(!screen.contains("press y"), "{screen}");
+    assert!(app.handle_key(y).is_empty());
+    assert!(app.question.asking().is_some());
+    let screen = render(&mut app, 100, 24);
+    assert!(screen.contains("press y to block"), "{screen}");
+    let jobs = app.handle_key(y);
+    assert!(
+        matches!(jobs.as_slice(), [crate::tui::worker::Job::Block { .. }]),
+        "{jobs:?}"
+    );
+}

@@ -600,14 +600,16 @@ pub mod terminal_kit::notice
 pub enum terminal_kit::notice::Answer<T>
 pub terminal_kit::notice::Answer::No(T)
 pub terminal_kit::notice::Answer::None
+pub terminal_kit::notice::Answer::Unseen
 pub terminal_kit::notice::Answer::Yes(T)
-pub struct terminal_kit::notice::Question<T>(_)
+pub struct terminal_kit::notice::Question<T>
 impl<T> terminal_kit::notice::Question<T>
 pub fn terminal_kit::notice::Question<T>::answer(&mut self, bool) -> terminal_kit::notice::Answer<T>
 pub fn terminal_kit::notice::Question<T>::ask(&mut self, T, impl core::convert::Into<alloc::string::String>)
 pub fn terminal_kit::notice::Question<T>::asking(&self) -> core::option::Option<&T>
 pub fn terminal_kit::notice::Question<T>::forget(&mut self)
 pub fn terminal_kit::notice::Question<T>::prompt(&self) -> core::option::Option<&str>
+pub fn terminal_kit::notice::Question<T>::shown(&self, bool)
 impl<T: core::clone::Clone> core::clone::Clone for terminal_kit::notice::Question<T>
 pub fn terminal_kit::notice::Question<T>::clone(&self) -> Self
 impl<T: core::fmt::Debug> core::fmt::Debug for terminal_kit::notice::Question<T>
@@ -1021,24 +1023,17 @@ pub fn terminal_kit::theme::chosen(core::option::Option<&str>, terminal_kit::the
 pub fn terminal_kit::theme::color_depth(impl core::ops::function::Fn(&str) -> core::option::Option<alloc::string::String>) -> terminal_kit::theme::ColorDepth
 pub fn terminal_kit::theme::picker_lines(&[terminal_kit::theme::Theme], usize, usize, &terminal_kit::theme::Theme) -> alloc::vec::Vec<ratatui_core::text::line::Line<'static>>
 pub mod terminal_kit::view
-pub enum terminal_kit::view::NoticeBox<'a>
-pub terminal_kit::view::NoticeBox::Error
-pub terminal_kit::view::NoticeBox::Error::closes: &'a str
-pub terminal_kit::view::NoticeBox::Error::text: &'a str
-pub terminal_kit::view::NoticeBox::Error::title: &'a str
-pub terminal_kit::view::NoticeBox::Question(&'a str)
-impl<'a> core::clone::Clone for terminal_kit::view::NoticeBox<'a>
-pub fn terminal_kit::view::NoticeBox<'a>::clone(&self) -> Self
-impl<'a> core::fmt::Debug for terminal_kit::view::NoticeBox<'a>
-pub fn terminal_kit::view::NoticeBox<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl<'a> core::marker::Copy for terminal_kit::view::NoticeBox<'a>
 pub const terminal_kit::view::HELP_KEYS: usize
+pub const terminal_kit::view::MIN_H: u16
+pub const terminal_kit::view::MIN_W: u16
 pub fn terminal_kit::view::centered_rect(ratatui_core::layout::rect::Rect, u16, u16) -> ratatui_core::layout::rect::Rect
+pub fn terminal_kit::view::draw_error(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &str, fn(&str) -> &str, &terminal_kit::theme::Theme)
 pub fn terminal_kit::view::draw_multi_input(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::input::TextInput, bool)
-pub fn terminal_kit::view::draw_notice_box(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, terminal_kit::view::NoticeBox<'_>, &terminal_kit::theme::Theme)
 pub fn terminal_kit::view::draw_panel(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, ratatui_widgets::block::Block<'_>, core::option::Option<u16>) -> ratatui_core::layout::rect::Rect
+pub fn terminal_kit::view::draw_question<T>(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::notice::Question<T>, fn(&str) -> &str, &terminal_kit::theme::Theme)
 pub fn terminal_kit::view::draw_search_box(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::input::TextInput, core::option::Option<bool>, terminal_kit::i18n::Lang, &terminal_kit::theme::Theme)
 pub fn terminal_kit::view::draw_single_input(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::input::TextInput, bool)
+pub fn terminal_kit::view::draw_too_small(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, fn(&str) -> &str, &terminal_kit::theme::Theme)
 pub fn terminal_kit::view::first_visible(usize, u16) -> usize
 pub fn terminal_kit::view::scroll_offset(usize, usize, usize, u16, impl core::ops::function::FnMut(usize) -> u16) -> usize
 pub fn terminal_kit::view::search_edit_hints(bool, terminal_kit::i18n::Lang) -> alloc::vec::Vec<(&'static str, &'static str)>

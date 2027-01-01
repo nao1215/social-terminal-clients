@@ -737,6 +737,9 @@ impl App {
     fn answer_question(&mut self, key: KeyEvent) -> Option<Jobs> {
         let about = match self.question.answer(key.code == KeyCode::Char('y')) {
             Answer::None => return None,
+            // Not on the screen, so not answered: it waits for the screen
+            // to show it.
+            Answer::Unseen => return Some(Vec::new()),
             Answer::Yes(about) | Answer::No(about) => about,
         };
         Some(match about {
