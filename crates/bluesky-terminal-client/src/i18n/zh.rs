@@ -83,7 +83,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Display name", "显示名称"),
     ("Download folder", "下载文件夹"),
     ("Edit profile", "编辑个人资料"),
-    ("Error", "错误"),
     ("Feed: {}", "动态源：{}"),
     ("File browser", "文件浏览器"),
     ("Following", "正在关注"),
@@ -172,7 +171,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "animated GIF, posted as a video",
         "动图 GIF（作为视频发布）",
     ),
-    ("any key closes this", "按任意键关闭"),
     ("apply", "应用"),
     (
         "attach pictures or a video / an avatar",
@@ -794,7 +792,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} marked; there is no room for more",
         "已标记 {} 项；无法再添加",
     ),
-    ("{} needed, now {}", "需要 {}，当前 {}"),
     ("{} pictures", "{} 张图片"),
     (
         "{} runs {}; videos can be at most {}",

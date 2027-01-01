@@ -113,7 +113,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Display name", "Nom d'affichage"),
     ("Download folder", "Dossier de téléchargement"),
     ("Edit profile", "Modifier le profil"),
-    ("Error", "Erreur"),
     ("Feed: {}", "Flux : {}"),
     ("File browser", "Explorateur de fichiers"),
     ("Following", "Abonnements"),
@@ -208,7 +207,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "animated GIF, posted as a video",
         "GIF animé, publié en vidéo",
     ),
-    ("any key closes this", "une touche pour fermer"),
     ("apply", "appliquer"),
     (
         "attach pictures or a video / an avatar",
@@ -980,7 +978,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} marked; there is no room for more",
         "{} marqué(s) ; plus de place",
     ),
-    ("{} needed, now {}", "{} requis, actuellement {}"),
     ("{} pictures", "{} images"),
     (
         "{} runs {}; videos can be at most {}",

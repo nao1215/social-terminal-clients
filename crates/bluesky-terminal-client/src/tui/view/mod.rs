@@ -87,13 +87,7 @@ const HELP_W: u16 = 64;
 const HELP_KEYS: usize = terminal_kit::view::HELP_KEYS;
 /// Size of a picture's thumbnail in the composer, in cells.
 const THUMB: (u16, u16) = (14, 5);
-/// Smallest terminal the client draws in, in cells. The rows are the tab
-/// bar, the key hints, the status line, and one whole post under them; the
-/// columns are the selection marker, an avatar, and enough of a post to
-/// read. Below either bound the screen would be shreds of all of them with
-/// nothing to say why, so it says why instead.
-const MIN_W: u16 = 24;
-const MIN_H: u16 = 8;
+pub(crate) use terminal_kit::view::{MIN_H, MIN_W};
 
 /// Draw the whole UI.
 pub(crate) fn draw(frame: &mut Frame, app: &mut App, images: &mut Images) {
@@ -123,11 +117,14 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     // Every cell starts in the theme's colors, so a theme with its own
     // background covers the whole terminal, not only the cells with text.
     frame.render_widget(Block::new().style(t.base()), area);
+    // A question is answered only while the screen can show it; the paths
+    // that return early, such as a terminal too small, cannot.
+    app.question.shown(false);
     if area.width < MIN_W || area.height < MIN_H {
         // Nothing of the client is drawn, so a video would decode pictures
         // that never reach the screen.
         images.stop_video();
-        draw_too_small(frame, area, &t);
+        terminal_kit::view::draw_too_small(frame, area, i18n::t, &t);
         return;
     }
     if let Some(form) = &app.login {
@@ -234,7 +231,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
         None => {}
     }
     if let Some(s) = app.status.as_ref().filter(|s| s.error && s.popup) {
-        draw_error(frame, area, i18n::t(&s.text), &t);
+        terminal_kit::view::draw_error(frame, area, i18n::t(&s.text), i18n::t, &t);
     }
     if matches!(
         app.overlay,
@@ -249,42 +246,10 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
         terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
     }
     // A question goes over everything, since the next key answers it.
-    if let Some(prompt) = app.question.prompt() {
-        let prompt = terminal_kit::view::NoticeBox::Question(i18n::t(prompt));
-        terminal_kit::view::draw_notice_box(frame, area, prompt, &t);
-        terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
-    }
+    terminal_kit::view::draw_question(frame, area, &app.question, i18n::t, &t);
 }
 
 use terminal_kit::viewer::fit;
-
-/// The screen for a terminal too small for the client: what is wrong, and
-/// the size to reach. The numbers are there so the window can be dragged
-/// until they meet, rather than guessed at.
-fn draw_too_small(frame: &mut Frame, area: Rect, t: &Theme) {
-    let w = usize::from(area.width).max(1);
-    let mut lines: Vec<Line> = wrap(i18n::t("Terminal too small"), w)
-        .into_iter()
-        .map(|l| Line::styled(l, t.accent().bold()).centered())
-        .collect();
-    let size = i18n::tf(
-        "{} needed, now {}",
-        &[
-            &format!("{MIN_W}x{MIN_H}"),
-            &format!("{}x{}", area.width, area.height),
-        ],
-    );
-    lines.extend(wrap(&size, w).into_iter().map(|l| Line::raw(l).centered()));
-    let h = lines.len() as u16;
-    frame.render_widget(
-        Paragraph::new(lines),
-        Rect {
-            y: area.y + area.height.saturating_sub(h) / 2,
-            height: h.min(area.height),
-            ..area
-        },
-    );
-}
 
 fn draw_tab(frame: &mut Frame, body: Rect, app: &mut App, images: &mut Images, t: &Theme) {
     if app.visitor_needs_login() {
@@ -413,17 +378,6 @@ fn popup(frame: &mut Frame, area: Rect, w: u16, h: u16, title: &str, t: &Theme) 
         .border_style(t.accent())
         .title(format!(" {} ", i18n::t(title)));
     terminal_kit::view::draw_panel(frame, r, block, Some(area.x))
-}
-
-/// An error in a box in the middle of the screen, over everything, where it
-/// is seen. It goes with the next key, or by itself after a while.
-fn draw_error(frame: &mut Frame, area: Rect, text: &str, t: &Theme) {
-    let error = terminal_kit::view::NoticeBox::Error {
-        text,
-        title: i18n::t("Error"),
-        closes: i18n::t("any key closes this"),
-    };
-    terminal_kit::view::draw_notice_box(frame, area, error, t);
 }
 
 /// A byte count the way a person reads it.

@@ -1701,3 +1701,27 @@ fn a_question_shows_in_a_box_over_the_screen() {
     assert!(line.contains('│'), "{screen}");
     assert!(screen.contains("posted"), "{screen}");
 }
+
+/// A terminal too small to draw a question leaves it waiting: a y pressed
+/// then does not do what the question the user cannot see asked about.
+#[test]
+fn a_question_the_screen_cannot_show_waits_for_it() {
+    let mut app = with_notes(vec![
+        json!({"id": "m", "userId": "u-me", "user": {"id": "u-me", "username": "me"}, "text": "mine"}),
+    ]);
+    app.handle_key(key('D'));
+    let screen = render(&mut app, 23, 8);
+    assert!(!screen.contains("press y"), "{screen}");
+    assert!(app.handle_key(key('y')).is_empty());
+    assert!(app.question.asking().is_some());
+    let screen = render(&mut app, 100, 24);
+    assert!(screen.contains("press y to delete the note"), "{screen}");
+    let jobs = app.handle_key(key('y'));
+    assert!(
+        matches!(
+            jobs.as_slice(),
+            [(_, crate::tui::worker::Job::Delete { .. })]
+        ),
+        "{jobs:?}"
+    );
+}

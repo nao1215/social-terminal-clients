@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ### Changed
 
 - When `q` is pressed while a write is still on its way to the server, the full screen now stays open and says "still sending, ctrl+c again to quit without waiting". Quitting again with `q` or `ctrl+c` quits, waiting at most 3 seconds as before. Only `ctrl+c` works while the composer is still sending.
-- A question that takes a `y` (`D`, `B`, `x` on a column or in the account list) now shows in a box over the screen and stays until the next key answers it. Before, it was a line in the status row that went after 5 seconds or when another message took its place, and the question went with it.
+- A question that takes a `y` (`D`, `B`, `x` on a column or in the account list) now shows in a box over the screen and stays until the next key answers it. Before, it was a line in the status row that went after 5 seconds or when another message took its place, and the question went with it. On a terminal too small to draw the question, a key leaves it waiting.
 
 ## [0.21.1] - 2026-12-24
 

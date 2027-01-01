@@ -98,7 +98,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Display name", "表示名"),
     ("Download folder", "ダウンロード先"),
     ("Edit profile", "プロフィールを編集"),
-    ("Error", "エラー"),
     ("Feed: {}", "フィード: {}"),
     ("File browser", "ファイル選択"),
     ("Following", "フォロー中"),
@@ -190,7 +189,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "animated GIF, posted as a video",
         "アニメーション GIF (動画として投稿)",
     ),
-    ("any key closes this", "いずれかのキーで閉じる"),
     ("apply", "適用"),
     (
         "attach pictures or a video / an avatar",
@@ -902,7 +900,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} marked; there is no room for more",
         "{} 件に印。これ以上は追加できません",
     ),
-    ("{} needed, now {}", "{} 必要、現在 {}"),
     ("{} pictures", "画像 {} 枚"),
     (
         "{} runs {}; videos can be at most {}",

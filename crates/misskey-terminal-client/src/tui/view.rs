@@ -47,9 +47,7 @@ const IMAGES_SHOWN: usize = 4;
 const LIST_W: u16 = 52;
 const HELP_W: u16 = 64;
 
-/// Smallest terminal the client draws in, as bsky's.
-const MIN_W: u16 = 24;
-const MIN_H: u16 = 8;
+pub(crate) use terminal_kit::view::{MIN_H, MIN_W};
 /// Reactions listed beside a note's counts, the most given first.
 const REACTIONS_SHOWN: usize = 3;
 
@@ -76,8 +74,11 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
     let t = app.theme;
     images.begin_frame(Size::new(area.width, area.height), t.dim());
     frame.render_widget(Block::new().style(t.base()), area);
+    // A question is answered only while the screen can show it; the paths
+    // that return early, such as a terminal too small, cannot.
+    app.question.shown(false);
     if area.width < MIN_W || area.height < MIN_H {
-        draw_too_small(frame, area, &t);
+        terminal_kit::view::draw_too_small(frame, area, i18n::t, &t);
         return;
     }
     let actions = keys::actions(app);
@@ -199,7 +200,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
         }
     }
     if let Some(s) = app.status.as_ref().filter(|s| s.error) {
-        draw_error(frame, area, &s.text, &t);
+        terminal_kit::view::draw_error(frame, area, &s.text, i18n::t, &t);
     }
     if app.search.editing
         || matches!(
@@ -218,11 +219,7 @@ fn draw_screen(frame: &mut Frame, app: &mut App, images: &mut Images) {
         terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
     }
     // A question goes over everything, since the next key answers it.
-    if let Some(prompt) = app.question.prompt() {
-        let prompt = terminal_kit::view::NoticeBox::Question(i18n::t(prompt));
-        terminal_kit::view::draw_notice_box(frame, area, prompt, &t);
-        terminal_kit::mouse::record(frame.area(), terminal_kit::mouse::Target::Block);
-    }
+    terminal_kit::view::draw_question(frame, area, &app.question, i18n::t, &t);
 }
 
 /// What every note is drawn with.
@@ -245,43 +242,6 @@ fn empty_timeline(kind: TimelineKind) -> &'static str {
         TimelineKind::Home => n!("No notes from the accounts you follow yet. Press R to refresh."),
         _ => n!("No notes yet. Press R to refresh."),
     }
-}
-
-/// The screen for a terminal too small for the client, as bsky's says.
-fn draw_too_small(frame: &mut Frame, area: Rect, t: &Theme) {
-    let w = usize::from(area.width).max(1);
-    let mut lines: Vec<Line> = wrap(i18n::t("Terminal too small"), w)
-        .into_iter()
-        .map(|l| Line::styled(l, t.accent().bold()).centered())
-        .collect();
-    let size = i18n::tf(
-        "{} needed, now {}",
-        &[
-            &format!("{MIN_W}x{MIN_H}"),
-            &format!("{}x{}", area.width, area.height),
-        ],
-    );
-    lines.extend(wrap(&size, w).into_iter().map(|l| Line::raw(l).centered()));
-    let h = lines.len() as u16;
-    frame.render_widget(
-        Paragraph::new(lines),
-        Rect {
-            y: area.y + area.height.saturating_sub(h) / 2,
-            height: h.min(area.height),
-            ..area
-        },
-    );
-}
-
-/// An error in a box in the middle of the screen, over everything. It goes
-/// with the next key, or by itself after a while.
-fn draw_error(frame: &mut Frame, area: Rect, text: &str, t: &Theme) {
-    let error = terminal_kit::view::NoticeBox::Error {
-        text,
-        title: i18n::t("Error"),
-        closes: i18n::t("any key closes this"),
-    };
-    terminal_kit::view::draw_notice_box(frame, area, error, t);
 }
 
 fn draw_tabs(frame: &mut Frame, area: Rect, app: &App) {

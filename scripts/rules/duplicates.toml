@@ -1,8 +1,8 @@
 # Exact jscpd fingerprints; locations describe the reviewed clone at ratchet adoption.
 # Do not raise limits or add fingerprints to approve new copies.
 [limits]
-clones = 83
-duplicated_lines = 1787
+clones = 79
+duplicated_lines = 1703
 
 [[clone]]
 fingerprint = "05c33b34fde41cfc"
@@ -138,13 +138,6 @@ remove_when = "Share lifecycle handling after App event and job contracts conver
 locations = ["crates/bluesky-terminal-client/src/tui/mod.rs:143-158", "crates/misskey-terminal-client/src/tui/mod.rs:150-165"]
 
 [[clone]]
-fingerprint = "54e43dce8ef683a6"
-owner = "TUI views"
-reason = "Client views keep their translated labels, fallback content and popup layout."
-remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
-locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:288-312", "crates/misskey-terminal-client/src/tui/view.rs:284-308"]
-
-[[clone]]
 fingerprint = "fc8bd0df401c81fb"
 owner = "CLI startup"
 reason = "Inline regression tests repeat assertions for each client contract; jscpd only excludes test files, not inline test modules."
@@ -222,13 +215,6 @@ remove_when = "Extract startup and error rendering after a shared execution cont
 locations = ["crates/mastodon-terminal-client/src/main.rs:103-118", "crates/misskey-terminal-client/src/main.rs:105-120"]
 
 [[clone]]
-fingerprint = "672cf5103a7b79b8"
-owner = "TUI views"
-reason = "Client views keep their translated labels, fallback content and popup layout."
-remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
-locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:263-280", "crates/mastodon-terminal-client/src/tui/view.rs:308-325"]
-
-[[clone]]
 fingerprint = "68de19c108b68a8c"
 owner = "Account storage adapters"
 reason = "Client settings and session models adapt the shared storage with different migrations and diagnostics."
@@ -278,13 +264,6 @@ remove_when = "Route the wrapper through terminal-kit after its launch and error
 locations = ["crates/bluesky-terminal-client/src/browser.rs:15-30", "crates/terminal-kit/src/browser.rs:6-21"]
 
 [[clone]]
-fingerprint = "7a7e3c72d97c378e"
-owner = "TUI views"
-reason = "Client views keep their translated labels, fallback content and popup layout."
-remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
-locations = ["crates/bluesky-terminal-client/src/tui/view/mod.rs:257-280", "crates/misskey-terminal-client/src/tui/view.rs:253-276"]
-
-[[clone]]
 fingerprint = "7dd7b0c3ea1fc745"
 owner = "Background workers"
 reason = "Jobs and answers have protocol-specific payloads and cancellation contracts."
@@ -297,13 +276,6 @@ owner = "TUI event loops"
 reason = "Each event loop owns its App jobs, account switch and terminal cleanup policy."
 remove_when = "Share lifecycle handling after App event and job contracts converge."
 locations = ["crates/mastodon-terminal-client/src/tui/mod.rs:203-224", "crates/misskey-terminal-client/src/tui/mod.rs:241-262"]
-
-[[clone]]
-fingerprint = "80a40be110cbbf6f"
-owner = "TUI views"
-reason = "Client views keep their translated labels, fallback content and popup layout."
-remove_when = "Share the matching view primitive when callers can supply their labels and layout choices."
-locations = ["crates/mastodon-terminal-client/src/tui/view.rs:313-329", "crates/misskey-terminal-client/src/tui/view.rs:264-280"]
 
 [[clone]]
 fingerprint = "83a6d61964f5731a"

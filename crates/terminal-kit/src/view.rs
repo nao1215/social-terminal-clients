@@ -142,45 +142,96 @@ pub fn draw_panel(
     inner
 }
 
+/// The narrowest terminal a client draws in, in cells: the selection
+/// marker, an avatar, and enough of a post to read. Below it the screen
+/// would be shreds of all of them with nothing to say why, so
+/// [`draw_too_small`] says why instead.
+pub const MIN_W: u16 = 24;
+/// The shortest terminal a client draws in, in rows: the tab bar, the key
+/// hints, the status line, and one whole post under them.
+pub const MIN_H: u16 = 8;
+
+/// The screen for a terminal smaller than [`MIN_W`] x [`MIN_H`]: what is
+/// wrong, and the size to reach. The numbers are there so the window can
+/// be dragged until they meet, rather than guessed at. `t` translates into
+/// the client's language.
+pub fn draw_too_small(frame: &mut Frame, area: Rect, t: fn(&str) -> &str, theme: &Theme) {
+    let w = usize::from(area.width).max(1);
+    let mut lines: Vec<Line> = wrap(t("Terminal too small"), w)
+        .into_iter()
+        .map(|l| Line::styled(l, theme.accent().bold()).centered())
+        .collect();
+    let size = crate::i18n::fill(
+        t("{} needed, now {}"),
+        &[
+            &format!("{MIN_W}x{MIN_H}"),
+            &format!("{}x{}", area.width, area.height),
+        ],
+    );
+    lines.extend(wrap(&size, w).into_iter().map(|l| Line::raw(l).centered()));
+    let h = u16::try_from(lines.len()).unwrap_or(u16::MAX);
+    frame.render_widget(
+        Paragraph::new(lines),
+        Rect {
+            y: area.y + area.height.saturating_sub(h) / 2,
+            height: h.min(area.height),
+            ..area
+        },
+    );
+}
+
 /// The widest a box over the screen for an error or a question gets.
 const NOTICE_BOX_W: u16 = 76;
 
-/// What a box over the screen says, either an error that any key closes or
-/// a question that the next key answers. The text comes translated.
-#[derive(Debug, Clone, Copy)]
-pub enum NoticeBox<'a> {
-    /// An error, titled `title`, with `closes` under it saying that any
-    /// key closes it.
-    Error {
-        /// The error.
-        text: &'a str,
-        /// The box's title, such as "Error".
-        title: &'a str,
-        /// The line under the error, such as "any key closes this".
-        closes: &'a str,
-    },
-    /// A question, which says itself which key answers it.
-    Question(&'a str),
+/// Draw the question waiting for its answer, if one is, in a box over
+/// `area`, and note on the question that the screen can show it. `t`
+/// translates the prompt into the client's language. Clicks on the screen
+/// behind it are not taken while it is up.
+pub fn draw_question<T>(
+    frame: &mut Frame,
+    area: Rect,
+    question: &crate::notice::Question<T>,
+    t: fn(&str) -> &str,
+    theme: &Theme,
+) {
+    question.shown(true);
+    let Some(prompt) = question.prompt() else {
+        return;
+    };
+    draw_notice_box(frame, area, t(prompt), None, theme.accent(), theme);
+    crate::mouse::record(frame.area(), crate::mouse::Target::Block);
 }
 
-/// Draw `notice` in a box centered over `area`. Clicks on the screen
-/// behind it are not taken while it is up.
-pub fn draw_notice_box(frame: &mut Frame, area: Rect, notice: NoticeBox<'_>, t: &Theme) {
+/// Draw an error in a box over `area`, with a line under it saying that
+/// any key closes it. `t` translates the title and that line into the
+/// client's language; `text` comes translated.
+pub fn draw_error(frame: &mut Frame, area: Rect, text: &str, t: fn(&str) -> &str, theme: &Theme) {
+    let footer = (t("Error"), t("any key closes this"));
+    draw_notice_box(frame, area, text, Some(footer), theme.error(), theme);
+}
+
+/// A box centered over `area` with `text` wrapped in `style`, and under it
+/// a blank line and the footer's line when the footer, with the box's
+/// title, is given.
+fn draw_notice_box(
+    frame: &mut Frame,
+    area: Rect,
+    text: &str,
+    footer: Option<(&str, &str)>,
+    style: Style,
+    theme: &Theme,
+) {
     crate::mouse::record(area, crate::mouse::Target::Block);
     let w = NOTICE_BOX_W.min(area.width.saturating_sub(4)).max(10);
     let inner_w = usize::from(w.saturating_sub(4)).max(1);
-    let (text, style) = match notice {
-        NoticeBox::Error { text, .. } => (text, t.error()),
-        NoticeBox::Question(text) => (text, t.accent()),
-    };
     let mut lines: Vec<Line> = wrap(text, inner_w)
         .into_iter()
         .map(|l| Line::styled(l, style))
         .collect();
-    let mut block = Block::bordered().border_style(style).style(t.base());
-    if let NoticeBox::Error { title, closes, .. } = notice {
+    let mut block = Block::bordered().border_style(style).style(theme.base());
+    if let Some((title, under)) = footer {
         lines.push(Line::default());
-        lines.push(Line::styled(closes.to_string(), t.dim()));
+        lines.push(Line::styled(under.to_string(), theme.dim()));
         block = block.title(format!(" {title} "));
     }
     let h = u16::try_from(lines.len())

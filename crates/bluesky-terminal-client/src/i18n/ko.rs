@@ -98,7 +98,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("Display name", "표시 이름"),
     ("Download folder", "다운로드 폴더"),
     ("Edit profile", "프로필 편집"),
-    ("Error", "오류"),
     ("Feed: {}", "피드: {}"),
     ("File browser", "파일 탐색기"),
     ("Following", "팔로우 중"),
@@ -190,7 +189,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "animated GIF, posted as a video",
         "움직이는 GIF, 동영상으로 게시",
     ),
-    ("any key closes this", "아무 키나 누르면 닫힘"),
     ("apply", "적용"),
     (
         "attach pictures or a video / an avatar",
@@ -896,7 +894,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "{} marked; there is no room for more",
         "{}개 표시됨, 더 이상 추가할 수 없습니다",
     ),
-    ("{} needed, now {}", "{} 필요, 현재 {}"),
     ("{} pictures", "이미지 {}개"),
     (
         "{} runs {}; videos can be at most {}",

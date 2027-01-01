@@ -2,6 +2,9 @@
 use super::{Lang, Table};
 
 const JA: Table = &[
+    ("{} needed, now {}", "{} 必要、現在 {}"),
+    ("Error", "エラー"),
+    ("any key closes this", "いずれかのキーで閉じる"),
     ("Pictures: none (text only)", "画像: なし (テキストのみ)"),
     ("Pictures: {} graphics", "画像: {} グラフィックス"),
     (
@@ -78,6 +81,9 @@ const JA: Table = &[
 ];
 
 const ZH: Table = &[
+    ("{} needed, now {}", "需要 {}，当前 {}"),
+    ("Error", "错误"),
+    ("any key closes this", "按任意键关闭"),
     ("Pictures: none (text only)", "图片：无（仅文本）"),
     ("Pictures: {} graphics", "图片：{} 图形"),
     (
@@ -151,6 +157,9 @@ const ZH: Table = &[
 ];
 
 const KO: Table = &[
+    ("{} needed, now {}", "{} 필요, 현재 {}"),
+    ("Error", "오류"),
+    ("any key closes this", "아무 키나 누르면 닫힘"),
     ("Pictures: none (text only)", "사진: 없음 (텍스트만)"),
     ("Pictures: {} graphics", "사진: {} 그래픽"),
     (
@@ -227,6 +236,9 @@ const KO: Table = &[
 ];
 
 const RU: Table = &[
+    ("{} needed, now {}", "нужно {}, сейчас {}"),
+    ("Error", "Ошибка"),
+    ("any key closes this", "любая клавиша закрывает"),
     (
         "Pictures: none (text only)",
         "Изображения: нет (только текст)",
@@ -309,6 +321,9 @@ const RU: Table = &[
 ];
 
 const ES: Table = &[
+    ("{} needed, now {}", "se necesita {}, ahora {}"),
+    ("Error", "Error"),
+    ("any key closes this", "cualquier tecla lo cierra"),
     (
         "Pictures: none (text only)",
         "Imágenes: ninguna (solo texto)",
@@ -394,6 +409,9 @@ const ES: Table = &[
 ];
 
 const FR: Table = &[
+    ("{} needed, now {}", "{} requis, actuellement {}"),
+    ("Error", "Erreur"),
+    ("any key closes this", "une touche pour fermer"),
     ("Pictures: none (text only)", "Images : aucune (texte seul)"),
     ("Pictures: {} graphics", "Images : graphismes {}"),
     (
@@ -476,6 +494,9 @@ const FR: Table = &[
 ];
 
 const DE: Table = &[
+    ("{} needed, now {}", "{} nötig, jetzt {}"),
+    ("Error", "Fehler"),
+    ("any key closes this", "beliebige Taste schließt"),
     ("Pictures: none (text only)", "Bilder: keine (nur Text)"),
     ("Pictures: {} graphics", "Bilder: {}-Grafik"),
     (
@@ -555,6 +576,9 @@ const DE: Table = &[
 ];
 
 const PT: Table = &[
+    ("{} needed, now {}", "são necessários {}, agora {}"),
+    ("Error", "Erro"),
+    ("any key closes this", "qualquer tecla fecha"),
     ("Pictures: none (text only)", "Imagens: nenhuma (só texto)"),
     ("Pictures: {} graphics", "Imagens: gráficos {}"),
     (

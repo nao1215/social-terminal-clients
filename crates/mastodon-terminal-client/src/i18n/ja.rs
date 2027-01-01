@@ -232,7 +232,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ("1 video", "動画 1 本"),
     ("Actions", "操作"),
     ("Composer", "投稿欄"),
-    ("Error", "エラー"),
     ("Federated", "連合"),
     ("General", "全体"),
     ("Home", "ホーム"),
@@ -263,7 +262,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
         "add / take off a content warning",
         "注意書き (CW) を付ける / 外す",
     ),
-    ("any key closes this", "いずれかのキーで閉じる"),
     ("apply", "適用"),
     ("asked to follow you", "がフォローをリクエストしました"),
     (
@@ -395,7 +393,6 @@ pub(super) const TABLE: &[(&str, &str)] = &[
     ),
     ("write something first", "先に本文を書いてください"),
     ("{} files", "ファイル {} 件"),
-    ("{} needed, now {}", "{} 必要、現在 {}"),
     ("{} pictures", "画像 {} 枚"),
     (
         "{} shows this only to accounts that are logged in; run `mstdn login --host {}`",
