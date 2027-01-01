@@ -555,7 +555,6 @@ fn a_question_the_screen_cannot_show_waits_for_it() {
     let jobs = app.handle_key(y);
     assert!(
         matches!(jobs.as_slice(), [crate::tui::worker::Job::Block { .. }]),
-        "y sent {} jobs, not the one block",
-        jobs.len()
+        "y did not send the one block"
     );
 }
