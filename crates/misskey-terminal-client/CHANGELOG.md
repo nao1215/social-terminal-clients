@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Fixed
 
+- A message shown after a question that takes a `y`, such as a note posted, hid the question but left it waiting, so a `y` pressed later for something else deleted the note, blocked the account, logged out or removed the column without the question on the screen. The question now stays on the screen until the next key answers it. The next key also answers it in the search box and on the Chat tab, which used to keep it waiting.
 - Opening a thread with `v`, closing it and opening it again before its read-ahead answer arrived left one request counted as pending, so the full screen kept waking every 5 ms instead of every 50 ms until it quit. The answer is now counted once, as in bsky.
 - A reaction, renote, deletion or follow still on its way when the account changed held its note or account for the account switched to, which got "still waiting for the server" until the answer came. It now holds it only for the account that sent it, as in bsky, and that account, used again before the answer, still waits for it.
 - After an account switch the spinner kept counting what the account left had read, until each of those answers came. Its writes are still counted, since quitting waits for them.
@@ -18,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ### Changed
 
 - When `q` is pressed while a write is still on its way to the server, the full screen now stays open and says "still sending, ctrl+c again to quit without waiting". Quitting again with `q` or `ctrl+c` quits, waiting at most 3 seconds as before. Only `ctrl+c` works while the composer is still sending.
+- A question that takes a `y` (`D`, `B`, `x` on a column or in the account list) now shows in a box over the screen and stays until the next key answers it, wherever the screen went meanwhile.
 
 ## [0.21.1] - 2026-12-24
 

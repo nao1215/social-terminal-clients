@@ -13,21 +13,14 @@ impl App {
             self.quit = true;
             return Vec::new();
         }
+        if let Some(jobs) = self.answer_question(key) {
+            return jobs;
+        }
         if self.login.is_some() {
             return self.login_key(key);
         }
         if self.overlay.is_some() {
             return self.overlay_key(key);
-        }
-        // A question (D, B, x) takes the next key wherever the screen went
-        // meanwhile: the Chat tab or the search box would otherwise keep it
-        // open for a y pressed much later.
-        if self
-            .confirm
-            .as_ref()
-            .is_some_and(|c| !matches!(c, Confirm::Logout(_)))
-        {
-            return self.main_key(key);
         }
         if self.session.is_some()
             && self.tab == Tab::Chat
@@ -450,50 +443,6 @@ impl App {
             ));
             return Vec::new();
         }
-        // The question D asked takes the next key, whatever it is: y
-        // deletes, and anything else calls it off rather than doing what
-        // that key usually does.
-        if let Some(Confirm::Delete(uri)) =
-            self.confirm.take_if(|c| matches!(c, Confirm::Delete(_)))
-        {
-            if key.code != KeyCode::Char('y') {
-                self.info(n!("not deleted"));
-                return Vec::new();
-            }
-            if !self.claim(format!("delete:{uri}")) {
-                return Vec::new();
-            }
-            self.info(n!("deleting…"));
-            return vec![Job::DeletePost { uri }];
-        }
-        // As D's: the next key answers B's question, whatever it is.
-        if let Some(Confirm::Block(did)) = self.confirm.take_if(|c| matches!(c, Confirm::Block(_)))
-        {
-            if key.code != KeyCode::Char('y') {
-                self.info(n!("not blocked"));
-                return Vec::new();
-            }
-            if !self.claim(format!("block:{did}")) {
-                return Vec::new();
-            }
-            self.info(n!("blocking…"));
-            return vec![Job::Block { did }];
-        }
-        // As D's: the next key answers x's question, whatever it is.
-        if let Some(Confirm::RemoveColumn(id)) = self
-            .confirm
-            .take_if(|c| matches!(c, Confirm::RemoveColumn(_)))
-        {
-            if key.code == KeyCode::Char('y') && self.columns.focused().is_some_and(|c| c.id == id)
-            {
-                self.columns.remove_focused();
-                self.save_columns();
-                // The last one gone, the timeline is shown alone again.
-                return self.settle_timeline();
-            }
-            self.info(n!("the column stays"));
-            return Vec::new();
-        }
         match key.code {
             KeyCode::Char('q') => self.quit = true,
             KeyCode::Char('?') => self.overlay = Some(Overlay::Help { scroll: 0 }),
@@ -545,12 +494,13 @@ impl App {
             KeyCode::Char('x') if self.tab == Tab::Columns && self.threads.is_empty() => {
                 if let Some(c) = self.columns.focused() {
                     let (id, title) = (c.id, c.source.title());
-                    self.info(tf(
-                        "press y to remove the column {}, any other key to keep it",
-                        &[&title],
-                    ));
-                    self.confirm = Some(Confirm::RemoveColumn(id));
-                    self.asked();
+                    self.question.ask(
+                        Confirm::RemoveColumn(id),
+                        tf(
+                            "press y to remove the column {}, any other key to keep it",
+                            &[&title],
+                        ),
+                    );
                 }
             }
             KeyCode::Tab => return self.switch_tab(self.tab.next(1)),

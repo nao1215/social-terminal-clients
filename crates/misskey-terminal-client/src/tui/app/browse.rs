@@ -1,8 +1,8 @@
 //! Search results in the timeline area, the search box, and profiles.
 
 use super::{
-    App, Event, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Keyed, List, Note, Tab, TimelineKind,
-    said,
+    App, Confirm, Event, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Keyed, List, Note, Tab,
+    TimelineKind, said,
 };
 use crate::api::types::User;
 use crate::tui::input::TextInput;
@@ -277,8 +277,10 @@ impl App {
                 on: false,
             })];
         }
-        self.info("press y to block the account, any other key to leave it");
-        self.confirm_block = Some(id);
+        self.question.ask(
+            Confirm::Block(id),
+            "press y to block the account, any other key to leave it",
+        );
         Vec::new()
     }
 

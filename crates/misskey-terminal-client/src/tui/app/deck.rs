@@ -1,7 +1,9 @@
 //! The columns of the Home tab, as bsky's of its Timeline tab: adding,
 //! loading, paging, and keeping them.
 
-use super::{App, Job, Jobs, KeyCode, KeyEvent, Note, Overlay, Tab, TimelineKind, n, said};
+use super::{
+    App, Confirm, Job, Jobs, KeyCode, KeyEvent, Note, Overlay, Tab, TimelineKind, n, said,
+};
 use crate::i18n::tf;
 use crate::tui::columns::{Columns, Rows, Source, each_list};
 use crate::tui::input::TextInput;
@@ -297,11 +299,13 @@ impl App {
     pub(super) fn ask_remove_column(&mut self) {
         if let Some(c) = self.columns.focused() {
             let (id, title) = (c.id, c.source.title());
-            self.info(tf(
-                "press y to remove the column {}, any other key to keep it",
-                &[&title],
-            ));
-            self.confirm_remove_column = Some(id);
+            self.question.ask(
+                Confirm::RemoveColumn(id),
+                tf(
+                    "press y to remove the column {}, any other key to keep it",
+                    &[&title],
+                ),
+            );
         }
     }
 

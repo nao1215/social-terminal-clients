@@ -17,6 +17,7 @@ use crate::servers::Server;
 use crate::tui::keys;
 use crate::tui::theme::{self, Theme};
 use crate::tui::worker::{Event, Job, Thread};
+use terminal_kit::notice::{Answer, Question};
 
 mod browse;
 mod chat;
@@ -414,8 +415,8 @@ pub(crate) enum Overlay {
     Report(Box<Report>),
 }
 
-/// A one-line message in the status row; it clears after [`STATUS_TTL`]
-/// ([`ERROR_TTL`] for an error), as bsky's.
+/// A one-line message in the status row; it clears after
+/// 5 seconds (10 for an error), as bsky's.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Status {
     pub text: String,
@@ -423,10 +424,21 @@ pub(crate) struct Status {
     pub at: Instant,
 }
 
-const STATUS_TTL: Duration = Duration::from_secs(5);
 /// How often the unread count is asked for.
 const UNREAD_POLL: Duration = Duration::from_secs(60);
-const ERROR_TTL: Duration = Duration::from_secs(10);
+
+/// A question that takes a `y`, and what it is about.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Confirm {
+    /// `D`: the note to delete.
+    Delete(String),
+    /// `B`: the account to block.
+    Block(String),
+    /// `x` in the account list: the account to log out.
+    Logout(String),
+    /// `x` on the columns: the column to remove.
+    RemoveColumn(u64),
+}
 
 /// Jobs, each with the number it is sent and answered under.
 pub(crate) type Jobs = Vec<(u64, Job)>;
@@ -461,8 +473,6 @@ pub(crate) struct App {
     /// whether they were asked for.
     pub column_feeds: Vec<crate::tui::columns::Source>,
     column_feeds_asked: bool,
-    /// The column `x` asked to remove, waiting for `y`.
-    pub confirm_remove_column: Option<u64>,
     /// Threads read ahead of `v`.
     pub read_ahead: read_ahead::ReadAhead,
     /// The notifications not read yet, as the Notifications tab counts
@@ -509,10 +519,9 @@ pub(crate) struct App {
     /// The notifications that were unread when the tab read them, marked
     /// with a dot as bsky's are.
     pub fresh: HashSet<String>,
-    /// The note `D` asked about, waiting for its `y`.
-    pub confirm_delete: Option<String>,
-    /// The account `B` asked about, waiting for its `y`.
-    pub confirm_block: Option<String>,
+    /// The question waiting for its `y`: what `D`, `B` or `x` asked about.
+    /// It stays on the screen until the next key answers it.
+    pub question: Question<Confirm>,
     /// Whether the notifications loaded were marked read.
     read_sent: bool,
     /// The server's custom emoji, name to picture address.
@@ -521,8 +530,6 @@ pub(crate) struct App {
     pub recent_reactions: Vec<String>,
     /// The folder the file browser last showed, where it opens next.
     pub browse_from: Option<std::path::PathBuf>,
-    /// The account `x` asked about, waiting for its `y`.
-    pub confirm_logout: Option<String>,
     /// What is left for the event loop to do: the clipboard, the settings
     /// file, a login, a switch of account.
     pub outbox: outbox::Outbox,
@@ -584,7 +591,6 @@ impl App {
             columns: Default::default(),
             column_feeds: Vec::new(),
             column_feeds_asked: false,
-            confirm_remove_column: None,
             read_ahead: Default::default(),
             unread: None,
             unread_any: false,
@@ -609,13 +615,11 @@ impl App {
             writes: terminal_kit::writes::Writes::default(),
             renoted: HashSet::new(),
             fresh: HashSet::new(),
-            confirm_delete: None,
-            confirm_block: None,
+            question: Question::default(),
             read_sent: false,
             browse_from: None,
             emojis: HashMap::new(),
             recent_reactions: Vec::new(),
-            confirm_logout: None,
             outbox: Default::default(),
             sent: 0,
             account_since: 0,
@@ -649,7 +653,8 @@ impl App {
         // The columns are the account's: another shows its own.
         self.column_feeds.clear();
         self.column_feeds_asked = false;
-        self.confirm_remove_column = None;
+        // A question was asked for the account left behind.
+        self.question.forget();
         self.columns = Default::default();
         if self.session.is_none() {
             let host = self.host().to_string();
@@ -716,28 +721,38 @@ impl App {
     /// screen changed.
     pub(crate) fn expire_status(&mut self, now: Instant) -> bool {
         match &self.status {
-            Some(s)
-                if now.saturating_duration_since(s.at)
-                    >= if s.error { ERROR_TTL } else { STATUS_TTL } =>
-            {
+            // A question is not a message, so it stays until answered.
+            Some(s) if terminal_kit::notice::expired(s.at, s.error, now) => {
                 self.status = None;
-                // The question went with its prompt.
-                self.confirm_logout = None;
-                self.confirm_delete = None;
-                self.confirm_block = None;
-                self.confirm_remove_column = None;
                 true
             }
             _ => false,
         }
     }
 
-    /// Whether a question waits for its `y`.
-    fn asking(&self) -> bool {
-        self.confirm_delete.is_some()
-            || self.confirm_block.is_some()
-            || self.confirm_logout.is_some()
-            || self.confirm_remove_column.is_some()
+    /// The next key after a question answers it, whatever it is and
+    /// wherever the screen went meanwhile: `y` does what it asked, and any
+    /// other key calls it off rather than doing what that key usually does.
+    /// `None` when no question was on the screen.
+    fn answer_question(&mut self, key: KeyEvent) -> Option<Jobs> {
+        let about = match self.question.answer(key.code == KeyCode::Char('y')) {
+            Answer::None => return None,
+            Answer::Yes(about) | Answer::No(about) => about,
+        };
+        Some(match about {
+            Confirm::Delete(id) => self.answer_delete(id, key),
+            Confirm::Block(id) => self.answer_block(id, key),
+            Confirm::RemoveColumn(id) => self.answer_remove_column(id, key),
+            Confirm::Logout(host) => {
+                if key.code == KeyCode::Char('y') {
+                    self.outbox.log_out(host);
+                    self.overlay = None;
+                } else {
+                    self.info("not logged out");
+                }
+                Vec::new()
+            }
+        })
     }
 
     /// Whether files are shown full screen.
@@ -1046,6 +1061,9 @@ impl App {
             self.quit = true;
             return Vec::new();
         }
+        if let Some(jobs) = self.answer_question(key) {
+            return jobs;
+        }
         if self.overlay.is_some() {
             return self.overlay_key(key);
         }
@@ -1171,17 +1189,6 @@ impl App {
     }
 
     fn accounts_key(&mut self, key: KeyEvent, selected: usize) -> Jobs {
-        // The question x asked takes the next key, whatever it is: y logs
-        // out, anything else calls it off.
-        if let Some(host) = self.confirm_logout.take() {
-            if key.code == KeyCode::Char('y') {
-                self.outbox.log_out(host);
-                self.overlay = None;
-            } else {
-                self.info("not logged out");
-            }
-            return Vec::new();
-        }
         let n = self.accounts.len();
         match key.code {
             KeyCode::Esc | KeyCode::Char('q') => self.overlay = None,
@@ -1209,11 +1216,13 @@ impl App {
             KeyCode::Char('x') => {
                 if let Some(a) = self.accounts.get(selected) {
                     let host = a.key.clone();
-                    self.info(format!(
-                        "press y to log @{}@{} out, any other key to keep it",
-                        a.username, a.host
-                    ));
-                    self.confirm_logout = Some(host);
+                    self.question.ask(
+                        Confirm::Logout(host),
+                        format!(
+                            "press y to log @{}@{} out, any other key to keep it",
+                            a.username, a.host
+                        ),
+                    );
                 }
             }
             KeyCode::Char('a') => return self.open_login(),
@@ -1328,17 +1337,6 @@ impl App {
     }
 
     fn main_key(&mut self, key: KeyEvent) -> Jobs {
-        // The question D asked takes the next key, whatever it is, as in
-        // bsky: y deletes, anything else calls it off.
-        if let Some(id) = self.confirm_delete.take() {
-            return self.answer_delete(id, key);
-        }
-        if let Some(id) = self.confirm_block.take() {
-            return self.answer_block(id, key);
-        }
-        if let Some(id) = self.confirm_remove_column.take() {
-            return self.answer_remove_column(id, key);
-        }
         let in_thread = !self.threads.is_empty();
         match key.code {
             KeyCode::Char('n') => self.compose(false, false),

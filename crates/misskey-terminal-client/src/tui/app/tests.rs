@@ -646,10 +646,9 @@ fn logging_out_from_the_account_list_takes_a_y() {
     app.handle_key(key('A'));
     app.handle_key(key('x'));
     assert!(
-        app.status
-            .as_ref()
+        app.question
+            .prompt()
             .unwrap()
-            .text
             .starts_with("press y to log @me@misskey.test out")
     );
     app.handle_key(key('n'));
@@ -1621,8 +1620,37 @@ fn d_deletes_your_own_note_after_y() {
     );
     assert_eq!(timeline(&app).items.len(), 1);
     app.handle_key(key('D'));
-    assert!(app.confirm_delete.is_none());
+    assert_eq!(app.question.asking(), None);
     assert!(app.handle_key(key('y')).is_empty());
+}
+
+// The question D asked stays on the screen until the next key answers it.
+// Before, a message in its place hid it but left it waiting, so a y
+// pressed later for something else deleted the note unseen; and its time
+// running out took it away.
+#[test]
+fn a_question_stays_on_the_screen_until_the_next_key() {
+    let mut app = writer(vec![note(
+        json!({"id": "m", "userId": "u-me", "user": {"id": "u-me", "username": "me"}}),
+    )]);
+    app.handle_key(key('D'));
+    app.info("posted");
+    app.expire_status(Instant::now() + Duration::from_secs(10));
+    assert!(
+        app.question
+            .prompt()
+            .is_some_and(|p| p.contains("press y to delete")),
+        "{:?}",
+        app.question
+    );
+    // Wherever the screen went, the next key answers it, even a / that
+    // would open the search box.
+    assert!(app.handle_key(key('/')).is_empty());
+    assert!(!app.search.editing);
+    assert_eq!(app.status.as_ref().unwrap().text, "not deleted");
+    app.handle_key(key('D'));
+    let jobs = app.handle_key(key('y'));
+    assert_eq!(jobs[0].1, Job::Delete { id: "m".into() });
 }
 
 // The notifications are marked read once their tab shows them, with a
@@ -2709,10 +2737,9 @@ fn the_keys_act_on_the_focused_column_and_x_removes_it() {
     app.handle_key(key('x'));
     app.settings_saved(Ok(()));
     assert!(
-        app.status
-            .as_ref()
+        app.question
+            .prompt()
             .unwrap()
-            .text
             .contains("press y to remove the column Home")
     );
     app.handle_key(key('n'));
@@ -2748,7 +2775,7 @@ fn the_keys_act_on_the_focused_column_and_x_removes_it() {
     );
     // x on the Home tab without columns removes nothing.
     app.handle_key(key('x'));
-    assert_eq!(app.confirm_remove_column, None);
+    assert_eq!(app.question.asking(), None);
 }
 
 // Near the end of a column its next page is asked for, older than its last

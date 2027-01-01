@@ -6,7 +6,8 @@
 use std::path::PathBuf;
 
 use super::{
-    App, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Note, Overlay, Tab, TimelineKind, said,
+    App, Confirm, Job, Jobs, KeyCode, KeyEvent, KeyModifiers, Note, Overlay, Tab, TimelineKind,
+    said,
 };
 use crate::cli::Visibility;
 use crate::tui::files::{Action, Browser, is_video_name};
@@ -638,8 +639,10 @@ impl App {
             return;
         }
         let id = n.id.clone();
-        self.info("press y to delete the note, any other key to keep it");
-        self.confirm_delete = Some(id);
+        self.question.ask(
+            Confirm::Delete(id),
+            "press y to delete the note, any other key to keep it",
+        );
     }
 
     /// The key after `D`'s question: `y` deletes.

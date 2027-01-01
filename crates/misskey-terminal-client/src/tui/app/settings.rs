@@ -127,7 +127,7 @@ impl App {
                 // A question asked by a key after the one that saved stays
                 // up: its y is still waited for.
                 if let Some(n) = note
-                    && !self.asking()
+                    && self.question.asking().is_none()
                 {
                     self.info(n);
                 }

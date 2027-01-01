@@ -596,6 +596,25 @@ pub fn terminal_kit::new_posts::interval(&str) -> core::time::Duration
 pub fn terminal_kit::new_posts::poll<T: core::marker::Send + 'static>(terminal_kit::new_posts::Sink<T>, core::time::Duration, impl core::ops::function::FnMut() -> core::result::Result<alloc::vec::Vec<T>, alloc::string::String>, fn(&T) -> alloc::string::String, fn(&T) -> alloc::string::String)
 pub fn terminal_kit::new_posts::stream_url(&str, &str, &[(&str, &str)]) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn terminal_kit::new_posts::websocket<T>(&terminal_kit::new_posts::Sink<T>, &str, core::option::Option<&str>, &[alloc::string::String], impl core::ops::function::FnOnce() -> core::result::Result<(), alloc::string::String>, impl core::ops::function::FnMut(&str) -> core::result::Result<(), alloc::string::String>) -> core::result::Result<(), alloc::string::String>
+pub mod terminal_kit::notice
+pub enum terminal_kit::notice::Answer<T>
+pub terminal_kit::notice::Answer::No(T)
+pub terminal_kit::notice::Answer::None
+pub terminal_kit::notice::Answer::Yes(T)
+pub struct terminal_kit::notice::Question<T>(_)
+impl<T> terminal_kit::notice::Question<T>
+pub fn terminal_kit::notice::Question<T>::answer(&mut self, bool) -> terminal_kit::notice::Answer<T>
+pub fn terminal_kit::notice::Question<T>::ask(&mut self, T, impl core::convert::Into<alloc::string::String>)
+pub fn terminal_kit::notice::Question<T>::asking(&self) -> core::option::Option<&T>
+pub fn terminal_kit::notice::Question<T>::forget(&mut self)
+pub fn terminal_kit::notice::Question<T>::prompt(&self) -> core::option::Option<&str>
+impl<T: core::clone::Clone> core::clone::Clone for terminal_kit::notice::Question<T>
+pub fn terminal_kit::notice::Question<T>::clone(&self) -> Self
+impl<T: core::fmt::Debug> core::fmt::Debug for terminal_kit::notice::Question<T>
+pub fn terminal_kit::notice::Question<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T> core::default::Default for terminal_kit::notice::Question<T>
+pub fn terminal_kit::notice::Question<T>::default() -> Self
+pub fn terminal_kit::notice::expired(std::time::Instant, bool, std::time::Instant) -> bool
 pub mod terminal_kit::output
 pub fn terminal_kit::output::error_json(&str, core::option::Option<&str>, u8) -> alloc::string::String
 pub fn terminal_kit::output::file_lines<'a>(impl core::iter::traits::collect::IntoIterator<Item = &'a str>) -> alloc::string::String
@@ -1002,9 +1021,21 @@ pub fn terminal_kit::theme::chosen(core::option::Option<&str>, terminal_kit::the
 pub fn terminal_kit::theme::color_depth(impl core::ops::function::Fn(&str) -> core::option::Option<alloc::string::String>) -> terminal_kit::theme::ColorDepth
 pub fn terminal_kit::theme::picker_lines(&[terminal_kit::theme::Theme], usize, usize, &terminal_kit::theme::Theme) -> alloc::vec::Vec<ratatui_core::text::line::Line<'static>>
 pub mod terminal_kit::view
+pub enum terminal_kit::view::NoticeBox<'a>
+pub terminal_kit::view::NoticeBox::Error
+pub terminal_kit::view::NoticeBox::Error::closes: &'a str
+pub terminal_kit::view::NoticeBox::Error::text: &'a str
+pub terminal_kit::view::NoticeBox::Error::title: &'a str
+pub terminal_kit::view::NoticeBox::Question(&'a str)
+impl<'a> core::clone::Clone for terminal_kit::view::NoticeBox<'a>
+pub fn terminal_kit::view::NoticeBox<'a>::clone(&self) -> Self
+impl<'a> core::fmt::Debug for terminal_kit::view::NoticeBox<'a>
+pub fn terminal_kit::view::NoticeBox<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Copy for terminal_kit::view::NoticeBox<'a>
 pub const terminal_kit::view::HELP_KEYS: usize
 pub fn terminal_kit::view::centered_rect(ratatui_core::layout::rect::Rect, u16, u16) -> ratatui_core::layout::rect::Rect
 pub fn terminal_kit::view::draw_multi_input(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::input::TextInput, bool)
+pub fn terminal_kit::view::draw_notice_box(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, terminal_kit::view::NoticeBox<'_>, &terminal_kit::theme::Theme)
 pub fn terminal_kit::view::draw_panel(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, ratatui_widgets::block::Block<'_>, core::option::Option<u16>) -> ratatui_core::layout::rect::Rect
 pub fn terminal_kit::view::draw_search_box(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::input::TextInput, core::option::Option<bool>, terminal_kit::i18n::Lang, &terminal_kit::theme::Theme)
 pub fn terminal_kit::view::draw_single_input(&mut ratatui_core::terminal::frame::Frame<'_>, ratatui_core::layout::rect::Rect, &terminal_kit::input::TextInput, bool)

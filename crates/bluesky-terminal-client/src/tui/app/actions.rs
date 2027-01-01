@@ -295,9 +295,10 @@ impl App {
             self.info(n!("still waiting for the server…"));
             return;
         }
-        self.info(n!("press y to delete this post, any other key to keep it"));
-        self.confirm = Some(Confirm::Delete(post.uri));
-        self.asked();
+        self.question.ask(
+            Confirm::Delete(post.uri),
+            n!("press y to delete this post, any other key to keep it"),
+        );
     }
 
     pub(super) fn toggle_repost(&mut self) -> Vec<Job> {
@@ -385,12 +386,13 @@ impl App {
             self.info(n!("still waiting for the server…"));
             return Vec::new();
         }
-        self.info(tf(
-            "press y to block @{}, any other key to leave them be",
-            &[&account.handle],
-        ));
-        self.confirm = Some(Confirm::Block(account.did));
-        self.asked();
+        self.question.ask(
+            Confirm::Block(account.did),
+            tf(
+                "press y to block @{}, any other key to leave them be",
+                &[&account.handle],
+            ),
+        );
         Vec::new()
     }
 

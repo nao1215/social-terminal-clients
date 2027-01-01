@@ -84,10 +84,9 @@ fn b_blocks_only_after_a_y_and_b_again_unblocks_at_once() {
     let mut app = logged_in();
     assert!(app.handle_key(key('B')).is_empty());
     assert!(
-        app.status
-            .as_ref()
+        app.question
+            .prompt()
             .unwrap()
-            .text
             .contains("press y to block @did:plc:alice.test")
     );
     // Any other key calls it off, and does nothing else.
@@ -140,7 +139,7 @@ fn you_cannot_mute_or_block_yourself() {
     assert!(app.handle_key(key('M')).is_empty());
     assert!(app.status.as_ref().unwrap().text.contains("mute yourself"));
     assert!(app.handle_key(key('B')).is_empty());
-    assert!(!matches!(app.confirm, Some(Confirm::Block(_))));
+    assert!(!matches!(app.question.asking(), Some(Confirm::Block(_))));
 }
 
 // A reload asked for before the mute was confirmed still carries the
@@ -177,19 +176,19 @@ fn a_page_asked_for_before_a_mute_comes_without_the_muted_posts() {
 fn questions_asked_before_the_session_expired_are_called_off() {
     let mut app = logged_in();
     app.handle_key(key('B'));
-    assert!(matches!(app.confirm, Some(Confirm::Block(_))));
+    assert!(matches!(app.question.asking(), Some(Confirm::Block(_))));
     for asked in [
         None,
         Some(Confirm::RemoveColumn(1)),
         Some(Confirm::Logout("did:plc:work".into())),
     ] {
-        if asked.is_some() {
-            app.confirm = asked;
+        if let Some(asked) = asked {
+            app.question.ask(asked, "press y");
         }
         expire(&mut app);
         app.handle_event(Event::LoggedIn(Ok(session())));
         assert!(app.handle_key(key('y')).is_empty());
-        assert_eq!(app.confirm, None);
+        assert_eq!(app.question.asking(), None);
     }
 }
 
@@ -240,23 +239,34 @@ fn a_mute_takes_its_notifications_out_of_the_unread_count() {
     assert_eq!(app.unread, before - theirs);
 }
 
-// A question lasts as long as its prompt: once the prompt has gone, a y
-// pressed later answers nothing, and q quits rather than calling it off.
+// A question stays until the next key answers it. Neither its time nor
+// another message in the status row takes it away, since the y pressed
+// next must answer the question on the screen and nothing else.
 #[test]
-fn a_question_ends_with_its_prompt() {
+fn a_question_stays_until_the_next_key_answers_it() {
     let mut app = logged_in();
     app.handle_key(key('B'));
-    assert!(matches!(app.confirm, Some(Confirm::Block(_))));
-    app.expire_status(Instant::now() + STATUS_TTL + Duration::from_secs(1));
-    assert!(!matches!(app.confirm, Some(Confirm::Block(_))));
-    assert!(app.handle_key(key('y')).is_empty());
-    // Another message in the prompt's place ends it too.
-    app.handle_key(key('D'));
+    assert!(matches!(app.question.asking(), Some(Confirm::Block(_))));
+    app.expire_status(Instant::now() + Duration::from_secs(10) + Duration::from_secs(1));
     app.handle_event(Event::Liked {
         post_uri: "at://a/p/1".into(),
         result: Ok("at://did:plc:me/app.bsky.feed.like/l".into()),
     });
-    app.expire_status(Instant::now());
-    app.handle_key(key('q'));
-    assert!(app.quit);
+    assert!(matches!(app.question.asking(), Some(Confirm::Block(_))));
+    assert!(
+        app.question
+            .prompt()
+            .is_some_and(|p| p.contains("press y to block"))
+    );
+    // q answers it too, with a no, rather than quitting.
+    assert!(app.handle_key(key('q')).is_empty());
+    assert!(!app.quit);
+    assert_eq!(app.question.asking(), None);
+    assert_eq!(
+        app.status.as_ref().map(|s| s.text.as_str()),
+        Some("not blocked")
+    );
+    app.handle_key(key('B'));
+    let jobs = app.handle_key(key('y'));
+    assert!(matches!(jobs.as_slice(), [Job::Block { .. }]), "{jobs:?}");
 }

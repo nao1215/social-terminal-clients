@@ -343,19 +343,19 @@ fn status_messages_expire_errors_later() {
     let at = app.status.as_ref().unwrap().at;
     assert!(
         !app.expire_status(
-            (at + STATUS_TTL)
+            (at + Duration::from_secs(5))
                 .checked_sub(Duration::from_millis(1))
                 .expect("status expiry is at least one millisecond after the clock minimum")
         )
     );
-    assert!(app.expire_status(at + STATUS_TTL));
+    assert!(app.expire_status(at + Duration::from_secs(5)));
     assert!(app.status.is_none());
     app.error("boom");
     let at = app.status.as_ref().unwrap().at;
-    assert!(!app.expire_status(at + STATUS_TTL));
-    assert!(app.expire_status(at + ERROR_TTL));
+    assert!(!app.expire_status(at + Duration::from_secs(5)));
+    assert!(app.expire_status(at + Duration::from_secs(10)));
     // Nothing to expire: the screen does not change.
-    assert!(!app.expire_status(at + ERROR_TTL));
+    assert!(!app.expire_status(at + Duration::from_secs(10)));
 }
 
 #[test]

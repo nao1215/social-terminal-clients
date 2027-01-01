@@ -125,9 +125,9 @@ fn deleting_your_own_post_asks_first_and_sends_one_delete() {
     let jobs = app.handle_key(key('D'));
     assert!(jobs.is_empty(), "{jobs:?}");
     assert!(
-        app.status
-            .as_ref()
-            .is_some_and(|s| s.text.contains("press y to delete")),
+        app.question
+            .prompt()
+            .is_some_and(|p| p.contains("press y to delete")),
         "{:?}",
         app.status
     );

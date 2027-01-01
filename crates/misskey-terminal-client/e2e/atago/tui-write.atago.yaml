@@ -158,6 +158,16 @@ scenarios:
                 contains: "took back the renote"
             - send: k
             - send: D
+            # The question stays past the 5 seconds a message lasts, and
+            # the next key answers it, even one that opens the search box.
+            - expect_screen:
+                contains: "press y to delete the note"
+                stable_for: 5500ms
+            - send: /
+            - expect_screen:
+                contains: "not deleted"
+                not_contains: "press y to delete the note"
+            - send: D
             - expect_screen:
                 contains: "press y to delete the note"
             - send: y
